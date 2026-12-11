@@ -1149,6 +1149,13 @@
       ]
     },
     {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/graph-store.ts",
+      "names": [
+        "graphOf"
+      ]
+    },
+    {
       "from": "modules/workflows/store.ts",
       "to": "modules/workflows/run-control.ts",
       "names": [

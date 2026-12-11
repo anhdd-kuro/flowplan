@@ -4889,8 +4889,6 @@
     {
       "from": "modules/workflows/engine.ts",
       "names": [
-        "testOptions",
-        "graphOf",
         "dayAnchor",
         "pathValues",
         "enqueueSuccessors",
@@ -4914,7 +4912,18 @@
       "to": [
         "modules/workflows/engine.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers triggerInput, queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "names": [
+        "graphOf",
+        "testOptions"
+      ],
+      "to": [
+        "modules/workflows/graph-store.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with the fork helper triggerInput; a test run's draft graph is kept with its trigger step and in the cache createRun fills (rememberGraph). Port an upstream SQL change into the query. Workflow audit after ff185857d moved these declarations to graph-store.ts."
     },
     {
       "from": "modules/workflows/events.ts",

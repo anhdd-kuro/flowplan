@@ -26,7 +26,8 @@ import { claimOnce } from "@/modules/platform/replay-guard";
 import { securityEvent } from "@/modules/auth/security-events";
 import { openWorkflowHook, sealWorkflowHook, workflowHookTokenHash } from "@/modules/platform/sealed-values";
 import type { Identity, Page } from "@/modules/shared/types";
-import { graphOf, startLiveRun, type WorkflowRow } from "./engine";
+import { startLiveRun, type WorkflowRow } from "./engine";
+import { graphOf } from "./graph-store";
 import type { WorkflowEvent } from "./nodes/triggers";
 
 export const HOOK_BODY_BYTES = 256 * 1024;

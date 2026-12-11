@@ -857,7 +857,8 @@ rowChanged / page.create / …
                                                Grenzen)                        in einer Transaktion
 ```
 
-Code: `modules/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
+Code: `modules/workflows/events.ts` (Outbox), `dispatch.ts` (Verteiler),
+`graph-store.ts` (Versionen laden), `queue.ts`
 (Claim, Lease, Wecken), `engine.ts` (Schritt ausführen, Nachfolger),
 `inline.ts` (Sofortteil), `runner.ts` (Identität, Rechte),
 `schedules.ts` (Leader-Takt), Start in `instrumentation.ts` neben

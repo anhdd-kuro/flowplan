@@ -20,7 +20,7 @@ import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { Temporal } from "@/modules/shared/date-values";
 import { emitWorkflowEvent } from "./events";
-import { graphOf } from "./engine";
+import { graphOf } from "./graph-store";
 import { databaseFields } from "./nodes/data";
 import { workflowRetention } from "./retention";
 import { flushNotices } from "./notices";
