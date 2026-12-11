@@ -2838,6 +2838,27 @@
       "importers": [
         "modules/databases/linked-databases.ts"
       ]
+    },
+    {
+      "from": "modules/files/upload-safety.ts",
+      "to": "modules/shared/file-name.ts",
+      "names": [
+        "sanitizeFileName"
+      ],
+      "importers": [
+        "modules/appearance/workspace-fonts.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "to": "modules/record-access/page-writable.ts",
+      "names": [
+        "writable",
+        "writableCapturePage"
+      ],
+      "importers": [
+        "modules/files/file-records.ts"
+      ]
     }
   ],
   "packages": [

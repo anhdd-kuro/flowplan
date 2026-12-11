@@ -27,7 +27,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
-import { writable } from "@/modules/capture/capture";
+import { writable } from "@/modules/record-access/page-writable";
 import { fileBlock, filePageTitle, type FileBlock } from "./file-blocks";
 import { htmlJson, jsonHtml } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/document-model/row-document";

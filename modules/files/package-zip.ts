@@ -4,7 +4,7 @@
 // the server takes it as it takes Safari's (modules/files/office-files.ts
 // isZippedPages, modules/files/pages-reader.ts). Stored, not compressed: the parts of
 // a package are compressed already. Loaded only when a folder is dropped.
-import { storedZipParts } from "@/modules/import-export/stored-zip";
+import { storedZipParts } from "@/modules/shared/stored-zip";
 import { tr } from "@/modules/i18n/locale-tag";
 import { UnreadableFile } from "./unreadable-file";
 

@@ -14,8 +14,9 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
+import { requireMember, requirePage } from "@/modules/workspaces/permissions";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { writableCapturePage, writable } from "@/modules/record-access/page-writable";
 import { escaped, cleanHtml } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
@@ -30,13 +31,10 @@ import { filterAsync } from "@/modules/shared/each-async";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { parseTitleInput, titleMode } from "@/modules/database-model/title-input";
 
-export async function writableCapturePage(user: Identity, page: Page) {
-  if (page.deleted_at || page.locked || (page.kind !== "document" && page.kind !== "database")) return false;
-  const role = await pageRole(user, page);
-  return (role === "editor" || role === "owner") && !(await journalLocked(user, page));
-}
-
-export const writable = async (user: Identity, page: Page) => page.kind === "database" && await writableCapturePage(user, page);
+// Which pages a record or a file may be put into (writableCapturePage,
+// writable) is asked by the files module too, so it lives in
+// modules/record-access/page-writable.ts; re-exported for the capture callers.
+export { writableCapturePage, writable };
 
 // Databases of the workspace this person may add records to.
 export async function captureTargets(user: Identity, workspaceId: string) {

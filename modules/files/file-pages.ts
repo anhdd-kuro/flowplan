@@ -19,7 +19,7 @@ import { all, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, htmlState, jsonHtml } from "@/modules/document-model/document-server";
 import { fileBlock, filePageTitle } from "./file-blocks";
@@ -85,6 +85,7 @@ export async function createFilePage(
   const owner = {
     workspace_id: place.workspaceId,
     create: async () => {
+      const command = registeredCommandRunner();
       const created = (await command(
         user,
         { action: "page.create", workspaceId: place.workspaceId, spaceId: place.spaceId, ...(place.parentId ? { parentId: place.parentId } : {}), title, kind: "document" },
