@@ -30,20 +30,11 @@ import { sanitizeFileName, stripLocationFile, uploadMime } from "./upload-safety
 import { reusableFile, sha256File } from "./file-hashes";
 import { fileAnswer, linkFile } from "./file-links";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
+import { uploadTooLarge } from "./upload-too-large";
 
+export { uploadTooLarge } from "./upload-too-large";
 export type UploadFields = { get(name: string): string | undefined; has(name: string): boolean };
 export type UploadedFile = { name: string; type: string; path: string; size: number; head: Buffer };
-
-// The refusal names the limit and who can raise it: an administrator
-// learns where (Administration → Grenzen & Aufbewahrung), everybody else
-// that the administration can.
-export const uploadTooLarge = (maxUploadMb: number, user?: Pick<Identity, "isAdmin">) =>
-  new HttpError(
-    413,
-    user?.isAdmin
-      ? `Die Datei ist zu groß: Du kannst Dateien bis ${maxUploadMb} MB hochladen. Erhöhen kannst du die Grenze in der Administration unter „Grenzen & Aufbewahrung“ (Größte Datei beim Hochladen).`
-      : `Die Datei ist zu groß: Du kannst Dateien bis ${maxUploadMb} MB hochladen. Die Administration kann diese Grenze erhöhen.`,
-  );
 
 // The page a file goes to, with the rights for it.
 export async function uploadTarget(user: Identity, fields: UploadFields) {

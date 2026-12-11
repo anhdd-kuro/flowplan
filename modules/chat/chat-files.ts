@@ -71,7 +71,7 @@ export async function storeChatUpload(
 ) {
   const maxUpload = await maxUploadMbFor(user);
   if (file.size > maxUpload * 1024 * 1024) {
-    const { uploadTooLarge } = await import("@/modules/files/upload-request");
+    const { uploadTooLarge } = await import("@/modules/files/upload-too-large");
     throw uploadTooLarge(maxUpload, user);
   }
   await enforceQuota(channel.workspace_id, file.size);

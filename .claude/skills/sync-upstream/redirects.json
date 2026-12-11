@@ -1824,6 +1824,16 @@
       "importers": [
         "modules/calls/store.ts"
       ]
+    },
+    {
+      "from": "modules/files/upload-request.ts",
+      "to": "modules/files/upload-too-large.ts",
+      "names": [
+        "uploadTooLarge"
+      ],
+      "importers": [
+        "modules/chat/chat-files.ts"
+      ]
     }
   ],
   "packages": [
