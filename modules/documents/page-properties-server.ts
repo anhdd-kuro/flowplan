@@ -36,7 +36,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isGuest, memberRole, pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validDateValue } from "@/modules/shared/date-values";
-import { guessPropertyType, type PropertyHints } from "@/modules/import-export/frontmatter-types";
+import { guessPropertyType, type PropertyHints } from "@/modules/document-model/frontmatter-types";
 import {
   cleanName,
   cleanTagName,

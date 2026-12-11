@@ -2,6 +2,16 @@
   "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`. `packages`: npm packages the fork replaced by a file of its own that keeps their API (`from` the package, `to` the fork file, `note` why); redirect-imports.mjs points every import of the package at that file.",
   "redirects": [
     {
+      "from": "modules/search/search-index.ts",
+      "to": "modules/document-model/html-text.ts",
+      "names": [
+        "htmlText"
+      ],
+      "importers": [
+        "modules/documents/page-preview.ts"
+      ]
+    },
+    {
       "from": "modules/publishing/shared-content.ts",
       "to": "modules/record-access/public-fields.ts",
       "names": [
@@ -2434,7 +2444,7 @@
     },
     {
       "from": "modules/publishing/record-share.ts",
-      "to": "modules/publishing/record-share-revoke.ts",
+      "to": "modules/document-model/record-share-revoke.ts",
       "names": [
         "revokeRecordSharesOfPage",
         "revokeRecordSharesOfRow"
@@ -2499,7 +2509,7 @@
     },
     {
       "from": "modules/workflows/store.ts",
-      "to": "modules/workflows/workflow-exists.ts",
+      "to": "modules/document-model/workflow-exists.ts",
       "names": [
         "hasWorkflowRecord"
       ],

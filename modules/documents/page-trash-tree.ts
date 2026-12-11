@@ -14,10 +14,10 @@ import { publicationPagesTable } from "@/modules/platform/db-schema/publication-
 import { publicationsTable } from "@/modules/platform/db-schema/publications";
 import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
-import { hasWorkflowRecord } from "@/modules/workflows/workflow-exists";
+import { hasWorkflowRecord } from "@/modules/document-model/workflow-exists";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share-revoke";
+import { revokeRecordSharesOfPage } from "@/modules/document-model/record-share-revoke";
 import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { forEachAsync } from "@/modules/shared/each-async";
 import type { Identity } from "@/modules/shared/types";

@@ -130,7 +130,10 @@ export async function register() {
     const { startVersionPackWorker } = await import("./modules/document-model/version-payload");
     startVersionPackWorker();
     const { startRetentionWorker } = await import("./modules/documents/version-history");
-    await startRetentionWorker();
+    await startRetentionWorker([
+      async () => (await import("./modules/chat/chat")).pruneChatMessages(),
+      async () => (await import("./modules/calls/recording")).pruneCallRecordings(),
+    ]);
     const { startMailWorker } = await import("./modules/notifications/mail");
     startMailWorker();
     // Chat apps (Telegram, Gotify, ntfy, Matrix) and the Telegram bot's
