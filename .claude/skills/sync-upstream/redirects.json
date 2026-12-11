@@ -1720,22 +1720,6 @@
       ]
     },
     {
-      "from": "modules/api/api.ts",
-      "to": "modules/databases/database-row.ts",
-      "names": [
-        "database",
-        "publicRows",
-        "rows"
-      ]
-    },
-    {
-      "from": "modules/capture/desktop-capture.ts",
-      "to": "modules/capture/capture-properties.ts",
-      "names": [
-        "captureProperties"
-      ]
-    },
-    {
       "from": "modules/record-access/field-access.ts",
       "to": "modules/record-access/visible-fields.ts",
       "names": [
