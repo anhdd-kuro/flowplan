@@ -3328,6 +3328,7 @@
     {
       "from": "modules/settings/user-settings-level.ts",
       "names": [
+        "effectiveLevel",
         "userSettingsLevel",
         "setUserSettingsLevel",
         "adminSetSettingsLevel"
@@ -3335,7 +3336,7 @@
       "to": [
         "modules/settings/user-settings-level.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query. resolveSettingsLevel replaces effectiveLevel and returns both the effective level and whether the stored value was valid."
     },
     {
       "from": "modules/editor-kit/auto-link-rules.ts",

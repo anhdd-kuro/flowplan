@@ -9,18 +9,18 @@ import { and, eq, isNull } from "drizzle-orm";
 import { changes, orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { instanceSettings } from "@/modules/instance/instance-settings";
-import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
+import { isSettingsLevel, settingsLevelSchema, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
 import type { Identity } from "@/modules/shared/types";
 
 // The level that applies: the own one, without one the instance's default.
-async function effectiveLevel(stored: string | null | undefined): Promise<SettingsLevel> {
-  return isSettingsLevel(stored) ? stored : (await instanceSettings()).settingsLevelDefault;
+async function resolveSettingsLevel(stored: string | null | undefined): Promise<SettingsLevelBoot> {
+  if (isSettingsLevel(stored)) return { level: stored, own: true };
+  return { level: (await instanceSettings()).settingsLevelDefault, own: false };
 }
 
 export async function userSettingsLevel(userId: string): Promise<SettingsLevelBoot> {
   const [row] = await orm.select({ settings_level: usersTable.settings_level }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
-  const stored = row?.settings_level;
-  return { level: await effectiveLevel(stored), own: isSettingsLevel(stored) };
+  return resolveSettingsLevel(row?.settings_level);
 }
 
 // profile.settingsLevel: the person's own level (one of the three).
@@ -38,5 +38,5 @@ export async function adminSetSettingsLevel(input: unknown) {
   const b = adminSettingsLevelSchema.parse(input);
   if (!(await changes(orm.update(usersTable).set({ settings_level: b.level }).where(and(eq(usersTable.id, b.userId), isNull(usersTable.demo_until))))))
     throw new HttpError(404, "Benutzer nicht gefunden.");
-  return { level: b.level, effective: await effectiveLevel(b.level) };
+  return { level: b.level, effective: (await resolveSettingsLevel(b.level)).level };
 }
