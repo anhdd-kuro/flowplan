@@ -140,7 +140,7 @@ function Workers({ ops }: { ops: OpsOverview | null }) {
                 render: (w) => <StatusBadge tone={!w.active ? "off" : w.error ? "error" : "ok"}>{!w.active ? t("aus", "off") : w.error ? t("Fehler", "Error") : t("in Ordnung", "fine")}</StatusBadge>,
               },
               { key: "run", header: t("Letzter Lauf", "Last run"), render: (w) => when(w.lastRun) },
-              { key: "error", header: t("Fehler", "Error"), render: (w) => (w.error ? <small className="mon-error" title={when(w.errorAt)}>{w.error}</small> : "–") },
+              { key: "error", header: t("Fehler", "Error"), render: (w) => (w.error ? <small className="selectable wrap-anywhere text-danger" title={when(w.errorAt)}>{w.error}</small> : "–") },
             ]}
           />
           {!!ops.webhooks.recent.length && (
@@ -281,7 +281,7 @@ function System({ s }: { s: SystemOverview }) {
       ))}
       {s.mode === "cluster" && (
         <AdminTableFrame>
-          {s.instancesError && <p className="mon-error">{s.instancesError}</p>}
+          {s.instancesError && <p className="selectable wrap-anywhere text-danger">{s.instancesError}</p>}
           <ResponsiveTable<SystemOverview["instances"][number]>
             label={t("Instanzen", "Instances")}
             rows={s.instances}

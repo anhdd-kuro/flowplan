@@ -17074,10 +17074,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-detail[data-detail="monitoring"] .settings-detail-layout {
   grid-template-columns: minmax(0, 1fr);
 }
-.mon-error {
-  color: var(--danger);
-  overflow-wrap: anywhere;
-}
 @container main (max-width: 767.98px) {
   .kpi strong {
     font-size: 21px;
