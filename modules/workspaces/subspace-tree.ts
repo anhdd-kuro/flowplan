@@ -31,16 +31,22 @@ export function spaceAncestors<S extends TreeSpace>(spaces: readonly S[], space:
 // The sub-spaces directly in `parentId`, in the order of `spaces`.
 export const childSpaces = <S extends TreeSpace>(spaces: readonly S[], parentId: string): S[] => spaces.filter((s) => s.parent_id === parentId && !s.deleted_at);
 
+function* descendantLevels<S extends TreeSpace>(spaces: readonly S[], parentId: string) {
+  const seen = new Set([parentId]);
+  let parents = new Set([parentId]);
+  for (;;) {
+    const next = spaces.filter((s) => s.parent_id && parents.has(s.parent_id) && !seen.has(s.id));
+    if (!next.length) return;
+    yield next;
+    parents = new Set(next.map((s) => s.id));
+    for (const id of parents) seen.add(id);
+  }
+}
+
 // Every sub-space below `parentId` (children before grandchildren).
 export function spaceDescendants<S extends TreeSpace>(spaces: readonly S[], parentId: string): S[] {
   const out: S[] = [];
-  const seen = new Set([parentId]);
-  for (let level = [parentId]; level.length; ) {
-    const next = spaces.filter((s) => s.parent_id && level.includes(s.parent_id) && !seen.has(s.id));
-    for (const s of next) seen.add(s.id);
-    out.push(...next);
-    level = next.map((s) => s.id);
-  }
+  for (const level of descendantLevels(spaces, parentId)) out.push(...level);
   return out;
 }
 
@@ -55,13 +61,8 @@ export function rootSpaces<S extends TreeSpace>(spaces: readonly S[]): S[] {
 // How many levels of sub-spaces lie below `space` (0: none).
 export function subtreeHeight(spaces: readonly TreeSpace[], spaceId: string): number {
   let height = 0;
-  const seen = new Set([spaceId]);
-  for (let level = [spaceId]; ; height++) {
-    const next = spaces.filter((s) => s.parent_id && level.includes(s.parent_id) && !seen.has(s.id)).map((s) => s.id);
-    if (!next.length) return height;
-    for (const id of next) seen.add(id);
-    level = next;
-  }
+  for (const _level of descendantLevels(spaces, spaceId)) height++;
+  return height;
 }
 
 // The pinned pages of a sub-space's overview (spaces.pinned, JSON ids).
