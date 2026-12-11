@@ -39,7 +39,8 @@ import { pushTile, relayHost } from "./push-format";
 import { Kpis } from "./monitoring-kpis";
 import { Recommendations } from "./monitoring-advice";
 import { useDocs } from "./parts";
-import { Card, EventList, Grid, TabFrame, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
+import { EventList } from "./monitoring-event-list";
+import { Card, Grid, TabFrame, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
 
 export default function OverviewTab() {
   const t = useT();

@@ -1,17 +1,10 @@
 import type { Icon } from "@phosphor-icons/react";
 import { cn } from "@/modules/ui/cn";
 import type { Tone } from "@/modules/ui/ui/form-primitives";
+import { iconColors } from "./monitoring-icon-colors";
 import { TONE_ICON } from "./monitoring-parts";
 
 export type HealthTile = { key: string; title: string; tone: Tone; detail: string; href: string; icon: Icon };
-
-const iconColors: Record<Tone, string> = {
-  ok: "bg-instance-ok-surface text-ok",
-  warn: "bg-move-banner text-instance-warn-text dark:bg-move-banner-dark dark:text-push-problem-dark",
-  error: "bg-instance-danger-surface text-danger",
-  info: "bg-health-info text-health-info-foreground",
-  off: "bg-health-off text-health-off-foreground",
-};
 
 export function HealthTiles({ tiles, label, word, calls = false }: {
   tiles: HealthTile[];

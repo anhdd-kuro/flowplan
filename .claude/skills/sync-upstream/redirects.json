@@ -1262,6 +1262,13 @@
         "calendarProviders",
         "oauthProviders"
       ]
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-parts.tsx",
+      "to": "modules/settings/ui/admin/monitoring-event-list.tsx",
+      "names": [
+        "EventList"
+      ]
     }
   ],
   "packages": [
