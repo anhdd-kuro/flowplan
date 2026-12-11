@@ -1526,6 +1526,25 @@
   box-shadow: 0 0 0 0.0625rem rgb(0 0 0 / 15%);
 }
 
+/* A missing hotspot is red on hover or while hints are shown. Keyboard
+ * focus alone uses the ordinary accent for both kinds of destination. */
+@custom-variant wb-spot-on (&:is(:hover, :focus-visible, [data-player-hint] *));
+@custom-variant wb-spot-error (&:is(:hover, [data-player-hint] *));
+@theme inline reference {
+  --color-wb-player-ink: #ecebf1;
+  --color-wb-player-muted: #b3afbd;
+  --color-wb-player-focus: #959bff;
+  --color-wb-player-hover: #ffffff1f;
+  --color-wb-spot: var(--accent, #3b3fd8);
+  --color-wb-spot-tint: color-mix(in srgb, var(--accent, #3b3fd8) 14.902%, transparent);
+  --color-wb-spot-error-tint: #e0313126;
+}
+@utility animate-wb-player-in {
+  animation-name: wb-player-in;
+  animation-duration: 0.18s;
+  animation-timing-function: ease-out;
+}
+
 @utility shadow-wb-toggle {
   box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.12);
 }
@@ -1627,6 +1646,9 @@
 @source "../../whiteboards/ui/rack-card.tsx";
 @source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/arrange-styles.ts";
+@source "../../whiteboards/ui/player-styles.ts";
+@source "../../whiteboards/ui/prototype-player.tsx";
+@source "../../whiteboards/ui/player-dialog.tsx";
 @source "../../whiteboards/ui/draft-field.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";

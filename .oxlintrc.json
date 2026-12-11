@@ -887,7 +887,7 @@
               "*-[*rem]", "*-[*rem*]", "*-[*%]", "[.call-full_&]:*", "[.side-panel-call.call-full_&]:*", "[.call-frame*]:*", "[.call-tile.has-video_&]:*",
               "[.call-pip-picture_&]:*", "[.call-log_&]:*", "[&:fullscreen]:*", "col-[2/-1]", "[:hover>&]:*", "[:focus-within>&]:*", "[@media(hover:none)]:*",
               "[background:var(--*)]", "[background:none]", "*:[background:var(--*)]", "[border:0]", "[border-bottom:*]", "[transform:*]", "[translate:*]",
-              "[stroke-linecap:round]", "[vector-effect:non-scaling-stroke]", "grid-cols-[*]", "*:grid-cols-[*]", "auto-rows-[*]", "*:auto-rows-[*]",
+              "wb-spot-error:[stroke-dasharray:6_4]", "[stroke-linecap:round]", "[vector-effect:non-scaling-stroke]", "grid-cols-[*]", "*:grid-cols-[*]", "auto-rows-[*]", "*:auto-rows-[*]",
               "flex-[*]", "*:flex-[*]", "aspect-[*]", "*:aspect-[*]", "rounded-[50%]", "max-w-[60%]", "leading-[1.4]",
               "top-[var(--*)]", "left-[var(--*)]", "max-h-[*]", "*:max-h-[*]", "*:content-['']"
             ]
@@ -1166,14 +1166,14 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
+      "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/player-styles.ts", "modules/whiteboards/ui/prototype-player.tsx", "modules/whiteboards/ui/player-dialog.tsx", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
           {
             "allow": [
               "wb-library",
-              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip",
+              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip", "wb-player-bar", "wb-hotspot", "wb-link-badges", "wb-link-badge",
               "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note", "no-select"
             ]
           }
@@ -1186,7 +1186,7 @@
               "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*-[*%]", "*-[calc(*", "*:*-[calc(*",
               "grid-cols-[repeat(*", "grid-cols-[minmax(*", "*:grid-cols-[1fr_1fr]", "leading-[1.2]", "[align-items:end]",
               "[font-family:var(--font-mono)]", "[tab-size:*", "[word-break:*", "[&_.fp-select]:*", "[&>span]:*",
-              "bg-position-[initial]", "*:bg-position-[initial]", "max-h-[*dvh]", "leading-[1.4]", "[background:transparent]"
+              "bg-position-[initial]", "*:bg-position-[initial]", "max-h-[*dvh]", "leading-[1.4]", "wb-spot-error:[stroke-dasharray:6_4]", "[stroke-linecap:round]", "[stroke-linejoin:round]", "[border:0]", "[background:transparent]"
             ]
           }
         ],
