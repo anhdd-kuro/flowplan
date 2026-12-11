@@ -1916,7 +1916,8 @@
         "sweepSecurityEvents"
       ],
       "importers": [
-        "modules/workflows/notices.ts"
+        "modules/workflows/notices.ts",
+        "modules/auth/security-detect.ts"
       ]
     },
     {
@@ -2075,6 +2076,29 @@
       ],
       "importers": [
         "modules/mobile/widget-push-flush.ts"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/auth/admin-ids.ts",
+      "names": [
+        "adminGroup",
+        "adminUserIds"
+      ],
+      "importers": [
+        "modules/auth/security-detect.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "to": "modules/admin/ops-alerts.ts",
+      "names": [
+        "alertEvents",
+        "AlertEvent",
+        "sendSecurityAlert"
+      ],
+      "importers": [
+        "modules/auth/security-detect.ts"
       ]
     }
   ],

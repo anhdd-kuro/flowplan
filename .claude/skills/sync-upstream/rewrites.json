@@ -5657,7 +5657,7 @@
       "to": [
         "modules/notifications/push.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); deleteSubscription, deleteDelivery, delivered and deleteDevice (new) are the DELETE/UPDATE statements the queue repeated as copies; the thread check keeps IS NOT DISTINCT FROM in sql``. Raw: SELECT * FROM pages of flushPushQueue (the whole row goes to pageRole) and the two UPDATEs with the dialect's sql.greatest() in dropRelay and relayOutcome (GREATEST on PostgreSQL, MAX on SQLite, attempts may be NULL). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); deleteSubscription, deleteDelivery, delivered and deleteDevice (new) are the DELETE/UPDATE statements the queue repeated as copies; the thread check keeps IS NOT DISTINCT FROM in sql``. Raw: SELECT * FROM pages of flushPushQueue (the whole row goes to pageRole) and the two UPDATEs with the dialect's sql.greatest() in dropRelay and relayOutcome (GREATEST on PostgreSQL, MAX on SQLite, attempts may be NULL). Port an upstream SQL change into the query. dispatchPush is registered at load into modules/notifications/push-dispatch.ts (setPushDispatcher); modules/auth/security-detect.ts calls through that slot (dispatchPushNow) instead of importing push.ts, so an upstream change to the dispatch call in detect ports there."
     },
     {
       "from": "modules/notifications/messengers.ts",
@@ -8368,7 +8368,18 @@
       "to": [
         "modules/admin/admin-ops.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/admin/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "names": [
+        "readSetting",
+        "writeSetting"
+      ],
+      "to": [
+        "modules/admin/ops-alerts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: nothing. Cut verbatim out of modules/admin/admin-ops.ts into modules/admin/ops-alerts.ts (redirects.json) so the security detection rules need not load all of admin-ops; admin-ops.ts imports them back, and storedAlerts, deliver and sendSecurityAlert moved with them. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/admin/instance-banners.ts",
@@ -9452,7 +9463,7 @@
       "to": [
         "modules/auth/security-detect.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); count() takes a condition (and count(distinct …) in sql), ATTEMPTS is an inArray() condition, count+1 stays sql, the notifications are orm inserts with notificationFields() spread into columns. Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. report() and newDevice() reach out through leaves instead of the heavy origins: adminUserIds from modules/auth/admin-ids.ts, the recorder (addressHash, securityEvent) from modules/auth/security-recorder.ts, sendSecurityAlert from modules/admin/ops-alerts.ts (all redirects.json), and the push dispatch through the slot of modules/notifications/push-dispatch.ts, which push.ts registers at load."
     },
     {
       "from": "modules/auth/security-admin.ts",
@@ -9819,7 +9830,18 @@
       "to": [
         "modules/auth/auth.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery), identityFromToken's session read (u.* becomes the Identity), the SELECT * reads of users in upsertUser and acceptPendingInvites and of invites in acceptInvites and acceptInviteToken (rows handed on). Port an upstream SQL change into the query; the column names are the SQL's. adminGroup and adminUserIds are cut verbatim into modules/auth/admin-ids.ts (redirects.json); auth.ts re-exports both and imports adminGroup back."
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "names": [
+        "adminGroup",
+        "adminUserIds"
+      ],
+      "to": [
+        "modules/auth/admin-ids.ts"
+      ],
+      "note": "Raw: adminUserIds (LIKE … ESCAPE over a correlated ORDER BY … LIMIT subquery). Cut verbatim out of modules/auth/auth.ts into modules/auth/admin-ids.ts (redirects.json) so the security detection rules need not load all of auth.ts; auth.ts re-exports both for its remaining callers. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/auth/proxy-auth.ts",

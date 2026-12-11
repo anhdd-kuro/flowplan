@@ -5,7 +5,7 @@
 // export of the activity log, health alerts to a webhook of the operator and
 // a scheduled maintenance notice shown to everyone. Administrators only;
 // API tokens never reach any of it (app/api/admin/operations/handler.ts).
-import { createHmac, randomBytes } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { and, count as countRows, desc, eq, gt, gte, isNotNull, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
@@ -33,13 +33,10 @@ import { scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";
 import { ldapStatus } from "@/modules/auth/ldap-auth";
 import { instanceAiSettings } from "@/modules/ai/settings";
-import { instanceSettings } from "@/modules/instance/instance-settings";
 import { anonymousBytesToday } from "@/modules/platform/anonymous-budget";
-import { safeSend } from "@/modules/platform/safe-fetch";
-import { openSecret, sealSecret } from "@/modules/platform/secret-box";
+import { sealSecret } from "@/modules/platform/secret-box";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { securityDetail, securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
 import { sweepSecurityEvents } from "@/modules/auth/security-events";
 import { sweepPendingDomains } from "@/modules/publishing/custom-domains";
 import { opsMessengerAdmins, queueOpsAlert } from "@/modules/notifications/messengers";
@@ -47,6 +44,13 @@ import { openWebhookUrl } from "@/modules/platform/sealed-values";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
+import { ALERTS_KEY, alertEvents, allowPrivate, deliver, readSetting, sendSecurityAlert, storedAlerts, writeSetting, type AlertEvent, type StoredAlerts } from "./ops-alerts";
+
+// The alert webhook settings, the delivery and the security-incident
+// alert (modules/admin/ops-alerts.ts): cut out so the security
+// detection rules can send their alert without importing all of this
+// file; imported back here and re-exported for the remaining callers.
+export { alertEvents, sendSecurityAlert, type AlertEvent };
 
 const DAY = 86_400_000;
 
@@ -279,54 +283,7 @@ export async function auditExport(input: unknown) {
   return { name: `${name}.csv`, type: "text/csv; charset=utf-8", body: "﻿" + csv };
 }
 
-/* ---------- Settings stored next to the instance settings ---------- */
-
-async function readSetting<T>(key: string): Promise<T | null> {
-  const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, key)).limit(1);
-  try {
-    return row ? (JSON.parse(row.value) as T) : null;
-  } catch {
-    return null;
-  }
-}
-async function writeSetting(key: string, value: unknown) {
-  const t = instanceSettingsTable;
-  if (value === null) await orm.delete(t).where(eq(t.key, key));
-  else
-    await orm
-      .insert(t)
-      .values({ key, value: JSON.stringify(value) })
-      .onConflictDoUpdate({ target: t.key, set: { value: sql`excluded.value` } });
-}
-
 /* ---------- Health alerts ---------- */
-
-// litestream_stuck: the Litestream replica in the bucket is stuck
-// (modules/admin/litestream-health.ts) – sent once per incident, not once a day.
-// unexpected_restart: a crash, or two unexpected restarts within an hour
-// (modules/admin/restarts/history.ts) – also once per incident.
-export const alertEvents = ["backup_failed", "storage_high", "worker_error", "login_failures", "security", "litestream_stuck", "unexpected_restart"] as const;
-export type AlertEvent = (typeof alertEvents)[number];
-type StoredAlerts = { url: string; events: AlertEvent[]; secret: string; version?: number };
-const ALERTS_KEY = "opsAlerts";
-const allowPrivate = () => process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE === "true";
-
-async function storedAlerts(): Promise<(StoredAlerts & { plainSecret: string }) | null> {
-  const stored = await readSetting<StoredAlerts>(ALERTS_KEY);
-  if (!stored?.url) return null;
-  let plainSecret = "";
-  try {
-    plainSecret = openSecret(stored.secret, "ops-alerts");
-  } catch {}
-  const events = (stored.events || []).filter((e) => alertEvents.includes(e));
-  // Saved before security incidents existed: they are reported as well.
-  if (!stored.version && !events.includes("security")) events.push("security");
-  // … and before the stuck Litestream replica (version 3).
-  if ((stored.version ?? 0) < 3 && !events.includes("litestream_stuck")) events.push("litestream_stuck");
-  // … and before unexpected restarts (version 4).
-  if ((stored.version ?? 0) < 4 && !events.includes("unexpected_restart")) events.push("unexpected_restart");
-  return { ...stored, events, plainSecret };
-}
 // Whether alerts go to a webhook at all (the monitoring overview's quick
 // actions offer "Check alerts" only then) – without opening the secret.
 export async function alertsConfigured() {
@@ -406,42 +363,6 @@ export async function activeAlerts(now = Date.now()): Promise<{ event: AlertEven
   return result;
 }
 
-const alertTitle = (event: AlertEvent | "test") =>
-  ({
-    backup_failed: ct("Backup fehlgeschlagen", "Backup failed"),
-    storage_high: ct("Speicher > 90 %", "Storage > 90 %"),
-    worker_error: ct("Worker-Fehler", "Worker error"),
-    login_failures: ct("Viele fehlgeschlagene Anmeldungen", "Many failed sign-ins"),
-    security: ct("Sicherheitsvorfall", "Security incident"),
-    litestream_stuck: ct("Litestream-Replik hängt", "Litestream replica stuck"),
-    unexpected_restart: ct("Unerwartete Neustarts", "Unexpected restarts"),
-    test: ct("Test-Benachrichtigung", "Test notification"),
-  })[event];
-
-async function deliver(config: { url: string; plainSecret: string }, event: AlertEvent | "test", detail: string, now: number, extra: Record<string, string> = {}) {
-  const body = JSON.stringify({
-    event: `ops.${event}`,
-    title: alertTitle(event),
-    detail,
-    ...extra,
-    instance: (await instanceSettings()).name || "Flowplan",
-    url: process.env.APP_URL || "",
-    at: new Date(now).toISOString(),
-  });
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "User-Agent": "Flowplan-Alerts",
-    "X-Flowplan-Event": `ops.${event}`,
-    "X-Flowplan-Signature": `sha256=${createHmac("sha256", config.plainSecret).update(body).digest("hex")}`,
-  };
-  try {
-    const answer = await safeSend(config.url, body, headers, { allowPrivate: allowPrivate() });
-    return { status: answer.status, error: answer.status >= 200 && answer.status < 300 ? null : `HTTP ${answer.status}` };
-  } catch (error) {
-    return { status: null, error: String((error as Error)?.message || error).slice(0, 300) };
-  }
-}
-
 // The title of an alert in a given language (chat apps of administrators).
 const alertTitleIn = (event: AlertEvent) => (say: (de: string, en: string) => string) =>
   ({
@@ -500,17 +421,6 @@ export async function sendIncidentAlert(event: AlertEvent, key: string, detail: 
   const result = await deliver(webhook, event, detail, now);
   await alertResult(event, key.slice(0, 80), result);
   return result;
-}
-
-// A new security incident (modules/auth/security-detect.ts), right away – not once
-// a day like the health alerts. Not to the administrators' chat apps: the
-// incident is also a notification of the kind "incident" for each of them
-// (modules/auth/security-detect.ts), which reaches their chat apps by that kind.
-export async function sendSecurityAlert(rule: SecurityRule, detail: string, now = Date.now()) {
-  const config = await storedAlerts();
-  if (!config?.plainSecret || !config.events.includes("security")) return null;
-  const title = securityRules[rule];
-  return deliver(config, "security", `${ct(title.de, title.en)}${detail ? ` – ${securityDetail(detail, ct)}` : ""}`, now, { rule, severity: title.severity });
 }
 
 export async function sendTestAlert(actorId: string) {
