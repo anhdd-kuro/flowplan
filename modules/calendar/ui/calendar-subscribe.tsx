@@ -146,7 +146,7 @@ function CalDavSync({ pageId, viewId, active, onChange }: { pageId: string; view
     }
   };
   const field = (label: string, value: string) => (
-    <label className="display-grid gap-1 text-[0.8125rem]">
+    <label className="display-grid gap-1 text-[0.8125rem] font-semibold">
       {label}
       <span className="copy-field">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />

@@ -19565,7 +19565,7 @@
         "@media (max-width: 600px) › .calendar-wizard .wizard-tiles",
         "@media (max-width: 600px) › .calendar-wizard input, .calendar-wizard select"
       ],
-      "classes": [
+      "prefixes": [
         "cw-"
       ],
       "to": [
