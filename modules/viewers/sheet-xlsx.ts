@@ -11,11 +11,10 @@
 // together share one budget. A sheet larger than its cap is read up to the
 // cap – enough for the rows the preview shows – and the answer says it is
 // cut; any other part over its cap refuses the preview.
-import { posix } from "node:path";
-import { fromBuffer, type Entry } from "yauzl";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { decode } from "@/modules/files/office-text";
+import { decode } from "@/modules/shared/xml-entities";
+import { attributes, el, isType, isZip, mainPart, relationships, relsOf, zipParts } from "./ooxml-zip";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, columnIndex } from "@/modules/files/sheet-files";
 
 export type XlsxLimits = {
@@ -39,97 +38,14 @@ export const XLSX_LIMITS: XlsxLimits = {
 const tooLarge = () =>
   new HttpError(413, ct("Die Tabelle ist entpackt zu groß für die Vorschau. Du kannst sie herunterladen.", "Unpacked, the spreadsheet is too large for the preview. You can download it."));
 const unreadable = () => new HttpError(422, ct("Die Tabelle konnte nicht gelesen werden.", "The spreadsheet could not be read."));
+const errors = { tooLarge, unreadable };
 
-export type Part = { data: Buffer; cut: boolean };
-// The entries `want` names, each up to its cap; `cut` ones are kept
-// shortened instead of refused. Encrypted entries and the others are
-// skipped unread. Also for the Office preview (modules/viewers/office-preview.ts,
-// #562), with its own messages.
-export function zipParts(
-  bytes: Buffer,
-  want: (name: string) => { max: number; cut?: boolean } | null,
-  budget: { left: number },
-  errors: { tooLarge: () => HttpError; unreadable: () => HttpError } = { tooLarge, unreadable },
-) {
-  const { tooLarge: large, unreadable: broken } = errors;
-  return new Promise<Map<string, Part>>((resolve, reject) =>
-    fromBuffer(bytes, { lazyEntries: true, validateEntrySizes: true, strictFileNames: false }, (error, zip) => {
-      if (error || !zip) return reject(broken());
-      const parts = new Map<string, Part>();
-      let failed = false,
-        count = 0;
-      const fail = (e: unknown) => {
-        if (failed) return;
-        failed = true;
-        zip.close();
-        reject(e instanceof HttpError ? e : broken());
-      };
-      zip.on("error", fail);
-      zip.on("end", () => {
-        if (!failed) resolve(parts);
-      });
-      zip.on("entry", (entry: Entry) => {
-        if (failed) return;
-        // A workbook has a few dozen parts; tens of thousands are no workbook.
-        if (++count > 20_000) return fail(broken());
-        const wanted = parts.has(entry.fileName) || entry.isEncrypted() ? null : want(entry.fileName);
-        if (!wanted) return zip.readEntry();
-        if (!wanted.cut && (entry.uncompressedSize > wanted.max || entry.uncompressedSize > budget.left)) return fail(large());
-        zip.openReadStream(entry, (err, stream) => {
-          if (err || !stream) return fail(err);
-          const chunks: Buffer[] = [];
-          let size = 0,
-            done = false;
-          const keep = (cut: boolean) => {
-            if (done || failed) return;
-            done = true;
-            parts.set(entry.fileName, { data: Buffer.concat(chunks), cut });
-            zip.readEntry();
-          };
-          stream.on("error", (e) => {
-            if (!done) fail(e);
-          });
-          stream.on("data", (chunk: Buffer) => {
-            if (done || failed) return;
-            const room = Math.min(wanted.max - size, budget.left);
-            if (chunk.length > room) {
-              if (!wanted.cut || room <= 0 && !size) {
-                done = true;
-                stream.destroy();
-                return fail(large());
-              }
-              chunks.push(chunk.subarray(0, Math.max(0, room)));
-              budget.left -= Math.max(0, room);
-              size += Math.max(0, room);
-              stream.destroy();
-              return keep(true);
-            }
-            chunks.push(chunk);
-            size += chunk.length;
-            budget.left -= chunk.length;
-          });
-          stream.on("end", () => keep(false));
-        });
-      });
-      zip.readEntry();
-    }),
-  );
-}
 
 /* ---------- XML ---------- */
 
-// Element names with any namespace prefix (strict OOXML, other writers).
-const el = (name: string) => `(?:[\\w.-]+:)?${name}`;
-// The patterns here stay linear on crafted XML (#470): attributes end at
-// the next "<" as well as at ">" ("[^<>]"), so an unclosed start tag never
-// scans on to the end; a name starts only where no name character comes
-// before it; and lazy scans for a closing tag only run on the text up to
-// the last closing tag (throughLastClose).
-export function attributes(text: string) {
-  const out: Record<string, string> = {};
-  for (const m of text.matchAll(/(?<![\w.:-])([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) out[m[1]] = decode(m[2] ?? m[3] ?? "");
-  return out;
-}
+// The patterns here stay linear on crafted XML (#470): a name starts only
+// where no name character comes before it, and lazy scans for a closing tag
+// only run on the text up to the last closing tag (throughLastClose).
 // Where the last closing tag of `name` ends (0 without one). A start tag
 // after it can have no closing tag, so a lazy scan from there is useless.
 const closing = new Map<string, RegExp>();
@@ -279,27 +195,13 @@ export function sheetRows(xml: string, ctx: Context, limits: Pick<XlsxLimits, "r
 
 /* ---------- The workbook ---------- */
 
-// Relationship targets, relative to the part that names them.
-export function relationships(xml: string | undefined, from: string) {
-  const out: { id: string; type: string; target: string }[] = [];
-  for (const m of (xml ?? "").matchAll(new RegExp(`<${el("Relationship")}\\b([^<>]*?)\\/?>`, "g"))) {
-    const a = attributes(m[1]);
-    if (!a.Target || a.TargetMode === "External") continue;
-    const target = a.Target.startsWith("/") ? a.Target.slice(1) : posix.join(posix.dirname(from), a.Target);
-    out.push({ id: a.Id || "", type: a.Type || "", target: posix.normalize(target) });
-  }
-  return out;
-}
-export const relsOf = (part: string) => posix.join(posix.dirname(part), "_rels", `${posix.basename(part)}.rels`);
-export const isType = (type: string, name: string) => type.endsWith(`/${name}`);
 
 export async function readXlsx(bytes: Buffer, sheet: number, limits: XlsxLimits = XLSX_LIMITS) {
-  if (bytes.subarray(0, 4).toString("latin1") !== "PK\x03\x04") throw unreadable();
+  if (!isZip(bytes)) throw unreadable();
   const budget = { left: limits.totalBytes };
-  // First the workbook's own parts (small, except possibly the shared strings) …
-  const meta = await zipParts(bytes, (name) => (/\.rels$|(?:^|\/)(?:workbook|sharedStrings|styles)\.xml$/i.test(name) ? { max: limits.partBytes } : null), budget);
+  const meta = await zipParts(bytes, (name) => (/\.rels$|(?:^|\/)(?:workbook|sharedStrings|styles)\.xml$/i.test(name) ? { max: limits.partBytes } : null), budget, errors);
   const text = (name: string) => meta.get(name)?.data.toString("utf8");
-  const book = relationships(text("_rels/.rels"), "").find((r) => isType(r.type, "officeDocument"))?.target || "xl/workbook.xml";
+  const book = mainPart(text("_rels/.rels"), "xl/workbook.xml");
   const workbook = text(book);
   if (workbook === undefined) throw unreadable();
   const rels = relationships(text(relsOf(book)), book);
@@ -324,8 +226,7 @@ export async function readXlsx(bytes: Buffer, sheet: number, limits: XlsxLimits 
     date1904,
   };
   meta.clear();
-  // … then the one sheet, cut off at its cap.
-  const part = (await zipParts(bytes, (name) => (name === chosen.target ? { max: limits.sheetBytes, cut: true } : null), budget)).get(chosen.target);
+  const part = (await zipParts(bytes, (name) => (name === chosen.target ? { max: limits.sheetBytes, cut: true } : null), budget, errors)).get(chosen.target);
   if (!part) throw unreadable();
   const read = sheetRows(part.data.toString("utf8"), ctx, limits);
   return {

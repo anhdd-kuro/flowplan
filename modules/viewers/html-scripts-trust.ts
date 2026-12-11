@@ -20,11 +20,11 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
-import { localUpload, uploadPath } from "@/modules/platform/storage";
-import { isHtmlName } from "@/modules/files/html-files";
-import { htmlPreviewLimit, htmlPreviewScriptsAllowed } from "./html-preview";
+import { htmlPreviewLimit, htmlPreviewScriptsAllowed, requireHtmlFile } from "./html-preview";
+import { storedPath } from "./stored-preview";
 import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
+import type { RememberedHtmlFile } from "@/modules/auth/my-security";
 
 export const HTML_SCRIPTS_MAX = 500;
 type Entry = { id: string; hash: string; at: number };
@@ -55,7 +55,7 @@ async function save(userId: string, entries: Entry[]) {
 
 // The content's hash, as stored on this server (null: the bytes are gone).
 export async function htmlFileHash(fileId: string): Promise<string | null> {
-  const path = (await localUpload(fileId)) ?? uploadPath(fileId);
+  const path = await storedPath(fileId);
   try {
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
@@ -66,9 +66,9 @@ export async function htmlFileHash(fileId: string): Promise<string | null> {
 }
 
 // A file the preview would show with scripts: an HTML download within the
-// preview's limit (the same checks as modules/viewers/html-preview.ts).
+// preview's limit.
 async function previewableHash(file: StoredFile & { size?: number | null }) {
-  if (!isHtmlName(file.name) || !/^(application\/octet-stream|text\/html)$/.test(file.mime)) throw new HttpError(415, "Keine HTML-Datei.");
+  requireHtmlFile(file);
   if (Number(file.size ?? 0) > htmlPreviewLimit()) throw new HttpError(413, ct("Die Datei ist zu groß für die Vorschau.", "The file is too large for the preview."));
   const hash = await htmlFileHash(file.id);
   if (!hash) throw new HttpError(404, "Datei fehlt.");
@@ -117,7 +117,7 @@ export async function htmlScriptsRemembered(user: Identity, fileId: string) {
 
 // For Settings → Sicherheitscheck: the remembered files, newest first, with
 // name and page for those the person can still read (the others without).
-export async function htmlScriptsList(user: Identity) {
+export async function htmlScriptsList(user: Identity): Promise<RememberedHtmlFile[]> {
   const entries = (await entriesOf(user.id)).slice().reverse();
   if (!entries.length) return [];
   const pages = new Map(
@@ -129,7 +129,7 @@ export async function htmlScriptsList(user: Identity) {
         .where(inArray(filesTable.id, entries.map((e) => e.id)))
     ).map((p) => [p.id, p.title]),
   );
-  const out: { fileId: string; name: string; pageId: string; page: string; at: number; available: boolean }[] = [];
+  const out: RememberedHtmlFile[] = [];
   for (const entry of entries) {
     try {
       const file = await readableFile(user, entry.id);

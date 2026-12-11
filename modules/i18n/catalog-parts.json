@@ -2246,6 +2246,10 @@
    "shared",
    "ui"
   ],
+  "modules/ui/ui/viewer-parts.tsx": [
+   "shared",
+   "ui"
+  ],
   "modules/viewers/ui/html-viewer-dialog.tsx": [
    "shared",
    "viewers"
@@ -31556,8 +31560,11 @@
    "Start time tracking: {0}",
    "Stop time tracking: {0}",
    "Symbols",
+   "The file is too large for the preview. You can download it.",
    "The formula can be at most {0} characters long.",
+   "The preview could not be loaded.",
    "This address is too long for a QR code: {0} characters, a code holds at most {1}. A shorter address of the instance (APP_URL) helps.",
+   "This file is not available (any more).",
    "Timer started: {0}",
    "To page {0}",
    "Travel & places",
@@ -31652,15 +31659,12 @@
    "The file could not be loaded.",
    "The file could not be read as {0}. You can download it.",
    "The file could not be read. You can download it.",
-   "The file is too large for the preview. You can download it.",
    "The file is very large; only its beginning is shown.",
    "The preview cannot show this picture.",
-   "The preview could not be loaded.",
    "The spreadsheet could not be read. You can download it.",
    "This DWG file (AutoCAD {0}) could not be read. {1}",
    "This DWG version could not be read. {0}",
    "This document is empty.",
-   "This file is not available (any more).",
    "This file is too large for the 3D view (at most {0} MB for {1}). You can download it and open it in a CAD program.",
    "This file is too large for the drawing view (at most {0} MB for {1}). You can download it and open it in a CAD program.",
    "This glTF file refers to other files (.bin, textures). Upload the model as GLB to have everything in one file.",

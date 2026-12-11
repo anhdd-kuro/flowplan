@@ -18,14 +18,14 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Database, DownloadSimple, FileCsv, FileXls, Info, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { useViewerDialog } from "./use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { sheetAsDatabase } from "@/modules/files/ui/sheet-as-database";
 import { localeTag } from "@/modules/i18n/i18n";
 import { columnName, filterRows, sheetKindOf, sheetPreviewUrl, sortRows, type SheetPreview } from "@/modules/files/sheet-files";
 import { cn } from "@/modules/ui/cn";
-import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool } from "./viewer-parts";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool, previewProblem, type PreviewProblem } from "@/modules/ui/ui/viewer-parts";
 
-type State = { status: "loading" } | { status: "ready"; data: SheetPreview } | { status: "large" | "missing" | "unreadable" | "failed" };
+type State = { status: "loading" } | { status: "ready"; data: SheetPreview } | { status: PreviewProblem };
 
 // Must match the rows' height (h-7, CELL below).
 const ROW = 28;
@@ -73,10 +73,7 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
     setState({ status: "loading" });
     fetch(sheetPreviewUrl(src, sheet), { credentials: "same-origin", signal: controller.signal })
       .then(async (response) => {
-        if (!response.ok) {
-          const s = response.status;
-          return setState({ status: s === 413 ? "large" : s === 422 ? "unreadable" : [403, 404, 410, 415].includes(s) ? "missing" : "failed" });
-        }
+        if (!response.ok) return setState({ status: previewProblem(response.status) });
         const data = (await response.json()) as SheetPreview;
         setSheets(data.sheets);
         setSort(null);
@@ -305,22 +302,12 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
         )}
         {state.status === "loading" && <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>}
         {state.status !== "loading" && state.status !== "ready" && (
-          <ViewerProblem>
-            <p>
-              {state.status === "large"
-                ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
-                : state.status === "missing"
-                  ? t("Diese Datei ist nicht (mehr) verfügbar.", "This file is not available (any more).")
-                  : state.status === "unreadable"
-                    ? t("Die Tabelle konnte nicht gelesen werden. Du kannst sie herunterladen.", "The spreadsheet could not be read. You can download it.")
-                    : t("Die Vorschau konnte nicht geladen werden.", "The preview could not be loaded.")}
-            </p>
-            {state.status !== "missing" && (
-              <a className="button" href={src} download={name}>
-                <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
-              </a>
-            )}
-          </ViewerProblem>
+          <ViewerProblem
+            problem={state.status}
+            text={state.status === "unreadable" ? t("Die Tabelle konnte nicht gelesen werden. Du kannst sie herunterladen.", "The spreadsheet could not be read. You can download it.") : undefined}
+            src={src}
+            name={name}
+          />
         )}
       </ViewerStage>
       {/* Sheet tabs below, as in a spreadsheet. */}

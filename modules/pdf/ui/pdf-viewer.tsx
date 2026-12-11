@@ -8,7 +8,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
+import { ViewerLoading } from "@/modules/ui/ui/viewer-state";
 import { ArrowsOut, SidebarSimple } from "@phosphor-icons/react";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { LocaleProvider, useLocale, useT } from "@/modules/i18n/ui/i18n";

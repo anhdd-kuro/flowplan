@@ -8,20 +8,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowsIn, Blueprint, DownloadSimple, MagnifyingGlassMinus, MagnifyingGlassPlus, Moon, Ruler, Stack, Sun, Trash, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { useViewerDialog } from "../use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { MODEL_FORMAT_LABELS } from "@/modules/files/model-formats";
-import { formatLength, roundLength } from "@/modules/viewers/model-geometry";
-import { drawingUnit, hexColor } from "@/modules/viewers/drawing-model";
-import { INK, initialVisibility, layerCounts, setAllLayers, shownBounds, toggleLayer, type DrawingScene } from "@/modules/viewers/drawing-scene";
+import { formatBox, formatLength } from "@/modules/viewers/model-geometry";
+import { INK, drawingUnit, hexColor } from "@/modules/viewers/drawing-model";
+import { initialVisibility, layerCounts, setAllLayers, shownBounds, toggleLayer, type DrawingScene } from "@/modules/viewers/drawing-scene";
 import { DrawingLoadError, loadDrawing, type DrawingProblem } from "./load";
 import { DrawingCanvas, type Measurement, type Paper } from "./canvas";
 import { cn } from "@/modules/ui/cn";
-import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "../viewer-parts";
+import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "@/modules/ui/ui/viewer-parts";
 
-// "120 × 80 mm"
-const formatSize = (size: [number, number], unit: string) =>
-  `${size.map((v) => roundLength(v).toLocaleString(LOCALE_TAG, { maximumFractionDigits: 6 })).join(" × ")}${unit ? ` ${unit}` : ""}`;
 const prefersDark = () => typeof document !== "undefined" && document.documentElement.dataset.theme === "dark";
 
 export default function DrawingViewerDialog({ src, title, format, onClose }: { src: string; title: string; format: "dxf" | "dwg"; onClose: () => void }) {
@@ -243,7 +240,7 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
         <ViewerInfo label={t("Zeichnungsangaben", "Drawing details")}>
           {size && (
             <span>
-              {t("Größe:", "Size:")} <strong className="viewer2d-size">{formatSize(size, symbol)}</strong>
+              {t("Größe:", "Size:")} <strong className="viewer2d-size">{formatBox(size, symbol, LOCALE_TAG)}</strong>
             </span>
           )}
           <span className="muted">

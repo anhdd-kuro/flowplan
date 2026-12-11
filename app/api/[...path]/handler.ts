@@ -140,7 +140,8 @@ import { endMySessions, mySessions } from "@/modules/auth/my-sessions";
 import { appUsage } from "@/modules/mobile/app-usage";
 import { SIGNED_OUT_HEADERS } from "@/modules/auth/sign-out";
 import { sessionSettings } from "@/modules/auth/session-policy";
-import { mySecurity } from "@/modules/auth/my-security";
+import { mySecurity, type MySecurity } from "@/modules/auth/my-security";
+import { htmlScriptsList } from "@/modules/viewers/html-scripts-trust";
 import { pageToRecordPlan } from "@/modules/databases/page-to-record";
 import { fileFieldOptions } from "@/modules/files/file-records";
 import { tasksToDatabasePlan } from "@/modules/tasks/tasks-to-database";
@@ -738,7 +739,9 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       );
     // Settings → Sicherheitscheck: one's own account, shares and sign-ins.
     if (path.length === 1 && path[0] === "security")
-      return NextResponse.json(await mySecurity(user, (await cookies()).get(cookieName)?.value), { headers: { "Cache-Control": "no-store" } });
+      return NextResponse.json({ ...(await mySecurity(user, (await cookies()).get(cookieName)?.value)), htmlScripts: await htmlScriptsList(user) } satisfies MySecurity, {
+        headers: { "Cache-Control": "no-store" },
+      });
     // Who has access to exactly this page (the share dialog).
     if (path.length === 3 && path[0] === "pages" && path[2] === "shares")
       return NextResponse.json(await pageShares(user, z.uuid().parse(path[1])), { headers: { "Cache-Control": "no-store" } });

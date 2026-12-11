@@ -1,6 +1,6 @@
 /* The "could not load" card (view-fallback.tsx ViewUnavailable), wherever
    it stands: a card of its own, its text no wider than it reads well.
-   Moved unchanged from modules/viewers/ui/viewer-state.css when the viewer's
+   Moved unchanged from modules/viewers/ui/viewer-state.css (now modules/ui/ui/viewer-state.tsx) when the viewer's
    frame went to Tailwind (the fork, unit U1); in the frame the card gets
    its border and background from the frame (viewer-state.tsx). */
 .view-unavailable {

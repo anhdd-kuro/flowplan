@@ -7,6 +7,8 @@
 // app), never raw env() – the sides and the bottom here, the top in the bar.
 // `viewer3d-format` and `viewer3d-stage` stay as hooks for the tests, without styles.
 import type { ComponentProps, ReactNode, Ref } from "react";
+import { DownloadSimple } from "@phosphor-icons/react";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 
 type Children = { className?: string; children?: ReactNode };
@@ -102,11 +104,30 @@ export function ViewerMessage({ error, className, children, ...props }: Children
   );
 }
 
-// What went wrong, with the download below it (an alert).
-export function ViewerProblem({ children }: { children: ReactNode }) {
+// Why a preview route (…/html, …/sheet, …/office) did not answer with the file.
+export type PreviewProblem = "large" | "missing" | "unreadable" | "failed";
+export const previewProblem = (status: number): PreviewProblem =>
+  status === 413 ? "large" : status === 422 ? "unreadable" : [403, 404, 410, 415].includes(status) ? "missing" : "failed";
+
+// What went wrong, with the download below it unless the file is gone (an
+// alert). `text`: the viewer's own words for it, in place of the general ones.
+export function ViewerProblem({ problem, text, src, name }: { problem: PreviewProblem; text?: string; src: string; name: string }) {
+  const t = useT();
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-3.5 m-0 p-6 text-foreground text-center leading-normal [&_p]:max-w-105 [&_p]:m-0" role="alert">
-      {children}
+      <p>
+        {text ||
+          (problem === "large"
+            ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
+            : problem === "missing"
+              ? t("Diese Datei ist nicht (mehr) verfügbar.", "This file is not available (any more).")
+              : t("Die Vorschau konnte nicht geladen werden.", "The preview could not be loaded."))}
+      </p>
+      {problem !== "missing" && (
+        <a className="button" href={src} download={name}>
+          <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
+        </a>
+      )}
     </div>
   );
 }

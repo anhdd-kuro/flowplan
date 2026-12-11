@@ -9,6 +9,7 @@ import { decodeDxf, isBinaryDxf, readDxf } from "@/modules/viewers/drawing-dxf";
 import { readDwgDatabase } from "@/modules/viewers/drawing-dwg";
 import type { Drawing } from "@/modules/viewers/drawing-model";
 import type { DrawingError, DrawingJob, DrawingResult } from "./drawing-data";
+import { answer } from "@/modules/viewers/model-load";
 
 type LibreDwg = {
   FS: { writeFile(name: string, data: Uint8Array): void; unlink(name: string): void };
@@ -84,14 +85,12 @@ async function read(job: DrawingJob): Promise<Drawing> {
   }
 }
 
-const post = (message: DrawingResult, transfer: ArrayBuffer[] = []) =>
-  (self as unknown as { postMessage: (m: DrawingResult, t: ArrayBuffer[]) => void }).postMessage(message, transfer);
 self.addEventListener("message", (event: MessageEvent<DrawingJob>) => {
   read(event.data)
     .then((drawing) => {
       const scene = buildScene(drawing);
-      if (!scene.bounds) post({ ok: false, error: "empty", message: "Nothing to draw." });
-      else post({ ok: true, scene }, sceneTransferables(scene));
+      if (!scene.bounds) answer<DrawingResult>({ ok: false, error: "empty", message: "Nothing to draw." });
+      else answer<DrawingResult>({ ok: true, scene }, sceneTransferables(scene));
     })
-    .catch((error) => post({ ok: false, error: error instanceof Failure ? error.kind : "parse", message: String((error as Error)?.message || error) }));
+    .catch((error) => answer<DrawingResult>({ ok: false, error: error instanceof Failure ? error.kind : "parse", message: String((error as Error)?.message || error) }));
 });

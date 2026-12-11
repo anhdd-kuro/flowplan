@@ -12,5 +12,12 @@ export const HTML_PREVIEW_LIMIT = 5 * 1024 * 1024;
 export const isHtmlName = (name: string) => /\.html?$/i.test(name.trim());
 
 // The preview's address next to a file's own (/api/files/<id> and the
-// published /api/share/<token>/files/<id>).
-export const htmlPreviewUrl = (src: string) => `${src}/html`;
+// published /api/share/<token>/files/<id>); `scripts`: with the file's own
+// scripts running (modules/viewers/html-preview.ts HTML_PREVIEW_SCRIPTS_CSP).
+export const htmlPreviewUrl = (src: string, scripts = false) => `${src}/html${scripts ? "?scripts=1" : ""}`;
+
+// What the preview's HEAD answer tells the viewer: whether scripts may run
+// on this instance ("allowed" or "off"), and, on the signed-in route only,
+// whether the person remembered this file with its content ("yes" or "no").
+export const HTML_PREVIEW_SCRIPTS_HEADER = "X-Flowplan-Preview-Scripts";
+export const HTML_PREVIEW_REMEMBERED_HEADER = "X-Flowplan-Preview-Remembered";

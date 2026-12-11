@@ -966,6 +966,33 @@
         "VOTES",
         "Vote"
       ]
+    },
+    {
+      "from": "modules/viewers/sheet-xlsx.ts",
+      "to": "modules/viewers/ooxml-zip.ts",
+      "names": [
+        "zipParts",
+        "attributes",
+        "relationships",
+        "relsOf",
+        "isType"
+      ]
+    },
+    {
+      "from": "modules/viewers/html-preview.ts",
+      "to": "modules/files/html-files.ts",
+      "names": [
+        "HTML_PREVIEW_SCRIPTS_HEADER",
+        "HTML_PREVIEW_REMEMBERED_HEADER"
+      ]
+    },
+    {
+      "from": "modules/files/office-text.ts",
+      "to": "modules/shared/xml-entities.ts",
+      "names": [
+        "entities",
+        "decode"
+      ]
     }
   ],
   "packages": [

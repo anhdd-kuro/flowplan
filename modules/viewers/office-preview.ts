@@ -5,43 +5,33 @@
 // paragraphs with list levels, tables, pictures and speaker notes, or a
 // document's headings, paragraphs, lists, tables and pictures. Never the
 // layout, never anything executed or converted: the parts are unpacked
-// with the spreadsheet preview's capped reader (modules/viewers/sheet-xlsx.ts
-// zipParts: a cap on the bytes actually read per part and one budget for
-// all) and their XML is walked once by a linear tokenizer (#470). The old
+// with the capped reader (ooxml-zip.ts zipParts: a cap on the bytes
+// actually read per part and one budget for all) and their XML is walked once by a linear tokenizer (#470). The old
 // binary formats (.ppt, .doc) are refused (415): the viewer offers their
-// download. Who may see it is decided by the caller with the download's
-// own checks (modules/files/file-access.ts readableFile, modules/publishing/publication.ts
-// publicFile).
+// download.
 //
 // Pictures (GET …/office/image?name=<part>): only a part that one of the
 // slides or the document shows, read up to OFFICE_IMAGE_BYTES, with the
 // type sniffed from its bytes (PNG, JPEG, GIF, WebP – no SVG, no EMF/WMF)
 // and served as that type with nosniff and a sandbox.
-import { open } from "node:fs/promises";
 import { posix } from "node:path";
 import { HttpError } from "@/modules/platform/http-error";
 import { sniffImage } from "@/modules/auth/avatars";
 import { ct } from "@/modules/platform/content-locale";
-import { decode } from "@/modules/files/office-text";
+import { decode } from "@/modules/shared/xml-entities";
 import { OFFICE_LIMITS, OFFICE_PREVIEW_LIMIT, officeKindOf, type OfficeBlock, type OfficePreview, type OfficeSlide } from "@/modules/files/office-files";
-import { attributes, isType, relationships, relsOf, zipParts, type Part } from "./sheet-xlsx";
-import { localUpload, uploadPath } from "@/modules/platform/storage";
+import { attributes, isType, isZip, mainPart, relationships, relsOf, zipParts } from "./ooxml-zip";
+import { PREVIEW_HEADERS, previewLimit, readStored } from "./stored-preview";
 import { PAGES_LIMITS, readPages } from "@/modules/files/pages-reader";
 
-// The largest file the preview reads: FLOWPLAN_OFFICE_PREVIEW_MB, default
-// 20 MB, at most 100 MB – the whole file is read into memory.
-export const OFFICE_PREVIEW_MAX_MB = 100;
-export function officePreviewLimit(raw = process.env.FLOWPLAN_OFFICE_PREVIEW_MB) {
-  const mb = Number(raw);
-  if (!raw || !Number.isFinite(mb) || mb <= 0) return OFFICE_PREVIEW_LIMIT;
-  return Math.round(Math.min(mb, OFFICE_PREVIEW_MAX_MB) * 1024 * 1024);
-}
+// FLOWPLAN_OFFICE_PREVIEW_MB, default 20 MB.
+export const officePreviewLimit = (raw = process.env.FLOWPLAN_OFFICE_PREVIEW_MB) => previewLimit(raw, OFFICE_PREVIEW_LIMIT);
 // Unpacked bytes: each XML part, the main part (cut there instead of
 // refused), all parts together, one picture.
-export const OFFICE_PART_BYTES = 32 * 1024 * 1024;
-export const OFFICE_MAIN_BYTES = 64 * 1024 * 1024;
-export const OFFICE_TOTAL_BYTES = 160 * 1024 * 1024;
-export const OFFICE_IMAGE_BYTES = 20 * 1024 * 1024;
+const OFFICE_PART_BYTES = 32 * 1024 * 1024;
+const OFFICE_MAIN_BYTES = 64 * 1024 * 1024;
+const OFFICE_TOTAL_BYTES = 160 * 1024 * 1024;
+const OFFICE_IMAGE_BYTES = 20 * 1024 * 1024;
 
 const tooLarge = () =>
   new HttpError(413, ct("Die Datei ist entpackt zu groß für die Vorschau. Du kannst sie herunterladen.", "Unpacked, the file is too large for the preview. You can download it."));
@@ -284,7 +274,7 @@ async function readPptx(bytes: Buffer, out: Collector) {
     errors,
   );
   const text = (name: string) => parts.get(name)?.data.toString("utf8");
-  const main = relationships(text("_rels/.rels"), "").find((r) => isType(r.type, "officeDocument"))?.target || "ppt/presentation.xml";
+  const main = mainPart(text("_rels/.rels"), "ppt/presentation.xml");
   const presentation = text(main);
   if (presentation === undefined) throw unreadable();
   const rels = relationships(text(relsOf(main)), main);
@@ -506,7 +496,7 @@ async function readDocx(bytes: Buffer, out: Collector) {
     errors,
   );
   const text = (name: string) => parts.get(name)?.data.toString("utf8");
-  const main = relationships(text("_rels/.rels"), "").find((r) => isType(r.type, "officeDocument"))?.target || "word/document.xml";
+  const main = mainPart(text("_rels/.rels"), "word/document.xml");
   const part = parts.get(main);
   if (!part) throw unreadable();
   if (part.cut) out.truncated = true;
@@ -688,11 +678,14 @@ async function readOdf(bytes: Buffer, presentation: boolean, out: Collector) {
 
 /* ---------- The preview ---------- */
 
-const PREVIEWED = new Set(["pptx", "odp", "docx", "odt", "pages"]);
-export async function readOffice(bytes: Buffer, name: string, limits = OFFICE_LIMITS): Promise<OfficePreview> {
+const previewedKind = (name: string) => {
   const kind = officeKindOf(name);
   if (kind !== "pptx" && kind !== "odp" && kind !== "docx" && kind !== "odt" && kind !== "pages") throw notPreviewable(name);
-  if (bytes.subarray(0, 4).toString("latin1") !== "PK\x03\x04") throw unreadable();
+  return kind;
+};
+export async function readOffice(bytes: Buffer, name: string, limits = OFFICE_LIMITS): Promise<OfficePreview> {
+  const kind = previewedKind(name);
+  if (!isZip(bytes)) throw unreadable();
   if (kind === "pages") {
     // Its own reader, with the same caps on the answer.
     const read = await readPages(bytes, { ...PAGES_LIMITS, blocks: limits.blocks, chars: limits.chars, images: limits.images });
@@ -711,7 +704,6 @@ export async function readOffice(bytes: Buffer, name: string, limits = OFFICE_LI
   const read = await readOdf(bytes, kind === "odp", out);
   return { ...base, ...read, truncated: out.truncated };
 }
-// The pictures a preview shows.
 export function shownImages(preview: OfficePreview) {
   const out = new Set<string>();
   const from = (blocks: OfficeBlock[]) => {
@@ -722,67 +714,45 @@ export function shownImages(preview: OfficePreview) {
   return out;
 }
 
-// The file's bytes, refused before reading when it is too large.
+// The file's bytes, refused before reading when it is not previewed or too large.
 async function fileBytes(file: { id: string; name: string }) {
-  let handle;
-  try {
-    handle = await open((await localUpload(file.id)) ?? uploadPath(file.id), "r");
-  } catch {
-    throw new HttpError(404, "Datei fehlt.");
-  }
-  try {
-    const stat = await handle.stat();
-    const limit = officePreviewLimit();
-    if (stat.size > limit) {
-      const mb = Math.round((limit / 1024 / 1024) * 10) / 10;
-      throw new HttpError(413, ct(`Die Datei ist zu groß für die Vorschau (höchstens ${mb} MB).`, `The file is too large for the preview (at most ${mb} MB).`));
-    }
-    return { bytes: await handle.readFile(), version: `${stat.size}:${stat.mtimeMs}` };
-  } finally {
-    await handle.close();
-  }
+  previewedKind(file.name);
+  return await readStored(file.id, officePreviewLimit(), async (handle, stat) => ({ bytes: await handle.readFile(), version: `${stat.size}:${stat.mtimeMs}` }));
 }
-const previewable = (name: string) => {
-  if (!PREVIEWED.has(officeKindOf(name) ?? "")) throw notPreviewable(name);
-};
 
 // The pictures each recently read file shows, so that the pictures of one
 // preview do not each read the whole file again (a minute, a few files).
 const recent = new Map<string, { at: number; images: Set<string> }>();
+function remember(key: string, images: Set<string>) {
+  recent.delete(key);
+  recent.set(key, { at: Date.now(), images });
+  while (recent.size > 16) recent.delete(recent.keys().next().value!);
+}
 async function imagesOf(file: { id: string; name: string }, bytes: Buffer, version: string) {
   const key = `${file.id}:${version}`;
   const hit = recent.get(key);
   if (hit && Date.now() - hit.at < 60_000) return hit.images;
   const images = shownImages(await readOffice(bytes, file.name));
-  recent.delete(key);
-  recent.set(key, { at: Date.now(), images });
-  while (recent.size > 16) recent.delete(recent.keys().next().value!);
+  remember(key, images);
   return images;
 }
 
 export async function officePreviewResponse(_req: Request, file: { id: string; name: string; mime: string }) {
-  previewable(file.name);
   const { bytes, version } = await fileBytes(file);
   const preview = await readOffice(bytes, file.name);
-  recent.set(`${file.id}:${version}`, { at: Date.now(), images: shownImages(preview) });
-  while (recent.size > 16) recent.delete(recent.keys().next().value!);
-  return Response.json(preview, {
-    headers: {
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-store",
-    },
-  });
+  remember(`${file.id}:${version}`, shownImages(preview));
+  return Response.json(preview, { headers: PREVIEW_HEADERS });
 }
 
 // GET …/office/image?name=<part>: one picture the preview shows.
 export async function officeImageResponse(req: Request, file: { id: string; name: string; mime: string }) {
-  previewable(file.name);
+  previewedKind(file.name);
   const name = new URL(req.url).searchParams.get("name") || "";
   const missing = () => new HttpError(404, ct("Bild nicht gefunden.", "Picture not found."));
   if (!name || name.length > 512 || !SHOWN.test(name)) throw missing();
   const { bytes, version } = await fileBytes(file);
   if (!(await imagesOf(file, bytes, version)).has(name)) throw missing();
-  const parts: Map<string, Part> = await zipParts(bytes, (entry) => (entry === name ? { max: OFFICE_IMAGE_BYTES } : null), { left: OFFICE_IMAGE_BYTES }, errors);
+  const parts = await zipParts(bytes, (entry) => (entry === name ? { max: OFFICE_IMAGE_BYTES } : null), { left: OFFICE_IMAGE_BYTES }, errors);
   const data = parts.get(name)?.data;
   if (!data) throw missing();
   const type = sniffImage(data);

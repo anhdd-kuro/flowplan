@@ -278,7 +278,6 @@ export class ModelScene {
     this.requestRender();
   }
   private dimensionTone = new THREE.Color(DIMENSION);
-  // Which side of the model the camera is on (for the dimension lines).
   private cameraSide(): DimensionSide {
     const direction = this.camera.position.clone().sub(this.controls.target);
     return dimensionSide(vec(direction), this.up);

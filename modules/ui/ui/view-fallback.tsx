@@ -9,7 +9,7 @@ import { catchError, type ErrorInfo } from "next/error";
 import { CloudSlash, WarningCircle } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { CHECK_EVENT, STALE_CHUNK_EVENT } from "@/modules/platform/stale-copy";
-import { ViewerFrame } from "@/modules/viewers/ui/viewer-state";
+import { ViewerFrame } from "@/modules/ui/ui/viewer-state";
 import "@/modules/ui/ui/view-fallback.css";
 
 const online = () => typeof navigator === "undefined" || navigator.onLine !== false;

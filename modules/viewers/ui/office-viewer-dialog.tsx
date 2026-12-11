@@ -14,19 +14,18 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { CaretLeft, CaretRight, DownloadSimple, FileDoc, FilePpt, ImageBroken, Info, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { useViewerDialog } from "./use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { localeTag } from "@/modules/i18n/i18n";
 import { isPresentationKind, listNumbers, officeImageUrl, officeKindOf, officePreviewUrl, type OfficeBlock, type OfficePreview } from "@/modules/files/office-files";
 import { cn } from "@/modules/ui/cn";
-import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool } from "./viewer-parts";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool, previewProblem, type PreviewProblem } from "@/modules/ui/ui/viewer-parts";
 
 type State =
   | { status: "loading" }
   | { status: "ready"; data: OfficePreview }
-  | { status: "large" | "missing" | "unreadable" | "failed" }
-  // A file the preview does not show, with the server's reason (a
+  // text: the server's reason for a file the preview does not show (a
   // password-protected Pages file, #799).
-  | { status: "refused"; message: string };
+  | { status: PreviewProblem; text?: string };
 
 const BULLETS = ["•", "◦", "▪"];
 
@@ -145,8 +144,7 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
         if (!response.ok) {
           const s = response.status;
           const message = s === 415 ? String(((await response.json().catch(() => null)) as { error?: unknown } | null)?.error ?? "") : "";
-          if (message) return setState({ status: "refused", message });
-          return setState({ status: s === 413 ? "large" : s === 422 ? "unreadable" : [403, 404, 410, 415].includes(s) ? "missing" : "failed" });
+          return setState(message ? { status: "failed", text: message } : { status: previewProblem(s) });
         }
         setState({ status: "ready", data: (await response.json()) as OfficePreview });
       })
@@ -300,24 +298,12 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
         )}
         {state.status === "loading" && <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>}
         {state.status !== "loading" && state.status !== "ready" && (
-          <ViewerProblem>
-            <p>
-              {state.status === "large"
-                ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
-                : state.status === "missing"
-                  ? t("Diese Datei ist nicht (mehr) verfügbar.", "This file is not available (any more).")
-                  : state.status === "refused"
-                    ? state.message
-                    : state.status === "unreadable"
-                    ? t("Die Datei konnte nicht gelesen werden. Du kannst sie herunterladen.", "The file could not be read. You can download it.")
-                    : t("Die Vorschau konnte nicht geladen werden.", "The preview could not be loaded.")}
-            </p>
-            {state.status !== "missing" && (
-              <a className="button" href={src} download={name}>
-                <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
-              </a>
-            )}
-          </ViewerProblem>
+          <ViewerProblem
+            problem={state.status}
+            text={state.text ?? (state.status === "unreadable" ? t("Die Datei konnte nicht gelesen werden. Du kannst sie herunterladen.", "The file could not be read. You can download it.") : undefined)}
+            src={src}
+            name={name}
+          />
         )}
       </ViewerStage>
       {slides && count > 0 && (

@@ -9,7 +9,7 @@ import { sniffImage } from "@/modules/auth/avatars";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { PagesError, readPages, type PagesFailure } from "@/modules/files/pages-reader";
-import { zipParts } from "@/modules/viewers/sheet-xlsx";
+import { zipParts } from "@/modules/viewers/ooxml-zip";
 import { esc, fileRef, nestedList, type ListItem } from "./html";
 import type { ImportFile } from "./types";
 

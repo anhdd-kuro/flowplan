@@ -2321,6 +2321,10 @@
       "upstream": "8616164b6ec2820b2b97dd0edd3ecfccd61a1469",
       "fork": "799d7946a81a2c76a3ecbfc83992e97a6743b945"
     },
+    "tests/html-scripts-trust.test.ts": {
+      "upstream": "01469b53b2e1ce98f7fe089fc3b052958d785225",
+      "fork": "e4042084e105961a51ebbd7efff29f93b280131d"
+    },
     "tests/i18n-literals.test.ts": {
       "upstream": "84321568563f4536e8ecde5ad4aafbbf32160632",
       "fork": "6b5f7933c720096e0fab4eaa70d0bd94c66e97cb"

@@ -383,7 +383,6 @@ export function buildScene(drawing: Drawing, maxPoints = MAX_POINTS): DrawingSce
   };
 }
 
-// The arrays to transfer from the worker.
 export function sceneTransferables(scene: DrawingScene): ArrayBuffer[] {
   const list: ArrayBuffer[] = [scene.snaps.buffer as ArrayBuffer];
   for (const b of scene.batches) for (const a of [b.points, b.starts, b.shapes]) if (a) list.push(a.buffer as ArrayBuffer);
@@ -396,7 +395,6 @@ export function sceneTransferables(scene: DrawingScene): ArrayBuffer[] {
 export const initialVisibility = (layers: SceneLayer[]) => layers.map((layer) => layer.visible);
 export const toggleLayer = (visible: boolean[], index: number) => visible.map((v, i) => (i === index ? !v : v));
 export const setAllLayers = (visible: boolean[], on: boolean) => visible.map(() => on);
-// The batches and texts drawn with these layers.
 export const shownBatches = (scene: DrawingScene, visible: boolean[]) => scene.batches.filter((b) => visible[b.layer]);
 export const shownTexts = (scene: DrawingScene, visible: boolean[]) => scene.texts.filter((t) => visible[t.layer]);
 // The bounding box of what is shown (for "fit"), or of everything when
@@ -419,4 +417,3 @@ export function layerCounts(scene: DrawingScene): number[] {
   for (const t of scene.texts) counts[t.layer]++;
   return counts;
 }
-export { BYBLOCK, BYLAYER, INK };

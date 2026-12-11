@@ -6,11 +6,10 @@
 // (.xls) is refused (415): the viewer offers its download. Who may see it
 // is decided by the caller with the download's own checks
 // (modules/files/file-access.ts readableFile, modules/publishing/publication.ts publicFile).
-import { open } from "node:fs/promises";
 import Papa from "papaparse";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { localUpload, uploadPath } from "@/modules/platform/storage";
+import { PREVIEW_HEADERS, previewLimit, readStored } from "./stored-preview";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, SHEET_PREVIEW_LIMIT, sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { XLSX_LIMITS, readXlsx } from "./sheet-xlsx";
 // SheetJS only when a Numbers file is read.
@@ -19,14 +18,8 @@ const readNumbers = async (bytes: Buffer, sheet: number, rows: number) => {
   return numbers.readNumbers(bytes, sheet, { ...numbers.NUMBERS_LIMITS, rows });
 };
 
-// The largest file the preview reads: FLOWPLAN_SHEET_PREVIEW_MB, default
-// 20 MB, at most 100 MB – the whole file is read into memory.
-export const SHEET_PREVIEW_MAX_MB = 100;
-export function sheetPreviewLimit(raw = process.env.FLOWPLAN_SHEET_PREVIEW_MB) {
-  const mb = Number(raw);
-  if (!raw || !Number.isFinite(mb) || mb <= 0) return SHEET_PREVIEW_LIMIT;
-  return Math.round(Math.min(mb, SHEET_PREVIEW_MAX_MB) * 1024 * 1024);
-}
+// FLOWPLAN_SHEET_PREVIEW_MB, default 20 MB.
+export const sheetPreviewLimit = (raw = process.env.FLOWPLAN_SHEET_PREVIEW_MB) => previewLimit(raw, SHEET_PREVIEW_LIMIT);
 
 // The text of a CSV file: UTF-8 (with or without byte order mark), UTF-16
 // with one (Excel's "Unicode text"), else Windows-1252 (Excel's CSV on
@@ -97,24 +90,7 @@ export async function readStoredSheet(file: { id: string; name: string }, sheet 
   const kind = sheetKindOf(file.name);
   // Refused before the file is read.
   if (kind !== "csv" && kind !== "xlsx" && kind !== "numbers") throw notPreviewable(file.name);
-  let handle;
-  try {
-    handle = await open((await localUpload(file.id)) ?? uploadPath(file.id), "r");
-  } catch {
-    throw new HttpError(404, "Datei fehlt.");
-  }
-  let bytes: Buffer;
-  try {
-    const { size } = await handle.stat();
-    const limit = sheetPreviewLimit();
-    if (size > limit) {
-      const mb = Math.round((limit / 1024 / 1024) * 10) / 10;
-      throw new HttpError(413, ct(`Die Datei ist zu groß für die Vorschau (höchstens ${mb} MB).`, `The file is too large for the preview (at most ${mb} MB).`));
-    }
-    bytes = await handle.readFile();
-  } finally {
-    await handle.close();
-  }
+  const bytes = await readStored(file.id, sheetPreviewLimit(), (handle) => handle.readFile());
   return await readSheet(bytes, file.name, Number.isInteger(sheet) && sheet >= 0 ? sheet : 0);
 }
 
@@ -128,11 +104,6 @@ export async function sheetPreviewResponse(
   const preview = await readStoredSheet(file, Number(new URL(req.url).searchParams.get("sheet") || 0));
   return Response.json(
     { ...preview, ...(extra ? await extra() : {}) },
-    {
-      headers: {
-        "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, no-store",
-      },
-    },
+    { headers: PREVIEW_HEADERS },
   );
 }

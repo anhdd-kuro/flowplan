@@ -1,4 +1,5 @@
 import { readZip } from "@/modules/import-export/archive";
+import { decode } from "@/modules/shared/xml-entities";
 
 // Text of Office Open XML and OpenDocument files for the search index.
 export const OFFICE_TYPES: Record<string, string> = {
@@ -17,26 +18,6 @@ export function officeKind(mime: string, name: string) {
   const ext = /\.([a-z]{3,4})$/i.exec(name)?.[1]?.toLowerCase();
   return ext && Object.values(OFFICE_TYPES).includes(ext) ? ext : null;
 }
-const entities: Record<string, string> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-  quot: '"',
-  apos: "'",
-};
-// XML text with its entities resolved; also for the spreadsheet preview
-// (modules/viewers/sheet-xlsx.ts, #402). A reference to no character stays as it is.
-export const decode = (text: string) =>
-  text.replace(/&(#x?[0-9a-f]+|\w+);/gi, (match, code: string) => {
-    if (code[0] === "#") {
-      const point =
-        code[1] === "x" || code[1] === "X"
-          ? parseInt(code.slice(2), 16)
-          : Number(code.slice(1));
-      return point <= 0x10ffff ? String.fromCodePoint(point) : match;
-    }
-    return entities[code] ?? match;
-  });
 // Text runs of the given element names, joined per paragraph. Attributes
 // end at the next "<" as well as at ">": with "[^>]*" every unclosed start
 // tag scanned on to the end of the part, which made a crafted part

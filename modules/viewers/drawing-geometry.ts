@@ -40,8 +40,6 @@ export function insertTransform(at: Pt, sx: number, sy: number, angle: number, b
 // the direction its x axis points to – for text heights and angles.
 export const matScale = (m: Mat) => Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1;
 export const matAngle = (m: Mat) => Math.atan2(m[1], m[0]);
-// Whether it mirrors (text then still reads left to right, as in CAD).
-export const matMirrors = (m: Mat) => m[0] * m[3] - m[1] * m[2] < 0;
 
 // Segments for a sweep of `angle` radians: 128 for a full circle, at
 // least 4, at most 1024 for very long arcs.
@@ -227,7 +225,6 @@ export class SnapIndex {
       return;
     }
     const area = Math.max((maxX - minX) * (maxY - minY), 1e-18);
-    // About eight points per cell.
     this.size = Math.max(Math.sqrt((area * 8) / n), (Math.max(maxX - minX, maxY - minY) || 1) / 4096, 1e-9);
     this.minX = minX;
     this.minY = minY;
@@ -244,7 +241,6 @@ export class SnapIndex {
   private key(x: number, y: number) {
     return this.cy(y) * this.columns + this.cx(x);
   }
-  // The nearest point within `radius` of (x, y), or null.
   nearest(x: number, y: number, radius: number): Pt | null {
     const points = this.points;
     let best = -1,
@@ -270,7 +266,6 @@ export class SnapIndex {
   }
 }
 
-// The distance of two points and its parts along the axes.
 export function measure(a: Pt, b: Pt) {
   return { distance: Math.hypot(b.x - a.x, b.y - a.y), dx: Math.abs(b.x - a.x), dy: Math.abs(b.y - a.y) };
 }

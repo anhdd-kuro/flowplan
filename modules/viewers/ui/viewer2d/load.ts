@@ -1,14 +1,12 @@
 // Fetches and reads a DXF or DWG drawing for the drawing viewer (#384):
-// the size limits of modules/files/model-formats.ts first (from the answer's
-// length, before the file is downloaded), then the worker
-// (parse-worker.ts), which answers with the scene to draw.
-import { modelTooLarge } from "@/modules/files/model-formats";
+// the worker (parse-worker.ts) answers with the scene to draw.
 import { dwgVersion } from "@/modules/viewers/drawing-model";
 import type { DrawingScene } from "@/modules/viewers/drawing-scene";
 import type { DrawingJob, DrawingResult } from "./drawing-data";
+import { LoadError, fetchModel, runWorker } from "@/modules/viewers/model-load";
 
 // The DWG reader (LibreDWG), served by Flowplan itself (app/libredwg).
-export const DWG_READER = "/libredwg/dist/libredwg-web.js";
+const DWG_READER = "/libredwg/dist/libredwg-web.js";
 
 export type DrawingProblem =
   | { kind: "too-large"; limitMb: number }
@@ -19,32 +17,11 @@ export type DrawingProblem =
   | { kind: "memory" }
   | { kind: "dwg"; release: string | null }
   | { kind: "reader"; offline: boolean };
-export class DrawingLoadError extends Error {
-  constructor(readonly problem: DrawingProblem) {
-    super(problem.kind);
-  }
-}
+export class DrawingLoadError extends LoadError<DrawingProblem> {}
 const fail = (problem: DrawingProblem) => new DrawingLoadError(problem);
 
-export type LoadedDrawing = { scene: DrawingScene; release: string | null };
-
-export async function loadDrawing(src: string, format: "dxf" | "dwg", signal: AbortSignal): Promise<LoadedDrawing> {
-  let response: Response;
-  try {
-    response = await fetch(src, { credentials: "same-origin", signal });
-  } catch (error) {
-    if (signal.aborted) throw error;
-    throw fail({ kind: "download" });
-  }
-  if (!response.ok) throw fail({ kind: "download" });
-  const early = modelTooLarge(format, Number(response.headers.get("content-length") || NaN));
-  if (early) {
-    void response.body?.cancel().catch(() => {});
-    throw fail({ kind: "too-large", limitMb: early });
-  }
-  const buffer = await response.arrayBuffer();
-  const late = modelTooLarge(format, buffer.byteLength);
-  if (late) throw fail({ kind: "too-large", limitMb: late });
+export async function loadDrawing(src: string, format: "dxf" | "dwg", signal: AbortSignal): Promise<{ scene: DrawingScene; release: string | null }> {
+  const buffer = await fetchModel(src, format, signal, fail);
   const version = format === "dwg" ? dwgVersion(new Uint8Array(buffer, 0, Math.min(6, buffer.byteLength))) : null;
   if (format === "dwg" && !version) throw fail({ kind: "dwg", release: null });
   const release = version?.release ?? version?.code ?? null;
@@ -52,31 +29,12 @@ export async function loadDrawing(src: string, format: "dxf" | "dwg", signal: Ab
   return { scene, release };
 }
 
-function inWorker(job: DrawingJob, signal: AbortSignal, release: string | null): Promise<DrawingScene> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL("./parse-worker.ts", import.meta.url), { type: "module" });
-    const done = () => {
-      worker.terminate();
-      signal.removeEventListener("abort", abort);
-    };
-    const abort = () => {
-      done();
-      reject(new DOMException("Aborted", "AbortError"));
-    };
-    signal.addEventListener("abort", abort);
-    worker.onmessage = (event: MessageEvent<DrawingResult>) => {
-      done();
-      const result = event.data;
-      if (result.ok) return resolve(result.scene);
-      if (result.error === "reader") reject(fail({ kind: "reader", offline: navigator.onLine === false }));
-      else if (result.error === "dwg") reject(fail({ kind: "dwg", release }));
-      else reject(fail({ kind: result.error }));
-    };
-    worker.onerror = () => {
-      done();
-      // An error the worker did not catch: LibreDWG gave up on the file.
-      reject(fail(job.format === "dwg" ? { kind: "dwg", release } : { kind: "parse" }));
-    };
-    worker.postMessage(job, [job.buffer]);
-  });
+async function inWorker(job: DrawingJob, signal: AbortSignal, release: string | null): Promise<DrawingScene> {
+  const result = await runWorker<DrawingResult>(new Worker(new URL("./parse-worker.ts", import.meta.url), { type: "module" }), job, signal);
+  // An error the worker did not catch: LibreDWG gave up on the file.
+  if (!result) throw fail(job.format === "dwg" ? { kind: "dwg", release } : { kind: "parse" });
+  if (result.ok) return result.scene;
+  if (result.error === "reader") throw fail({ kind: "reader", offline: navigator.onLine === false });
+  if (result.error === "dwg") throw fail({ kind: "dwg", release });
+  throw fail({ kind: result.error });
 }

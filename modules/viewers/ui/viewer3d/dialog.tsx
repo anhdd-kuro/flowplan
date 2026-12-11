@@ -22,14 +22,14 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useMenuKeys } from "@/modules/ui/ui/menu-keys";
-import { useViewerDialog } from "../use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { MODEL_FORMAT_LABELS, isCadFormat, type LengthUnit, type ModelFormat } from "@/modules/files/model-formats";
 import { cubeViewName, formatBox, formatLength, type CubeKey, type DimensionAxis, type FaceView, type StandardView, type Vec3 } from "@/modules/viewers/model-geometry";
 import { ModelLoadError, loadModel, type LoadProblem } from "./load";
 import { ModelScene, type Measurement, type ViewName } from "./scene";
 import { cn } from "@/modules/ui/cn";
-import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "../viewer-parts";
+import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "@/modules/ui/ui/viewer-parts";
 
 type Info = { size: Vec3; unit: LengthUnit; assumedUnit: boolean; triangles: number };
 

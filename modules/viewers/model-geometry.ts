@@ -41,8 +41,8 @@ export function formatLength(value: number, unit: string, locale = "en") {
   const text = rounded.toLocaleString(locale, { maximumFractionDigits: 6 });
   return unit ? `${text} ${unit}` : text;
 }
-// "30 × 20 × 10 mm"
-export function formatBox(size: Vec3, unit: string, locale = "en") {
+// "30 × 20 × 10 mm", "120 × 80 mm" (the drawing viewer)
+export function formatBox(size: readonly number[], unit: string, locale = "en") {
   const text = size.map((v) => roundLength(v).toLocaleString(locale, { maximumFractionDigits: 6 })).join(" × ");
   return unit ? `${text} ${unit}` : text;
 }
@@ -177,8 +177,6 @@ export function dimensionLines(min: Vec3, max: Vec3, up: Up, side: DimensionSide
   const gap = largest * 0.12;
   const over = gap * 0.35;
   const world = (p: Vec3) => fromModel(up, p[0], p[1], p[2]);
-  // [axis, the index it runs along, start, end (right, front, up), the
-  // index it is moved out along, and which way]
   // The camera's side of the box, and the other.
   const near = (i: number, sign: number) => (sign > 0 ? hi[i] : lo[i]);
   const r = near(0, side.right),
@@ -191,6 +189,8 @@ export function dimensionLines(min: Vec3, max: Vec3, up: Up, side: DimensionSide
   const height: [DimensionAxis, number, Vec3, Vec3, number, number] = side.frontish
     ? ["height", 2, [farR, f, lo[2]], [farR, f, hi[2]], 0, -side.right]
     : ["height", 2, [r, farF, lo[2]], [r, farF, hi[2]], 1, -side.front];
+  // [axis, the index it runs along, start, end (right, front, up), the
+  // index it is moved out along, and which way]
   const specs: [DimensionAxis, number, Vec3, Vec3, number, number][] = [
     ["width", 0, [lo[0], f, lo[2]], [hi[0], f, lo[2]], 1, side.front],
     ["depth", 1, [r, hi[1], lo[2]], [r, lo[1], lo[2]], 0, side.right],

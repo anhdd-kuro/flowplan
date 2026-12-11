@@ -29,13 +29,13 @@
 import { useEffect, useRef, useState } from "react";
 import { DownloadSimple, FileHtml, Info, Play, Stop, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { htmlPreviewUrl } from "@/modules/files/html-files";
+import { HTML_PREVIEW_REMEMBERED_HEADER, HTML_PREVIEW_SCRIPTS_HEADER, htmlPreviewUrl } from "@/modules/files/html-files";
 import { api } from "@/modules/ui/ui/ui";
-import { useViewerDialog } from "./use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { cn } from "@/modules/ui/cn";
-import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage } from "./viewer-parts";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, previewProblem, type PreviewProblem } from "@/modules/ui/ui/viewer-parts";
 
-type State = "loading" | "ready" | "large" | "missing" | "failed";
+type State = "loading" | "ready" | PreviewProblem;
 
 // The id of one's own uploaded file (/api/files/<id>), else null.
 const ownFileId = (src: string) => /\/api\/files\/([0-9a-f-]{36})(?:[?#]|$)/i.exec(src)?.[1] ?? null;
@@ -59,14 +59,14 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
     const controller = new AbortController();
     fetch(preview, { method: "HEAD", credentials: "same-origin", signal: controller.signal })
       .then((response) => {
-        const allowed = response.ok && response.headers.get("X-Flowplan-Preview-Scripts") === "allowed";
+        const allowed = response.ok && response.headers.get(HTML_PREVIEW_SCRIPTS_HEADER) === "allowed";
         setScriptsAllowed(allowed);
-        const remembered = response.headers.get("X-Flowplan-Preview-Remembered");
+        const remembered = response.headers.get(HTML_PREVIEW_REMEMBERED_HEADER);
         const offered = allowed && !!fileId && (remembered === "yes" || remembered === "no");
         setAlways(offered ? remembered === "yes" : null);
         // Remembered with this content: scripts from the start.
         setScripts(offered && remembered === "yes");
-        setState(response.ok ? "ready" : response.status === 413 ? "large" : [403, 404, 410, 415].includes(response.status) ? "missing" : "failed");
+        setState(response.ok ? "ready" : previewProblem(response.status));
       })
       .catch(() => {
         if (!controller.signal.aborted) setState("failed");
@@ -203,7 +203,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             <iframe
               key="scripts"
               className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-[0.5rem] bg-white scheme-light shadow-sheet max-sm:border-none max-sm:border-current max-sm:rounded-none max-sm:shadow-off"
-              src={`${preview}?scripts=1`}
+              src={htmlPreviewUrl(src, true)}
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
               title={t(`Vorschau von ${name}`, `Preview of ${name}`)}
@@ -215,22 +215,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
         {state === "loading" && (
           <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>
         )}
-        {state !== "loading" && state !== "ready" && (
-          <ViewerProblem>
-            <p>
-              {state === "large"
-                ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
-                : state === "missing"
-                  ? t("Diese Datei ist nicht (mehr) verfügbar.", "This file is not available (any more).")
-                  : t("Die Vorschau konnte nicht geladen werden.", "The preview could not be loaded.")}
-            </p>
-            {state !== "missing" && (
-              <a className="button" href={src} download={name}>
-                <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
-              </a>
-            )}
-          </ViewerProblem>
-        )}
+        {state !== "loading" && state !== "ready" && <ViewerProblem problem={state} src={src} name={name} />}
       </ViewerStage>
     </ViewerDialog>
   );

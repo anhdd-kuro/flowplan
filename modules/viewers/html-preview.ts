@@ -7,19 +7,17 @@
 // nothing loaded from anywhere – only pictures and fonts inside the file
 // (data:) and its own styles. Who may see it is decided by the caller
 // with the download's own checks (modules/files/file-access.ts, modules/publishing/publication.ts).
-import { open } from "node:fs/promises";
 import { HttpError } from "@/modules/platform/http-error";
-import { localUpload, uploadPath } from "@/modules/platform/storage";
-import { HTML_PREVIEW_LIMIT, isHtmlName } from "@/modules/files/html-files";
-import { ct } from "@/modules/platform/content-locale";
+import { HTML_PREVIEW_LIMIT, HTML_PREVIEW_REMEMBERED_HEADER, HTML_PREVIEW_SCRIPTS_HEADER, isHtmlName } from "@/modules/files/html-files";
+import { PREVIEW_HEADERS, previewLimit, readStored } from "./stored-preview";
 
-// The largest file the preview shows: FLOWPLAN_HTML_PREVIEW_MB (#398), default
-// 5 MB, at most 100 MB – the whole file is read into memory for a preview.
-export const HTML_PREVIEW_MAX_MB = 100;
-export function htmlPreviewLimit(raw = process.env.FLOWPLAN_HTML_PREVIEW_MB) {
-  const mb = Number(raw);
-  if (!raw || !Number.isFinite(mb) || mb <= 0) return HTML_PREVIEW_LIMIT;
-  return Math.round(Math.min(mb, HTML_PREVIEW_MAX_MB) * 1024 * 1024);
+// FLOWPLAN_HTML_PREVIEW_MB (#398), default 5 MB.
+export const htmlPreviewLimit = (raw = process.env.FLOWPLAN_HTML_PREVIEW_MB) => previewLimit(raw, HTML_PREVIEW_LIMIT);
+
+// Only files named .html/.htm, stored as a download (as every HTML upload
+// is) – never a picture or a PDF that happens to be named so.
+export function requireHtmlFile(file: { name: string; mime: string }) {
+  if (!isHtmlName(file.name) || !/^(application\/octet-stream|text\/html)$/.test(file.mime)) throw new HttpError(415, "Keine HTML-Datei.");
 }
 
 export const HTML_PREVIEW_CSP =
@@ -38,20 +36,12 @@ export const HTML_PREVIEW_SCRIPTS_CSP =
 export const HTML_PREVIEW_SCRIPTS_SANDBOX = "allow-scripts";
 
 // FLOWPLAN_HTML_PREVIEW_SCRIPTS: on unless 0/false/off. Off, the viewer
-// shows no button (it learns so from X-Flowplan-Preview-Scripts on its HEAD
+// shows no button (it learns so from HTML_PREVIEW_SCRIPTS_HEADER on its HEAD
 // request) and ?scripts=1 is ignored: the page comes with the scriptless
 // policy, as shown by default.
 export function htmlPreviewScriptsAllowed(raw = process.env.FLOWPLAN_HTML_PREVIEW_SCRIPTS) {
   return !/^(0|false|off|no)$/i.test((raw ?? "").trim());
 }
-export const HTML_PREVIEW_SCRIPTS_HEADER = "X-Flowplan-Preview-Scripts";
-// "Bei dieser Datei immer zulassen" (#425, modules/viewers/html-scripts-trust.ts): only
-// the signed-in route (app/api/files/[id]/html) tells, on HEAD and only
-// while scripts are allowed, whether the person remembered this file with
-// its current content ("yes") or not ("no"). Without the header (shared
-// links, published pages) the viewer offers no box: guests decide per
-// opening.
-export const HTML_PREVIEW_REMEMBERED_HEADER = "X-Flowplan-Preview-Remembered";
 
 // The character set to declare: a byte order mark, else a <meta charset>
 // (or http-equiv Content-Type) in the first 1024 bytes the browser's
@@ -77,26 +67,14 @@ export function htmlCharset(bytes: Uint8Array): string {
 export async function htmlPreviewResponse(
   req: Request,
   file: { id: string; name: string; mime: string },
-  // Asked only when the header is sent (see HTML_PREVIEW_REMEMBERED_HEADER).
+  // "Bei dieser Datei immer zulassen" (#425, html-scripts-trust.ts): only the
+  // signed-in route passes it, asked on HEAD while scripts are allowed.
+  // Without the header (shared links, published pages) the viewer offers no
+  // box: guests decide per opening.
   remembered?: () => Promise<boolean>,
 ) {
-  // Only files named .html/.htm, stored as a download (as every HTML upload
-  // is) – never a picture or a PDF that happens to be named so.
-  if (!isHtmlName(file.name) || !/^(application\/octet-stream|text\/html)$/.test(file.mime))
-    throw new HttpError(415, "Keine HTML-Datei.");
-  let handle;
-  try {
-    handle = await open((await localUpload(file.id)) ?? uploadPath(file.id), "r");
-  } catch {
-    throw new HttpError(404, "Datei fehlt.");
-  }
-  try {
-    const { size } = await handle.stat();
-    const limit = htmlPreviewLimit();
-    if (size > limit) {
-      const mb = Math.round((limit / 1024 / 1024) * 10) / 10;
-      throw new HttpError(413, ct(`Die Datei ist zu groß für die Vorschau (höchstens ${mb} MB).`, `The file is too large for the preview (at most ${mb} MB).`));
-    }
+  requireHtmlFile(file);
+  return await readStored(file.id, htmlPreviewLimit(), async (handle, { size }) => {
     // HEAD (the viewer asks before it frames the page) reads only as much
     // as the character set needs.
     const head = req.method === "HEAD";
@@ -112,13 +90,10 @@ export async function htmlPreviewResponse(
         "Content-Security-Policy": scripts ? HTML_PREVIEW_SCRIPTS_CSP : HTML_PREVIEW_CSP,
         [HTML_PREVIEW_SCRIPTS_HEADER]: allowed ? "allowed" : "off",
         ...remember,
-        "X-Content-Type-Options": "nosniff",
+        ...PREVIEW_HEADERS,
         "Cross-Origin-Resource-Policy": "same-origin",
         "Referrer-Policy": "no-referrer",
-        "Cache-Control": "private, no-store",
       },
     });
-  } finally {
-    await handle.close();
-  }
+  });
 }

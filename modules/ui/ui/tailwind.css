@@ -1469,11 +1469,11 @@
   animation-timing-function: ease-out;
 }
 
-/* The code converted to Tailwind (units U1 and U2: the viewers of
- * modules/viewers/ui; the file cards there still use the old CSS), and the
- * shadcn/ui components (U3). */
-@source "../../viewers/ui/viewer-state.tsx";
-@source "../../viewers/ui/viewer-parts.tsx";
+/* The code converted to Tailwind (units U1 and U2: the viewers' frame
+ * while their code loads, here, and the viewers of modules/viewers/ui; the
+ * file cards there still use the old CSS), and the shadcn/ui components (U3). */
+@source "viewer-state.tsx";
+@source "viewer-parts.tsx";
 @source "../../viewers/ui/html-viewer.tsx";
 @source "../../viewers/ui/html-viewer-dialog.tsx";
 @source "../../viewers/ui/sheet-viewer-dialog.tsx";

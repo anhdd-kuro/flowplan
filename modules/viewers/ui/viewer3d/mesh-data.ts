@@ -2,6 +2,7 @@
 // arrays (transferred, not copied) that the scene turns into three.js
 // meshes. In the model's own coordinates and units.
 import type { ModelFormat } from "@/modules/files/model-formats";
+import type { WorkerAnswer } from "@/modules/viewers/model-load";
 
 export type MeshData = {
   name: string;
@@ -14,8 +15,8 @@ export type MeshData = {
 };
 export type ParseJob = { format: ModelFormat; buffer: ArrayBuffer; wasmUrl: string };
 // "reader": the CAD reader (WebAssembly) could not be loaded.
-export type ParseError = "parse" | "empty" | "reader";
-export type ParseResult = { ok: true; meshes: MeshData[] } | { ok: false; error: ParseError; message: string };
+type ParseError = "parse" | "empty" | "reader";
+export type ParseResult = WorkerAnswer<{ meshes: MeshData[] }, ParseError>;
 
 export function transferables(meshes: MeshData[]): ArrayBuffer[] {
   const list: ArrayBuffer[] = [];

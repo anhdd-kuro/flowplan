@@ -21,7 +21,7 @@ import { cn } from "@/modules/ui/cn";
 import { useInkShortcuts } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PAGE_SELECTOR, PdfNotice, scrollToPage, scrollToPlace, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
-import { useViewerDialog } from "@/modules/viewers/ui/use-viewer-dialog";
+import { useViewerDialog } from "@/modules/ui/ui/use-viewer-dialog";
 import { PDF_CONTENTS, PdfOutlineList, PdfPageLinks, usePdfOutline } from "@/modules/ui/ui/pdf-links";
 import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { stepZoom } from "@/modules/shared/pinch-zoom";

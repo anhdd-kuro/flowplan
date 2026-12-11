@@ -2643,18 +2643,6 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     },
     {
-      "from": "modules/viewers/html-scripts-trust.ts",
-      "names": [
-        "entriesOf",
-        "save",
-        "htmlScriptsList"
-      ],
-      "to": [
-        "modules/viewers/html-scripts-trust.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
-    },
-    {
       "from": "modules/editor-kit/auto-link-rules.ts",
       "names": [
         "workspaceLinkRules",
@@ -4068,20 +4056,6 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the copy of the record grants is insert().select() with the new row id as a bound value. Nothing stays raw. Port an upstream SQL change into the query."
     },
     {
-      "from": "modules/viewers/ui/viewer-state.css",
-      "names": [
-        "*"
-      ],
-      "prefixes": [
-        "viewer-state"
-      ],
-      "to": [
-        "modules/viewers/ui/viewer-state.tsx",
-        "modules/ui/ui/view-fallback.css"
-      ],
-      "note": "Tailwind: the viewer frame's styles are utilities in viewer-state.tsx (the card's look in the frame, .viewer-state .view-unavailable, as [&_.view-unavailable] variants there); .view-unavailable and .view-unavailable p moved unchanged to modules/ui/ui/view-fallback.css."
-    },
-    {
       "from": "modules/viewers/ui/html-viewer.css",
       "names": [
         "*"
@@ -4093,21 +4067,6 @@
         "modules/viewers/ui/html-viewer-dialog.tsx"
       ],
       "note": "Tailwind: the html viewer's styles are utilities in html-viewer-dialog.tsx (@media (max-width: 600px) is `max-sm:`, below 40rem: the nearest breakpoint, docs/research/tailwind-v4.md §4)."
-    },
-    {
-      "from": "modules/viewers/ui/viewer3d.css",
-      "names": [
-        "*"
-      ],
-      "prefixes": [
-        "viewer3d",
-        "viewcube"
-      ],
-      "to": [
-        "modules/viewers/ui/viewer-parts.tsx",
-        "modules/viewers/ui/viewer3d/dialog.tsx"
-      ],
-      "note": "Tailwind (U2): the viewers' frame (bar, tools, note, stage, message, problem, hint, footer, measurements) is components in viewer-parts.tsx, used by the spreadsheet, office, HTML, 3D and drawing viewers; the view cube, View menu and dimension labels are utilities in viewer3d/dialog.tsx (the face in view by React, not [data-view] selectors). Scale: 14px → text-base, 13px → text-md, 12px → text-sm, 11px → text-xs, 9px → 0.5625rem; 8px/6px/5px/3px radius → rem, 10px → rounded-md, 999px → rounded-full; line-height 1.4/1.35 → leading-snug; @media (max-width: 600px) → max-sm:. The colour mixes are theme tokens of modules/ui/ui/tailwind.css (in srgb), the shadows and the stage gradient @utility there."
     },
     {
       "from": "modules/viewers/ui/viewer2d.css",
@@ -15751,6 +15710,350 @@
         "modules/scheduling/freebusy.ts"
       ],
       "note": "Only `max` is an option; the day window (8–18), the half-hour step and weekdays-only are fixed (no caller passed dayStart, dayEnd, step or weekends). The unexported Block, FREEBUSY_MAX_DAYS, busyBlocks and freeBusyQuery had no reader outside the file."
+    },
+    {
+      "from": "modules/viewers/html-scripts-trust.ts",
+      "names": [
+        "entriesOf",
+        "save",
+        "htmlScriptsList"
+      ],
+      "to": [
+        "modules/viewers/html-scripts-trust.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query. Untangle: htmlScriptsList returns RememberedHtmlFile (modules/auth/my-security.ts), and the route app/api/[...path]/handler.ts adds it to mySecurity's answer."
+    },
+    {
+      "from": "modules/ui/ui/viewer-state.css",
+      "names": [
+        "*"
+      ],
+      "prefixes": [
+        "viewer-state"
+      ],
+      "to": [
+        "modules/ui/ui/viewer-state.tsx",
+        "modules/ui/ui/view-fallback.css"
+      ],
+      "note": "Tailwind: the viewer frame's styles are utilities in viewer-state.tsx (the card's look in the frame, .viewer-state .view-unavailable, as [&_.view-unavailable] variants there); .view-unavailable and .view-unavailable p moved unchanged to modules/ui/ui/view-fallback.css."
+    },
+    {
+      "from": "modules/viewers/ui/viewer3d.css",
+      "names": [
+        "*"
+      ],
+      "prefixes": [
+        "viewer3d",
+        "viewcube"
+      ],
+      "to": [
+        "modules/ui/ui/viewer-parts.tsx",
+        "modules/viewers/ui/viewer3d/dialog.tsx"
+      ],
+      "note": "Tailwind (U2): the viewers' frame (bar, tools, note, stage, message, problem, hint, footer, measurements) is components in viewer-parts.tsx, used by the spreadsheet, office, HTML, 3D and drawing viewers; the view cube, View menu and dimension labels are utilities in viewer3d/dialog.tsx (the face in view by React, not [data-view] selectors). Scale: 14px → text-base, 13px → text-md, 12px → text-sm, 11px → text-xs, 9px → 0.5625rem; 8px/6px/5px/3px radius → rem, 10px → rounded-md, 999px → rounded-full; line-height 1.4/1.35 → leading-snug; @media (max-width: 600px) → max-sm:. The colour mixes are theme tokens of modules/ui/ui/tailwind.css (in srgb), the shadows and the stage gradient @utility there."
+    },
+    {
+      "from": "modules/viewers/ui/html-viewer.tsx",
+      "names": [
+        "openHtml",
+        "HtmlViewerHost",
+        "EVENT"
+      ],
+      "to": [
+        "modules/viewers/ui/html-viewer.tsx",
+        "modules/viewers/ui/viewer-host.tsx",
+        "modules/viewers/ui/viewer-kinds.ts"
+      ],
+      "note": "Untangle (viewers): the click on a file link, the open event and the Suspense frame are ViewerHost/clickedFile/openViewer of viewer-host.tsx, shared by the four hosts; its event name, block class, data attribute and name check are HTML of viewer-kinds.ts (the test reads them too). Port an upstream change of the host's click rule into clickedFile."
+    },
+    {
+      "from": "modules/viewers/ui/sheet-viewer.tsx",
+      "names": [
+        "openSheet",
+        "SheetViewerHost",
+        "EVENT"
+      ],
+      "to": [
+        "modules/viewers/ui/sheet-viewer.tsx",
+        "modules/viewers/ui/viewer-host.tsx",
+        "modules/viewers/ui/viewer-kinds.ts"
+      ],
+      "note": "Untangle (viewers): as html-viewer.tsx: the host is ViewerHost of viewer-host.tsx with SHEET."
+    },
+    {
+      "from": "modules/viewers/ui/office-viewer.tsx",
+      "names": [
+        "openOffice",
+        "OfficeViewerHost",
+        "EVENT"
+      ],
+      "to": [
+        "modules/viewers/ui/office-viewer.tsx",
+        "modules/viewers/ui/viewer-host.tsx",
+        "modules/viewers/ui/viewer-kinds.ts"
+      ],
+      "note": "Untangle (viewers): as html-viewer.tsx: the host is ViewerHost of viewer-host.tsx with OFFICE."
+    },
+    {
+      "from": "modules/viewers/ui/model-viewer.tsx",
+      "names": [
+        "openModel",
+        "ModelViewerHost",
+        "EVENT"
+      ],
+      "to": [
+        "modules/viewers/ui/model-viewer.tsx",
+        "modules/viewers/ui/viewer-host.tsx",
+        "modules/viewers/ui/viewer-kinds.ts"
+      ],
+      "note": "Untangle (viewers): as html-viewer.tsx: the host is ViewerHost of viewer-host.tsx with MODEL; the format is the host's `kind`. Behaviour change: a link marked as a download (comment attachments) downloads instead of opening the 3D viewer, as with the other viewers (tests/viewer-host.test.ts)."
+    },
+    {
+      "from": "modules/viewers/html-preview.ts",
+      "names": [
+        "HTML_PREVIEW_MAX_MB",
+        "htmlPreviewLimit",
+        "htmlPreviewResponse"
+      ],
+      "to": [
+        "modules/viewers/html-preview.ts",
+        "modules/viewers/stored-preview.ts"
+      ],
+      "note": "Untangle (viewers): the size limit from the environment, opening the stored file (404) and the 413 refusal are previewLimit/readStored of stored-preview.ts (PREVIEW_MAX_MB), shared with the spreadsheet and Office previews; the HTML file check is requireHtmlFile, also used by html-scripts-trust.ts."
+    },
+    {
+      "from": "modules/viewers/sheet-preview.ts",
+      "names": [
+        "SHEET_PREVIEW_MAX_MB",
+        "sheetPreviewLimit",
+        "readStoredSheet",
+        "sheetPreviewResponse"
+      ],
+      "to": [
+        "modules/viewers/sheet-preview.ts",
+        "modules/viewers/stored-preview.ts"
+      ],
+      "note": "Untangle (viewers): as html-preview.ts: previewLimit/readStored/PREVIEW_HEADERS of stored-preview.ts."
+    },
+    {
+      "from": "modules/viewers/office-preview.ts",
+      "names": [
+        "OFFICE_PREVIEW_MAX_MB",
+        "officePreviewLimit",
+        "OFFICE_PART_BYTES",
+        "OFFICE_MAIN_BYTES",
+        "OFFICE_TOTAL_BYTES",
+        "OFFICE_IMAGE_BYTES",
+        "readPptx",
+        "readDocx",
+        "PREVIEWED",
+        "readOffice",
+        "fileBytes",
+        "previewable",
+        "imagesOf",
+        "officePreviewResponse",
+        "officeImageResponse"
+      ],
+      "to": [
+        "modules/viewers/office-preview.ts",
+        "modules/viewers/stored-preview.ts",
+        "modules/viewers/ooxml-zip.ts"
+      ],
+      "note": "Untangle (viewers): as html-preview.ts (previewLimit/readStored/PREVIEW_HEADERS); the kinds the preview shows are checked once (previewedKind, which replaces PREVIEWED and previewable); the main part is mainPart of ooxml-zip.ts; the recent-pictures cache is written once (remember); the byte caps are no longer exported (nothing outside reads them)."
+    },
+    {
+      "from": "modules/viewers/sheet-xlsx.ts",
+      "names": [
+        "readXlsx",
+        "el"
+      ],
+      "to": [
+        "modules/viewers/sheet-xlsx.ts",
+        "modules/viewers/ooxml-zip.ts"
+      ],
+      "note": "Untangle (viewers): the capped ZIP reader and the OOXML relationship helpers moved to ooxml-zip.ts (redirects.json); zipParts takes its messages as a required argument, readXlsx passes the spreadsheet's (errors) and finds the workbook with mainPart; el is exported from ooxml-zip.ts."
+    },
+    {
+      "from": "modules/viewers/html-scripts-trust.ts",
+      "names": [
+        "htmlFileHash",
+        "previewableHash"
+      ],
+      "to": [
+        "modules/viewers/html-scripts-trust.ts"
+      ],
+      "note": "Untangle (viewers): the stored file's path is storedPath of stored-preview.ts and the HTML file check requireHtmlFile of html-preview.ts."
+    },
+    {
+      "from": "modules/auth/my-security.ts",
+      "names": [
+        "mySecurity",
+        "MySecurity"
+      ],
+      "to": [
+        "modules/auth/my-security.ts",
+        "app/api/[...path]/handler.ts"
+      ],
+      "note": "Untangle (viewers): mySecurity no longer reads the remembered HTML files (an upward import of viewers): the security route adds htmlScripts (htmlScriptsList) and MySecurity names it with RememberedHtmlFile. Port an upstream change of the htmlScripts field into the route."
+    },
+    {
+      "from": "modules/files/html-files.ts",
+      "names": [
+        "htmlPreviewUrl"
+      ],
+      "to": [
+        "modules/files/html-files.ts"
+      ],
+      "note": "Untangle (viewers): htmlPreviewUrl(src, scripts) also writes the ?scripts=1 address the viewer used to build itself."
+    },
+    {
+      "from": "modules/viewers/ui/html-viewer-dialog.tsx",
+      "names": [
+        "State",
+        "HtmlViewerDialog"
+      ],
+      "to": [
+        "modules/viewers/ui/html-viewer-dialog.tsx",
+        "modules/ui/ui/viewer-parts.tsx"
+      ],
+      "note": "Untangle (viewers): the status → problem mapping and the problem message with its download are previewProblem/ViewerProblem of viewer-parts.tsx; the header names come from modules/files/html-files.ts."
+    },
+    {
+      "from": "modules/viewers/ui/sheet-viewer-dialog.tsx",
+      "names": [
+        "State",
+        "SheetViewerDialog"
+      ],
+      "to": [
+        "modules/viewers/ui/sheet-viewer-dialog.tsx",
+        "modules/ui/ui/viewer-parts.tsx"
+      ],
+      "note": "Untangle (viewers): as html-viewer-dialog.tsx: previewProblem/ViewerProblem of viewer-parts.tsx (the spreadsheet's own text for an unreadable file is `text`)."
+    },
+    {
+      "from": "modules/viewers/ui/office-viewer-dialog.tsx",
+      "names": [
+        "State",
+        "OfficeViewerDialog"
+      ],
+      "to": [
+        "modules/viewers/ui/office-viewer-dialog.tsx",
+        "modules/ui/ui/viewer-parts.tsx"
+      ],
+      "note": "Untangle (viewers): as html-viewer-dialog.tsx: previewProblem/ViewerProblem of viewer-parts.tsx (the server's refusal and the Office text for an unreadable file are `text`)."
+    },
+    {
+      "from": "modules/viewers/ui/viewer2d/load.ts",
+      "names": [
+        "DWG_READER",
+        "DrawingLoadError",
+        "LoadedDrawing",
+        "loadDrawing",
+        "inWorker"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer2d/load.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): the fetch with the size limits, the error class and running the worker are fetchModel/LoadError/runWorker of model-load.ts, shared with the 3D viewer's loader."
+    },
+    {
+      "from": "modules/viewers/ui/viewer3d/load.ts",
+      "names": [
+        "LoadedModel",
+        "ModelLoadError",
+        "OCCT_WASM",
+        "DEFAULT_COLOR",
+        "loadModel",
+        "inWorker",
+        "surfaceMaterial"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer3d/load.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): as viewer2d/load.ts: fetchModel/LoadError/runWorker of model-load.ts; names used only in this file are no longer exported."
+    },
+    {
+      "from": "modules/viewers/ui/viewer2d/drawing-data.ts",
+      "names": [
+        "DrawingResult"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer2d/drawing-data.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): the answer's shape is WorkerAnswer of model-load.ts."
+    },
+    {
+      "from": "modules/viewers/ui/viewer3d/mesh-data.ts",
+      "names": [
+        "ParseError",
+        "ParseResult"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer3d/mesh-data.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): the answer's shape is WorkerAnswer of model-load.ts; ParseError is no longer exported."
+    },
+    {
+      "from": "modules/viewers/ui/viewer2d/parse-worker.ts",
+      "names": [
+        "post"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer2d/parse-worker.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): posting the answer is answer() of model-load.ts."
+    },
+    {
+      "from": "modules/viewers/ui/viewer3d/parse-worker.ts",
+      "names": [
+        "post"
+      ],
+      "to": [
+        "modules/viewers/ui/viewer3d/parse-worker.ts",
+        "modules/viewers/model-load.ts"
+      ],
+      "note": "Untangle (viewers): posting the answer is answer() of model-load.ts."
+    },
+    {
+      "from": "modules/viewers/ui/viewer2d/dialog.tsx",
+      "names": [
+        "formatSize"
+      ],
+      "to": [
+        "modules/viewers/model-geometry.ts"
+      ],
+      "note": "Untangle (viewers): the drawing's size text is formatBox of model-geometry.ts (it took a copy of it)."
+    },
+    {
+      "from": "modules/viewers/model-geometry.ts",
+      "names": [
+        "formatBox"
+      ],
+      "to": [
+        "modules/viewers/model-geometry.ts"
+      ],
+      "note": "Untangle (viewers): formatBox takes any number of edges, so the drawing viewer's size uses it too."
+    },
+    {
+      "from": "modules/viewers/drawing-geometry.ts",
+      "names": [
+        "matMirrors"
+      ],
+      "to": [],
+      "note": "Untangle (viewers): removed: nothing called it."
+    },
+    {
+      "from": "tests/html-scripts-trust.test.ts",
+      "names": [],
+      "to": [
+        "tests/html-scripts-trust.test.ts"
+      ],
+      "note": "Untangle (viewers): HTML_PREVIEW_REMEMBERED_HEADER is read from modules/files/html-files.ts, its owner with the viewer that reads the header (redirects.json)."
     }
   ]
 }

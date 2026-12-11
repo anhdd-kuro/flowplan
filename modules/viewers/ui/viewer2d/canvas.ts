@@ -6,8 +6,8 @@
 // keys pan. The measuring tool snaps to the nearest end or vertex. Drawn
 // only when something changes.
 import { SnapIndex, fitView, measure, panBy, toScreen, toWorld, zoomAt, type Pt, type View } from "@/modules/viewers/drawing-geometry";
-import { INK, shownBounds, type Batch, type DrawingScene } from "@/modules/viewers/drawing-scene";
-import { hexColor } from "@/modules/viewers/drawing-model";
+import { shownBounds, type Batch, type DrawingScene } from "@/modules/viewers/drawing-scene";
+import { INK, hexColor } from "@/modules/viewers/drawing-model";
 
 export type Paper = "light" | "dark";
 export type Measurement = { id: number; a: Pt; b: Pt; distance: number; dx: number; dy: number };

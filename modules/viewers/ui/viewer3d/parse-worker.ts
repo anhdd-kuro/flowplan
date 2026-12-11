@@ -6,6 +6,7 @@
 // file is opened. glTF/GLB and 3MF are read on the page (their loaders need
 // the DOM for textures and XML); see load.ts.
 import { transferables, type MeshData, type ParseJob, type ParseResult } from "./mesh-data";
+import { answer } from "@/modules/viewers/model-load";
 
 type OcctMesh = {
   name?: string;
@@ -81,15 +82,13 @@ async function parse(job: ParseJob): Promise<MeshData[]> {
   throw new Error(`Not read in the worker: ${job.format}`);
 }
 
-const post = (message: ParseResult, transfer: ArrayBuffer[] = []) =>
-  (self as unknown as { postMessage: (m: ParseResult, t: ArrayBuffer[]) => void }).postMessage(message, transfer);
 self.addEventListener("message", (event: MessageEvent<ParseJob>) => {
   parse(event.data).then(
     (meshes) => {
       const filled = meshes.filter((mesh) => mesh.position.length >= 9);
-      if (!filled.length) post({ ok: false, error: "empty", message: "No surfaces." });
-      else post({ ok: true, meshes: filled }, transferables(filled));
+      if (!filled.length) answer<ParseResult>({ ok: false, error: "empty", message: "No surfaces." });
+      else answer<ParseResult>({ ok: true, meshes: filled }, transferables(filled));
     },
-    (error) => post({ ok: false, error: (error as { reader?: boolean })?.reader ? "reader" : "parse", message: String((error as Error)?.message || error) }),
+    (error) => answer<ParseResult>({ ok: false, error: (error as { reader?: boolean })?.reader ? "reader" : "parse", message: String((error as Error)?.message || error) }),
   );
 });

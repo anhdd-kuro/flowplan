@@ -95,7 +95,6 @@ class HatchHandler {
       else if (g.code === 91) {
         const paths = num(g.value);
         for (let p = 0; p < paths && i < groups.length; p++) {
-          // Skip to the path's type flag.
           while (i < groups.length && peek().code !== 92) i++;
           if (i >= groups.length) break;
           const flag = num(take().value);

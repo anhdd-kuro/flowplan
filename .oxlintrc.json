@@ -439,8 +439,8 @@
   "overrides": [
     {
       "files": [
-        "modules/viewers/ui/viewer-state.tsx",
-        "modules/viewers/ui/viewer-parts.tsx",
+        "modules/ui/ui/viewer-state.tsx",
+        "modules/ui/ui/viewer-parts.tsx",
         "modules/viewers/ui/html-viewer.tsx",
         "modules/viewers/ui/html-viewer-dialog.tsx",
         "modules/viewers/ui/sheet-viewer-dialog.tsx",
