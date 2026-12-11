@@ -254,6 +254,9 @@
    "app-shell",
    "shared"
   ],
+  "modules/app-shell/ui/start-gate.tsx": [
+   "app-shell"
+  ],
   "modules/app-shell/ui/workspace-app.tsx": [
    "app-shell",
    "shared"
@@ -16579,6 +16582,7 @@
    "Light theme",
    "Links copied",
    "List / fit the view",
+   "Loading workspace …",
    "Lock page",
    "Lock pages",
    "Lock {0}",
@@ -17747,7 +17751,6 @@
    "Item {0} of {1}",
    "Keep original",
    "Like last time",
-   "Loading workspace …",
    "New title",
    "No address yet",
    "No content",
