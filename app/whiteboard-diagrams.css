@@ -5,10 +5,6 @@
    mode follow; the drawing itself keeps its own colours like every board
    item. */
 
-.wb-link-badge {
-  fill: var(--blue);
-  stroke: #ffffff;
-}
 @keyframes wb-player-in {
   from {
     opacity: 0;

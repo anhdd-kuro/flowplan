@@ -13,6 +13,7 @@ import { linkTarget } from "@/modules/whiteboards/whiteboard-diagram-model";
 import { followLink, frameContents, hotspots, prototypeFrames } from "@/modules/whiteboards/whiteboard-prototype";
 import { WhiteboardDefs, WhiteboardShape, type PageRef } from "./render";
 import { useBoardColors } from "./board-colors";
+import { BOARD_LINK_BADGE } from "./rich-styles";
 import { PLAYER_FRAME } from "./player-styles";
 
 const BAR_BUTTON =
@@ -201,7 +202,7 @@ export function PrototypeBadges({ items, zoom }: { items: WhiteboardItem[]; zoom
     <g data-ui className="wb-link-badges" pointerEvents="none">
       {linked.map((i) => (
         <g key={i.id} transform={`translate(${i.x + i.w} ${i.y})`}>
-          <circle r={r} className="wb-link-badge" strokeWidth={1.5 / zoom} />
+          <circle r={r} className={BOARD_LINK_BADGE} strokeWidth={1.5 / zoom} />
           <path d={`M ${-r * 0.35} ${r * 0.35} L ${r * 0.4} ${-r * 0.4} M ${-r * 0.1} ${-r * 0.4} H ${r * 0.4} V ${r * 0.1}`} className="stroke-white [stroke-linecap:round] [stroke-linejoin:round]" strokeWidth={1.6 / zoom} fill="none" />
         </g>
       ))}

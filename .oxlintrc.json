@@ -1189,6 +1189,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/rich-styles.ts", "modules/whiteboards/ui/rich-text.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-rich", "wb-link", "wb-tag", "wb-tags", "wb-link-badge"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["bg-position-[initial]", "rounded-[0.5625rem]", "rounded-[0.25rem]", "px-[0.25em]", "mr-[0.15em]", "text-[0.8em]", "content-['↗']", "rounded-[50%]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/embed-item.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-embed", "wb-embed-preview", "wb-embed-bar", "wb-embed-note"] }],
@@ -1226,7 +1236,7 @@
           {
             "allow": [
               "wb-library",
-              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip", "wb-player-bar", "wb-hotspot", "wb-link-badges", "wb-link-badge",
+              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip", "wb-player-bar", "wb-hotspot", "wb-link-badges",
               "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note", "no-select"
             ]
           }

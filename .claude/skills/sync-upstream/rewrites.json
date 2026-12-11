@@ -17400,6 +17400,49 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "Tailwind: player consent preview, live bar background and iframe. The common embed frame also styles SVG item groups, and the grip bar is shared with the PDF renderer."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-link",
+        ".wb-link:hover",
+        ".wb-mention",
+        "a.wb-mention::before",
+        "a.wb-mention:hover",
+        ".wb-mention-person",
+        ".wb-tags",
+        ".wb-tag",
+        ".wb-link-badge-box",
+        ".wb-link-badge",
+        ".wb-link-badge:hover"
+      ],
+      "prefixes": [
+        "wb-mention",
+        "wb-link-badge-box"
+      ],
+      "to": [
+        "modules/whiteboards/ui/rich-styles.ts",
+        "modules/whiteboards/ui/rich-text.tsx",
+        "modules/whiteboards/ui/prototype-player.tsx",
+        "app/whiteboard-board.css",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: Rich board items, table links (link-card.tsx), measurement (text-fit-measure.ts) and prototype circles use the shared utilities. The tag menu keeps its button cascade in the board sheet. Standalone exports keep their board-export.ts stylesheet and hooks."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-link-badge"
+      ],
+      "prefixes": [
+        "wb-link-badge"
+      ],
+      "to": [
+        "modules/whiteboards/ui/rich-styles.ts",
+        "modules/whiteboards/ui/rich-text.tsx",
+        "modules/whiteboards/ui/prototype-player.tsx"
+      ],
+      "note": "Tailwind: The prototype circle and the HTML link icon share fill and stroke."
     }
   ]
 }

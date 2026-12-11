@@ -23,76 +23,6 @@
 .wb-rich li {
   margin: 0.1em 0;
 }
-.wb-link {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
-  text-underline-offset: 2px;
-  cursor: pointer;
-}
-.wb-link:hover {
-  text-decoration-color: currentColor;
-}
-/* Mentions in board texts (#567, modules/whiteboards/ui/rich-text.tsx): a
-   page, record or person as a chip in the text's own colour, so it reads
-   on every fill and on the dark canvas. */
-.wb-mention {
-  border-radius: 4px;
-  padding: 0 0.25em;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-  text-decoration: none;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-}
-a.wb-mention::before {
-  content: "↗";
-  font-size: 0.8em;
-  margin-right: 0.15em;
-  opacity: 0.7;
-}
-a.wb-mention:hover {
-  background: color-mix(in srgb, currentColor 20%, transparent);
-}
-.wb-mention-person {
-  font-weight: 600;
-}
-.wb-tags {
-  display: flex;
-  gap: 4px;
-  overflow: hidden;
-  height: 100%;
-  align-items: center;
-}
-.wb-tag {
-  flex: none;
-  border-radius: 9px;
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.5;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.wb-link-badge-box {
-  overflow: visible;
-}
-.wb-link-badge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--blue);
-  color: var(--on-accent);
-  box-shadow: 0 1px 3px #0003;
-  cursor: pointer;
-}
-.wb-link-badge:hover {
-  background: var(--primary-hover);
-}
 .wb-card-excerpt {
   display: -webkit-box;
   -webkit-line-clamp: 4;
@@ -584,6 +514,16 @@ p.wb-frame-notes {
   flex-wrap: wrap;
   gap: 4px;
   padding: 2px 0;
+}
+:where(.wb-tags-edit) .wb-tag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .wb-tags-edit .wb-tag {
   cursor: pointer;

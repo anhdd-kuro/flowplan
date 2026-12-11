@@ -9,6 +9,7 @@
 // older version, is not shown. The title is a link (new tab, the system
 // browser in the apps); a double click opens it too. Table cells with a
 // lone address show the same preview, small (TableCellContent).
+import { BOARD_LINK } from "./rich-styles";
 import { useState } from "react";
 import { Play } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -115,7 +116,7 @@ export function TableCellContent({ text, links }: { text: string; links?: Record
             <Play size={14} weight="fill" />
           </button>
         </span>
-        <a className="wb-link" href={link.url} data-wb-href={link.url} target="_blank" rel="noopener noreferrer nofollow" title={link.url}>
+        <a className={BOARD_LINK} href={link.url} data-wb-href={link.url} target="_blank" rel="noopener noreferrer nofollow" title={link.url}>
           {link.provider}
         </a>
       </span>
@@ -128,7 +129,7 @@ export function TableCellContent({ text, links }: { text: string; links?: Record
         <span className="wb-cell-card">
           <WebImage className="wb-cell-thumb-image wb-cell-thumb" src={preview.image || preview.icon} />
           <span className="wb-cell-card-text">
-            <a className="wb-link" href={link.url} data-wb-href={link.url} target="_blank" rel="noopener noreferrer nofollow" title={link.url}>
+            <a className={BOARD_LINK} href={link.url} data-wb-href={link.url} target="_blank" rel="noopener noreferrer nofollow" title={link.url}>
               {preview.title}
             </a>
             <small>{preview.site}</small>
@@ -143,7 +144,7 @@ export function TableCellContent({ text, links }: { text: string; links?: Record
     <span className="wb-cell-text">
       {parts.map((part, i) =>
         part.href ? (
-          <a key={i} className="wb-link" href={part.href} data-wb-href={part.href} target="_blank" rel="noopener noreferrer nofollow">
+          <a key={i} className={BOARD_LINK} href={part.href} data-wb-href={part.href} target="_blank" rel="noopener noreferrer nofollow">
             {part.text}
           </a>
         ) : (
