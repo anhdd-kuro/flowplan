@@ -41,7 +41,7 @@ import { htmlToInline } from "../inline-markdown-html";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { fromAnkiOcclusion, type Occlusion } from "@/modules/document-model/study-occlusion";
-import { imageSize } from "../export-docx";
+import { imageSize } from "../image-size";
 import { studySettingsSchema } from "@/modules/shared/study-schema";
 import { importStudyHistory } from "@/modules/study/study-review";
 import { studyZone } from "@/modules/study/study-day";

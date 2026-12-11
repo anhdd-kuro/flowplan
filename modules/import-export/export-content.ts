@@ -128,6 +128,27 @@ export const fileId = (raw: string) => {
   return match ? match[1] : null;
 };
 
+// Links an export keeps: web addresses, mail, and pages of Flowplan the
+// person may read (as absolute addresses); files only when readable.
+export function exportUrl(raw: string, readable: (idOrUrl: string) => unknown, pageUrl: (id: string) => string, file?: (raw: string) => unknown) {
+  const base = appUrl();
+  let url: URL;
+  try {
+    url = new URL(raw, base);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:", "mailto:"].includes(url.protocol) || url.username || url.password) return null;
+  if (url.origin === new URL(base).origin) {
+    if (/^\/api\/files\/[a-f0-9-]{36}$/i.test(url.pathname)) return file && file(url.pathname) ? url.href : null;
+    if (url.hash.startsWith("#page=")) {
+      const id = new URLSearchParams(url.hash.slice(1)).get("page") || "";
+      return readable(id) ? pageUrl(id) : null;
+    }
+  }
+  return url.href;
+}
+
 // The sanitised HTML as a ProseMirror document, for the format walkers.
 export function documentNode(html: string) {
   // Page link chips (#466) as the links they are.

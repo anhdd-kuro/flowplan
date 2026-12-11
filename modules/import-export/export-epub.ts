@@ -10,9 +10,8 @@ import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { exportName } from "@/modules/shared/export-name";
-import { collectExportContent, withExportLookups, type ExportContent } from "./export-content";
+import { exportUrl, collectExportContent, withExportLookups, type ExportContent } from "./export-content";
 import { creditHtml, documentXhtml, xml } from "./export-xhtml";
-import { exportUrl } from "./export-docx";
 import { listLevelCss } from "./list-levels";
 import type { Identity } from "@/modules/shared/types";
 

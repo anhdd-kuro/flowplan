@@ -2,6 +2,20 @@
   "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`. `packages`: npm packages the fork replaced by a file of its own that keeps their API (`from` the package, `to` the fork file, `note` why); redirect-imports.mjs points every import of the package at that file.",
   "redirects": [
     {
+      "from": "modules/import-export/export-docx.ts",
+      "to": "modules/import-export/image-size.ts",
+      "names": [
+        "imageSize"
+      ]
+    },
+    {
+      "from": "modules/import-export/export-docx.ts",
+      "to": "modules/import-export/export-content.ts",
+      "names": [
+        "exportUrl"
+      ]
+    },
+    {
       "from": "modules/mobile/mobile-devices.ts",
       "to": "modules/mobile/device-session.ts",
       "names": [
