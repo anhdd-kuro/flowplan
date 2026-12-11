@@ -22,7 +22,7 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { envPluginOrigins } from "./plugin-origins";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { publicTree } from "@/modules/publishing/publication";
 import { recordScope } from "@/modules/publishing/record-share";
 import {

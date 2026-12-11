@@ -2,7 +2,7 @@
 // server, after the AI read check (modules/ai/access.ts), never taken from the
 // browser. Pages and records come as Markdown (the Markdown export), records
 // of a database view as a compact list of their properties.
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, eq, inArray } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";

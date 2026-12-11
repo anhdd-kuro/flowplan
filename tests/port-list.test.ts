@@ -313,6 +313,55 @@ test("VECTOR_TABLE/TRIGGER/FUNCTIONS are recorded in modules/platform/vector-nam
   );
 });
 
+// visibleFields/readableDatabase moved out of
+// modules/record-access/field-access.ts into
+// modules/record-access/visible-fields.ts, the composition of field-access
+// with the guest tags: field-access no longer loads guest-tags, which leaves
+// the database runtime cycle. Their upstream origin is lib/field-access.ts:
+// an upstream edit to a moved name lands in visible-fields.ts; the name that
+// stayed (hiddenFieldsFor) keeps its file.
+test("visibleFields/readableDatabase are recorded in modules/record-access/visible-fields.ts at their upstream origin", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const forkSets: Record<string, string[]> = {
+    "modules/record-access/field-access.ts": ["hiddenFieldsFor", "stripCells"],
+    "modules/record-access/visible-fields.ts": ["visibleFields", "readableDatabase"],
+  };
+  const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
+  const file = "lib/field-access.ts";
+  const names = ["visibleFields", "readableDatabase", "hiddenFieldsFor"];
+  const decl = (n: number) => (name: string) => `export async function ${name}() {\n  return ${n};\n}`;
+  const files = parseFiles([
+    { id: "base", file, text: lines(...names.map(decl(1))) },
+    { id: "tip", file, text: lines(...names.map(decl(2))) },
+  ]);
+  const diff = lines(
+    `diff --git a/${file} b/${file}`,
+    `--- a/${file}`,
+    `+++ b/${file}`,
+    ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export async function ${name}() {`, "-  return 1;", "+  return 2;"]),
+  );
+  const items = analyzeFile({
+    file,
+    status: "M",
+    forkFile: "modules/record-access/field-access.ts",
+    baseDecls: files.get("base"),
+    tipDecls: files.get("tip"),
+    hunks: parseHunks(diff).get(file),
+    fork,
+    redirects: conf("redirects.json").redirects,
+    rewrites: conf("rewrites.json").rewrites,
+  }) as Item[];
+  assert.deepEqual(
+    items.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["visibleFields", "moved", "modules/record-access/visible-fields.ts"],
+      ["readableDatabase", "moved", "modules/record-access/visible-fields.ts"],
+      ["hiddenFieldsFor", "auto", undefined],
+    ],
+  );
+});
+
 // The lock checks moved out of modules/page-locks/page-locks.ts and
 // modules/page-locks/protected-pages.ts into the leaf
 // modules/page-locks/page-lock-check.ts, which both re-exporting files

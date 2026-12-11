@@ -19852,6 +19852,38 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "Calendar steps, fields, facts and results use utilities. calendar-narrow retains the inclusive 600px cutoff. Shared meeting summary, workspace tiles, hints and completion styling remain in their stylesheets."
+    },
+    {
+      "from": "tests/field-access.test.ts",
+      "names": [],
+      "to": [
+        "tests/field-access.test.ts"
+      ],
+      "note": "visibleFields moved from field-access.ts to visible-fields.ts (it composes field-access with guest-tags, cutting the database runtime cycle); import it from its new file. All assertions stay in place."
+    },
+    {
+      "from": "tests/study-hidden-filter.test.ts",
+      "names": [],
+      "to": [
+        "tests/study-hidden-filter.test.ts"
+      ],
+      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
+    },
+    {
+      "from": "tests/database-query.test.ts",
+      "names": [],
+      "to": [
+        "tests/database-query.test.ts"
+      ],
+      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
+    },
+    {
+      "from": "tests/row-window.test.ts",
+      "names": [],
+      "to": [
+        "tests/row-window.test.ts"
+      ],
+      "note": "visibleFields moved from field-access.ts to visible-fields.ts; import it from its new file. All assertions stay in place."
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { visibleRows } from "@/modules/record-access/row-access";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { eq } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";

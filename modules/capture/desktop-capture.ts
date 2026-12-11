@@ -40,7 +40,7 @@ import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { localToInstant, validZone } from "@/modules/shared/date-values";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
