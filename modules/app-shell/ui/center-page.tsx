@@ -10,7 +10,7 @@
 // window closes), "Daneben öffnen" (the split view, where there is room)
 // and ×; Escape and a click beside the window close it, the focus goes
 // back to where it was (modules/ui/ui/ui.tsx Modal). On phones it fills the
-// screen. modules/app-shell/ui/workspace-app.tsx keeps it in the address
+// screen. modules/app-shell/ui/use-center-page.ts keeps it in the address
 // (?center=<id>) and closes it when the page underneath changes.
 import type { ComponentProps } from "react";
 import { ArrowsOut, SquareSplitHorizontal } from "@phosphor-icons/react";

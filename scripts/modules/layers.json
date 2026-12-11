@@ -82,7 +82,7 @@
     {
       "name": "shell",
       "modules": {
-        "app-shell": "the client frame: sidebar, routing, dialogs and device panel layout (ui/use-workspace-layout.ts); may import anything, including settings; registers the host screens and their slots (ui/host-registration.ts, imported by ui/workspace-app.tsx)"
+        "app-shell": "the client frame: sidebar, routing, dialogs, device panel layout (ui/use-workspace-layout.ts) and the centred page (ui/use-center-page.ts); may import anything, including settings; registers the host screens and their slots (ui/host-registration.ts, imported by ui/workspace-app.tsx)"
       }
     },
     {
