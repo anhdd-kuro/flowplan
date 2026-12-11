@@ -24,7 +24,7 @@ import {
   type NoticeKind,
   type NoticeMemory,
 } from "@/modules/admin/limits-summary";
-import { resetText, useAiQuota } from "@/modules/ai/ui/ai-quota";
+import { resetText, useAiQuota } from "./ai-quota";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 import { BANNER, BANNERS, BANNER_CLOSE, BANNER_ICONS, BANNER_LINK, BANNER_TEXT } from "./admin-parts";

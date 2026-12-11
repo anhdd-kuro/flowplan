@@ -1,6 +1,6 @@
 // Administration → Überwachung in tabs (modules/settings/ui/admin/monitoring.tsx):
 // each tab asks /api/admin/monitoring?view=<tab> for only what it shows
-// (modules/admin/admin-monitoring.ts monitoringViewFor), the old addresses of single
+// (modules/admin-console/admin-monitoring.ts monitoringViewFor), the old addresses of single
 // cards open their tab (monitoring-tabs.ts), and the whole answer without
 // `view` stays for flowplan-admin.
 import { test } from "node:test";
@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-monitoring-
 delete process.env.FLOWPLAN_METRICS;
 const { run, id } = await import("../modules/platform/db");
 const { recordOpsEvent, flushOpsEvents } = await import("../modules/platform/ops-events");
-const { monitoringViewFor, monitoringOverview, MONITORING_VIEWS } = await import("../modules/admin/admin-monitoring");
+const { monitoringViewFor, monitoringOverview, MONITORING_VIEWS } = await import("../modules/admin-console/admin-monitoring");
 const { MONITORING_TABS, TAB_ANCHORS, tabOfAnchor, cardOfAnchor } = await import("../modules/settings/ui/admin/monitoring-tabs");
 const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 

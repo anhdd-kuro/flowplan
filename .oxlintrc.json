@@ -1770,7 +1770,7 @@
               "sr-only", "text-button", "login-form", "login-switch", "move-progress", "move-progress-head", "admin-usage-bar", "admin-break",
               "mon-sent", "assistant-hint", "control-lg", "font-mono", "no-select",
               "instance-banners", "instance-banner", "maintenance-banner", "move-banner", "limits-notice", "encryption-settings",
-              "setup-restore", "setup-restore-form"
+              "setup-restore", "setup-restore-form", "ai-quota-note"
             ]
           }
         ],

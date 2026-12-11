@@ -21,6 +21,7 @@ const { SCHEMA_VERSION, id, one, reopenDatabase, run } = await import("../module
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { runScheduledBackup, startBackupWorker } = await import("../modules/admin/scheduled-backup");
+const { backupFollowUps } = await import("../modules/api/instance-duties");
 const { databaseCopy } = await import("../modules/admin/backup-copy");
 const { instanceBackupStream } = await import("../modules/admin/instance-backup");
 const { sealStream } = await import("../modules/platform/encryption");
@@ -343,7 +344,7 @@ test("an uploaded database-only backup counts the files this instance's own buck
 test("a new instance makes no scheduled backup before its first account", async (t) => {
   const dir = await freshInstance();
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
-  startBackupWorker();
+  startBackupWorker(backupFollowUps);
   // The first check a minute after the start: nothing to back up yet – an
   // empty copy would become the newest backup next to an old instance's.
   t.mock.timers.tick(60_000);

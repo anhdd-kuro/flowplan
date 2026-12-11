@@ -30,7 +30,7 @@
 // übernehmen?" and the protective settings as unticked checklist lines,
 // under a banner "Vorschlag aus einem Link – prüfe ihn …". The proposal of
 // the administrator's assistant goes out the same way: "Als Link kopieren"
-// and "Als Einstellungsdatei herunterladen" (modules/admin/settings-file.ts format).
+// and "Als Einstellungsdatei herunterladen" (modules/admin-console/settings-file.ts format).
 //
 // Where it shows: the introduction (modules/onboarding/ui/onboarding.tsx, steps
 // "features" and "instanceFeatures", whose footer drives it through

@@ -1,7 +1,7 @@
 // The administrators' widgets of the apps (flowplan-app): the state of the
 // instance, live numbers and storage, read in the background with the
 // app's device token (GET /api/mobile/admin-summary, modules/mobile/mobile-devices.ts).
-// The administration itself (modules/admin/admin-summary.ts, modules/admin/admin-monitoring.ts)
+// The administration itself (modules/admin/admin-summary.ts, modules/admin-console/admin-monitoring.ts)
 // refuses every token; this is a small, read-only extract of it:
 //
 // - only for a device whose person is an instance administrator right now –

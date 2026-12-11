@@ -77,7 +77,7 @@ export async function storedWorkflowLimits(): Promise<StoredWorkflowLimits> {
 }
 // The stored limits and switches (null follows the environment); fields
 // not given keep their value. Also the instance settings file's
-// "instance.workflowLimits" (modules/admin/settings-file.ts).
+// "instance.workflowLimits" (modules/admin-console/settings-file.ts).
 export async function saveWorkflowLimits(actorId: string, raw: unknown) {
   const next = workflowLimitsSchema.parse(raw);
   const merged = { ...(await storedWorkflowLimits()), ...next };

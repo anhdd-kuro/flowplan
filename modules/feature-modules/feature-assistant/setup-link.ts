@@ -271,7 +271,7 @@ export function personPart(
 }
 
 // ---- The same proposal as an instance settings file (#447,
-// modules/admin/settings-file.ts): only the keys the proposal sets – every other
+// modules/admin-console/settings-file.ts): only the keys the proposal sets – every other
 // setting of the instance stays as it is on import ("Prüfen" first, as for
 // every file).
 export function setupSettingsFile(config: SetupConfig): Record<string, unknown> {

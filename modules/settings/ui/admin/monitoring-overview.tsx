@@ -26,7 +26,7 @@ import {
   VideoCamera,
   WarningCircle,
 } from "@phosphor-icons/react";
-import type { MonitoringOverviewTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringOverviewTab } from "@/modules/admin-console/admin-monitoring";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";

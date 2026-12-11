@@ -27,19 +27,19 @@ import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { sessionsTable } from "@/modules/platform/db-schema/sessions";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { webhookDeliveriesTable } from "@/modules/platform/db-schema/webhook-deliveries";
-import { opsAlertsTable } from "./db-schema/ops-alerts";
-import { restartEventsTable } from "./db-schema/restart-events";
+import { opsAlertsTable } from "@/modules/admin/db-schema/ops-alerts";
+import { restartEventsTable } from "@/modules/admin/db-schema/restart-events";
 import { buildInfo } from "@/modules/platform/build-info";
-import { instanceMetrics } from "./instance-ops";
+import { instanceMetrics } from "@/modules/admin/instance-ops";
 import { mailStatus } from "@/modules/notifications/mail";
-import { backupRuns, scheduledBackupStatus } from "./scheduled-backup";
-import { markdownExportStatus } from "./scheduled-markdown-export";
+import { backupRuns, scheduledBackupStatus } from "@/modules/admin/scheduled-backup";
+import { markdownExportStatus } from "@/modules/admin/scheduled-markdown-export";
 import { storageStatus } from "@/modules/platform/storage";
 import { instanceAiSettings } from "@/modules/ai/settings";
 import { instanceProviderConfig } from "@/modules/ai/resolve";
 import { listModels } from "@/modules/ai/providers";
-import { pendingRestore } from "./instance-backup";
-import { activeAlerts, alertsConfigured, opsEventSummary, requireOpsAdmin, storageByWorkspace, storedMaintenance, webhookFailures, workerStatuses, LOGIN_ALERT_THRESHOLD } from "./admin-ops";
+import { pendingRestore } from "@/modules/admin/instance-backup";
+import { activeAlerts, alertsConfigured, opsEventSummary, requireOpsAdmin, storageByWorkspace, storedMaintenance, webhookFailures, workerStatuses, LOGIN_ALERT_THRESHOLD } from "@/modules/admin/admin-ops";
 import {
   activeSeries,
   aiProviderPing,
@@ -56,12 +56,12 @@ import {
   routeStats,
   storageTrend,
   type RequestRange,
-} from "./metrics";
+} from "@/modules/admin/metrics";
 import { pushSummary } from "@/modules/notifications/push-status";
 import { cpuByArea, serverNow, serverSeries } from "@/modules/platform/server-metrics";
 import { aiDaily } from "@/modules/ai/ai-statistics";
 import { recommendations } from "./recommendations-data";
-import type { UpdateStatus } from "./update-check";
+import type { UpdateStatus } from "@/modules/admin/update-check";
 import type { Identity } from "@/modules/shared/types";
 import { systemOverview } from "@/modules/admin/cluster/system";
 import { mediaServerHealth } from "@/modules/calls/media-status";

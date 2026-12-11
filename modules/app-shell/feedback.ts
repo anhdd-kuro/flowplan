@@ -3,7 +3,7 @@
 // phone's "Mehr" sheet and the command palette.
 //
 // The instance setting "Feedback geht an" (modules/instance/instance-settings.ts
-// `feedback`, resolved per person by modules/admin/feedback-target.ts) decides what
+// `feedback`, resolved per person by modules/admin-console/feedback-target.ts) decides what
 // the entries do:
 // - "github" (default): the project's issue forms on GitHub
 //   (.github/ISSUE_TEMPLATE/bug_report.yml, feature_request.yml) and the
@@ -25,7 +25,7 @@ export const FEEDBACK_TARGETS = ["github", "form", "off"] as const;
 export type FeedbackTarget = (typeof FEEDBACK_TARGETS)[number];
 export type FeedbackKind = "bug" | "idea";
 
-// What each person's boot data says (modules/admin/feedback-target.ts feedbackFor):
+// What each person's boot data says (modules/admin-console/feedback-target.ts feedbackFor):
 // with a form, its token – null when this person may not fill it in.
 export type FeedbackView = { target: "github" } | { target: "off" } | { target: "form"; token: string | null };
 

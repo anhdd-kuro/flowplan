@@ -5,7 +5,7 @@
 // A time slot picked in the error chart opens Fehler & Sicherheit with
 // the errors of that slot (monitoring.tsx).
 import { Sparkle } from "@phosphor-icons/react";
-import type { MonitoringUsageTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringUsageTab } from "@/modules/admin-console/admin-monitoring";
 import { AI_FEATURES } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";

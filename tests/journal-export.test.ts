@@ -21,7 +21,8 @@ const { exportMarkdown, exportFolder } = await import("../modules/import-export/
 const { importZip } = await import("../modules/import-export/zip-import");
 const { writeZip } = await import("../modules/import-export/archive");
 const { withContentLocale } = await import("../modules/platform/content-locale");
-const { setMarkdownExport, runMarkdownExports, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
+const { setMarkdownExport, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
+const { runMarkdownExports } = await import("../modules/import-export/scheduled-markdown-export-run");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.

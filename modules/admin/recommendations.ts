@@ -4,7 +4,7 @@
 // the thresholds, and says why in a sentence built from the numbers, with
 // a page of the documentation. Gathering the snapshot, caching (at most
 // every 15 minutes) and what administrators hid or postponed live in
-// modules/admin/recommendations-data.ts; this file does no I/O, so every rule is
+// modules/admin-console/recommendations-data.ts; this file does no I/O, so every rule is
 // tested on its own (tests/recommendations.test.ts).
 //
 // Texts are German and English side by side ([de, en]); the browser picks

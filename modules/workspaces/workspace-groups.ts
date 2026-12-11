@@ -13,7 +13,7 @@
 // - the property rules of databases (databases.fields, `access.read/write`
 //   `{ groups: [...] }`, modules/record-access/field-access.ts).
 // Renaming therefore keeps everything working. Only the limits file
-// (modules/admin/limits-file.ts) names a workspace group by its workspace's and its
+// (modules/admin-console/limits-file.ts) names a workspace group by its workspace's and its
 // own name: an exported file has to use the new name afterwards (the import
 // says "not_found" for the old one, it never applies it to another group) –
 // the rename answers `limitsFile: true` so the page can say so.

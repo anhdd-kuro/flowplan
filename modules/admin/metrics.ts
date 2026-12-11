@@ -1,4 +1,4 @@
-// Usage statistics of the instance for the monitoring (modules/admin/admin-monitoring.ts):
+// Usage statistics of the instance for the monitoring (modules/admin-console/admin-monitoring.ts):
 // requests, 5xx answers and latency per minute, the people active per hour,
 // AI tokens per day and feature, storage and disk per day, push deliveries
 // per hour, channel and result (modules/notifications/push-status.ts), the time per API route

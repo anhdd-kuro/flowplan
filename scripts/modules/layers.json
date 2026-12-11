@@ -76,7 +76,8 @@
     {
       "name": "settings",
       "modules": {
-        "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use are in ui (ui/form-primitives.tsx), the level-aware cards and rows, the settings level and the section list in settings-kit"
+        "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use are in ui (ui/form-primitives.tsx), the level-aware cards and rows, the settings level and the section list in settings-kit",
+        "admin-console": "what the administration screens report about and set for every feature, server side: the monitoring overview with its recommendations (admin-monitoring.ts, recommendations-data.ts: AI statistics, calls and media server health), the limits file and the settings file with their AI quota and model rules (limits-file.ts, settings-file.ts) and where the Feedback entries lead (feedback-target.ts). Here, not in admin, because they import the AI, calls and page-locks modules above it; admin keeps the services other modules use (metrics, alerts, backups, maintenance notice). Only settings, the API and the admin routes import it"
       }
     },
     {

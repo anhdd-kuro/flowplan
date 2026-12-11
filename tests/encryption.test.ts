@@ -54,7 +54,8 @@ const { ensureLocal, storageEncryption, encryptExistingObjects } = await import(
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
 const { instanceBackupStream, stageInstanceRestore } = await import("../modules/admin/instance-backup");
-const { setMarkdownExport, runMarkdownExports } = await import("../modules/admin/scheduled-markdown-export");
+const { setMarkdownExport } = await import("../modules/admin/scheduled-markdown-export");
+const { runMarkdownExports } = await import("../modules/import-export/scheduled-markdown-export-run");
 const { encryptionOverview } = await import("../modules/admin/encryption-status");
 
 const first = randomBytes(32).toString("base64");

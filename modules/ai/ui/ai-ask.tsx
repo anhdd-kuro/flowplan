@@ -23,7 +23,7 @@
 // (read-only), then proposes steps to check and run (modules/ai/ui/ai-plan.tsx,
 // loaded only then). Plain questions go straight to the answer; the switch
 // "Nur antworten" turns plans off.
-import { AiQuotaNote } from "./ai-quota";
+import { AiQuotaNote } from "@/modules/admin/ui/ai-quota";
 import { AiModelRadios } from "./ai-model-choice";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowClockwise, ArrowSquareOut, ArrowUp, CalendarCheck, CaretDown, ChatText, Check, Copy, FileText, Info, Lifebuoy, ListBullets, ListChecks, MagnifyingGlass, PencilLine, Plus, PushPin, PushPinSlash, Sparkle, Stop, Warning, X } from "@phosphor-icons/react";

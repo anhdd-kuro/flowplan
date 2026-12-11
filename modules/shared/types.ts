@@ -585,7 +585,7 @@ export type Bootstrap = {
     marketplace?: import("@/modules/shared/marketplace-client-config").MarketplaceClientConfig | null;
     // Settings → Über Flowplan (modules/instance/about.ts); `update` only for administrators.
     about?: import("@/modules/instance/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
-    // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).
+    // Where the Feedback entries lead (#846, modules/admin-console/feedback-target.ts).
     feedback?: import("@/modules/app-shell/feedback").FeedbackView;
   };
   members: (User & { role: Role; guest?: number })[];

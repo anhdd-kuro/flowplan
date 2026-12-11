@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
 // The instance settings file (#447, Administration → Instanz → Einstellungen
-// exportieren / importieren, modules/admin/settings-file.ts): an administrator exports
+// exportieren / importieren, modules/admin-console/settings-file.ts): an administrator exports
 // the file (a download named after the host and the day, without secrets),
 // checks it unchanged (no changes), changes the instance's name in it,
 // checks again (the change in words), is refused a secret's value, applies

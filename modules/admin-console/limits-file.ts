@@ -104,7 +104,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
-import { groupLimitRules, normalizeGroupLimits, upsertGroupLimits, type GroupLimits } from "./user-limits";
+import { groupLimitRules, normalizeGroupLimits, upsertGroupLimits, type GroupLimits } from "@/modules/admin/user-limits";
 import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { instanceAiSettings, type AiPrice } from "@/modules/ai/settings";
 import { cleanLimits, instanceModelOptions, MODEL_NAME, quotaRules, quotaSettings } from "@/modules/ai/quota";

@@ -6,7 +6,7 @@
 // restarts and every event of 14 days with its filter.
 import { useState } from "react";
 import { CheckCircle } from "@phosphor-icons/react";
-import type { MonitoringEvent, MonitoringSecurityTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringEvent, MonitoringSecurityTab } from "@/modules/admin-console/admin-monitoring";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, ChartTable, Legend } from "@/modules/ui/ui/charts";
 import { EmptyState } from "@/modules/ui/ui/form-primitives";

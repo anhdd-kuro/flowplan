@@ -367,7 +367,7 @@ export async function pushStatusFor(user: Identity, options: { force?: boolean }
   return pushStatus({ force: !!options.force });
 }
 
-// For the tiles (modules/admin/admin-summary.ts, modules/admin/admin-monitoring.ts): what is
+// For the tiles (modules/admin/admin-summary.ts, modules/admin-console/admin-monitoring.ts): what is
 // known now, without a network request and without creating a key.
 export async function pushSummary(now = Date.now()) {
   const relay = relaySetup();

@@ -152,7 +152,7 @@ export const instanceSettingsSchema = z.object({
   // (modules/admin/user-limits.ts); admins are exempt.
   publicMinAgeDays: z.number().int().min(0).max(3650).default(0),
   publicDailyLimit: z.number().int().min(0).max(10_000).default(0),
-  // "Feedback geht an" (#846, modules/admin/feedback-target.ts): the Feedback entries
+  // "Feedback geht an" (#846, modules/admin-console/feedback-target.ts): the Feedback entries
   // of the help menu lead to the Flowplan project on GitHub, to a form of
   // this instance (its database page and form view) or nowhere.
   // Calls with the media server (#954, modules/calls/recording.ts): days a

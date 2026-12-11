@@ -4,7 +4,7 @@
 // read a guest's media without importing the whole call store.
 import { z } from "zod";
 
-export const STALE_MS = 70_000;
+export { STALE_MS } from "@/modules/shared/call-stale";
 
 const streamId = z.string().regex(/^[A-Za-z0-9{}_-]{1,100}$/);
 export const mediaSchema = z.object({

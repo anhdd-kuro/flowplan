@@ -1,4 +1,4 @@
-// The live panels of the settings' start page (#532, modules/admin/admin-monitoring.ts
+// The live panels of the settings' start page (#532, modules/admin-console/admin-monitoring.ts
 // monitoringStart, modules/settings/ui/admin/live-panels.tsx): accounts per
 // day, sign-ins per hour, the backup runs, the AI people count – real data
 // only, numbers without names.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-start-glanc
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one } = await import("../modules/platform/db");
 const metrics = await import("../modules/admin/metrics");
-const { accountsGlance, signinsGlance, backupsGlance, monitoringGlance, monitoringStart, forgetMonitoringGlance } = await import("../modules/admin/admin-monitoring");
+const { accountsGlance, signinsGlance, backupsGlance, monitoringGlance, monitoringStart, forgetMonitoringGlance } = await import("../modules/admin-console/admin-monitoring");
 const { backupRuns, runScheduledBackup, BACKUP_RUNS_KEEP } = await import("../modules/admin/scheduled-backup");
 const { aiDaily } = await import("../modules/ai/ai-statistics");
 const { localDay } = metrics;

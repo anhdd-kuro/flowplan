@@ -5,8 +5,8 @@ import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK as MARK, type AiFeature, type AiRe
 import type { DatabaseNote } from "./database-note";
 import type { ResolvedTitle } from "./title-links";
 
-// Whether the feature can be used (boot.ai from the bootstrap).
-export const aiUsable = (status: AiStatus | null | undefined, feature: AiFeature) => !!status?.features[feature]?.ok;
+// Whether the feature can be used (boot.ai from the bootstrap): modules/shared/ai-usable.ts.
+export { aiUsable } from "@/modules/shared/ai-usable";
 // Whether the AI may read this page (false: show "KI hat keinen Zugriff").
 export const aiPageReadable = (status: AiStatus | null | undefined, pageId: string) => !!status?.enabled && !status.excludedPages.includes(pageId);
 export const aiReasonText = (reason: AiReason | undefined, t: (de: string, en: string) => string) =>

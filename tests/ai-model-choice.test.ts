@@ -36,7 +36,7 @@ const { aiRuleView } = await import("../modules/ai/admin-rule");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
 import type { ModelRule } from "../modules/shared/quota-shared";
-import type { LimitsImportResult } from "../modules/admin/limits-file";
+import type { LimitsImportResult } from "../modules/admin-console/limits-file";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();

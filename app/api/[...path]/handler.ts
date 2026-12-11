@@ -81,7 +81,8 @@ import { encryptExisting, encryptionOverview } from "@/modules/admin/encryption-
 import { recordActivity, userActivity } from "@/modules/admin/user-activity";
 import { pageShares } from "@/modules/workspaces/page-share";
 import { documentLog, encryptedArchive, identityOf, requirePlaintext, requirePlaintextSpace, spaceKeys } from "@/modules/auth/e2ee-server";
-import { exportablePages, markdownExportStatus, runMarkdownExports, setMarkdownExport } from "@/modules/admin/scheduled-markdown-export";
+import { markdownExportStatus, setMarkdownExport } from "@/modules/admin/scheduled-markdown-export";
+import { exportablePages, runMarkdownExports } from "@/modules/import-export/scheduled-markdown-export-run";
 import { runSpaceGitExport, spaceGitOverview, spaceGitStatus } from "@/modules/import-export/space-git-export";
 import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
 import { NextResponse } from "next/server";
@@ -218,7 +219,7 @@ import { managedNames, ownerRenameRefusals } from "@/modules/auth/member-name";
 import { inviteLinksEnabled, inviteLinksForcedOff, listInviteLinks } from "@/modules/workspaces/invite-links";
 import { inviteGroupNames, workspaceGroupMap } from "@/modules/workspaces/invite-groups";
 import { starterSpaceChoices, starterSpaceStatus } from "@/modules/workspaces/starter-content";
-import { feedbackFormChoices, feedbackStatus } from "@/modules/admin/feedback-target";
+import { feedbackFormChoices, feedbackStatus } from "@/modules/admin-console/feedback-target";
 import { emergencyForcedOff, emergencyContent, emergencyExport, emergencyKeys, emergencyLog, emergencyOverview, emergencyPage } from "@/modules/auth/emergency-access";
 import { emergencyDenied, emergencyDenyPage } from "@/modules/auth/emergency-deny-page";
 import { deadmanForcedOff, deadmanOverview } from "@/modules/auth/dead-man-switch";

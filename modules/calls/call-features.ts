@@ -49,7 +49,7 @@ export async function afterCallChange(row: CallRow, ended: boolean) {
   const { finishPolls } = await import("./polls");
   await noteCallChange(row, ended);
   // The instance's statistics of calls (modules/admin/comms-stats.ts) – counts only.
-  await (await import("@/modules/admin/comms-stats")).noteCallChanged(row, ended).catch((error) => console.error("Call statistics", error));
+  await (await import("./call-stats-note")).noteCallChanged(row, ended).catch((error) => console.error("Call statistics", error));
   if (ended) {
     await finishPolls(row);
     await endPageShare(row.id);

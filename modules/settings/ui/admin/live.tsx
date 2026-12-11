@@ -2,7 +2,7 @@
 // Pieces the settings' start page (live-panels.tsx) and the monitoring
 // share: the "Live" indicator, the requests chart and a KPI number.
 import type { ReactNode } from "react";
-import type { MonitoringLive } from "@/modules/admin/admin-monitoring";
+import type { MonitoringLive } from "@/modules/admin-console/admin-monitoring";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LineChart } from "@/modules/ui/ui/charts";
 import type { LiveState } from "./use-live";

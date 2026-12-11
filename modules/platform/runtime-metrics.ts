@@ -55,7 +55,7 @@ export function noteTransaction(start: number) {
   if (seconds > s.txMax) s.txMax = seconds;
 }
 // The longest write transaction since the last scrape and the mean one
-// (the recommendations, modules/admin/recommendations-data.ts); null while off.
+// (the recommendations, modules/admin-console/recommendations-data.ts); null while off.
 export function transactionTimes(): { maxSeconds: number; meanSeconds: number } | null {
   const s = holder.flowplanRuntimeMetrics;
   if (!s || !s.txCount) return null;

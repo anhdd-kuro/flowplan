@@ -1921,6 +1921,16 @@
       ]
     },
     {
+      "from": "modules/admin/comms-stats.ts",
+      "to": "modules/calls/call-stats-note.ts",
+      "names": [
+        "noteCallChanged"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts"
+      ]
+    },
+    {
       "from": "modules/capture/capture-fields.ts",
       "to": "modules/capture/capture-relations.ts",
       "names": [
@@ -2243,7 +2253,7 @@
         "saveMaintenance"
       ],
       "importers": [
-        "modules/admin/settings-file.ts"
+        "modules/admin-console/settings-file.ts"
       ]
     },
     {
@@ -2547,6 +2557,16 @@
       ],
       "importers": [
         "modules/calls/guest-extras.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/shared/call-stale.ts",
+      "names": [
+        "STALE_MS"
+      ],
+      "importers": [
+        "modules/admin/comms-stats.ts"
       ]
     },
     {

@@ -43,7 +43,7 @@ const { resolveAi } = await import("../modules/ai/resolve");
 const { registerPlugin } = await import("../modules/marketplace/plugins");
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
-const { exportSettingsFile, importSettingsFile } = await import("../modules/admin/settings-file");
+const { exportSettingsFile, importSettingsFile } = await import("../modules/admin-console/settings-file");
 const { USER_REFERENCES } = await import("../modules/auth/account-merge");
 const { enterContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.

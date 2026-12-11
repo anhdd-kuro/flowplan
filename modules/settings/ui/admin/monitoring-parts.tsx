@@ -6,7 +6,7 @@ import { monitoringCardBody } from "./monitoring-card-body";
 import { monitoringRange, monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useState, type ReactNode } from "react";
 import { CheckCircle, Info, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
-import type { MonitoringEvent } from "@/modules/admin/admin-monitoring";
+import type { MonitoringEvent } from "@/modules/admin-console/admin-monitoring";
 import type { OpsOverview } from "@/modules/admin/admin-ops";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";

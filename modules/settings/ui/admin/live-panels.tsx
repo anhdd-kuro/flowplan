@@ -9,7 +9,7 @@
 // link into its section; a panel only appears when its data exists or its
 // feature is on. Phones show the first four, "Alle Diagramme" the rest
 // (remembered on this device). Refreshed every 15 seconds while visible
-// (/api/admin/monitoring?view=live, modules/admin/admin-monitoring.ts monitoringStart;
+// (/api/admin/monitoring?view=live, modules/admin-console/admin-monitoring.ts monitoringStart;
 // the slower facts are cached a minute on the server).
 import { useEffect, useState, type ReactNode } from "react";
 import {
@@ -31,7 +31,7 @@ import {
   XCircle,
   type Icon,
 } from "@phosphor-icons/react";
-import type { MonitoringStart } from "@/modules/admin/admin-monitoring";
+import type { MonitoringStart } from "@/modules/admin-console/admin-monitoring";
 import { AI_FEATURES } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";

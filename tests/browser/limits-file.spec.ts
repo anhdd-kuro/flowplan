@@ -7,7 +7,7 @@ import { keepInstanceAi } from "./instance-ai";
 keepInstanceAi();
 
 // Export / import of the limits (Administration → Grenzen & Aufbewahrung →
-// Export / Import, modules/admin/limits-file.ts): an administrator pastes a file with
+// Export / Import, modules/admin-console/limits-file.ts): an administrator pastes a file with
 // the plans, checks it (every change in plain words), applies it, and a
 // member of the directory group "Flowplan Plus" (pushed over SCIM) sees the
 // plan's limits under Settings → Speicher & KI. The same file again: no changes.

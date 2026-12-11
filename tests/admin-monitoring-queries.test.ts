@@ -1,5 +1,5 @@
 // The reads of the monitoring and the summary that the query builder writes
-// (modules/admin/admin-monitoring.ts, update-check.ts, user-update-notes.ts):
+// (modules/admin-console/admin-monitoring.ts, update-check.ts, user-update-notes.ts):
 // who counts as active, the event feed's restarts, alerts, failed mail,
 // refusal spikes and administrator actions, the uploads by media type, the
 // failed deliveries, the "Später" entries of removed accounts and an
@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-monitoring-
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one } = await import("../modules/platform/db");
 const metrics = await import("../modules/admin/metrics");
-const monitoring = await import("../modules/admin/admin-monitoring");
+const monitoring = await import("../modules/admin-console/admin-monitoring");
 const updates = await import("../modules/admin/update-check");
 const notes = await import("../modules/admin/user-update-notes");
 

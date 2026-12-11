@@ -1,6 +1,6 @@
 "use client";
 // Administration → Grenzen & Aufbewahrung → Export / Import: the limits and
-// AI settings of the paid plans as one JSON file (modules/admin/limits-file.ts) –
+// AI settings of the paid plans as one JSON file (modules/admin-console/limits-file.ts) –
 // export, paste or upload, "Prüfen" lists every change, "Übernehmen"
 // applies them all at once.
 import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
@@ -10,7 +10,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { FileIssue, LimitsChange, LimitsImportResult, QuotaSide } from "@/modules/admin/limits-file";
+import type { FileIssue, LimitsChange, LimitsImportResult, QuotaSide } from "@/modules/admin-console/limits-file";
 import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
 
 type T = ReturnType<typeof useT>;

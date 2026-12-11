@@ -1,7 +1,7 @@
 // "Feedback" (#846): the links of the help menu (modules/app-shell/feedback.ts) – the
 // GitHub issue forms prefilled with diagnostic fields only, the kind of
 // page, the prefill of an instance's own form – and the instance setting
-// "Feedback geht an" (modules/admin/feedback-target.ts): its default, the checks when
+// "Feedback geht an" (modules/admin-console/feedback-target.ts): its default, the checks when
 // a form is chosen, what each person learns, the fallback to "off" when the
 // form disappears, and the instance settings file.
 import { test } from "node:test";
@@ -14,7 +14,7 @@ const { run, id } = await import("../modules/platform/db");
 const { command, database: readDatabase, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { instanceSettings, instanceSettingsSchema } = await import("../modules/instance/instance-settings");
-const { feedbackFor, feedbackStatus, feedbackFormChoices } = await import("../modules/admin/feedback-target");
+const { feedbackFor, feedbackStatus, feedbackFormChoices } = await import("../modules/admin-console/feedback-target");
 const feedback = await import("../modules/app-shell/feedback");
 const { formSettings } = await import("../modules/forms/forms");
 import type { Field, Identity, View } from "../modules/shared/types";

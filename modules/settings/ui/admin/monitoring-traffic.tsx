@@ -1,5 +1,5 @@
 import { Info } from "@phosphor-icons/react";
-import type { MonitoringUsageTab } from "@/modules/admin/admin-monitoring";
+import type { MonitoringUsageTab } from "@/modules/admin-console/admin-monitoring";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable } from "@/modules/ui/ui/charts";
 import { EmptyState } from "@/modules/ui/ui/form-primitives";

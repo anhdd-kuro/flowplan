@@ -77,8 +77,8 @@ import { transcriptionQuota } from "@/modules/transcription/transcription-quota"
 import { mediaServerConfigured } from "@/modules/instance/media-config";
 import { importEnvMb, importLimitMb } from "@/modules/import-export/importers/upload";
 import { assertMayCreateWorkspace, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
-import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";
-import { exportSettingsFile, importSettingsFile } from "@/modules/admin/settings-file";
+import { exportLimitsFile, importLimitsFile } from "@/modules/admin-console/limits-file";
+import { exportSettingsFile, importSettingsFile } from "@/modules/admin-console/settings-file";
 import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
 import { fixedLanguage, setFixedLanguage } from "@/modules/i18n/user-locale";
 import { validateTicketPrefix } from "@/modules/database-model/ticket-refs";
@@ -207,7 +207,7 @@ import { captureTemplateFiles } from "@/modules/templates/template-files";
 import { detachOccurrence } from "@/modules/calendar/recurrence-detach";
 import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
 import { starterSettingsInput } from "@/modules/workspaces/starter-content";
-import { feedbackFor, feedbackSettingsInput } from "@/modules/admin/feedback-target";
+import { feedbackFor, feedbackSettingsInput } from "@/modules/admin-console/feedback-target";
 import { marketplaceConfig } from "@/modules/marketplace/marketplace-config";
 import { incidentThreshold, notificationPrefs, resetNotificationPrefs, setEmailForAll, setNotificationPref } from "@/modules/notifications/notification-prefs";
 import { setWeeklyDigest, weeklyDigestPrefs } from "@/modules/notifications/weekly-digest";
@@ -605,7 +605,7 @@ export async function bootstrap(user: Identity, wid?: string) {
       // `diagnostics`: the backend part of "Für Bug-Report kopieren" (#630,
       // modules/admin/diagnostics.ts), with the instance details for administrators.
       about: { ...aboutInfo(), diagnostics: await backendDiagnostics(user), ...(user.isAdmin ? { update: await knownUpdate().catch(() => null) } : {}) },
-      // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).
+      // Where the Feedback entries lead (#846, modules/admin-console/feedback-target.ts).
       feedback: await feedbackFor(user),
     },
     // What applies to me: limits with my usage, and my fixed language.
@@ -1326,14 +1326,14 @@ async function runCommand(
         requireAdmin(user);
         result = await setGroupLimits(user.id, b);
         break;
-      // Export / import of the limits and AI settings as one file (modules/admin/limits-file.ts).
+      // Export / import of the limits and AI settings as one file (modules/admin-console/limits-file.ts).
       case "admin.limitsExport":
         result = await exportLimitsFile(user);
         break;
       case "admin.limitsImport":
         result = await importLimitsFile(user, { file: b.file, dryRun: b.dryRun });
         break;
-      // The instance settings file (#447, modules/admin/settings-file.ts): instance,
+      // The instance settings file (#447, modules/admin-console/settings-file.ts): instance,
       // AI and limits in one file, without secrets.
       case "admin.settingsExport":
         result = await exportSettingsFile(user);
@@ -4865,7 +4865,7 @@ async function runCommand(
         "admin.unconfirmedPlan",
         "admin.unconfirmedMark",
         "admin.unconfirmedCancel",
-        // Written per change (modules/admin/limits-file.ts); a dry run changes nothing.
+        // Written per change (modules/admin-console/limits-file.ts); a dry run changes nothing.
         "admin.limitsImport",
         // Written with the names and what went (modules/workspaces/workspace-groups.ts);
         // the other two only read.
@@ -4877,7 +4877,7 @@ async function runCommand(
         "template.properties",
         // Only reads what moving pages into a database would change (#926).
         "pages.toRecordsPlan",
-        // Written once per import (modules/admin/settings-file.ts); a dry run changes nothing.
+        // Written once per import (modules/admin-console/settings-file.ts); a dry run changes nothing.
         "admin.settingsImport",
         "document.sync",
         "document.markdown",
