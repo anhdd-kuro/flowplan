@@ -76,7 +76,7 @@ export async function sheetPicture(sheet: { size: PageSize; layout: PaperLayout 
   }
   // Pictures inside the SVG must be data: addresses (an SVG drawn as an
   // image loads nothing).
-  const files = [...new Set([...inkFiles({ format: "flowplan-ink", version: 1, unit: "pt", pages: { s: sheet.items } }), ...(sheet.layout?.image?.file ? [sheet.layout.image.file] : [])])];
+  const files = [...new Set([...inkFiles(sheet.items), ...(sheet.layout?.image?.file ? [sheet.layout.image.file] : [])])];
   const inline = new Map<string, string>();
   for (const file of files) {
     const url = await dataUrl(fileUrl(file));
