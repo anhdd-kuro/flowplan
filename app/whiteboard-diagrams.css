@@ -5,15 +5,6 @@
    mode follow; the drawing itself keeps its own colours like every board
    item. */
 
-/* ---- library frame: utilities in shape-library.tsx (LIB_FRAME …), shared
-   with the rack library; the preview of a shape (library-shape.tsx,
-   connect-handles.tsx) stays here ---- */
-.wb-lib-preview {
-  flex: none;
-  color: var(--text);
-  overflow: visible;
-}
-
 .wb-link-badge {
   fill: var(--blue);
   stroke: #ffffff;

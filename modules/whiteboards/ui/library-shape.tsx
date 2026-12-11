@@ -43,12 +43,14 @@ export function TextAreaView({ area, bold, background }: { area: TextArea; bold?
     </foreignObject>
   );
 }
+export const LIB_PREVIEW = "flex-none text-foreground overflow-visible";
+
 // A small preview for the library panel (lines only, in the text colour).
 export function LibraryPreview({ id, w, h, size = 44 }: { id: string; w: number; h: number; size?: number }) {
   const markup = useMemo(() => drawLibraryShape({ lib: id, w, h }, true, (Math.max(w, h) / size) * 1.5)?.markup || "", [id, w, h, size]);
   const pad = Math.max(w, h) * 0.06;
   return (
-    <svg width={size} height={size} viewBox={`${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}`} aria-hidden="true" className="wb-lib-preview">
+    <svg width={size} height={size} viewBox={`${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}`} aria-hidden="true" className={LIB_PREVIEW}>
       <g dangerouslySetInnerHTML={{ __html: markup }} />
     </svg>
   );

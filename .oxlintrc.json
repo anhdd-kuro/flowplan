@@ -1166,6 +1166,19 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/library-shape.tsx", "modules/whiteboards/ui/connect-handles.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-connect-handle", "wb-connect-hit", "wb-connect-target", "wb-connect-outline", "wb-connect-anchor"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": [
+          "*-[*rem]", "left-[var(--wb-connect-left,0.5rem)]", "top-[var(--wb-connect-top,0.5rem)]",
+          "[fill-opacity:*", "*:[fill-opacity:*", "[stroke-dasharray:6_4]", "[transition:fill-opacity_0.12s]", "bg-position-[initial]", "*:bg-position-[initial]"
+        ] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [

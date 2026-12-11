@@ -17117,6 +17117,37 @@
         "modules/settings/ui/admin/monitoring-traffic.tsx"
       ],
       "note": "The traffic card renders its error-chart heading with Tailwind. Port changes to this shared selector to that heading as well."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-lib-preview"
+      ],
+      "to": [
+        "modules/whiteboards/ui/library-shape.tsx",
+        "modules/whiteboards/ui/connect-handles.tsx"
+      ],
+      "note": "LibraryPreview and the basic shape picker use the same preview utilities."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".wb-connect-mid",
+        ".wb-connect-handle",
+        ".wb-connect-hit",
+        ".wb-connect-arrow",
+        ".wb-connect-handle:hover .wb-connect-arrow",
+        "@media (pointer: coarse) › .wb-connect-arrow",
+        ".wb-connect-preview line",
+        ".wb-connect-preview circle",
+        ".wb-connect-picker",
+        ".wb-connect-picker button",
+        ".wb-connect-picker button:hover, .wb-connect-picker button:focus-visible"
+      ],
+      "to": [
+        "modules/whiteboards/ui/connect-handles.tsx"
+      ],
+      "note": "Connector handles, draft line, side midpoints and picker use utilities. The outline and anchor rules remain shared with whiteboard.tsx."
     }
   ]
 }
