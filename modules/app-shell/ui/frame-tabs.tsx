@@ -89,7 +89,8 @@ import {
   MAX_FRAMES,
   tabsStoreKey,
 } from "@/modules/app-shell/frame-tabs";
-import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, stepOf, type Steps } from "@/modules/settings-kit/history-nav";
+import { stepOf } from "@/modules/settings-kit/navigation-place";
+import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, type Steps } from "@/modules/settings-kit/history-nav";
 import { OPEN_PLACE_EVENT, type OpenRequest } from "@/modules/settings-kit/open-place";
 import { inAppPageHash, parsePageLocation } from "@/modules/ui/page-location";
 import { activeKeymap, eventKey, isMacPlatform } from "@/modules/ui/keymap";

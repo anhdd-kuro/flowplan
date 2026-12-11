@@ -27,24 +27,11 @@ import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location"
 import { parseSettingsHash, settingsHash } from "./settings-sections";
 import { createBackPreview, type BackEdge, type BackPhase, type BackTarget } from "./back-preview";
 import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "./history-nav";
+import { locationKey } from "./navigation-place";
 
-const TOP_SCREENS = ["home", "inbox", "tasks", "graph", "trash", "media", "settings", "study"];
+export { locationKey };
+
 const MAX_STACK = 50;
-
-// The place a fragment stands for in the list of places visited: a page
-// (records and threads belong to it), the settings (with the instance's
-// sections, #532) or a screen. null for what is no place (quick actions such as #search).
-export function locationKey(fragment: string): string | null {
-  const hash = fragment.replace(/^#/, "");
-  if (!hash) return "home";
-  if (hash.startsWith("page=")) {
-    const target = parsePageLocation(hash);
-    return target ? `page=${target.pageId}` : null;
-  }
-  const settings = parseSettingsHash(hash);
-  if (settings) return "settings";
-  return TOP_SCREENS.includes(hash) ? hash : null;
-}
 
 // Remembers a place; the same place twice in a row counts once.
 export function remember(stack: string[], fragment: string) {

@@ -3,7 +3,7 @@
 // a new tab ("tab"), ⌘/Ctrl+Shift-click the other frame ("side") – as in
 // code editors. Links, the page tree and the search ask with requestOpen();
 // modules/app-shell/ui/frame-tabs.tsx answers while tabs are on (not on phones).
-import { stepOf } from "./history-nav";
+import { stepOf } from "./navigation-place";
 
 export type OpenMode = "here" | "tab" | "side";
 export const OPEN_PLACE_EVENT = "flowplan:open-place";
