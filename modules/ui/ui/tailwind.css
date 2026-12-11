@@ -1455,10 +1455,17 @@
 @custom-variant wb-own-link (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) :is(a[href^="http"], a[href*="#page="], a[href^="/share/"]))));
 @custom-variant wb-own-page (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) :is(a[href*="#page="], a[href^="/share/"]))));
 @custom-variant wb-own-offset (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) a[href^="http"])));
+@utility shadow-wb-frame-before {
+  box-shadow: inset 0 0.1875rem 0 var(--blue);
+}
+@utility shadow-wb-frame-after {
+  box-shadow: inset 0 -0.1875rem 0 var(--blue);
+}
 @custom-variant wb-dock (&:where(.whiteboard.wb-layout-dock *));
 @theme inline reference {
   /* The Frames panel is 300px wide with a 12px inset and a 12px gap. */
   --spacing-wb-frames-clearance: calc(324px + var(--wb-inset-right, 0px));
+  --color-wb-frame-number: #1f2937cc;
   --background-image-wb-embed-preview: radial-gradient(circle at 50% 35%, #374151, #1f2937 70%);
   --color-wb-link: color-mix(in srgb, currentColor 55%, transparent);
   --color-wb-mention: color-mix(in srgb, currentColor 12%, transparent);
@@ -1729,6 +1736,7 @@
 @source "../../whiteboards/ui/pdf-pages-dialog.tsx";
 @source "../../whiteboards/ui/pen-options.tsx";
 @source "../../whiteboards/ui/embed-item.tsx";
+@source "../../whiteboards/ui/frames-panel.tsx";
 @source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/page-card-styles.ts";
 @source "../../whiteboards/ui/page-card-doc.tsx";

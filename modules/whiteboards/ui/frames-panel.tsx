@@ -25,6 +25,11 @@ import { connectorPoint, type WhiteboardItem } from "@/modules/whiteboards/white
 import { frameMembers } from "@/modules/whiteboards/whiteboard-frames";
 import type { FrameFolding } from "./frame-collapse";
 
+const FRAME_NAME = "wb-frame-name w-full min-w-0 truncate rounded-[0.375rem] border border-transparent bg-transparent px-1.5 py-0.75 text-[0.8125rem] font-semibold text-foreground";
+const ACTION = "inline-flex rounded-[0.375rem] px-1.25 py-1 pointer-coarse:p-2 hover-any:bg-hover";
+const ACTION_DEFAULT = `${ACTION} text-secondary-text hover-any:text-foreground`;
+const NOTES = "font-inherit box-border block w-full resize-y whitespace-pre-wrap rounded-[0.5rem] border border-border bg-background px-2 py-1.5 mt-1.5 mb-0.5 mx-0";
+
 const FrameThumb = memo(function FrameThumb({
   frame,
   items,
@@ -42,7 +47,7 @@ const FrameThumb = memo(function FrameThumb({
   const shown = items.filter((i) => members.has(i.id) && i.type !== "comment" && i.type !== "frame").slice(0, 300);
   const colors = useBoardColors();
   return (
-    <svg className="wb-frame-thumb" viewBox={`${frame.x} ${frame.y} ${Math.max(1, frame.w)} ${Math.max(1, frame.h)}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <svg className="wb-frame-thumb pointer-events-none block h-full w-full group-data-hidden:opacity-40" viewBox={`${frame.x} ${frame.y} ${Math.max(1, frame.w)} ${Math.max(1, frame.h)}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
       <WhiteboardDefs />
       <rect x={frame.x} y={frame.y} width={frame.w} height={frame.h} fill={colors.fill(frame.fill && frame.fill !== "transparent" ? frame.fill : "#ffffff")} />
       {shown.map((item) => (
@@ -160,20 +165,21 @@ export function FramesPanel({
           {t("Noch keine Rahmen. Mit dem Rahmen-Werkzeug (F) Bereiche anlegen – sie werden zu Folien.", "No frames yet. Create areas with the frame tool (F) – they become slides.")}
         </p>
       ) : (
-        <ol ref={list} className="wb-frame-list" onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={() => setDrag(null)}>
+        <ol ref={list} className="m-0 flex-1 list-none display-grid content-start gap-1 overflow-y-auto p-1.5" onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={() => setDrag(null)}>
           {frames.map((frame, index) => {
             const gapBefore = drag && drag.to === index && drag.from > index;
             const gapAfter = drag && drag.to === index && drag.from < index;
             return (
               <li
                 key={frame.id}
-                className={`wb-frame-row${frame.presentHidden ? " hidden-slide" : ""}${current === frame.id ? " current" : ""}${drag?.from === index ? " dragging" : ""}${gapBefore ? " gap-before" : ""}${gapAfter ? " gap-after" : ""}`}
+                data-hidden={frame.presentHidden || undefined}
+                className={`wb-frame-row group rounded-md border p-1 ${current === frame.id ? "border-primary bg-blue-light" : "border-transparent hover-any:bg-hover"} ${drag?.from === index ? "opacity-50" : ""} ${gapBefore ? "shadow-wb-frame-before" : gapAfter ? "shadow-wb-frame-after" : ""}`}
               >
-                <div className="wb-frame-main">
+                <div className="flex items-center gap-1.5">
                   {editable && (
                     <button
                       type="button"
-                      className="wb-frame-grip"
+                      className="touch-none cursor-grab rounded-[0.375rem] px-0.5 py-1 text-muted-foreground active:cursor-grabbing pointer-coarse:px-1 pointer-coarse:py-2"
                       aria-label={t(`„${frame.text || t("Rahmen", "Frame")}“ verschieben (Alt+Pfeiltasten)`, `Move “${frame.text || t("Rahmen", "Frame")}” (Alt+arrow keys)`)}
                       title={t("Ziehen, um die Reihenfolge zu ändern", "Drag to change the order")}
                       onPointerDown={(e) => gripDown(e, index)}
@@ -188,19 +194,19 @@ export function FramesPanel({
                       <DotsSixVertical size={16} weight="bold" />
                     </button>
                   )}
-                  <button type="button" className="wb-frame-fly" onClick={() => onFly(frame)} aria-label={t(`Zu „${frame.text || t("Rahmen", "Frame")}“`, `Go to “${frame.text || t("Rahmen", "Frame")}”`)}>
-                    <span className="wb-frame-number">{frame.presentHidden ? "–" : frames.slice(0, index + 1).filter((f) => !f.presentHidden).length}</span>
+                  <button type="button" className="relative h-16 w-24 flex-none cursor-pointer overflow-hidden rounded-[0.4375rem] border border-border bg-white p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-1" onClick={() => onFly(frame)} aria-label={t(`Zu „${frame.text || t("Rahmen", "Frame")}“`, `Go to “${frame.text || t("Rahmen", "Frame")}”`)}>
+                    <span className="absolute top-0.75 left-0.75 z-1 min-w-4.5 rounded-[0.375rem] bg-wb-frame-number px-1 py-0 text-center text-[0.6875rem] leading-4.25 font-semibold text-white">{frame.presentHidden ? "–" : frames.slice(0, index + 1).filter((f) => !f.presentHidden).length}</span>
                     {folding?.folded(frame.id) && allItems && allById ? (
                       <FrameThumb frame={allById.get(frame.id) ?? frame} items={allItems} byId={allById} pages={pages} cards={cards} />
                     ) : (
                       <FrameThumb frame={frame} items={items} byId={byId} pages={pages} cards={cards} />
                     )}
                   </button>
-                  <div className="wb-frame-info">
+                  <div className="display-grid min-w-0 flex-1 gap-0.5">
                     {editable ? (
                       <input
                         key={`${frame.id}:${frame.text}`}
-                        className="wb-frame-name"
+                        className={`${FRAME_NAME} hover-any:border-border hover-any:bg-background focus:border-border focus:bg-background`}
                         defaultValue={frame.text || ""}
                         placeholder={t("Rahmen", "Frame")}
                         aria-label={t("Name des Rahmens", "Frame name")}
@@ -216,12 +222,13 @@ export function FramesPanel({
                         onBlur={(e) => e.currentTarget.value !== (frame.text || "") && onRename(frame.id, e.currentTarget.value)}
                       />
                     ) : (
-                      <span className="wb-frame-name">{frame.text || t("Rahmen", "Frame")}</span>
+                      <span className={FRAME_NAME}>{frame.text || t("Rahmen", "Frame")}</span>
                     )}
-                    <span className="wb-frame-actions">
+                    <span className="no-select flex gap-0">
                       {folding && (
                         <button
                           type="button"
+                          className={ACTION_DEFAULT}
                           aria-expanded={!folding.folded(frame.id)}
                           aria-label={folding.folded(frame.id) ? t("Rahmen aufklappen", "Expand frame") : t("Rahmen einklappen", "Collapse frame")}
                           title={folding.folded(frame.id) ? t("Rahmen aufklappen", "Expand frame") : t("Rahmen einklappen", "Collapse frame")}
@@ -233,6 +240,7 @@ export function FramesPanel({
                       {editable && (
                         <button
                           type="button"
+                          className={ACTION_DEFAULT}
                           aria-pressed={!frame.presentHidden}
                           aria-label={frame.presentHidden ? t("In der Präsentation zeigen", "Show in the presentation") : t("In der Präsentation ausblenden", "Hide from the presentation")}
                           title={frame.presentHidden ? t("In der Präsentation zeigen", "Show in the presentation") : t("In der Präsentation ausblenden", "Hide from the presentation")}
@@ -244,21 +252,21 @@ export function FramesPanel({
                       <button
                         type="button"
                         aria-expanded={notesOpen === frame.id}
-                        className={frame.notes ? "has-notes" : undefined}
+                        className={frame.notes ? `${ACTION} text-primary` : ACTION_DEFAULT}
                         aria-label={t("Sprechernotizen", "Speaker notes")}
                         title={t("Sprechernotizen", "Speaker notes")}
                         onClick={() => setNotesOpen(notesOpen === frame.id ? null : frame.id)}
                       >
                         <Notepad size={15} />
                       </button>
-                      <button type="button" aria-label={t("Link zu diesem Element kopieren", "Copy link to this element")} title={t("Link zu diesem Element kopieren", "Copy link to this element")} onClick={() => onCopyLink(frame.id)}>
+                      <button type="button" className={ACTION_DEFAULT} aria-label={t("Link zu diesem Element kopieren", "Copy link to this element")} title={t("Link zu diesem Element kopieren", "Copy link to this element")} onClick={() => onCopyLink(frame.id)}>
                         <LinkSimple size={15} />
                       </button>
-                      <button type="button" aria-label={t("Rahmen exportieren", "Export frame")} title={t("Rahmen exportieren", "Export frame")} onClick={() => onExport(frame.id)}>
+                      <button type="button" className={ACTION_DEFAULT} aria-label={t("Rahmen exportieren", "Export frame")} title={t("Rahmen exportieren", "Export frame")} onClick={() => onExport(frame.id)}>
                         <DownloadSimple size={15} />
                       </button>
                       {!frame.presentHidden && (
-                        <button type="button" aria-label={t("Ab hier präsentieren", "Present from here")} title={t("Ab hier präsentieren", "Present from here")} onClick={() => onPresent(frame.id)}>
+                        <button type="button" className={ACTION_DEFAULT} aria-label={t("Ab hier präsentieren", "Present from here")} title={t("Ab hier präsentieren", "Present from here")} onClick={() => onPresent(frame.id)}>
                           <PresentationChart size={15} />
                         </button>
                       )}
@@ -268,7 +276,7 @@ export function FramesPanel({
                 {notesOpen === frame.id &&
                   (editable ? (
                     <textarea
-                      className="wb-frame-notes"
+                      className={`${NOTES} min-h-18 text-foreground`}
                       defaultValue={frame.notes || ""}
                       maxLength={20000}
                       placeholder={t("Notizen für die Referentenansicht …", "Notes for the presenter view …")}
@@ -277,7 +285,7 @@ export function FramesPanel({
                       onChange={(e) => onNotes(frame.id, e.target.value)}
                     />
                   ) : (
-                    <p className="wb-frame-notes">{frame.notes || t("Keine Notizen.", "No notes.")}</p>
+                    <p className={`${NOTES} min-h-0 text-secondary-text`}>{frame.notes || t("Keine Notizen.", "No notes.")}</p>
                   ))}
               </li>
             );

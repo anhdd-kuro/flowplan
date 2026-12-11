@@ -18442,6 +18442,59 @@
         "modules/whiteboards/ui/pen-options.tsx"
       ],
       "note": "Tailwind: Pen and highlighter palette, width previews and opacity controls. The opacity class anchors the following checkbox and the browser test."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-frame-list",
+        ".wb-frame-row",
+        ".wb-frame-row:hover",
+        ".wb-frame-row.current",
+        ".wb-frame-row.dragging",
+        ".wb-frame-row.gap-before",
+        ".wb-frame-row.gap-after",
+        ".wb-frame-row.hidden-slide .wb-frame-thumb",
+        ".wb-frame-main",
+        ".wb-frame-grip",
+        ".wb-frame-grip:active",
+        ".wb-frame-fly",
+        ".wb-frame-fly:focus-visible",
+        ".wb-frame-thumb",
+        ".wb-frame-number",
+        ".wb-frame-info",
+        ".wb-frame-name",
+        "input.wb-frame-name:hover, input.wb-frame-name:focus",
+        ".wb-frame-actions",
+        ".wb-frame-actions button",
+        ".wb-frame-actions button:hover",
+        ".wb-frame-actions button.has-notes",
+        ".wb-frame-notes",
+        "p.wb-frame-notes",
+        "@media (pointer: coarse) › .wb-frame-actions button",
+        "@media (pointer: coarse) › .wb-frame-grip"
+      ],
+      "prefixes": [
+        "wb-frame-list",
+        "wb-frame-row",
+        "wb-frame-main",
+        "wb-frame-grip",
+        "wb-frame-fly",
+        "wb-frame-number",
+        "wb-frame-info",
+        "wb-frame-name",
+        "wb-frame-actions",
+        "wb-frame-notes"
+      ],
+      "to": [
+        "modules/whiteboards/ui/frames-panel.tsx"
+      ],
+      "note": "Tailwind: frame list, drag markers, thumbnails, names, actions and speaker notes. Keep row and input test hooks, the shared side panel, and the thumbnail hook used by the canvas stylesheet."
+    },
+    {
+      "from": "tests/browser/whiteboard-board.spec.ts",
+      "names": [],
+      "to": ["tests/browser/whiteboard-board.spec.ts"],
+      "note": "Fork regression: exercise the Frames panel's keyboard focus, hidden thumbnail and both drag markers; SHOTS captures the panel crop on desktop and phone."
     }
   ]
 }
