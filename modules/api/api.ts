@@ -169,7 +169,8 @@ import {
   journalUnlock,
   requireUnlocked,
 } from "@/modules/page-locks/page-locks";
-import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, underProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
+import { underProtection } from "@/modules/page-locks/lock-ancestors";
+import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
 import { setCompletedMine } from "@/modules/journal/journal-completed";
 import { templateFromSaved } from "@/modules/templates/journal-saved-template";
 import { transferPages } from "@/modules/documents/page-transfer";

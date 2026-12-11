@@ -30,6 +30,7 @@ import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
 import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protection";
 import { spaceUnlocksTable } from "@/modules/platform/db-schema/space-unlocks";
 import { usersTable } from "@/modules/platform/db-schema/users";
+import { protectingRoot, underProtection } from "./lock-ancestors";
 import { protectedPages } from "./page-locks-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -111,27 +112,19 @@ async function spaceRow(spaceId: string) {
 
 // ---- Unlocking ----
 
-// Whether this session unlocked the space (API tokens and identities
-// without a session never have).
-// The session's unlock of the space that still lasts.
-async function unlockRow(sessionKey: string, spaceId: string, userId: string, now: number) {
-  const [row] = await orm
-    .select({ until: spaceUnlocksTable.until })
-    .from(spaceUnlocksTable)
-    .where(and(eq(spaceUnlocksTable.session_key, sessionKey), eq(spaceUnlocksTable.space_id, spaceId), eq(spaceUnlocksTable.user_id, userId), gt(spaceUnlocksTable.until, now)))
-    .limit(1);
-  return row;
-}
 export async function spaceUnlocked(user: Identity, spaceId: string, now = Date.now()) {
-  if (user.apiScope || !user.unlockKey) return false;
-  const row = await unlockRow(user.unlockKey, spaceId, user.id, now);
-  // An answer kept for its unchanged refresh ends with the unlock (modules/platform/kept-answers.ts).
-  if (row) keepUntil(Number(row.until));
-  return !!row;
+  const until = await unlockedUntil(user, spaceId, now);
+  // An answer kept for its unchanged refresh ends with the unlock.
+  if (until !== null) keepUntil(until);
+  return until !== null;
 }
 export async function unlockedUntil(user: Identity, spaceId: string, now = Date.now()) {
   if (user.apiScope || !user.unlockKey) return null;
-  const row = await unlockRow(user.unlockKey, spaceId, user.id, now);
+  const [row] = await orm
+    .select({ until: spaceUnlocksTable.until })
+    .from(spaceUnlocksTable)
+    .where(and(eq(spaceUnlocksTable.session_key, user.unlockKey), eq(spaceUnlocksTable.space_id, spaceId), eq(spaceUnlocksTable.user_id, user.id), gt(spaceUnlocksTable.until, now)))
+    .limit(1);
   return row ? Number(row.until) : null;
 }
 async function unlockFor(user: Identity, spaceId: string, now = Date.now()) {
@@ -413,7 +406,7 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
     return { protected: true, revoked };
   }
   if (!page.protected_at) {
-    if (await protectedAbove(page)) throw new HttpError(409, "Diese Seite ist über eine übergeordnete Seite geschützt.");
+    if (page.parent_id && await underProtection(page.parent_id)) throw new HttpError(409, "Diese Seite ist über eine übergeordnete Seite geschützt.");
     return { protected: false, revoked: 0 };
   }
   if (!(await spaceUnlocked(user, page.space_id)))
@@ -422,27 +415,6 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
   await audit(user.id, "page.unprotect", page.id, (page.title || "").slice(0, 200));
   await markTreeDirty(page.id);
   return { protected: false, revoked: 0 };
-}
-// Whether a page above this one is protected. Raw: WITH RECURSIVE.
-async function protectedAbove(page: Pick<Page, "id" | "parent_id">) {
-  if (!page.parent_id) return false;
-  return !!(await one(
-    `WITH RECURSIVE up(id,parent_id,protected_at,depth) AS (
-       SELECT id,parent_id,protected_at,0 FROM pages WHERE id=?
-       UNION ALL SELECT p.id,p.parent_id,p.protected_at,up.depth+1 FROM pages p JOIN up ON p.id=up.parent_id WHERE up.depth<64)
-     SELECT 1 FROM up WHERE protected_at IS NOT NULL LIMIT 1`,
-    page.parent_id,
-  ));
-}
-// Whether the page or one above it is protected (whoever asks). Raw: WITH RECURSIVE.
-export async function underProtection(pageId: string) {
-  return !!(await one(
-    `WITH RECURSIVE up(id,parent_id,protected_at,depth) AS (
-       SELECT id,parent_id,protected_at,0 FROM pages WHERE id=?
-       UNION ALL SELECT p.id,p.parent_id,p.protected_at,up.depth+1 FROM pages p JOIN up ON p.id=up.parent_id WHERE up.depth<64)
-     SELECT 1 FROM up WHERE protected_at IS NOT NULL LIMIT 1`,
-    pageId,
-  ));
 }
 // The protected pages of a workspace (the marked ones) with their space.
 export async function protectedRoots(workspaceId: string) {
@@ -548,16 +520,6 @@ export async function reindexIfShielded(pageId: string, wasShielded: boolean) {
 
 // ---- For the page ----
 
-// The protected page the page lies under (or is), nearest first. Raw: WITH RECURSIVE.
-export async function protectingRoot(pageId: string) {
-  return await one<{ id: string; space_id: string }>(
-    `WITH RECURSIVE up(id,parent_id,protected_at,space_id,depth) AS (
-       SELECT id,parent_id,protected_at,space_id,0 FROM pages WHERE id=?
-       UNION ALL SELECT p.id,p.parent_id,p.protected_at,p.space_id,up.depth+1 FROM pages p JOIN up ON p.id=up.parent_id WHERE up.depth<64)
-     SELECT id,space_id FROM up WHERE protected_at IS NOT NULL ORDER BY depth LIMIT 1`,
-    pageId,
-  );
-}
 // What the lock screen of a protected page needs: the space, whether it
 // has a password (a page marked in a space whose password went stays shut
 // until one is set again), whether the person has a passkey to unlock with,

@@ -2,6 +2,29 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "modules/journal/journal-extras.ts",
+      "names": [
+        "enclosingLocks"
+      ],
+      "to": [
+        "modules/page-locks/lock-ancestors.ts"
+      ],
+      "note": "Page lock reads share the bounded ancestor traversal."
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "names": [
+        "underProtection",
+        "protectingRoot",
+        "protectedAbove"
+      ],
+      "to": [
+        "modules/page-locks/lock-ancestors.ts",
+        "modules/page-locks/protected-pages.ts"
+      ],
+      "note": "The ancestor queries share a recursive walk; setPageProtected starts the inherited-only check at the parent."
+    },
+    {
       "from": "tests/notification-sound.test.ts",
       "names": [],
       "to": [
@@ -3474,7 +3497,7 @@
       "to": [
         "modules/page-locks/page-locks.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock, the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE and enclosingLocks (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock, the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
@@ -3505,7 +3528,7 @@
       "to": [
         "modules/page-locks/protected-pages.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); unlockRow (new) is the SELECT until FROM space_unlocks of spaceUnlocked and unlockedUntil; protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded, protectedAbove, underProtection and protectingRoot (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); unlockedUntil owns the session gate and active unlock query used by spaceUnlocked; protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/templates/public-templates.ts",

@@ -1,7 +1,8 @@
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { archivedPageIds } from "@/modules/document-model/page-archive";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { protectedTreeIds, underProtection } from "@/modules/page-locks/protected-pages";
+import { underProtection } from "@/modules/page-locks/lock-ancestors";
+import { protectedTreeIds } from "@/modules/page-locks/protected-pages";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { and, eq, inArray, isNull, sql as q } from "drizzle-orm";
