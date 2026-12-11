@@ -20,7 +20,7 @@ import { and, eq } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
-import { database, rows as allRows } from "./api";
+import { database, rows as allRows } from "@/modules/databases/database-row";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

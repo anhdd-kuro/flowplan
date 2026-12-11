@@ -2,7 +2,7 @@ import { replaceAsync } from "@/modules/shared/each-async";
 import { inlineToHtml, isFormattedText } from "@/modules/shared/inline-markdown";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
-import { database, publicRows as rows } from "@/modules/api/api";
+import { database, publicRows as rows } from "@/modules/databases/database-row";
 import { availableLinkedViews, parseLinkedAttributes } from "@/modules/databases/linked-views";
 import { displayText } from "@/modules/database-model/field-format";
 import { publicFieldsOf } from "@/modules/record-access/public-fields";

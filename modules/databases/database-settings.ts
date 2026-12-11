@@ -129,9 +129,3 @@ async function checkTaskAction(user: Identity, page: Page, fields: Field[], acti
     if (value && !(field.options || []).includes(value)) throw new HttpError(400, "Eine Regel setzt einen Wert, der nicht zur Eigenschaft passt.");
   }
 }
-// What clients see: whether Git is connected, never the token or secret
-// (those come from /api/git-config for people who may edit).
-export function clientSettings(settings: DatabaseSettings) {
-  const { git, ...rest } = settings;
-  return git ? { ...rest, git: { token: "", secret: "", createdAt: git.createdAt } } : rest;
-}

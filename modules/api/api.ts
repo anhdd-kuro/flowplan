@@ -103,7 +103,10 @@ import { createMonthSummary, saveAiSummary } from "@/modules/journal/journal-sum
 import { restoreBlock } from "@/modules/documents/restore-block";
 import { saveSurvey } from "@/modules/forms/survey-server";
 import { transferRows } from "@/modules/databases/row-transfer";
-import { clientSettings, databaseSettings, updateDatabaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, updateDatabaseSettings } from "@/modules/databases/database-settings";
+import { clientSettings } from "@/modules/databases/database-settings-store";
+import { database, publicRows, rows } from "@/modules/databases/database-row";
+export { database, publicRows, rows };
 import {
   restoreWhiteboardSnapshot,
   syncWhiteboard,
@@ -433,41 +436,7 @@ import type {
 } from "@/modules/shared/types";
 const str = z.string().min(1).max(500),
   uuid = z.string().uuid();
-// Whole rows go into API responses (database, rows): raw, so no column is
-// left out.
-export async function database(pid: string): Promise<Database> {
-  const raw = await one<{
-    page_id: string;
-    fields: string;
-    views: string;
-    version: number;
-    record_layout?: string;
-    settings?: string;
-  }>("SELECT * FROM databases WHERE page_id=?", pid);
-  if (!raw) throw new HttpError(404, "Datenbank nicht gefunden.");
-  const { record_layout, settings: _settings, ...rest } = raw;
-  return {
-    ...rest,
-    fields: JSON.parse(raw.fields),
-    views: JSON.parse(raw.views),
-    recordLayout: parseRecordLayout(record_layout),
-    settings: clientSettings(await databaseSettings(pid)),
-  };
-}
-export async function rows(pid: string): Promise<Row[]> {
-  return (await all<Row & { cells: string }>(
-    "SELECT * FROM rows WHERE page_id=? ORDER BY position",
-    pid,
-  )).map((r) => ({ ...r, cells: JSON.parse(r.cells) }));
-}
-// Records visible on public pages and share links: private ones stay hidden.
-// Cells of properties with a read rule are left out (modules/record-access/field-access.ts).
-export async function publicRows(pid: string): Promise<Row[]> {
-  const hidden = publicHiddenFieldIds((await database(pid)).fields);
-  return (await rows(pid))
-    .filter((r) => r.access !== "private")
-    .map((r) => ({ ...r, cells: stripCells(r.cells, hidden) }));
-}
+
 // Settings → Speicher & KI (and its tile): what applies, where it comes from
 // (the names of the person's own groups only), the instance's link for more
 // and the person's storage per workspace they belong to. Administrators are

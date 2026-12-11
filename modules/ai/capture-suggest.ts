@@ -41,9 +41,10 @@ export async function captureSuggestMode(user: Identity): Promise<{ server: bool
 }
 
 type Candidate = { id: string; name: string; workspaceId: string; properties: CaptureProperty[] };
-// Lazy: modules/capture/desktop-capture imports this file for captureSuggestMode.
+// Lazy: modules/capture/desktop-capture imports this file for
+// captureSuggestMode; only a suggestion needs the capture properties.
 async function propertiesOf(user: Identity, page: Page) {
-  const { captureProperties } = await import("@/modules/capture/desktop-capture");
+  const { captureProperties } = await import("@/modules/capture/capture-properties");
   return await captureProperties(user, page);
 }
 // Databases of workspaces where this AI may run for the person: the switch

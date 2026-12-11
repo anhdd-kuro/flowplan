@@ -622,9 +622,9 @@
         "captureProperties"
       ],
       "to": [
-        "modules/capture/desktop-capture.ts"
+        "modules/capture/capture-properties.ts"
       ],
-      "note": "pairedDateField resolves both directions with the same view priority and writable-date filter."
+      "note": "pairedDateField resolves both directions with the same view priority and writable-date filter. Cut verbatim out of modules/capture/desktop-capture.ts into modules/capture/capture-properties.ts with captureProperties (redirects.json); desktop-capture.ts re-exports captureProperties for its remaining callers."
     },
     {
       "from": "tests/inbound-mail.test.ts",

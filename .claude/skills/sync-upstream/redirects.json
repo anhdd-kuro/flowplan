@@ -1679,6 +1679,7 @@
       "from": "modules/databases/database-settings.ts",
       "to": "modules/databases/database-settings-store.ts",
       "names": [
+        "clientSettings",
         "databaseSettings",
         "storeSettings",
         "stampAutomation"
@@ -1716,6 +1717,22 @@
         "quotaCheckpoint",
         "workspaceBytes",
         "workspaceQuotaMb"
+      ]
+    },
+    {
+      "from": "modules/api/api.ts",
+      "to": "modules/databases/database-row.ts",
+      "names": [
+        "database",
+        "publicRows",
+        "rows"
+      ]
+    },
+    {
+      "from": "modules/capture/desktop-capture.ts",
+      "to": "modules/capture/capture-properties.ts",
+      "names": [
+        "captureProperties"
       ]
     }
   ],

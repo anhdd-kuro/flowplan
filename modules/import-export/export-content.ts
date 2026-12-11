@@ -22,7 +22,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
-import { database, rows } from "@/modules/api/api";
+import { database, rows } from "@/modules/databases/database-row";
 import { orderRecordFields } from "@/modules/database-model/record-layout";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
