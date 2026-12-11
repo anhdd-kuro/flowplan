@@ -26,7 +26,7 @@ import { postgresSchema, postgresSessionUrl } from "@/modules/platform/db-driver
 import { ensurePostgresSchema, foreignKeySql, quoteIdent } from "@/modules/platform/db-driver/pg-ddl.mjs";
 import type { PgSchema } from "@/modules/platform/db-driver/pg-schema";
 import { pgSchemaJson } from "@/modules/platform/db-driver/pg-schema-file";
-import { VECTOR_FUNCTIONS, VECTOR_TABLE, VECTOR_TRIGGER } from "@/modules/platform/vector-store";
+import { VECTOR_FUNCTIONS, VECTOR_TABLE, VECTOR_TRIGGER } from "@/modules/platform/vector-names";
 
 // The first bytes of a custom-format archive.
 export const PGDUMP_MAGIC = Buffer.from("PGDMP");

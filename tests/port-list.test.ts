@@ -264,6 +264,55 @@ test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts",
   );
 });
 
+// VECTOR_TABLE/TRIGGER/FUNCTIONS moved out of modules/platform/vector-store.ts
+// into the leaf modules/platform/vector-names.ts, which vector-store.ts
+// re-exports them from, so a pg_dump backup (modules/platform/pg-backup.ts)
+// names them without loading the vector store. Their upstream origin is
+// lib/ai/vector-store.ts: an upstream edit to a moved name lands in
+// vector-names.ts; the name that stayed keeps its file.
+test("VECTOR_TABLE/TRIGGER/FUNCTIONS are recorded in modules/platform/vector-names.ts at their upstream origin", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const forkSets: Record<string, string[]> = {
+    "modules/platform/vector-store.ts": ["ensureVectorStore", "vectorStoreActive"],
+    "modules/platform/vector-names.ts": ["VECTOR_TABLE", "VECTOR_TRIGGER", "VECTOR_FUNCTIONS"],
+  };
+  const fork = { names: (p: string) => (p in forkSets ? new Set(forkSets[p]) : null) };
+  const file = "lib/ai/vector-store.ts";
+  const names = ["VECTOR_TABLE", "VECTOR_TRIGGER", "VECTOR_FUNCTIONS", "ensureVectorStore"];
+  const decl = (n: number) => (name: string) => `export async function ${name}() {\n  return ${n};\n}`;
+  const files = parseFiles([
+    { id: "base", file, text: lines(...names.map(decl(1))) },
+    { id: "tip", file, text: lines(...names.map(decl(2))) },
+  ]);
+  const diff = lines(
+    `diff --git a/${file} b/${file}`,
+    `--- a/${file}`,
+    `+++ b/${file}`,
+    ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export async function ${name}() {`, "-  return 1;", "+  return 2;"]),
+  );
+  const items = analyzeFile({
+    file,
+    status: "M",
+    forkFile: "modules/platform/vector-store.ts",
+    baseDecls: files.get("base"),
+    tipDecls: files.get("tip"),
+    hunks: parseHunks(diff).get(file),
+    fork,
+    redirects: conf("redirects.json").redirects,
+    rewrites: conf("rewrites.json").rewrites,
+  }) as Item[];
+  assert.deepEqual(
+    items.map((i) => [i.declaration, i.category, i.to]),
+    [
+      ["VECTOR_TABLE", "moved", "modules/platform/vector-names.ts"],
+      ["VECTOR_TRIGGER", "moved", "modules/platform/vector-names.ts"],
+      ["VECTOR_FUNCTIONS", "moved", "modules/platform/vector-names.ts"],
+      ["ensureVectorStore", "auto", undefined],
+    ],
+  );
+});
+
 // The lock checks moved out of modules/page-locks/page-locks.ts and
 // modules/page-locks/protected-pages.ts into the leaf
 // modules/page-locks/page-lock-check.ts, which both re-exporting files

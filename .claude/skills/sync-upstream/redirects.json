@@ -1683,6 +1683,15 @@
         "storeSettings",
         "stampAutomation"
       ]
+    },
+    {
+      "from": "modules/platform/vector-store.ts",
+      "to": "modules/platform/vector-names.ts",
+      "names": [
+        "VECTOR_FUNCTIONS",
+        "VECTOR_TABLE",
+        "VECTOR_TRIGGER"
+      ]
     }
   ],
   "packages": [
