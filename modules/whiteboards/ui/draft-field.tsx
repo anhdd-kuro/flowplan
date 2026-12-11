@@ -79,9 +79,10 @@ function useField({ value, onValue, validate }: Common, onFocus?: (e: never) => 
     },
   };
 }
+// The error below a field (the rack details' port list makes it 11 px).
 const ErrorText = ({ id, text }: { id: string; text: string | null }) =>
   text ? (
-    <small id={id} className="wb-field-error" role="alert">
+    <small id={id} className="text-danger text-xs-plus leading-[1.35] dark:text-wb-rack-danger-dark" role="alert">
       {text}
     </small>
   ) : null;

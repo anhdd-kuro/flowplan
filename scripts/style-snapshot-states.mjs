@@ -324,7 +324,7 @@ async function seedRackBoard(api, origin, command, where) {
   const before = Y.encodeStateVector(doc);
   const port = (id, name, type, face, extra = {}) => ({ id, name, type, face, ...extra });
   const items = {
-    "rack-a": { type: "rack", x: 0, y: 0, w: 300, h: 300, z: 0, text: "Rack A", rack: { u: 12, width: 19, face: "front", location: "RZ 1" } },
+    "rack-a": { type: "rack", x: 0, y: 0, w: 300, h: 300, z: 0, text: "Rack A", rack: { u: 12, width: 19, face: "front", location: "RZ 1", maxPowerW: 400 } },
     "rack-sw": {
       type: "device", x: 0, y: 0, w: 260, h: 22, z: 1, text: "sw-01", rackId: "rack-a", u: 10,
       device: { kind: "switch", height: 1, powerW: 45, ports: [port("p1", "1", "rj45", "front", { vlan: "10" }), port("p2", "2", "rj45", "front"), port("p3", "SFP1", "sfp+", "front"), port("p4", "PSU", "c14", "rear")] },
@@ -341,6 +341,24 @@ async function seedRackBoard(api, origin, command, where) {
       type: "connector", x: 0, y: 0, w: 0, h: 0, z: 3,
       from: { id: "rack-srv", x: 0, y: 0, port: "e1" }, to: { id: "rack-sw", x: 0, y: 0, port: "p1" },
       cable: { type: "cat6", label: "K-0001", length: 2, vlan: "10" },
+    },
+    // Part 4 (the details panel): a PDU feeding the server beyond its
+    // capacity, a patch panel sticking out of the rack, a second cable on the
+    // server's uplink (the rack over its power limit, warnings, a clash).
+    "rack-pdu": {
+      type: "device", x: 0, y: 0, w: 260, h: 22, z: 4, text: "pdu-01", rackId: "rack-a", u: 1,
+      device: { kind: "pdu", height: 1, maxPowerW: 300, ports: [port("o1", "O1", "c13", "rear"), port("o2", "O2", "c13", "rear")] },
+    },
+    "rack-patch": { type: "device", x: 0, y: 0, w: 260, h: 44, z: 5, text: "pp-01", rackId: "rack-a", u: 12, device: { kind: "patch", height: 2, ports: [] } },
+    "rack-power": {
+      type: "connector", x: 0, y: 0, w: 0, h: 0, z: 6,
+      from: { id: "rack-pdu", x: 0, y: 0, port: "o1" }, to: { id: "rack-srv", x: 0, y: 0, port: "ps" },
+      cable: { type: "power" },
+    },
+    "rack-cable-2": {
+      type: "connector", x: 0, y: 0, w: 0, h: 0, z: 7,
+      from: { id: "rack-sw", x: 0, y: 0, port: "p2" }, to: { id: "rack-srv", x: 0, y: 0, port: "e1" },
+      cable: { type: "cat6", label: "K-0002" },
     },
   };
   for (const [key, props] of Object.entries(items)) {
@@ -1620,6 +1638,49 @@ const rackNetbox = async (page, ctx) => {
   await settle(page);
   return dialog;
 };
+// The details of a rack, device or cable (part 4): the server selected on the
+// board (desktop: the panel beside the board; phones: "Details" in the style
+// bar opens the sheet), then the rack, the PDU or the cable chosen in the
+// details. `what`: "device", "rack", "pdu" or "cable".
+const rackDetails = async (page, ctx, what = "device") => {
+  const wb = await rackBoard(page, ctx);
+  await wb.locator(".wb-item.wb-device").nth(1).click();
+  const phone = page.viewportSize().width <= 600;
+  const panel = (heading) => (phone ? page.getByRole("dialog", { name: heading }) : wb.getByRole("complementary", { name: ja("Details: {0}", heading) }));
+  if (phone) await wb.getByRole("button", { name: ja("Details"), exact: true }).click();
+  let details = panel(ja("Device"));
+  await visible(details.getByRole("button", { name: "Rack A" }));
+  if (what === "rack" || what === "pdu") {
+    await details.getByRole("button", { name: "Rack A" }).click();
+    details = panel("Rack");
+    await visible(details.getByRole("button", { name: /pdu-01/ }));
+  }
+  if (what === "pdu") {
+    await details.getByRole("button", { name: /pdu-01/ }).click();
+    details = panel(ja("Device"));
+    await visible(details.getByRole("button", { name: "Rack A" }));
+  }
+  if (what === "cable") {
+    await details.getByRole("button", { name: /^→ sw-01 · 1/ }).click();
+    details = panel(ja("Cable"));
+    await visible(details.getByRole("button", { name: /^srv-01/ }));
+  }
+  await settle(page);
+  return details;
+};
+// An invalid address typed and left (not saved): the server's MAC, or its
+// uplink's MAC in the port list. The state is that message (`alert`).
+const MAC_ERROR = { dialog: null, text: ja("Not a valid MAC address (e.g. aa:bb:cc:dd:ee:ff).") };
+const rackDetailsError = async (page, ctx, name) => {
+  const details = await rackDetails(page, ctx);
+  const field = details.getByRole("textbox", { name, exact: true });
+  await field.fill("aa:bb");
+  await field.blur();
+  await visible(details.getByRole("alert"));
+  await settle(page);
+  return details;
+};
+
 // The server's card: the pointer rests on it (desktop), or it is selected and I pressed.
 const deviceCard = async (page, ctx, viaKey = false) => {
   const wb = await rackBoard(page, ctx);
@@ -6987,6 +7048,86 @@ export const STATES = [
     },
   },
   { name: "wb-device-card-dark", dark: true, prepare: rackPrepare, open: (p, c) => deviceCard(p, c, true) },
+  // The details panel (Tailwind unit U4+, whiteboards part 4: RackInspector
+  // and its forms, ports and cables, RackStyleControls in the style bar of
+  // rack-panels.tsx): the rack (over its power limit, warnings, a clashing
+  // device; a device of its list hovered), the server (a port's field focused,
+  // a link hovered; an invalid MAC address with a port's remove button hovered, dark a port's;
+  // the roles' suggestions with one hovered; connecting a port and adding
+  // ports, a role's remove button hovered), the PDU (overloaded), the cable
+  // (a second cable on its port); dark, and on phones (sheets).
+  {
+    name: "wb-rack-details-rack",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const details = await rackDetails(p, c, "rack");
+      await details.getByRole("button", { name: /srv-01/ }).hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-rack-details-rack-dark",
+    dark: true,
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      await rackDetails(p, c, "rack");
+      // The style bar's flip button hovered.
+      await p.locator(".whiteboard").getByRole("button", { name: ja("Show the rear") }).hover();
+      await settle(p);
+    },
+  },
+  { name: "phone-wb-rack-details-rack", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "rack") },
+  {
+    name: "wb-rack-details-device",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const details = await rackDetails(p, c);
+      await details.getByRole("textbox", { name: ja("Port name") }).nth(1).focus();
+      await details.getByRole("button", { name: "Rack A" }).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-rack-details-device-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c) },
+  { name: "phone-wb-rack-details-device", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c) },
+  {
+    name: "wb-rack-details-error",
+    prepare: rackPrepare,
+    alert: MAC_ERROR,
+    open: async (p, c) => {
+      const details = await rackDetailsError(p, c, ja("MAC address"));
+      await details.getByRole("button", { name: ja("Remove port {0}", "eth1") }).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-rack-details-port-error-dark", dark: true, prepare: rackPrepare, alert: MAC_ERROR, open: (p, c) => rackDetailsError(p, c, ja("MAC address of {0}", "eth1")) },
+  {
+    name: "wb-rack-details-roles",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const details = await rackDetails(p, c);
+      await details.getByRole("textbox", { name: ja("Roles"), exact: true }).focus();
+      const suggestions = details.getByRole("group", { name: ja("Suggestions") });
+      await suggestions.getByRole("button").first().hover();
+      await settle(p);
+    },
+  },
+  {
+    name: "wb-rack-details-connect",
+    prepare: rackPrepare,
+    open: async (p, c) => {
+      const details = await rackDetails(p, c);
+      await details.getByRole("button", { name: ja("Connect …") }).first().click();
+      await details.getByText(ja("Add ports"), { exact: true }).click();
+      await visible(details.getByRole("combobox", { name: "Port", exact: true }));
+      await details.getByRole("button", { name: ja("Remove role “{0}”", "Hypervisor") }).hover();
+      await settle(p);
+    },
+  },
+  { name: "wb-rack-details-pdu", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "pdu") },
+  { name: "wb-rack-details-pdu-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "pdu") },
+  { name: "wb-rack-details-cable", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "wb-rack-details-cable-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "phone-wb-rack-details-cable", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",

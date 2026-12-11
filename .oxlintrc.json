@@ -409,14 +409,24 @@
 //   [font-family:var(--font-mono)]             addresses (font-mono is an old class name)
 //   max-h-[min(60vh,*                          the table's height
 //   bg-position-[initial]                      the 0% 0% of the old background shorthands on buttons
-// Its no-unknown-classes list: the details panel of rack-panels.tsx is not converted yet (part
-// 4), so its classes stay: wb-rack-* (all of them: the kept rules of app/whiteboard-racks.css,
-// wb-rack-port-dot also in the ports table, wb-rack-row also in the NetBox import) and their state
-// classes (beside, text, over, clash, u, name, link, icon, net, vlan, focused, auto, active,
-// network, fibre, power), app/globals.css's wb-swatch, wb-sep, button, primary, muted, no-select
-// (the chrome rule's [class*="-actions"], [class*="-chip"] that the old classes matched), the hooks
-// wb-library and wb-device-card-roles (tests/browser/whiteboard-racks.spec.ts). no-restyle: Modal
-// keeps wb-rack-sheet (the details sheet's kept rules).
+//   and the rack details (part 4: RackInspector, its forms and port list, RackStyleControls;
+//   draft-field.tsx's error):
+//   grid-cols-[1fr_1fr_auto]                   connecting a port (the old tracks as written)
+//   leading-[1.35]                             the field error's line-height (a number)
+//   flex-[1_1_*rem]                            the roles' text field (flex: 1 1 90px)
+//   [background:transparent]                   the roles' text field's old shorthand (position 0px 0px)
+//   rounded-[50%]                              a colour swatch, a power port's dot (50%, not a pill)
+//   after:content-['_!']                       the " !" after a clashing device's name
+//   [&_select]:*                               the native selects of a port row (the old
+//                                              .wb-rack-port-main select; Select takes layout only)
+//   *:[&_input]:*, *:[&_textarea]:*, *:[&>fieldset]:*  the phone sheet's 16 px fields and wider gaps
+//   [&>small]:*                                a port address's error (draft-field.tsx's small)
+//   [.modal_&]:*                               .modal p.muted's 13 px on the rack link in the sheet
+// Its no-unknown-classes list: the hooks wb-library, wb-device-card-roles, wb-rack-role, wb-rack-where,
+// wb-rack-form (tests/browser/whiteboard-racks.spec.ts), wb-rack-inspector (whiteboard.tsx focuses
+// its first field), the board's wb-rack-focus (kept rule of app/whiteboard-racks.css),
+// app/globals.css's wb-swatch (line, active), wb-sep, button, primary, muted, no-select (the chrome
+// rule's [class*="-actions"], [class*="-chip"] that the old classes matched).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1195,14 +1205,14 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/rack-panels.tsx", "modules/whiteboards/ui/rack-card.tsx"],
+      "files": ["modules/whiteboards/ui/rack-panels.tsx", "modules/whiteboards/ui/rack-card.tsx", "modules/whiteboards/ui/draft-field.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
           {
             "allow": [
-              "wb-library", "wb-device-card-roles", "button", "primary", "muted", "no-select", "wb-rack-*", "wb-swatch", "wb-sep",
-              "network", "fibre", "power", "active", "beside", "text", "over", "clash", "u", "name", "link", "icon", "net", "vlan", "focused", "auto"
+              "wb-library", "wb-device-card-roles", "wb-rack-inspector", "wb-rack-form", "wb-rack-where", "wb-rack-role", "wb-rack-focus",
+              "button", "primary", "muted", "no-select", "wb-swatch", "wb-sep", "line", "active"
             ]
           }
         ],
@@ -1214,7 +1224,9 @@
               "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "*:*-[calc(*",
               "grid-cols-[repeat(*", "grid-cols-[minmax(*", "grid-cols-[1fr]", "grid-cols-[1fr_1fr]", "*:grid-cols-[1fr_1fr]", "grid-cols-[auto_minmax(*",
               "leading-[1.2]", "leading-[1.25]", "leading-[1.4]", "[align-items:start]", "[align-content:start]", "[font-family:var(--font-mono)]",
-              "max-h-[min(60vh,*", "bg-position-[initial]"
+              "max-h-[min(60vh,*", "bg-position-[initial]", "grid-cols-[1fr_1fr_auto]", "leading-[1.35]", "flex-[1_1_*rem]", "[background:transparent]",
+              "rounded-[50%]", "*:rounded-[50%]", "after:content-['_!']", "[&_select]:*", "*:[&_select]:*", "*:[&_input]:*", "*:[&_textarea]:*",
+              "*:[&>fieldset]:*", "[&>small]:*", "[.modal_&]:*"
             ]
           }
         ],
@@ -1225,7 +1237,7 @@
             "allow": ["layout"],
             "contracts": [
               { "pattern": "^Select$", "allow": ["layout"] },
-              { "pattern": "^Modal$", "allow": ["layout", "wb-rack-sheet"] }
+              { "pattern": "^Modal$", "allow": ["layout"] }
             ]
           }
         ]
