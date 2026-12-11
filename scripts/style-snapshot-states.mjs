@@ -1847,6 +1847,34 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+// Exercise every health tone, including the optional media server and the calls card.
+const monitoringHealth = (calls = false, hoverError = false) => async (page, ctx) => {
+  const query = calls ? "comms&range=day" : "overview";
+  await page.route(`**/api/admin/monitoring?view=${query}`, async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const health = calls ? {
+      livekit: { configured: true, reachable: false },
+      turn: { configured: true, failed7d: 1, lastRelayAt: null },
+      whisper: { configured: false },
+    } : {
+      database: { ok: true, bytes: 1048576 },
+      uploads: { ok: true, bytes: 4096, files: 2, disk: null },
+      s3: null, backup: { enabled: true, lastAt: null },
+      mail: { configured: false }, ai: { enabled: false },
+      push: { ...data.health.push, enabled: false, tone: "off", reason: "off" },
+      mediaServer: { configured: true, reachable: false, host: "media.example.test", error: "timeout" },
+      workers: { failing: [], active: 2 }, update: { version: "1.0", latest: null }, uptimeSeconds: 600,
+    };
+    await route.fulfill({ response, json: { ...data, health } });
+  });
+  const hash = calls ? "chat-calls" : "overview";
+  const group = calls ? "#chat-calls .mon-health" : "#health";
+  await settingsSection(page, ctx, `#settings/instance/monitoring/${hash}`, `${group} .mon-health-tile`);
+  const tiles = page.locator(`${group} .mon-health-tile`);
+  if (await tiles.count() !== (calls ? 3 : 10)) throw new Error("Unexpected monitoring health tile count");
+  await (hoverError ? page.locator(`${group} .mon-health-tile.error`) : tiles.first()).hover();
+};
 const monitoringServer = (empty = false) => async (page, ctx) => {
   await page.route("**/api/admin/monitoring?view=operations&range=24h", async (route) => {
     const response = await route.fetch();
@@ -4201,6 +4229,11 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-health-wide", width: 1800, open: monitoringHealth() },
+  { name: "monitoring-health-dark", dark: true, open: monitoringHealth(false, true) },
+  { name: "phone-monitoring-health", phone: true, open: monitoringHealth() },
+  { name: "monitoring-health-calls", open: monitoringHealth(true) },
+  { name: "phone-monitoring-health-calls", phone: true, width: 340, open: monitoringHealth(true) },
   { name: "monitoring-server-wide", width: 1800, open: monitoringServer() },
   { name: "monitoring-server-dark", dark: true, open: monitoringServer() },
   { name: "phone-monitoring-server", phone: true, open: monitoringServer() },
