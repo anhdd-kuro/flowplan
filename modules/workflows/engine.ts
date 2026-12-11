@@ -13,14 +13,14 @@ import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-ap
 import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
 import { workflowStepsTable } from "./db-schema/workflow-steps";
-import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { redactSecrets } from "@/modules/platform/redact";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import type { Identity, Page } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";
 import type { Locale } from "@/modules/i18n/i18n";
 import { nodeSpec, skipPort } from "./catalog";
-import { innermostLoops, outgoing, parseGraph, type WorkflowGraph, type WorkflowNode } from "./graph";
+import { innermostLoops, outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
+import { graphOf, rememberGraph, testOptions } from "./graph-store";
 import { NODE_IMPLS, EXTERNAL_NODES } from "./nodes";
 import { personValue } from "./nodes/data";
 import { triggerOutput, type WorkflowEvent } from "./nodes/triggers";
@@ -43,17 +43,6 @@ const steps_ = workflowStepsTable;
 const runs_ = workflowRunsTable;
 const workflows_ = workflowsTable;
 const approvals_ = workflowApprovalsTable;
-// The input of a run's trigger step (a test run keeps its draft graph and options there).
-async function triggerInput(runId: string) {
-  const [row] = await orm
-    .select({ input: steps_.input })
-    .from(steps_)
-    .innerJoin(runs_, eq(runs_.id, steps_.run_id))
-    .where(and(eq(steps_.run_id, runId), eq(steps_.node_id, runs_.trigger_node_id)))
-    .limit(1);
-  return row?.input ?? undefined;
-}
-
 export type WorkflowRow = {
   page_id: string;
   workspace_id: string;
@@ -94,9 +83,6 @@ export type StepRow = {
 };
 class LeaseLost extends Error {}
 
-/* ---------- Graphs of versions (immutable, so cached) ---------- */
-
-const graphs = new Map<string, WorkflowGraph>();
 const loopsOf = new Map<WorkflowGraph, Map<string, string>>();
 // The innermost For-each of every node in a body (cached per graph).
 export function loopOf(graph: WorkflowGraph, nodeId: string) {
@@ -108,32 +94,6 @@ export function loopOf(graph: WorkflowGraph, nodeId: string) {
   }
   return m.get(nodeId);
 }
-// The options of a test run (kept with its trigger step, like its graph).
-async function testOptions(runRow: Pick<RunRow, "id" | "version_id">): Promise<NonNullable<NodeRun["options"]>> {
-  if (!runRow.version_id.startsWith("test:")) return {};
-  const raw = await triggerInput(runRow.id);
-  try {
-    return (JSON.parse(raw || "{}").options as NodeRun["options"]) || {};
-  } catch {
-    return {};
-  }
-}
-export async function graphOf(run: Pick<RunRow, "id" | "version_id">): Promise<WorkflowGraph | null> {
-  const cached = graphs.get(run.version_id);
-  if (cached) return cached;
-  let raw: string | undefined;
-  // Test runs run the draft as it was: kept with the run's trigger step.
-  if (run.version_id.startsWith("test:"))
-    raw = await triggerInput(run.version_id.slice(5));
-  else raw = (await orm.select({ graph: workflowVersionsTable.graph }).from(workflowVersionsTable).where(eq(workflowVersionsTable.id, run.version_id)).limit(1))[0]?.graph;
-  if (!raw) return null;
-  const parsed = JSON.parse(raw);
-  const graph = parseGraph(parsed.graph ?? parsed);
-  if (graphs.size > 500) graphs.clear();
-  graphs.set(run.version_id, graph);
-  return graph;
-}
-
 /* ---------- Errors ---------- */
 
 export function errorKind(error: unknown): ErrorKind {
@@ -335,7 +295,7 @@ export async function createRun(s: StartRun): Promise<string> {
     finished_at: now,
     created_at: now,
   });
-  if (s.testGraph) graphs.set(versionId, s.testGraph);
+  if (s.testGraph) rememberGraph(versionId, s.testGraph);
   noteWorkflow("started");
   if (!s.noSuccessors && !(await enqueueSuccessors(runId, s.graph, s.triggerNode.id, "out", stepId, ""))) await finishIfDone(runId, s.mode === "live" ? { pageId: s.page.id } : null);
   if (s.mode === "live") {
