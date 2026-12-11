@@ -1296,20 +1296,6 @@ p.wb-frame-notes {
   color: var(--secondary);
 }
 
-/* A player from a table cell. */
-.wb-player {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #000000;
-}
-.wb-player iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
 /* The table's colour popover in the style bar. */
 .wb-table-colors {
   gap: 6px;

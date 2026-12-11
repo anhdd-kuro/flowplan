@@ -15,7 +15,7 @@
       "to": [
         "tests/accent-literals.test.ts"
       ],
-      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css). Untangle math: the plot palette is modules/math/plot-config.ts (PLOT_COLORS, newPlot), so text-menu.tsx and editor.tsx no longer write the blue and leave the list."
+      "note": "Layout: reads modules/ (and app/) where upstream reads lib/ and components/, which the fork moved into modules/<m>/ (move.mjs leaves a whole root as is); also reads the component style sheets that moved from app/ next to their components (modules/**/*.css). Untangle math: the plot palette is modules/math/plot-config.ts (PLOT_COLORS, newPlot), so text-menu.tsx and editor.tsx no longer write the blue and leave the list. Tailwind: the permanently dark presenter bar keeps its fixed focus colour through --color-wb-player-focus."
     },
     {
       "from": "tests/account-create.test.ts",
@@ -17139,6 +17139,45 @@
         "modules/settings/ui/admin/monitoring-usage.tsx"
       ],
       "note": "Tailwind: the storage card owns the container-responsive grid and meter column. The AI usage card owns its feature list and row typography."
+    },
+    {
+      "from": "app/whiteboard-diagrams.css",
+      "names": [
+        ".wb-link-badge-arrow",
+        ".wb-player",
+        ".wb-player-bar",
+        ".wb-player-bar strong",
+        ".wb-player-bar button",
+        ".wb-player-bar button:hover:not(:disabled), .wb-player-bar button.active",
+        ".wb-player-bar button:disabled",
+        ".wb-player-bar button:focus-visible",
+        ".wb-player-stage",
+        "@media (prefers-reduced-motion: reduce) › .wb-player-stage",
+        ".wb-hotspot",
+        ".wb-hotspot:hover, .wb-hotspot:focus-visible, .wb-player-stage.hint .wb-hotspot",
+        ".wb-hotspot.broken:hover, .wb-player-stage.hint .wb-hotspot.broken",
+        ".wb-player-empty, .wb-player-help",
+        ".wb-player-empty"
+      ],
+      "to": [
+        "modules/whiteboards/ui/prototype-player.tsx",
+        "modules/whiteboards/ui/player-dialog.tsx",
+        "modules/whiteboards/ui/player-styles.ts"
+      ],
+      "note": "Tailwind: The prototype player carries the toolbar, stage, hints, captions and SVG arrow utilities. The shared frame includes its fullscreen layout."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-player",
+        ".wb-player iframe"
+      ],
+      "to": [
+        "modules/whiteboards/ui/prototype-player.tsx",
+        "modules/whiteboards/ui/player-dialog.tsx",
+        "modules/whiteboards/ui/player-styles.ts"
+      ],
+      "note": "Tailwind: Both players share the black 16:9 frame and clipping. The table-cell dialog carries the iframe sizing and border."
     }
   ]
 }

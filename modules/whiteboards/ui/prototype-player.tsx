@@ -13,6 +13,17 @@ import { linkTarget } from "@/modules/whiteboards/whiteboard-diagram-model";
 import { followLink, frameContents, hotspots, prototypeFrames } from "@/modules/whiteboards/whiteboard-prototype";
 import { WhiteboardDefs, WhiteboardShape, type PageRef } from "./render";
 import { useBoardColors } from "./board-colors";
+import { PLAYER_FRAME } from "./player-styles";
+
+const BAR_BUTTON =
+  "inline-flex rounded-[0.5rem] p-2 text-inherit bg-transparent bg-position-[initial] data-hint:bg-wb-player-hover hover-any:enabled:bg-wb-player-hover disabled:opacity-35 " +
+  "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-wb-player-focus";
+const CAPTION = "m-0 px-4 pt-2 pb-3 text-center text-wb-player-muted";
+const HOTSPOT =
+  "wb-hotspot cursor-pointer fill-transparent stroke-transparent stroke-3 [outline:none] [transition:fill_0.15s,stroke_0.15s] " +
+  "wb-spot-on:fill-wb-spot-tint wb-spot-on:stroke-wb-spot";
+const BROKEN_HOTSPOT =
+  "wb-spot-error:cursor-not-allowed wb-spot-error:fill-wb-spot-error-tint wb-spot-error:stroke-wb-rack-clash wb-spot-error:[stroke-dasharray:6_4]";
 
 export function PrototypePlayer({
   items,
@@ -72,31 +83,32 @@ export function PrototypePlayer({
   const player = (
     <div
       ref={root}
-      className="wb-player"
+      className={PLAYER_FRAME}
       role="dialog"
       aria-modal="true"
       aria-label={t("Prototyp", "Prototype")}
       tabIndex={-1}
     >
-      <div className="wb-player-bar">
-        <button type="button" onClick={back} disabled={history.length <= 1} aria-label={t("Zurück", "Back")} title={t("Zurück (←)", "Back (←)")}>
+      <div className="wb-player-bar flex items-center gap-1 px-2.5 py-2">
+        <button type="button" className={BAR_BUTTON} onClick={back} disabled={history.length <= 1} aria-label={t("Zurück", "Back")} title={t("Zurück (←)", "Back (←)")}>
           <ArrowLeft size={18} />
         </button>
-        <button type="button" onClick={restart} disabled={history.length <= 1} aria-label={t("Neu starten", "Restart")} title={t("Neu starten (Pos1)", "Restart (Home)")}>
+        <button type="button" className={BAR_BUTTON} onClick={restart} disabled={history.length <= 1} aria-label={t("Neu starten", "Restart")} title={t("Neu starten (Pos1)", "Restart (Home)")}>
           <ArrowCounterClockwise size={18} />
         </button>
-        <strong aria-live="polite">{current ? title(current) : t("Keine Rahmen", "No frames")}</strong>
-        <button type="button" className={hint ? "active" : undefined} onClick={() => setHint(true)} aria-label={t("Klickbare Stellen zeigen", "Show clickable areas")} title={t("Klickbare Stellen zeigen", "Show clickable areas")}>
+        <strong className="min-w-0 flex-1 truncate text-center text-base font-semibold" aria-live="polite">{current ? title(current) : t("Keine Rahmen", "No frames")}</strong>
+        <button type="button" className={BAR_BUTTON} data-hint={hint || undefined} onClick={() => setHint(true)} aria-label={t("Klickbare Stellen zeigen", "Show clickable areas")} title={t("Klickbare Stellen zeigen", "Show clickable areas")}>
           <CursorClick size={18} />
         </button>
-        <button type="button" onClick={onClose} aria-label={t("Prototyp beenden", "Close prototype")} title={t("Beenden (Esc)", "Close (Esc)")}>
+        <button type="button" className={BAR_BUTTON} onClick={onClose} aria-label={t("Prototyp beenden", "Close prototype")} title={t("Beenden (Esc)", "Close (Esc)")}>
           <X size={18} />
         </button>
       </div>
       {current ? (
         <svg
           key={current.id}
-          className={`wb-player-stage${hint ? " hint" : ""}`}
+          className="box-border min-h-0 w-full flex-1 px-3 py-0 animate-wb-player-in motion-reduce:animate-none"
+          data-player-hint={hint || undefined}
           viewBox={`${current.x} ${current.y} ${Math.max(1, current.w)} ${Math.max(1, current.h)}`}
           preserveAspectRatio="xMidYMid meet"
           role="img"
@@ -117,7 +129,7 @@ export function PrototypePlayer({
             return (
               <rect
                 key={spot.id}
-                className={`wb-hotspot${spot.valid ? "" : " broken"}`}
+                className={`${HOTSPOT} ${spot.valid ? "" : BROKEN_HOTSPOT}`}
                 x={spot.x}
                 y={spot.y}
                 width={spot.w}
@@ -140,9 +152,9 @@ export function PrototypePlayer({
           })}
         </svg>
       ) : (
-        <p className="wb-player-empty">{t("Lege Rahmen als Bildschirme an und verknüpfe Elemente mit „Bei Klick“.", "Add frames as screens and link elements with “On click”.")}</p>
+        <p className={`${CAPTION} flex flex-1 items-center justify-center text-base`}>{t("Lege Rahmen als Bildschirme an und verknüpfe Elemente mit „Bei Klick“.", "Add frames as screens and link elements with “On click”.")}</p>
       )}
-      <p className="wb-player-help" aria-hidden="true">
+      <p className={`${CAPTION} text-sm`} aria-hidden="true">
         {t("Klicke auf verknüpfte Elemente · ← zurück · Esc beendet", "Click linked elements · ← back · Esc closes")}
       </p>
     </div>
@@ -190,7 +202,7 @@ export function PrototypeBadges({ items, zoom }: { items: WhiteboardItem[]; zoom
       {linked.map((i) => (
         <g key={i.id} transform={`translate(${i.x + i.w} ${i.y})`}>
           <circle r={r} className="wb-link-badge" strokeWidth={1.5 / zoom} />
-          <path d={`M ${-r * 0.35} ${r * 0.35} L ${r * 0.4} ${-r * 0.4} M ${-r * 0.1} ${-r * 0.4} H ${r * 0.4} V ${r * 0.1}`} className="wb-link-badge-arrow" strokeWidth={1.6 / zoom} fill="none" />
+          <path d={`M ${-r * 0.35} ${r * 0.35} L ${r * 0.4} ${-r * 0.4} M ${-r * 0.1} ${-r * 0.4} H ${r * 0.4} V ${r * 0.1}`} className="stroke-white [stroke-linecap:round] [stroke-linejoin:round]" strokeWidth={1.6 / zoom} fill="none" />
         </g>
       ))}
     </g>
