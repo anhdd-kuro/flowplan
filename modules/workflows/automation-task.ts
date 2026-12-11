@@ -41,10 +41,8 @@ import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { flushRelationChanges } from "@/modules/database-model/relation-sync";
 import { runnerIdentity } from "./runner";
+import { registeredCommandRunner } from "./command-runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
-
-// modules/api/api.ts lazily (it imports nearly everything; see modules/workflows/nodes/records.ts).
-const api = import("@/modules/api/api");
 
 // How many task records deep the current change is (0: a person's own change).
 const taskDepth = new AsyncLocalStorage<number>();
@@ -154,7 +152,7 @@ async function assigneeOf(input: TaskRun, action: TaskAction, record: { created_
 // refusal is the rule's error.
 async function asOwner(input: TaskRun, owner: Identity, body: Record<string, unknown>) {
   try {
-    return await (await api).command(owner, body, true);
+    return await registeredCommandRunner()(owner, body, true);
   } catch (e) {
     const status = (e as { status?: number }).status;
     if (status && status < 500) throw fail(input.rule, (e as Error).message, status);

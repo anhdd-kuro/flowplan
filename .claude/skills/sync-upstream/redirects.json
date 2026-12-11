@@ -2123,6 +2123,7 @@
         "moveRecordReminders"
       ],
       "importers": [
+        "modules/database-model/repeat-records.ts",
         "modules/tasks/doc-tasks.ts"
       ]
     },

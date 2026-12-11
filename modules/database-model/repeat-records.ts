@@ -17,6 +17,7 @@ import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { localDay, nextOccurrence, parseRepeat, repeatSchema, shiftDateValue } from "@/modules/shared/recurrence";
 import { Temporal, validDateValue } from "@/modules/shared/date-values";
+import { moveRecordReminders } from "@/modules/notifications/page-reminder-shift";
 import { doneRule, isDone, type DatabaseSettings } from "./database-settings-schema";
 import type { Field, Identity } from "@/modules/shared/types";
 
@@ -130,7 +131,7 @@ export async function spawnNextRecord(
   // The reminders go with the rule (#1025): the done record's would not go
   // out any more; the successor's remind of its own dates.
   await moveDateReminders(pageId, rowId, rid, cells);
-  await (await import("@/modules/notifications/page-reminders")).moveRecordReminders(pageId, rowId, rid, days);
+  await moveRecordReminders(pageId, rowId, rid, days);
   const [doc] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
   const html = doc?.html;
   if (html) await replaceRowDocument(rid, html, author);

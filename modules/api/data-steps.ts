@@ -31,6 +31,15 @@ import { packVersion, versionHtml } from "@/modules/document-model/version-paylo
 // the serving process finds them registered as it did through the
 // engine's and the inline walker's own import of ./nodes.
 import "@/modules/workflows/nodes/index";
+// The command runner the task actions of the database rules write
+// through (modules/workflows/command-runner.ts): every entry point
+// loads this file before the database is opened, and the automation
+// worker instrumentation starts from here runs scheduled and overdue
+// rules without an api route ever loading api.ts.
+import { command } from "./api";
+import { registerCommandRunner } from "@/modules/workflows/command-runner";
+
+registerCommandRunner(command);
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };

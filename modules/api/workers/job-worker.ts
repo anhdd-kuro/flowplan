@@ -17,6 +17,15 @@ import type { Locale } from "@/modules/i18n/i18n";
 // never open the database through the data steps, which load them in
 // the serving process).
 import "@/modules/workflows/nodes/index";
+// The command runner the task actions of the database rules write
+// through (modules/workflows/command-runner.ts) when a job's record
+// write runs a rule inline in this thread; worker threads never load
+// the data steps above, so register it here (../api.ts loading also
+// registers it, through worker-jobs).
+import { command } from "../api";
+import { registerCommandRunner } from "@/modules/workflows/command-runner";
+
+registerCommandRunner(command);
 
 const port = parentPort!;
 // A rejection nobody awaits must not end the thread (and every job with it).
