@@ -41,7 +41,7 @@ import { exportTemplate, importTemplate, TEMPLATE_FORMAT } from "@/modules/templ
 import { exportWorkflow, parseExport, type WorkflowExport } from "@/modules/workflows/portable";
 import { requireWorkflow } from "@/modules/workflows/store";
 import { parseGraph, type WorkflowGraph } from "@/modules/workflows/graph";
-import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, MARKETPLACE_KINDS, PACKAGE_LIMITS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
+import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, MARKETPLACE_KINDS, PACKAGE_LIMITS, PACKAGE_PAYLOAD_PATHS, type MarketplaceKind } from "@/modules/shared/marketplace-format";
 import { fixedHost, nodeSpec } from "@/modules/workflows/catalog";
 import { BOARD_TEMPLATE_FORMAT, cleanTemplateItems, exportBoardTemplate, importBoardTemplate, portableTemplateItems } from "@/modules/whiteboards/whiteboard-user-templates";
 import { exportLook, FONT_LIMITS, importLook, sniffFont } from "@/modules/appearance/workspace-fonts";
@@ -136,6 +136,7 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
   const wid = z.uuid().parse(source.workspaceId);
   await requireMember(user, wid);
   if (await isGuest(user, wid)) throw fail("Gäste dürfen nichts im Marketplace veröffentlichen.", 403);
+  const path = PACKAGE_PAYLOAD_PATHS[source.kind];
   switch (source.kind) {
     case "document":
     case "database": {
@@ -150,8 +151,8 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
         kind: template.kind as MarketplaceKind,
         title: template.name,
         category: template.category || "other",
-        path: "payload/template.zip",
-        entries: [["payload/template.zip", pub.zip], ...pub.study],
+        path,
+        entries: [[path, pub.zip], ...pub.study],
         notes: [...(pub.study.length ? [{ code: "study-never" as const }] : []), ...(pub.cleared ? [{ code: "people-cleared" as const, count: pub.cleared }] : [])],
       };
     }
@@ -168,9 +169,9 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
         kind: "workflow",
         title: data.title || page.title,
         category: "other",
-        path: "payload/workflow.json",
+        path,
         entries: [
-          ["payload/workflow.json", Buffer.from(JSON.stringify(data, null, 2))],
+          [path, Buffer.from(JSON.stringify(data, null, 2))],
           [WORKFLOW_META_PATH, workflowMetaBytes(workflowMeta(graph, referenceGaps(data, graph)))],
         ],
         notes: [
@@ -190,8 +191,8 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
         kind: "whiteboard",
         title: board.name,
         category: "other",
-        path: "payload/whiteboard.json",
-        entries: [["payload/whiteboard.json", Buffer.from(JSON.stringify(data))]],
+        path,
+        entries: [[path, Buffer.from(JSON.stringify(data))]],
         notes: [...(board.dropped ? [{ code: "images-dropped" as const, count: board.dropped }] : []), ...(cleaner.cleared() ? [{ code: "people-cleared" as const, count: cleaner.cleared() }] : [])],
       };
     }
@@ -219,8 +220,8 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
         kind: "appearance",
         title: "",
         category: "other",
-        path: "payload/theme.json",
-        entries: [["payload/theme.json", Buffer.from(JSON.stringify(data, null, 2))], ...entries],
+        path,
+        entries: [[path, Buffer.from(JSON.stringify(data, null, 2))], ...entries],
         notes: fonts.length ? [{ code: "fonts", count: fonts.length }] : [],
       };
     }
@@ -229,7 +230,7 @@ async function payloadFor(user: Identity, source: PackageSource): Promise<Payloa
       const rules = await workspaceLinkRules(wid);
       if (!rules.length) throw fail("Dieser Arbeitsbereich hat noch keine automatischen Links.");
       const data = { format: LINK_RULES_FORMAT, version: 1, rules: rules.map(({ name, pattern, template, enabled }) => ({ name, pattern, template, enabled })) };
-      return { kind: "link-rules", title: "", category: "other", path: "payload/link-rules.json", entries: [["payload/link-rules.json", Buffer.from(JSON.stringify(data, null, 2))]], notes: [] };
+      return { kind: "link-rules", title: "", category: "other", path, entries: [[path, Buffer.from(JSON.stringify(data, null, 2))]], notes: [] };
     }
   }
 }
