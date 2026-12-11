@@ -15,7 +15,7 @@ import { notificationDefaults, notificationOn } from "@/modules/platform/notific
 import { noteStatement, runtimeMetricsOn } from "./runtime-metrics";
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
 import { closeDatabase, database } from "./db-driver";
-import { registeredDataSteps } from "./data-steps-registry";
+import { DATA_STEPS_NOT_REGISTERED, registeredDataSteps } from "./data-steps-registry";
 import { READ_ONLY, noteNotificationInsert, noteWrite, readTracker } from "./db-write-notes";
 // SQL that differs between SQLite and PostgreSQL (modules/platform/db-driver/dialect.ts):
 // `sql` is the dialect of this process, `nowText()` the CURRENT_TIMESTAMP text.
@@ -3895,7 +3895,7 @@ async function openSteps(backend: "sqlite" | "postgres") {
   // without flushing, so the opening fails here instead of letting every
   // later query run unsynced.
   if (!dbContext.hooks.beforeCommit)
-    throw new Error("Relation sync is not registered: import \"@/modules/database-model/relation-sync\" (e.g. through \"@/modules/api/data-steps\") before the database is opened, so every transaction flushes relation changes before its commit.");
+    throw Object.assign(new Error("Relation sync is not registered: import \"@/modules/database-model/relation-sync\" (e.g. through \"@/modules/api/data-steps\") before the database is opened, so every transaction flushes relation changes before its commit."), { code: DATA_STEPS_NOT_REGISTERED });
 }
 
 // How the SQLite file is used (#383, docs/architecture/database.md
