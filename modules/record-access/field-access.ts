@@ -1,11 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole } from "@/modules/workspaces/permissions";
+import { groupsOf, pageRole } from "@/modules/workspaces/permissions";
 import { formulaReferences } from "@/modules/shared/formula";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";
 import { guestTagOptions } from "./guest-tags";
@@ -59,7 +58,7 @@ export async function fieldViewer(
     role,
     groups: new Set([
       ...(user.groups || []),
-      ...(await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, user.id))).map((g) => g.group_id),
+      ...(await groupsOf(user.id)).map((g) => g.group_id),
     ]),
   };
 }

@@ -5,12 +5,11 @@ import { orm } from "@/modules/platform/orm";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
 import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
-import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { restrictedRows } from "./record-access-indexes";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole, requirePage } from "@/modules/workspaces/permissions";
+import { groupsOf, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { memoized } from "@/modules/platform/read-memo";
 import { rowAccessModes, type RowAccessMode } from "@/modules/shared/row-access-modes";
 import { hiddenFieldsFor, stripCells } from "./field-access";
@@ -30,8 +29,6 @@ const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 const lower = (a: Role, b: Role) => (rank[a] < rank[b] ? a : b);
 const ACCESS_ROW = { id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by };
 const GRANT = { user_id: rowGrantsTable.user_id, group_id: rowGrantsTable.group_id, role: rowGrantsTable.role };
-// The groups a person is in.
-const groupsOf = (userId: string) => orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId));
 // A record of the database.
 const rowIn = async (rowId: string, pageId: string): Promise<AccessRow | undefined> =>
   (await orm.select(ACCESS_ROW).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1))[0];

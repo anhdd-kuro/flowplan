@@ -3356,7 +3356,7 @@
       "to": [
         "modules/record-access/field-access.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: remoteResolver's SELECT * FROM pages (read as a Page). The group check of validateFieldAccess is the helper groupIn(). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: remoteResolver's SELECT * FROM pages (read as a Page). fieldViewer reads stored group membership through groupsOf() in modules/workspaces/permissions.ts. The group check of validateFieldAccess is the helper groupIn(). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/record-access/row-access.ts",
@@ -3372,7 +3372,7 @@
       "to": [
         "modules/record-access/row-access.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). access<>'inherit' (partial index rows_restricted) is the literal restrictedRows() of record-access-indexes.ts. restrictedGrants and roleWithGrants use groupsOf() in modules/workspaces/permissions.ts. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/calendar/calendar-feed.ts",
