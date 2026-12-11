@@ -1563,6 +1563,20 @@
       "names": [
         "privateAddress"
       ]
+    },
+    {
+      "from": "modules/settings/ui/admin/sftp-backup.tsx",
+      "to": "modules/settings/ui/admin/sftp-backup-parts.tsx",
+      "names": [
+        "RunProgress",
+        "SpaceText",
+        "SftpSettings",
+        "SftpRunResult",
+        "SftpTest",
+        "SftpProgressState",
+        "SftpSpaceState",
+        "SftpState"
+      ]
     }
   ],
   "packages": [

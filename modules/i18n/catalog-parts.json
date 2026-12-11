@@ -1831,6 +1831,9 @@
    "settings",
    "shared"
   ],
+  "modules/settings/ui/admin/sftp-backup-parts.tsx": [
+   "settings"
+  ],
   "modules/settings/ui/admin/sftp-backup.tsx": [
    "settings",
    "shared"
