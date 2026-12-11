@@ -31,7 +31,7 @@ import {
 } from "@/modules/whiteboards/whiteboard-diagram-import";
 import { startFrame } from "@/modules/whiteboards/whiteboard-prototype";
 import type { BoardApi, DiagramPanel } from "./board-context";
-import { ShapeLibrary } from "./shape-library";
+import { IMPORT_ACTIONS, IMPORT_ERROR, ShapeLibrary } from "./shape-library";
 import { PrototypeLinkSelect, PrototypePlayer } from "./prototype-player";
 import { TimelineEditor } from "./timeline-item";
 import { NetboxDialog, PortsAndCables, RackInspector, RackLibrary } from "./rack-panels";
@@ -234,7 +234,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
         />
         <div className="flex flex-col gap-0.5 min-h-5 text-sm-plus text-secondary-text" role="status" aria-live="polite">
           {error ? (
-            <span className="wb-import-error">{error}</span>
+            <span className={IMPORT_ERROR}>{error}</span>
           ) : preview?.ok ? (
             <>
               <span>
@@ -247,10 +247,10 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
               )}
             </>
           ) : preview ? (
-            <span className="wb-import-error">{preview.message}</span>
+            <span className={IMPORT_ERROR}>{preview.message}</span>
           ) : null}
         </div>
-        <div className="wb-import-actions">
+        <div className={IMPORT_ACTIONS}>
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>

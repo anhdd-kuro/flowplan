@@ -68,6 +68,25 @@ function storeScroll(top: number) {
   } catch {}
 }
 
+// The frame of a library beside the board, shared with the rack library and
+// the rack details (rack-panels.tsx): a panel at the right edge (on phones a
+// sheet: no frame), its head with a close button, the search field, the
+// scrolling results with their headings, and the note below. wb-library is a
+// hook (tests/browser/whiteboard-docks.spec.ts).
+export const LIB_FRAME =
+  "wb-library absolute top-16 right-3 bottom-3 w-75 wb-narrow:w-[min(18.75rem,calc(100%-1.5rem))] max-h-[calc(100%-4.75rem)] flex flex-col gap-2 p-2.5 rounded-[0.75rem] bg-background border border-border shadow-raised text-foreground z-6 select-none";
+export const LIB_HEAD = "flex items-center justify-between text-base";
+export const LIB_CLOSE = "inline-flex p-1.5 rounded-[0.5rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+export const LIB_SEARCH = "flex items-center gap-1.5 px-2.5 border border-border rounded-[0.5rem] bg-surface text-muted-foreground focus-within:border-primary";
+export const LIB_SEARCH_INPUT = "flex-1 min-w-0 py-2 px-0 border-0 border-none border-current rounded-none shadow-off outline-none [background:transparent] text-foreground font-wb-field";
+export const libResults = (dock: boolean) => `flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5 ${dock ? "max-h-[52dvh]" : ""}`;
+export const LIB_HEADING = "mt-2.5 mb-1.5 mx-0 text-xs font-semibold tracking-[0.04em] uppercase text-muted-foreground";
+export const libNote = (dock: boolean) => `m-0 text-xs leading-[1.4] ${dock ? "mt-2" : ""}`;
+// An import dialog's error and its buttons (the Mermaid/PlantUML import of
+// diagram-panels.tsx, the NetBox import of rack-panels.tsx).
+export const IMPORT_ERROR = "text-wb-import-error dark:text-wb-import-error-dark";
+export const IMPORT_ACTIONS = "no-select flex justify-end gap-2";
+
 // A set of the library: a pill, the chosen one blue.
 const SET_BUTTON = "py-0.75 px-2.25 rounded-full border text-sm";
 const SET_IDLE = "border-border text-secondary-text bg-transparent hover-any:bg-hover";
@@ -128,10 +147,11 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
   const shapeGrid = `display-grid gap-1 ${board.dock ? "grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))]"}`;
   const body = (
     <>
-      <div className="wb-lib-search">
+      <div className={LIB_SEARCH}>
         <MagnifyingGlass size={16} aria-hidden="true" />
         <input
           type="search"
+          className={LIB_SEARCH_INPUT}
           autoFocus={!board.dock}
           aria-label={t("Formen suchen", "Search shapes")}
           placeholder={t("Formen suchen, z. B. Entscheidung, Server, Button …", "Search shapes, e.g. decision, server, button …")}
@@ -159,22 +179,22 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
           </button>
         ))}
       </div>
-      <div className="wb-lib-results" ref={grid} onKeyDown={navigate} onScroll={(e) => !query && storeScroll(e.currentTarget.scrollTop)}>
+      <div className={libResults(board.dock)} ref={grid} onKeyDown={navigate} onScroll={(e) => !query && storeScroll(e.currentTarget.scrollTop)}>
         {timelineMatches && (
           <section aria-label={t("Planung", "Planning")}>
-            <h3>{t("Planung", "Planning")}</h3>
+            <h3 className={LIB_HEADING}>{t("Planung", "Planning")}</h3>
             <div className={shapeGrid}>{shapeButton("timeline", ["Zeitleiste", "Timeline"], 1, 1)}</div>
           </section>
         )}
         {groups.map((g) => (
           <section key={g.id} aria-label={t(...librarySetNames[g.id])}>
-            <h3>{t(...librarySetNames[g.id])}</h3>
+            <h3 className={LIB_HEADING}>{t(...librarySetNames[g.id])}</h3>
             <div className={shapeGrid}>{g.shapes.map((s) => shapeButton(s.id, s.name, s.w, s.h))}</div>
           </section>
         ))}
         {!groups.length && !timelineMatches && <p className="muted">{t("Keine passenden Formen.", "No matching shapes.")}</p>}
       </div>
-      <p className="wb-lib-note muted">
+      <p className={`${libNote(board.dock)} muted`}>
         {t(
           "Alle Formen und Symbole sind für Flowplan gezeichnet (keine Herstellerlogos). Texte per Doppelklick bearbeiten; Abschnitte mit einer Zeile „--“ trennen.",
           "All shapes and icons are drawn for Flowplan (no vendor logos). Double-click to edit texts; separate compartments with a line “--”.",
@@ -184,13 +204,13 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
   );
   if (board.dock)
     return (
-      <Modal open onClose={onClose} title={t("Formenbibliothek", "Shape library")} sheet className="wb-lib-sheet">
+      <Modal open onClose={onClose} title={t("Formenbibliothek", "Shape library")} sheet>
         {body}
       </Modal>
     );
   return (
     <div
-      className="wb-library"
+      className={LIB_FRAME}
       role="dialog"
       aria-label={t("Formenbibliothek", "Shape library")}
       onPointerDown={(e) => e.stopPropagation()}
@@ -199,9 +219,9 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
         if (e.key === "Escape") onClose();
       }}
     >
-      <div className="wb-lib-head">
+      <div className={LIB_HEAD}>
         <strong>{t("Formenbibliothek", "Shape library")}</strong>
-        <button type="button" aria-label={t("Formenbibliothek schließen", "Close shape library")} onClick={onClose}>
+        <button type="button" className={LIB_CLOSE} aria-label={t("Formenbibliothek schließen", "Close shape library")} onClick={onClose}>
           <X size={16} />
         </button>
       </div>

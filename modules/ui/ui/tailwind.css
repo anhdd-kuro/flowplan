@@ -1453,6 +1453,21 @@
   font: inherit;
   font-size: var(--text-md);
 }
+/* Whiteboards, part 3 (unit U4+, the rack panels of rack-panels.tsx and
+ * rack-card.tsx, and the library frame they share with shape-library.tsx):
+ * an import's error (light, dark), a device's picture and swatch; the device
+ * card appearing (keyframes wb-device-card-in of app/whiteboard-racks.css). */
+@theme inline reference {
+  --color-wb-import-error: #d9480f;
+  --color-wb-import-error-dark: #ff8a5c;
+  --color-wb-rack-preview: #16191d;
+  --color-wb-device: #3b5bdb;
+}
+@utility animate-wb-device-card-in {
+  animation-name: wb-device-card-in;
+  animation-duration: 0.14s;
+  animation-timing-function: ease-out;
+}
 
 /* The code converted to Tailwind (units U1 and U2: the viewers of
  * modules/viewers/ui; the file cards there still use the old CSS), and the
@@ -1526,11 +1541,14 @@
 @source "../../settings/ui/nav.tsx";
 @source "../../settings/ui/start.tsx";
 @source "../../settings/ui/previews.tsx";
-/* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2). */
+/* Whiteboards (unit U4+): facilitation (part 1), the diagram panels (part 2),
+ * the rack panels (part 3; rack-panels.tsx's details panel still uses the old CSS). */
 @source "../../whiteboards/ui/facilitation.tsx";
 @source "../../whiteboards/ui/shape-library.tsx";
 @source "../../whiteboards/ui/diagram-panels.tsx";
 @source "../../whiteboards/ui/timeline-item.tsx";
+@source "../../whiteboards/ui/rack-panels.tsx";
+@source "../../whiteboards/ui/rack-card.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
 

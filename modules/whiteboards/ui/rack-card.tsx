@@ -118,13 +118,20 @@ export function cardPosition(box: ScreenBox, card: { w: number; h: number }, vie
   return { left: clampX(box.left), top: clampY(box.top - GAP - card.h), side: "above" as const };
 }
 
+// The card's buttons (close, copy), its lists of facts and the addresses.
+const CARD_BUTTON = "inline-flex p-1 rounded-[0.375rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+const FACTS = "display-grid gap-0.75 m-0";
+const FACT = "display-grid grid-cols-[4.75rem_minmax(0,1fr)] gap-2 items-center";
+const FACT_NAME = "text-muted-foreground";
+const FACT_VALUE = "m-0 min-w-0 wrap-anywhere";
+
 function CopyButton({ value, label }: { value: string; label: string }) {
   const t = useT();
   const [done, setDone] = useState(false);
   return (
     <button
       type="button"
-      className="wb-device-card-copy"
+      className={CARD_BUTTON}
       aria-label={done ? t("Kopiert", "Copied") : t(`${label} kopieren`, `Copy ${label}`)}
       title={done ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
       onClick={async () => {
@@ -194,7 +201,7 @@ export function DeviceCard({
   return (
     <div
       ref={ref}
-      className="wb-device-card"
+      className="position-fixed z-40 w-[min(18.75rem,calc(100vw-1rem))] max-h-[calc(100vh-1rem)] overflow-y-auto flex flex-col gap-2 pt-2.5 px-3 pb-3 rounded-[0.75rem] bg-background border border-border shadow-raised text-foreground text-sm-plus leading-[1.4] text-start motion-safe:animate-wb-device-card-in focus:outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary"
       role="dialog"
       aria-label={t(`Visitenkarte: ${name}`, `Device card: ${name}`)}
       tabIndex={-1}
@@ -211,32 +218,34 @@ export function DeviceCard({
         }
       }}
     >
-      <div className="wb-device-card-head">
-        <span className="wb-device-card-swatch" style={item.fill ? { background: item.fill } : undefined} aria-hidden="true" />
+      <div className="display-grid grid-cols-[auto_minmax(0,1fr)_auto] gap-2 [align-items:start]">
+        <span className="w-2.5 h-7.5 mt-0.5 rounded-[0.1875rem] bg-wb-device" style={item.fill ? { background: item.fill } : undefined} aria-hidden="true" />
         <div>
-          <strong>{name}</strong>
-          <small>
+          <strong className="block text-base wrap-anywhere">{name}</strong>
+          <small className="text-muted-foreground">
             {kind}
             {rack ? ` · ${rack.text || "Rack"}` : ""}
           </small>
         </div>
-        <button type="button" className="wb-device-card-close" aria-label={t("Schließen", "Close")} onClick={() => onClose(true)}>
+        <button type="button" className={CARD_BUTTON} aria-label={t("Schließen", "Close")} onClick={() => onClose(true)}>
           <X size={13} aria-hidden="true" />
         </button>
       </div>
       {!!device.roles?.length && (
-        <ul className="wb-device-card-roles" aria-label={t("Rollen", "Roles")}>
+        <ul className="wb-device-card-roles flex flex-wrap gap-1 m-0 p-0 list-none" aria-label={t("Rollen", "Roles")}>
           {device.roles.map((r) => (
-            <li key={r}>{r}</li>
+            <li key={r} className="inline-flex items-center gap-0.5 max-w-full py-px px-2 rounded-full bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
+              {r}
+            </li>
           ))}
         </ul>
       )}
       {!!addresses.length && (
-        <dl className="wb-device-card-net">
+        <dl className={`${FACTS} py-1.5 px-2 rounded-[0.5rem] bg-surface`}>
           {addresses.map((a, i) => (
-            <div key={`${a.label}-${i}`}>
-              <dt>{a.label}</dt>
-              <dd>
+            <div key={`${a.label}-${i}`} className={FACT}>
+              <dt className={FACT_NAME}>{a.label}</dt>
+              <dd className={`${FACT_VALUE} flex items-center justify-between gap-1 [font-family:var(--font-mono)] text-sm`}>
                 <bdi dir="ltr">{a.value}</bdi>
                 <CopyButton value={a.value} label={a.label === "IP" ? t(`IP-Adresse ${a.value}`, `IP address ${a.value}`) : a.label} />
               </dd>
@@ -244,34 +253,34 @@ export function DeviceCard({
           ))}
         </dl>
       )}
-      <dl className="wb-device-card-facts">
+      <dl className={FACTS}>
         {model && (
-          <div>
-            <dt>{t("Modell", "Model")}</dt>
-            <dd>{model}</dd>
+          <div className={FACT}>
+            <dt className={FACT_NAME}>{t("Modell", "Model")}</dt>
+            <dd className={FACT_VALUE}>{model}</dd>
           </div>
         )}
-        <div>
-          <dt>{t("Höhe", "Height")}</dt>
-          <dd>
+        <div className={FACT}>
+          <dt className={FACT_NAME}>{t("Höhe", "Height")}</dt>
+          <dd className={FACT_VALUE}>
             {zeroU(device) ? t("0 HE", "0U") : `${device.height} ${t("HE", "U")}`}
             {where && !zeroU(device) ? ` · ${where}` : ""}
           </dd>
         </div>
         {!!device.powerW && (
-          <div>
-            <dt>{t("Leistung", "Power")}</dt>
-            <dd>{formatPower(device.powerW)}</dd>
+          <div className={FACT}>
+            <dt className={FACT_NAME}>{t("Leistung", "Power")}</dt>
+            <dd className={FACT_VALUE}>{formatPower(device.powerW)}</dd>
           </div>
         )}
         {!!device.ports.length && (
-          <div>
-            <dt>{t("Ports", "Ports")}</dt>
-            <dd>{t(`${used} von ${device.ports.length} belegt`, `${used} of ${device.ports.length} in use`)}</dd>
+          <div className={FACT}>
+            <dt className={FACT_NAME}>{t("Ports", "Ports")}</dt>
+            <dd className={FACT_VALUE}>{t(`${used} von ${device.ports.length} belegt`, `${used} of ${device.ports.length} in use`)}</dd>
           </div>
         )}
       </dl>
-      {notes && <p className="wb-device-card-notes">{notes.length > 160 ? `${notes.slice(0, 159)}…` : notes}</p>}
+      {notes && <p className="m-0 pt-1.5 border-t border-t-border text-secondary-text">{notes.length > 160 ? `${notes.slice(0, 159)}…` : notes}</p>}
     </div>
   );
 }

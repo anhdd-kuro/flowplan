@@ -65,108 +65,7 @@
   pointer-events: none;
 }
 
-/* ---- device library ---- */
-.wb-rack-presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-}
-.wb-rack-presets button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 4px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 11px;
-  line-height: 1.2;
-  text-align: center;
-  cursor: grab;
-}
-.wb-rack-presets button:hover,
-.wb-rack-presets button:focus-visible {
-  background: var(--hover);
-}
-.wb-rack-lib-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-.wb-rack-lib-item {
-  position: relative;
-}
-.wb-rack-lib-device {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 3px;
-  width: 100%;
-  height: 100%;
-  align-content: start;
-  padding: 6px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  cursor: grab;
-}
-.wb-rack-lib-device:hover,
-.wb-rack-lib-device:focus-visible {
-  background: var(--hover);
-  border-color: var(--border);
-}
-.wb-rack-lib-device:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 1px;
-}
-.wb-rack-lib-device:disabled {
-  cursor: default;
-  opacity: 0.7;
-}
-.wb-rack-preview {
-  width: 100%;
-  height: 26px;
-  border-radius: 3px;
-  background: #16191d;
-}
-.wb-rack-lib-name {
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-.wb-rack-lib-device small {
-  color: var(--muted);
-  font-size: 11px;
-}
-.wb-rack-lib-delete {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--muted);
-  border: 1px solid var(--border);
-}
-.wb-rack-lib-delete:hover {
-  color: var(--text);
-}
-.wb-rack-lib-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.wb-rack-lib-actions .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  padding: 5px 9px;
-}
+/* ---- device library: utilities in rack-panels.tsx ---- */
 
 /* ---- details ---- */
 .wb-rack-inspector {
@@ -547,144 +446,10 @@
   gap: 4px;
 }
 
-/* ---- ports and cables ---- */
-.wb-rack-table-dialog {
-  width: min(1040px, calc(100vw - 32px));
-}
-.wb-rack-tabs {
-  display: flex;
-  gap: 4px;
-  margin-bottom: 10px;
-}
-.wb-rack-tabs button {
-  padding: 6px 12px;
-  border-radius: 8px;
-  color: var(--secondary);
-  font-weight: 500;
-}
-.wb-rack-tabs button.active {
-  background: var(--blue-light);
-  color: var(--blue);
-}
-.wb-rack-tabs small {
-  margin-left: 4px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.wb-rack-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.wb-rack-table-wrap {
-  max-height: min(60vh, 560px);
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-.wb-rack-table-wrap > p {
-  margin: 0;
-  padding: 16px;
-}
-.wb-rack-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12.5px;
-}
-.wb-rack-table th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.wb-rack-table th button,
-.wb-rack-table th:not(:has(button)) {
-  padding: 7px 10px;
-}
-.wb-rack-table th button {
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  text-align: left;
-  font: inherit;
-  color: var(--text);
-}
-.wb-rack-table td {
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-}
-.wb-rack-table td small {
-  color: var(--muted);
-}
-.wb-rack-table tbody tr {
-  cursor: pointer;
-}
-.wb-rack-table tbody tr:hover,
-.wb-rack-table tbody tr:focus-visible {
-  background: var(--hover);
-  outline: none;
-}
-.wb-rack-cable-chip {
-  display: inline-block;
-  width: 14px;
-  height: 4px;
-  border-radius: 2px;
-  vertical-align: middle;
-}
-.wb-rack-table-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
-}
-.wb-rack-table-actions .button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-/* ---- NetBox ---- */
-.wb-rack-netbox {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.wb-rack-netbox p {
-  margin: 0;
-}
-.wb-rack-netbox label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.wb-rack-netbox .wb-rack-check {
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
+/* ---- ports and cables, NetBox: utilities in rack-panels.tsx ---- */
 
 /* ---- phones ---- */
 @media (max-width: 700px) {
-  .wb-rack-filters {
-    grid-template-columns: 1fr 1fr;
-  }
-  .wb-rack-filters .wb-lib-search {
-    grid-column: 1 / -1;
-  }
-  .wb-rack-table {
-    font-size: 12px;
-  }
-  .wb-rack-table th button,
-  .wb-rack-table th:not(:has(button)),
-  .wb-rack-table td {
-    padding: 6px 7px;
-  }
   .wb-rack-sheet .wb-rack-form fieldset {
     gap: 12px;
   }
@@ -730,8 +495,7 @@
   background: transparent;
   outline: none;
 }
-.wb-rack-role,
-.wb-device-card-roles li {
+.wb-rack-role {
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -785,125 +549,6 @@
   font-size: 11px;
 }
 
-/* ---- the device card on the board (#187) ---- */
-.wb-device-card {
-  position: fixed;
-  z-index: 40;
-  width: min(300px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 12px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  color: var(--text);
-  font-size: 12.5px;
-  line-height: 1.4;
-  text-align: start;
-}
-.wb-device-card:focus {
-  outline: none;
-}
-.wb-device-card:focus-visible {
-  outline: 2px solid var(--blue);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .wb-device-card {
-    animation: wb-device-card-in 0.14s ease-out;
-  }
-  @keyframes wb-device-card-in {
-    from {
-      opacity: 0;
-      transform: translateY(calc(3px * var(--motion-move)));
-    }
-  }
-}
-.wb-device-card-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: start;
-}
-.wb-device-card-head strong {
-  display: block;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-.wb-device-card-head small {
-  color: var(--muted);
-}
-.wb-device-card-swatch {
-  width: 10px;
-  height: 30px;
-  margin-top: 2px;
-  border-radius: 3px;
-  background: #3b5bdb;
-}
-.wb-device-card-close,
-.wb-device-card-copy {
-  display: inline-flex;
-  padding: 4px;
-  border-radius: 6px;
-  color: var(--muted);
-}
-.wb-device-card-close:hover,
-.wb-device-card-copy:hover {
-  background: var(--hover);
-  color: var(--text);
-}
-.wb-device-card-roles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wb-device-card-roles li {
-  padding: 1px 8px;
-}
-.wb-device-card dl {
-  display: grid;
-  gap: 3px;
-  margin: 0;
-}
-.wb-device-card dl > div {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-.wb-device-card dt {
-  color: var(--muted);
-}
-.wb-device-card dd {
-  margin: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.wb-device-card-net {
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--surface);
-}
-.wb-device-card-net dd {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.wb-device-card-notes {
-  margin: 0;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-  color: var(--secondary, var(--muted));
-}
 [data-theme="dark"] .wb-field-error {
   color: #ff8787;
 }
@@ -911,9 +556,12 @@
 [data-theme="dark"] .wb-rack-ports [aria-invalid="true"] {
   border-color: #ff8787;
 }
-.wb-rack-table-net {
-  display: block;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--muted);
+/* ---- the device card on the board (#187): utilities in rack-card.tsx ---- */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes wb-device-card-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(3px * var(--motion-move)));
+    }
+  }
 }

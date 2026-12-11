@@ -75,6 +75,7 @@ import {
 import { deviceItem, deviceKindNames, libraryGroups, rackItem, rackPresets, searchTemplates, templateDevice, type DeviceTemplate } from "@/modules/whiteboards/whiteboard-rack-library";
 import { deviceSvg, rackContext } from "@/modules/whiteboards/whiteboard-rack-svg";
 import { DraftInput, DraftTextarea, useDraft } from "./draft-field";
+import { IMPORT_ACTIONS, IMPORT_ERROR, LIB_CLOSE, LIB_FRAME, LIB_HEAD, LIB_HEADING, LIB_SEARCH, LIB_SEARCH_INPUT, libNote, libResults } from "./shape-library";
 
 type T = (de: string, en: string) => string;
 // Colours for devices (besides the colour of their kind).
@@ -208,7 +209,7 @@ function DevicePreview({ device, fill, name, t }: { device: DeviceData; fill?: s
     return { svg: deviceSvg(item, new Map([[item.id, item]]), rackContext([item]), t), w: item.w, h: item.h };
   }, [device, fill, name, t]);
   return (
-    <svg className="wb-rack-preview" viewBox={`0 0 ${markup.w} ${markup.h}`} aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+    <svg className="w-full h-6.5 rounded-[0.1875rem] bg-wb-rack-preview" viewBox={`0 0 ${markup.w} ${markup.h}`} aria-hidden="true" preserveAspectRatio="xMidYMid meet">
       <g dangerouslySetInnerHTML={{ __html: markup.svg }} />
     </svg>
   );
@@ -392,6 +393,13 @@ function Warnings({ list }: { list: string[] }) {
 
 // ---- the device library ----
 
+// A rack preset and a device of the library; the buttons below it (.button).
+const PRESET =
+  "flex flex-col items-center gap-1 py-2 px-1 rounded-[0.5rem] border border-border bg-surface bg-position-[initial] text-foreground text-xs leading-[1.2] text-center cursor-grab hover-any:bg-hover focus-visible:bg-hover";
+const LIB_DEVICE =
+  "display-grid grid-cols-[1fr] gap-0.75 w-full h-full [align-content:start] p-1.5 rounded-[0.5rem] border border-transparent bg-transparent text-foreground text-left cursor-grab hover-any:bg-hover hover-any:border-border hover-any:bg-position-[initial] focus-visible:bg-hover focus-visible:bg-position-[initial] focus-visible:border-border focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-1 disabled:cursor-default disabled:opacity-70";
+const LIB_ACTION = "button inline-flex items-center gap-1.25 text-sm py-1.25 px-2.25";
+
 type OwnTemplate = { id: string; name: string; device: DeviceData; fill?: string; canDelete: boolean };
 export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClose: () => void; title: string }) {
   const t = useT();
@@ -418,10 +426,10 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
   const ownFound = own.filter((o) => !query.trim() || `${o.name} ${o.device.model || ""} ${o.device.manufacturer || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
   const after = () => board.dock && onClose();
   const deviceButton = (key: string, name: string, device: DeviceData, fill: string | undefined, extra?: ReactNode) => (
-    <div className="wb-rack-lib-item" key={key}>
+    <div className="relative" key={key}>
       <button
         type="button"
-        className="wb-rack-lib-device"
+        className={LIB_DEVICE}
         draggable={board.editable}
         disabled={!board.editable}
         onDragStart={(e) => {
@@ -435,8 +443,8 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
         title={t("Klicken: ins ausgewählte Rack an den nächsten freien Platz · Ziehen: an eine Stelle", "Click: into the selected rack at the next free place · Drag: to a spot")}
       >
         <DevicePreview device={device} fill={fill} name={name} t={t} />
-        <span className="wb-rack-lib-name">{name}</span>
-        <small>
+        <span className="text-sm font-semibold leading-[1.25]">{name}</span>
+        <small className="text-muted-foreground text-xs">
           {device.mount === "left" || device.mount === "right" ? "0U" : `${device.height} U`}
           {device.powerW ? ` · ${formatPower(device.powerW)}` : ""}
           {device.ports.length ? ` · ${device.ports.length} ${t("Ports", "ports")}` : ""}
@@ -450,10 +458,11 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
     .filter((g) => g.list.length);
   const body = (
     <>
-      <div className="wb-lib-search">
+      <div className={LIB_SEARCH}>
         <MagnifyingGlass size={16} aria-hidden="true" />
         <input
           type="search"
+          className={LIB_SEARCH_INPUT}
           autoFocus={!board.dock}
           aria-label={t("Geräte suchen", "Search devices")}
           placeholder={t("Geräte suchen, z. B. Switch, PDU …", "Search devices, e.g. switch, PDU …")}
@@ -467,15 +476,16 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
           }}
         />
       </div>
-      <div className="wb-lib-results">
+      <div className={libResults(board.dock)}>
         {!query.trim() && (
           <section aria-label="Racks">
-            <h3>Racks</h3>
-            <div className="wb-rack-presets">
+            <h3 className={LIB_HEADING}>Racks</h3>
+            <div className="display-grid grid-cols-[repeat(3,1fr)] gap-1">
               {rackPresets.map((u) => (
                 <button
                   key={u}
                   type="button"
+                  className={PRESET}
                   disabled={!board.editable}
                   draggable={board.editable}
                   onDragStart={(e) => {
@@ -496,14 +506,14 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
         )}
         {groups.map((g) => (
           <section key={g.id} aria-label={t(...g.name)}>
-            <h3>{t(...g.name)}</h3>
-            <div className="wb-rack-lib-list">{g.list.map((d) => deviceButton(d.key, t(...d.name), templateDevice(d), undefined))}</div>
+            <h3 className={LIB_HEADING}>{t(...g.name)}</h3>
+            <div className="display-grid grid-cols-[1fr_1fr] gap-1">{g.list.map((d) => deviceButton(d.key, t(...d.name), templateDevice(d), undefined))}</div>
           </section>
         ))}
         {!!ownFound.length && (
           <section aria-label={t("Eigene Geräte", "Own devices")}>
-            <h3>{t("Eigene Geräte", "Own devices")}</h3>
-            <div className="wb-rack-lib-list">
+            <h3 className={LIB_HEADING}>{t("Eigene Geräte", "Own devices")}</h3>
+            <div className="display-grid grid-cols-[1fr_1fr] gap-1">
               {ownFound.map((o) =>
                 deviceButton(
                   o.id,
@@ -513,7 +523,7 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
                   o.canDelete && board.editable ? (
                     <button
                       type="button"
-                      className="wb-rack-lib-delete"
+                      className="absolute top-1.5 right-1.5 inline-flex p-1 rounded-[0.375rem] bg-background bg-position-[initial] text-muted-foreground border border-border hover:bg-hover hover-any:text-foreground"
                       aria-label={t(`„${o.name}“ löschen`, `Delete “${o.name}”`)}
                       title={t("Eigenes Gerät löschen", "Delete own device")}
                       onClick={async () => {
@@ -536,21 +546,21 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
         )}
         {!groups.length && !ownFound.length && <p className="muted">{t("Keine passenden Geräte.", "No matching devices.")}</p>}
       </div>
-      <div className="wb-rack-lib-actions">
-        <button type="button" className="button" onClick={() => board.open({ kind: "rack-ports" })}>
+      <div className="no-select flex flex-wrap gap-1">
+        <button type="button" className={LIB_ACTION} onClick={() => board.open({ kind: "rack-ports" })}>
           <Plugs size={16} aria-hidden="true" /> {t("Ports und Kabel", "Ports & cables")}
         </button>
         {board.editable && !board.guest && (
-          <button type="button" className="button" onClick={() => board.open({ kind: "rack-netbox" })}>
+          <button type="button" className={LIB_ACTION} onClick={() => board.open({ kind: "rack-netbox" })}>
             <CloudArrowDown size={16} aria-hidden="true" /> {t("Aus NetBox …", "From NetBox …")}
           </button>
         )}
         {board.editable && (
-          <button type="button" className="button" onClick={() => file.current?.click()}>
+          <button type="button" className={LIB_ACTION} onClick={() => file.current?.click()}>
             <UploadSimple size={16} aria-hidden="true" /> {t("JSON importieren", "Import JSON")}
           </button>
         )}
-        <button type="button" className="button" disabled={!board.items.some((i) => i.type === "rack" || i.type === "device")} onClick={() => exportRacksJson(board, title)}>
+        <button type="button" className={LIB_ACTION} disabled={!board.items.some((i) => i.type === "rack" || i.type === "device")} onClick={() => exportRacksJson(board, title)}>
           <DownloadSimple size={16} aria-hidden="true" /> {t("JSON exportieren", "Export JSON")}
         </button>
         <input
@@ -569,7 +579,7 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
           }}
         />
       </div>
-      <p className="wb-lib-note muted">
+      <p className={`${libNote(board.dock)} muted`}>
         {t(
           "Geräte ins Rack ziehen oder anklicken: Sie rasten an ganzen Höheneinheiten ein. Kabel zieht man mit dem Verbindungswerkzeug (L) von Port zu Port.",
           "Drag devices into a rack or click them: they snap to whole rack units. Draw cables with the connector tool (L) from port to port.",
@@ -579,13 +589,13 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
   );
   if (board.dock)
     return (
-      <Modal open onClose={onClose} title={t("Racks und Geräte", "Racks and devices")} sheet className="wb-lib-sheet">
+      <Modal open onClose={onClose} title={t("Racks und Geräte", "Racks and devices")} sheet>
         {body}
       </Modal>
     );
   return (
     <div
-      className="wb-library wb-rack-library"
+      className={LIB_FRAME}
       role="dialog"
       aria-label={t("Racks und Geräte", "Racks and devices")}
       onPointerDown={(e) => e.stopPropagation()}
@@ -594,9 +604,9 @@ export function RackLibrary({ board, onClose, title }: { board: BoardApi; onClos
         if (e.key === "Escape") onClose();
       }}
     >
-      <div className="wb-lib-head">
+      <div className={LIB_HEAD}>
         <strong>{t("Racks und Geräte", "Racks and devices")}</strong>
-        <button type="button" aria-label={t("Gerätebibliothek schließen", "Close device library")} onClick={onClose}>
+        <button type="button" className={LIB_CLOSE} aria-label={t("Gerätebibliothek schließen", "Close device library")} onClick={onClose}>
           <X size={16} />
         </button>
       </div>
@@ -646,9 +656,9 @@ export function RackInspector({ board, sheet, onClose, beside }: { board: BoardA
         if (e.key === "Escape") close();
       }}
     >
-      <div className="wb-lib-head">
+      <div className={LIB_HEAD}>
         <strong>{heading}</strong>
-        <button type="button" aria-label={t("Details schließen", "Close details")} onClick={close}>
+        <button type="button" className={LIB_CLOSE} aria-label={t("Details schließen", "Close details")} onClick={close}>
           <X size={16} />
         </button>
       </div>
@@ -1245,6 +1255,20 @@ export function RackStyleControls({ board, selected }: { board: BoardApi; select
 // ---- ports and cables of the board ----
 
 type SortKey = keyof Pick<PortRow, "rack" | "device" | "port" | "type" | "connectedTo" | "cable" | "vlan">;
+// The port and cable tables: tabs, filters, a table whose head stays at the top.
+const TAB = "py-1.5 px-3 rounded-[0.5rem] font-medium";
+const TAB_IDLE = "text-secondary-text";
+const TAB_ACTIVE = "bg-blue-light bg-position-[initial] text-primary";
+const TAB_COUNT = "ml-1 text-muted-foreground tabular-nums";
+const TABLE = "w-full border-collapse text-sm-plus wb-narrow:text-sm";
+const TH = "position-sticky top-0 z-1 bg-surface border-b border-b-border text-left font-semibold whitespace-nowrap";
+const CELL_PAD = "py-1.75 px-2.5 wb-narrow:py-1.5 wb-narrow:px-1.75";
+const TD = "py-1.5 px-2.5 wb-narrow:px-1.75 border-b border-b-border align-top";
+const ROW = "cursor-pointer hover-any:bg-hover focus-visible:bg-hover focus-visible:outline-none";
+const NOTE = "text-muted-foreground";
+const TABLE_ACTION = "button inline-flex items-center gap-1.5";
+// A row of buttons and the cable colour keep the chrome rule of app/globals.css that their old
+// classes matched ([class*="-actions"], [class*="-chip"]): no-select.
 export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }: { board: BoardApi; onClose: () => void; title: string; tab?: "ports" | "cables" }) {
   const t = useT();
   const [tab, setTab] = useState<"ports" | "cables">(initial);
@@ -1265,8 +1289,8 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
     .filter((c) => !category || (c.type === "power" ? "power" : ["om3", "om4", "om5", "os2", "aoc"].includes(c.type) ? "fibre" : "network") === category)
     .filter((c) => !q || [c.label, c.from, c.to, c.vlan, c.notes, cableTypeNames[c.type]].join(" ").toLowerCase().includes(q));
   const head = (key: SortKey, label: string) => (
-    <th aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button type="button" onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : false })}>
+    <th className={TH} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : "none"}>
+      <button type="button" className={`flex justify-start w-full text-left text-foreground ${CELL_PAD}`} onClick={() => setSort({ key, desc: sort.key === key ? !sort.desc : false })}>
         {label}
         {sort.key === key ? (sort.desc ? " ↓" : " ↑") : ""}
       </button>
@@ -1285,19 +1309,19 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
     saveFile(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }), exportFileName(`${title} – ${tab === "ports" ? t("Ports", "Ports") : t("Kabel", "Cables")}`, "csv"));
   };
   return (
-    <Modal open onClose={onClose} title={t("Ports und Kabel", "Ports & cables")} wide sheet className="wb-rack-table-dialog">
-      <div className="wb-rack-tabs" role="tablist" aria-label={t("Ansicht", "View")}>
-        <button type="button" role="tab" aria-selected={tab === "ports"} className={tab === "ports" ? "active" : ""} onClick={() => setTab("ports")}>
-          {t("Ports", "Ports")} <small>{ports.length}</small>
+    <Modal open onClose={onClose} title={t("Ports und Kabel", "Ports & cables")} wide sheet className="above-sheet:w-[min(65rem,calc(100vw-2rem))]">
+      <div className="flex gap-1 mb-2.5" role="tablist" aria-label={t("Ansicht", "View")}>
+        <button type="button" role="tab" aria-selected={tab === "ports"} className={`${TAB} ${tab === "ports" ? TAB_ACTIVE : TAB_IDLE}`} onClick={() => setTab("ports")}>
+          {t("Ports", "Ports")} <small className={TAB_COUNT}>{ports.length}</small>
         </button>
-        <button type="button" role="tab" aria-selected={tab === "cables"} className={tab === "cables" ? "active" : ""} onClick={() => setTab("cables")}>
-          {t("Kabel", "Cables")} <small>{cables.length}</small>
+        <button type="button" role="tab" aria-selected={tab === "cables"} className={`${TAB} ${tab === "cables" ? TAB_ACTIVE : TAB_IDLE}`} onClick={() => setTab("cables")}>
+          {t("Kabel", "Cables")} <small className={TAB_COUNT}>{cables.length}</small>
         </button>
       </div>
-      <div className="wb-rack-filters">
-        <div className="wb-lib-search">
+      <div className="display-grid grid-cols-[minmax(0,1fr)_auto_auto] wb-narrow:grid-cols-[1fr_1fr] gap-1.5 mb-2.5">
+        <div className={`${LIB_SEARCH} wb-narrow:col-span-full`}>
           <MagnifyingGlass size={16} aria-hidden="true" />
-          <input type="search" aria-label={t("Filtern", "Filter")} placeholder={t("Gerät, Port, VLAN, IP, MAC, Beschriftung …", "Device, port, VLAN, IP, MAC, label …")} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className={LIB_SEARCH_INPUT} aria-label={t("Filtern", "Filter")} placeholder={t("Gerät, Port, VLAN, IP, MAC, Beschriftung …", "Device, port, VLAN, IP, MAC, label …")} value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <Select aria-label={t("Kategorie", "Category")} value={category} onChange={(e) => setCategory(e.target.value as PortCategory | "")}>
           <option value="">{t("Alle Kategorien", "All categories")}</option>
@@ -1313,10 +1337,10 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
           </Select>
         )}
       </div>
-      <div className="wb-rack-table-wrap">
+      <div className="max-h-[min(60vh,35rem)] overflow-auto border border-border rounded-md">
         {tab === "ports" ? (
           shownPorts.length ? (
-            <table className="wb-rack-table">
+            <table className={TABLE}>
               <thead>
                 <tr>
                   {head("rack", "Rack")}
@@ -1330,69 +1354,69 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
               </thead>
               <tbody>
                 {shownPorts.slice(0, 2000).map((p) => (
-                  <tr key={`${p.deviceId}:${p.portId}`} tabIndex={0} onClick={() => go(p.deviceId, p.portId)} onKeyDown={(e) => e.key === "Enter" && go(p.deviceId, p.portId)}>
-                    <td>{p.rack}</td>
-                    <td>{p.device}</td>
-                    <td>
+                  <tr key={`${p.deviceId}:${p.portId}`} className={ROW} tabIndex={0} onClick={() => go(p.deviceId, p.portId)} onKeyDown={(e) => e.key === "Enter" && go(p.deviceId, p.portId)}>
+                    <td className={TD}>{p.rack}</td>
+                    <td className={TD}>{p.device}</td>
+                    <td className={TD}>
                       {p.port}
-                      {p.label && <small> · {p.label}</small>}
+                      {p.label && <small className={NOTE}> · {p.label}</small>}
                       {(p.ip || p.mac) && (
-                        <small className="wb-rack-table-net">
+                        <small className="block [font-family:var(--font-mono)] text-xs text-muted-foreground">
                           <bdi dir="ltr">{[p.ip, p.mac].filter(Boolean).join(" · ")}</bdi>
                         </small>
                       )}
                     </td>
-                    <td>
+                    <td className={TD}>
                       <span className={`wb-rack-port-dot ${p.category}`} aria-hidden="true" /> {portTypeNames[p.type]}
-                      <small> · {p.face === "front" ? t("vorne", "front") : t("hinten", "rear")}</small>
+                      <small className={NOTE}> · {p.face === "front" ? t("vorne", "front") : t("hinten", "rear")}</small>
                     </td>
-                    <td>{p.connectedTo || <span className="muted">{t("frei", "free")}</span>}</td>
-                    <td>{p.cable}</td>
-                    <td>{p.vlan}</td>
+                    <td className={TD}>{p.connectedTo || <span className="muted">{t("frei", "free")}</span>}</td>
+                    <td className={TD}>{p.cable}</td>
+                    <td className={TD}>{p.vlan}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p className="muted">{ports.length ? t("Keine passenden Ports.", "No matching ports.") : t("Auf diesem Board gibt es noch keine Geräte mit Ports.", "There are no devices with ports on this board yet.")}</p>
+            <p className="m-0 p-4 muted">{ports.length ? t("Keine passenden Ports.", "No matching ports.") : t("Auf diesem Board gibt es noch keine Geräte mit Ports.", "There are no devices with ports on this board yet.")}</p>
           )
         ) : shownCables.length ? (
-          <table className="wb-rack-table">
+          <table className={TABLE}>
             <thead>
               <tr>
-                <th>{t("Beschriftung", "Label")}</th>
-                <th>{t("Typ", "Type")}</th>
-                <th>{t("Von", "From")}</th>
-                <th>{t("Nach", "To")}</th>
-                <th>{t("Länge", "Length")}</th>
-                <th>VLAN</th>
+                <th className={`${TH} ${CELL_PAD}`}>{t("Beschriftung", "Label")}</th>
+                <th className={`${TH} ${CELL_PAD}`}>{t("Typ", "Type")}</th>
+                <th className={`${TH} ${CELL_PAD}`}>{t("Von", "From")}</th>
+                <th className={`${TH} ${CELL_PAD}`}>{t("Nach", "To")}</th>
+                <th className={`${TH} ${CELL_PAD}`}>{t("Länge", "Length")}</th>
+                <th className={`${TH} ${CELL_PAD}`}>VLAN</th>
               </tr>
             </thead>
             <tbody>
               {shownCables.map((c) => (
-                <tr key={c.id} tabIndex={0} onClick={() => go(c.id)} onKeyDown={(e) => e.key === "Enter" && go(c.id)}>
-                  <td>
-                    <span className="wb-rack-cable-chip" style={{ background: c.color }} aria-hidden="true" /> {c.label || <span className="muted">–</span>}
+                <tr key={c.id} className={ROW} tabIndex={0} onClick={() => go(c.id)} onKeyDown={(e) => e.key === "Enter" && go(c.id)}>
+                  <td className={TD}>
+                    <span className="no-select inline-block w-3.5 h-1 rounded-[0.125rem] align-middle" style={{ background: c.color }} aria-hidden="true" /> {c.label || <span className="muted">–</span>}
                   </td>
-                  <td>{c.type === "power" ? t("Strom", "Power") : c.type === "other" ? t("Sonstiges", "Other") : cableTypeNames[c.type]}</td>
-                  <td>{c.from}</td>
-                  <td>{c.to}</td>
-                  <td>{c.length !== null ? `${c.length} m` : ""}</td>
-                  <td>{c.vlan}</td>
+                  <td className={TD}>{c.type === "power" ? t("Strom", "Power") : c.type === "other" ? t("Sonstiges", "Other") : cableTypeNames[c.type]}</td>
+                  <td className={TD}>{c.from}</td>
+                  <td className={TD}>{c.to}</td>
+                  <td className={TD}>{c.length !== null ? `${c.length} m` : ""}</td>
+                  <td className={TD}>{c.vlan}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <p className="muted">{cables.length ? t("Keine passenden Kabel.", "No matching cables.") : t("Noch keine Kabel. Mit dem Verbindungswerkzeug (L) von Port zu Port ziehen.", "No cables yet. Draw them with the connector tool (L) from port to port.")}</p>
+          <p className="m-0 p-4 muted">{cables.length ? t("Keine passenden Kabel.", "No matching cables.") : t("Noch keine Kabel. Mit dem Verbindungswerkzeug (L) von Port zu Port ziehen.", "No cables yet. Draw them with the connector tool (L) from port to port.")}</p>
         )}
       </div>
-      <div className="wb-rack-table-actions">
-        <button type="button" className="button" onClick={csv} disabled={tab === "ports" ? !shownPorts.length : !shownCables.length}>
+      <div className="no-select flex flex-wrap gap-1.5 mt-2.5">
+        <button type="button" className={TABLE_ACTION} onClick={csv} disabled={tab === "ports" ? !shownPorts.length : !shownCables.length}>
           <DownloadSimple size={16} aria-hidden="true" /> {t("Als CSV exportieren", "Export as CSV")}
         </button>
         {tab === "cables" && (
-          <button type="button" className="button" disabled={!shownCables.length} onClick={() => printDocument(cableLabelsHtml(shownCables, t, title, document.documentElement.lang || "de"))}>
+          <button type="button" className={TABLE_ACTION} disabled={!shownCables.length} onClick={() => printDocument(cableLabelsHtml(shownCables, t, title, document.documentElement.lang || "de"))}>
             <Printer size={16} aria-hidden="true" /> {t("Etiketten drucken", "Print labels")}
           </button>
         )}
@@ -1404,6 +1428,7 @@ export function PortsAndCables({ board, onClose, title, tab: initial = "ports" }
 // ---- NetBox ----
 
 const NETBOX_KEY = (workspace: string) => `flowplan-netbox:${workspace}`;
+const NETBOX_LABEL = "flex flex-col gap-1";
 export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () => void }) {
   const workspaceKey = board.pageId;
   const t = useT();
@@ -1426,7 +1451,7 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
       <form
         method="post"
         action="/api/auth/no-script"
-        className="wb-rack-netbox"
+        className="flex flex-col gap-2.5"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -1446,40 +1471,40 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
           }
         }}
       >
-        <p className="muted">
+        <p className="m-0 muted">
           {t(
             "Flowplan fragt NetBox einmal ab und legt Racks, Geräte, Schnittstellen, Strom-Ports und Kabel auf dieses Board. Adresse und Token werden nur für diese Abfrage verwendet und auf dem Server nicht gespeichert.",
             "Flowplan queries NetBox once and places racks, devices, interfaces, power ports and cables on this board. The address and token are used for this request only and are not stored on the server.",
           )}
         </p>
-        <label>
+        <label className={NETBOX_LABEL}>
           {t("NetBox-Adresse", "NetBox address")}
           <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://netbox.example.com" autoComplete="url" />
         </label>
-        <label>
+        <label className={NETBOX_LABEL}>
           {t("API-Token (nur lesen genügt)", "API token (read-only is enough)")}
           <input type="password" required minLength={8} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
         </label>
         <div className="wb-rack-row">
-          <label>
+          <label className={NETBOX_LABEL}>
             {t("Standort (Slug, optional)", "Site (slug, optional)")}
             <input value={site} onChange={(e) => setSite(e.target.value)} placeholder="berlin-dc1" />
           </label>
-          <label>
+          <label className={NETBOX_LABEL}>
             {t("Racks (Namen, optional)", "Racks (names, optional)")}
             <input value={racks} onChange={(e) => setRacks(e.target.value)} placeholder="R01, R02" />
           </label>
         </div>
-        <label className="wb-rack-check">
+        <label className="flex flex-row items-center gap-2">
           <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           {t("Adresse und Token in diesem Browser merken", "Remember the address and token in this browser")}
         </label>
         {error && (
-          <p className="wb-import-error" role="alert">
+          <p className={IMPORT_ERROR} role="alert">
             {error}
           </p>
         )}
-        <div className="wb-import-actions">
+        <div className={IMPORT_ACTIONS}>
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>

@@ -380,14 +380,35 @@
 //                                              span (.wb-import-row label > span matched both)
 //   bg-position-[initial]                      the 0% 0% of the old background shorthands (set chosen,
 //                                              shape focused)
-// Their no-unknown-classes lists: the classes of the kept rules of app/whiteboard-diagrams.css
-// (wb-library, wb-lib-head, wb-lib-search, wb-lib-results, wb-lib-note, wb-lib-sheet: the rack
-// panels use them too; wb-arrange, wb-arrange-menu: the style bar; wb-timeline, editable,
-// wb-timeline-bar, wb-timeline-grip: the timeline on the board), of app/globals.css (wb-sep,
-// wb-check, wb-swatch, active, text-button, button, primary, muted) and the style-snapshot hook
-// wb-timeline-note. no-restyle: Modal keeps wb-lib-sheet (the kept sheet rules). no-raw-colors:
-// the timeline's "Database not available" on the board keeps fill="#e03131" (the drawing keeps its
-// own colours; an oxlint-disable line in timeline-item.tsx).
+//   max-h-[*dvh], leading-[1.4]                the library frame's results on phones, its note
+//                                              (part 3: the frame shared with the rack panels)
+//   [background:transparent]                   the search field's old shorthand (built as `0 0`:
+//                                              background-position 0px 0px)
+// Their no-unknown-classes lists: the hook wb-library (tests/browser/whiteboard-docks.spec.ts),
+// no-select (the chrome rule's [class*="-actions"] that wb-import-actions matched),
+// the classes of the kept rules of app/whiteboard-diagrams.css (wb-arrange, wb-arrange-menu: the
+// style bar; wb-timeline, editable, wb-timeline-bar, wb-timeline-grip: the timeline on the board),
+// of app/globals.css (wb-sep, wb-check, wb-swatch, active, text-button, button, primary, muted)
+// and the style-snapshot hook wb-timeline-note. no-raw-colors: the timeline's "Database not
+// available" on the board keeps fill="#e03131" (the drawing keeps its own colours; an
+// oxlint-disable line in timeline-item.tsx).
+// and in the rack panels (unit U4+, whiteboards part 3: rack-panels.tsx's device library, port
+// and cable tables and NetBox import, rack-card.tsx's device card) also:
+//   grid-cols-[1fr], grid-cols-[1fr_1fr], grid-cols-[repeat(*, grid-cols-[auto_minmax(*
+//                                              the old grid tracks as written (grid-cols-N is minmax(0,1fr))
+//   leading-[1.2], leading-[1.25], leading-[1.4]  line-heights (numbers, as the old CSS)
+//   [align-items:start], [align-content:start] start, not flex-start (items-start, content-start)
+//   [font-family:var(--font-mono)]             addresses (font-mono is an old class name)
+//   max-h-[min(60vh,*                          the table's height
+//   bg-position-[initial]                      the 0% 0% of the old background shorthands on buttons
+// Its no-unknown-classes list: the details panel of rack-panels.tsx is not converted yet (part
+// 4), so its classes stay: wb-rack-* (all of them: the kept rules of app/whiteboard-racks.css,
+// wb-rack-port-dot also in the ports table, wb-rack-row also in the NetBox import) and their state
+// classes (beside, text, over, clash, u, name, link, icon, net, vlan, focused, auto, active,
+// network, fibre, power), app/globals.css's wb-swatch, wb-sep, button, primary, muted, no-select
+// (the chrome rule's [class*="-actions"], [class*="-chip"] that the old classes matched), the hooks
+// wb-library and wb-device-card-roles (tests/browser/whiteboard-racks.spec.ts). no-restyle: Modal
+// keeps wb-rack-sheet (the details sheet's kept rules).
 // no-restyle (unit U3) in converted code: a component of modules/ui/ui/shadcn
 // (components.json aliases.ui) or of the facade (dropdown-menu.tsx, ui.tsx:
 // settings.shadcn.componentImports) takes only layout classes from outside;
@@ -1134,10 +1155,9 @@
           "error",
           {
             "allow": [
-              "wb-library", "wb-lib-head", "wb-lib-search", "wb-lib-results", "wb-lib-note", "wb-lib-sheet",
+              "wb-library",
               "wb-arrange", "wb-arrange-menu", "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip",
-              "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note",
-              "wb-import-error", "wb-import-actions"
+              "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note", "no-select"
             ]
           }
         ],
@@ -1149,7 +1169,7 @@
               "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*-[*%]", "*-[calc(*", "*:*-[calc(*",
               "grid-cols-[repeat(*", "grid-cols-[minmax(*", "*:grid-cols-[1fr_1fr]", "leading-[1.2]", "[align-items:end]",
               "[font-family:var(--font-mono)]", "[tab-size:*", "[word-break:*", "[&_.fp-select]:*", "[&>span]:*",
-              "bg-position-[initial]", "*:bg-position-[initial]"
+              "bg-position-[initial]", "*:bg-position-[initial]", "max-h-[*dvh]", "leading-[1.4]", "[background:transparent]"
             ]
           }
         ],
@@ -1160,7 +1180,44 @@
             "allow": ["layout"],
             "contracts": [
               { "pattern": "^Select$", "allow": ["layout"] },
-              { "pattern": "^Modal$", "allow": ["layout", "wb-lib-sheet"] }
+              { "pattern": "^Modal$", "allow": ["layout"] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/rack-panels.tsx", "modules/whiteboards/ui/rack-card.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "wb-library", "wb-device-card-roles", "button", "primary", "muted", "no-select", "wb-rack-*", "wb-swatch", "wb-sep",
+              "network", "fibre", "power", "active", "beside", "text", "over", "clash", "u", "name", "link", "icon", "net", "vlan", "focused", "auto"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": [
+              "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*-[calc(*", "*:*-[calc(*",
+              "grid-cols-[repeat(*", "grid-cols-[minmax(*", "grid-cols-[1fr]", "grid-cols-[1fr_1fr]", "*:grid-cols-[1fr_1fr]", "grid-cols-[auto_minmax(*",
+              "leading-[1.2]", "leading-[1.25]", "leading-[1.4]", "[align-items:start]", "[align-content:start]", "[font-family:var(--font-mono)]",
+              "max-h-[min(60vh,*", "bg-position-[initial]"
+            ]
+          }
+        ],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "allow": ["layout"],
+            "contracts": [
+              { "pattern": "^Select$", "allow": ["layout"] },
+              { "pattern": "^Modal$", "allow": ["layout", "wb-rack-sheet"] }
             ]
           }
         ]
