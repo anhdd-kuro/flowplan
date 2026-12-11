@@ -9,11 +9,11 @@
     "tests/account-create.test.ts": "4d1821e8eb57bbac422d674e33f9746513db56a2",
     "tests/account-deletion.test.ts": "6c348d073f6a2b3707e0b70da2aa578bb4045938",
     "tests/admin-accounts.test.ts": "686e3be5a77f52d57129f2514dcc6005fcb97aaa",
-    "tests/admin-ops.test.ts": "8bd30d5ed29c133b2b3688b45bec2fda2966bcee",
+    "tests/admin-ops.test.ts": "d30bcb62ab6b0cf3f4b774631f21346879909310",
     "tests/admin-pager.test.ts": "3b0184a59c009351887c2e374ef7a4bc29f90024",
     "tests/admin-setup-status.test.ts": "ec49c5c76970f28724e3adf2bfd2d11f93df803c",
     "tests/admin-start-glance.test.ts": "8aca1984d407f20dce1882433544d2a847260372",
-    "tests/admin-summary.test.ts": "cdaa67ecf91f3f4e93ba4a80b59fcfe227f65de0",
+    "tests/admin-summary.test.ts": "af04505affdd62a2473aeeffa526bbf7baa637e5",
     "tests/admin-wizards.test.ts": "5dd4926d876f7e1da61967d1b253eb5f7dabc21a",
     "tests/advanced-filters.test.ts": "7bbdbefd17ee1746c6819ce64740820f948b005d",
     "tests/affine-backlinks.test.ts": "2aa28eabb8e6e87542e9152a6a9d6d83fb47dcac",
@@ -944,7 +944,7 @@
     "tests/emoji-support.test.ts": "6986e9895e4b321ee9346d0137cbc14a41ac6980",
     "tests/emoji.test.ts": "892d6270bbb5b660bd7503b3d21e334260b5ceb1",
     "tests/encryption.test.ts": "466a3feb7d37c617504f7c82ee6f7e6f9ff6ac39",
-    "tests/error-details.test.ts": "75e3657c8cdd2daf91cd396f4c5af153daa5b70d",
+    "tests/error-details.test.ts": "d9b24a7974979921573020fbbc2d49d4b0567296",
     "tests/error-digest.test.ts": "7a408e1e6fd2bfdd59f4dba4ef1ab59ee4d29105",
     "tests/error-kinds.test.ts": "85d9872bef6dad4740ddb5c0254e679ea2af8c7e",
     "tests/etag.test.ts": "d01db5ce7d1e8ccae2b1860c94901304866783be",
@@ -1846,12 +1846,8 @@
       "fork": "905c0a8ae91c002d826c9c40e6a2094983b4fa32"
     },
     "tests/admin-ops.test.ts": {
-      "upstream": "8bd30d5ed29c133b2b3688b45bec2fda2966bcee",
+      "upstream": "d30bcb62ab6b0cf3f4b774631f21346879909310",
       "fork": "f0c686d0cc8153fdeebcf34ba7bd3186442c9cea"
-    },
-    "tests/admin-summary.test.ts": {
-      "upstream": "cdaa67ecf91f3f4e93ba4a80b59fcfe227f65de0",
-      "fork": "af04505affdd62a2473aeeffa526bbf7baa637e5"
     },
     "tests/affine-import.test.ts": {
       "upstream": "51687d5ed157403f652ada0f16b69b72a1214a60",
@@ -2274,7 +2270,7 @@
       "fork": "b692c6ace6940c64684bbb49c5cc12c23df368f1"
     },
     "tests/error-details.test.ts": {
-      "upstream": "75e3657c8cdd2daf91cd396f4c5af153daa5b70d",
+      "upstream": "d9b24a7974979921573020fbbc2d49d4b0567296",
       "fork": "628d08898c5b0525eaa0b670d83d2e6dd08239cb"
     },
     "tests/error-digest.test.ts": {

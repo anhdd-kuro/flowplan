@@ -19894,14 +19894,6 @@
       "note": "noteWorkerRun moved from ops-events.ts to worker-run-notes.ts (cutting the database runtime cycle); import it from its new file. All assertions stay in place."
     },
     {
-      "from": "tests/admin-summary.test.ts",
-      "names": [],
-      "to": [
-        "tests/admin-summary.test.ts"
-      ],
-      "note": "noteWorkerRun moved from ops-events.ts to worker-run-notes.ts (cutting the database runtime cycle); import it from its new file. All assertions stay in place."
-    },
-    {
       "from": "tests/error-details.test.ts",
       "names": [],
       "to": [
