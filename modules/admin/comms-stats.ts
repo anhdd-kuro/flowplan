@@ -56,6 +56,7 @@ import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
 import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
 import { add, cd, COUNTERS, type Counter } from "./comms-counters";
 import { localDay, metricsEnabled, metricsSetting } from "./metrics";
+import { requireOpsAdmin } from "./ops-admin";
 import type { Identity } from "@/modules/shared/types";
 
 const MINUTE = 60_000,
@@ -404,7 +405,6 @@ export async function commsHistory(range: CommsRange, now = Date.now()) {
 
 // GET /api/admin/monitoring?view=comms: administrators only.
 export async function commsStatsFor(user: Identity, range: CommsRange = "day", now = Date.now()) {
-  const { requireOpsAdmin } = await import("./admin-ops");
   requireOpsAdmin(user);
   const setting = await metricsSetting();
   const [live, health, history] = await Promise.all([commsLive(now), commsHealth(now), commsHistory(range, now)]);

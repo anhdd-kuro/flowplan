@@ -69,7 +69,7 @@ import { feedbackSettingsInput } from "./feedback-target";
 import { toolbarLayoutSchema } from "@/modules/shared/toolbar-layout";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/platform/limits";
-import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./admin-ops";
+import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./maintenance-notice";
 import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema } from "./sftp-backup";
 import { aiFeatureFlags, aiInstanceSchema, aiPriceSchema, aiProviderSchema, instanceAiSettings, instanceKey, saveInstanceAi } from "@/modules/ai/settings";
 import { afterSchema, checkedAfter, MODEL_NAME, cleanLimits, hasLimit, instanceModelOptions, limitsSchema, quotaRules, quotaSettings, quotaSettingsSchema } from "@/modules/ai/quota";
