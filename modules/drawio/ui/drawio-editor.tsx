@@ -9,6 +9,7 @@ import type { Editor } from "@tiptap/core";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Modal } from "@/modules/ui/ui/ui";
+import { diagramToolButton } from "@/modules/editor-kit/diagram-tools";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
 import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 import { DrawioBlock } from "@/modules/document-model/drawio-node";
@@ -33,22 +34,6 @@ export type DrawioTarget = {
   xml: string;
   getPos?: () => number | undefined;
 };
-
-function toolButton(label: string, text: string, onClick: () => void) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "diagram-tool";
-  button.setAttribute("aria-label", label);
-  button.title = label;
-  button.textContent = text;
-  button.addEventListener("click", (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    onClick();
-  });
-  button.addEventListener("keydown", (event) => event.stopPropagation());
-  return button;
-}
 
 export function drawioNodeView(onEdit: (target: DrawioTarget) => void) {
   return DrawioBlock.extend({
@@ -83,18 +68,18 @@ export function drawioNodeView(onEdit: (target: DrawioTarget) => void) {
           tools.setAttribute("aria-label", drawioLabel());
           // Enlarged in the viewer of images and diagrams (#1046), alone.
           if (svg) {
-            const expand = toolButton(tr("Diagramm vergrößern", "Expand diagram"), "⤢", () =>
+            const expand = diagramToolButton(tr("Diagramm vergrößern", "Expand diagram"), "⤢", () =>
               requestExpand({ from: expand, items: [{ kind: "diagram", url: drawioImageUrl(svg), title: drawioLabel() }] }),
             );
             tools.append(expand);
           }
           if (editable) {
-            const button = toolButton(tr("In draw.io bearbeiten", "Edit in draw.io"), tr("Bearbeiten", "Edit"), edit);
+            const button = diagramToolButton(tr("In draw.io bearbeiten", "Edit in draw.io"), tr("Bearbeiten", "Edit"), edit);
             if (!drawioEditor()) {
               button.disabled = true;
               button.title = tr("draw.io ist auf diesem Server nicht eingerichtet.", "draw.io is not set up on this server.");
             }
-            tools.append(button, toolButton(tr("Diagramm löschen", "Delete diagram"), "×", remove));
+            tools.append(button, diagramToolButton(tr("Diagramm löschen", "Delete diagram"), "×", remove));
           }
           if (tools.childElementCount) dom.append(tools);
         };
