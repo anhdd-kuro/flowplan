@@ -25,16 +25,6 @@
       "note": "The ancestor queries share a recursive walk; setPageProtected starts the inherited-only check at the parent."
     },
     {
-      "from": "modules/page-locks/page-locks.ts",
-      "names": [
-        "enclosingLocks"
-      ],
-      "to": [
-        "modules/page-locks/lock-ancestors.ts"
-      ],
-      "note": "The ancestor queries share a bounded recursive walk."
-    },
-    {
       "from": "tests/notification-sound.test.ts",
       "names": [],
       "to": [
@@ -3507,7 +3497,7 @@
       "to": [
         "modules/page-locks/page-locks.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock, the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE and enclosingLocks (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock, the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
