@@ -13,6 +13,7 @@ import { DEFAULT_THRESHOLDS, RECOMMENDATION_IDS, THRESHOLD_LIMITS, type Recommen
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { EmptyState, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
+import { cn } from "@/modules/ui/cn";
 import { dateTime } from "./monitoring-format";
 
 type T = (de: string, en: string) => string;
@@ -87,21 +88,21 @@ export function Recommendations({ data, onChange }: { data: Recommendations; onC
             {t("Die Messwerte und die Einrichtung sehen gut aus.", "The measurements and the setup look fine.")}
           </EmptyState>
         ) : (
-          <ul className="mon-advice">
+          <ul className="m-0 display-grid list-none gap-2.5 p-0">
             {data.items.map((r) => (
-              <li key={r.id} className={r.level}>
-                <div className="mon-advice-head">
+              <li key={r.id} className={cn("display-grid gap-1 rounded-[0.625rem] border border-border border-l-3 border-l-chart-1 px-3.5 py-3 text-md-plus", r.level, r.level === "warn" && "border-l-chart-4")}>
+                <div className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
                   <strong>{t(r.title[0], r.title[1])}</strong>
                   <StatusBadge tone={r.level === "warn" ? "warn" : "info"}>{r.level === "warn" ? t("Wichtig", "Important") : t("Tipp", "Tip")}</StatusBadge>
                 </div>
-                <p>{t(r.reason[0], r.reason[1])}</p>
-                <p className="muted">
+                <p className="m-0">{t(r.reason[0], r.reason[1])}</p>
+                <p className="muted m-0">
                   {t(r.action[0], r.action[1])}{" "}
-                  <a href={t(r.docs[0], r.docs[1])} target="_blank" rel="noopener noreferrer">
+                  <a className="inline-flex items-center gap-[0.1875rem]" href={t(r.docs[0], r.docs[1])} target="_blank" rel="noopener noreferrer">
                     {t("Anleitung", "Guide")} <ArrowSquareOut size={12} aria-hidden />
                   </a>
                 </p>
-                <div className="mon-advice-actions">
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   <button type="button" className="button compact" disabled={busy} onClick={() => void send({ action: "recommendation.hide", id: r.id })}>
                     {t("Ausblenden", "Hide")}
                   </button>
@@ -128,11 +129,11 @@ export function Recommendations({ data, onChange }: { data: Recommendations; onC
           </ul>
         )}
         {data.quiet.length > 0 && (
-          <details className="mon-advice-quiet">
-            <summary>{t(`${data.quiet.length} ausgeblendet`, `${data.quiet.length} hidden`)}</summary>
-            <ul>
+          <details className="mt-3 text-md">
+            <summary className="cursor-pointer text-secondary-text">{t(`${data.quiet.length} ausgeblendet`, `${data.quiet.length} hidden`)}</summary>
+            <ul className="m-0 mt-2 display-grid list-none gap-1.5 p-0">
               {data.quiet.map((q) => (
-                <li key={q.id}>
+                <li key={q.id} className="flex min-w-0 items-center justify-between gap-3">
                   <span>
                     {t(q.title[0], q.title[1])}
                     {q.until && <small className="muted"> · {t(`bis ${dateTime(q.until)}`, `until ${dateTime(q.until)}`)}</small>}

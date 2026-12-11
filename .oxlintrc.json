@@ -1478,6 +1478,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-advice.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["setting-group", "mon-card", "mon-card-body", "muted", "button", "compact", "primary", "mon-advice-settings", "mon-advice-rules", "mon-advice-thresholds", "mon-advice-actions"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-operations.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["button", "danger", "mon-error", "mon-sent", "mon-table", "mon-value", "muted"] }],

@@ -17016,57 +17016,20 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   font-size: 12.5px;
 }
 /* Monitoring → Empfehlungen (monitoring-advice.tsx). */
-.mon-advice {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mon-advice > li {
-  display: grid;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--chart-1);
-  border-radius: 10px;
-  font-size: 13.5px;
-}
-.mon-advice > li.warn {
-  border-left-color: var(--chart-4);
-}
-.mon-advice p {
-  margin: 0;
-}
-.mon-advice a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.mon-advice-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 10px;
-}
 .mon-advice-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
 }
-.mon-advice-quiet,
 .mon-advice-settings {
   margin-top: 12px;
   font-size: 13px;
 }
-.mon-advice-quiet summary,
 .mon-advice-settings summary {
   cursor: pointer;
   color: var(--secondary);
 }
-.mon-advice-quiet ul,
 .mon-advice-rules {
   display: grid;
   gap: 6px;
@@ -17074,7 +17037,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   padding: 0;
   list-style: none;
 }
-.mon-advice-quiet li,
 .mon-advice-rules li {
   display: flex;
   align-items: center;

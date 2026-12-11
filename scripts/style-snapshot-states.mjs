@@ -2185,6 +2185,51 @@ const monitoringQueues = (empty = false) => async (page, ctx) => {
   if (values.some((value, i) => (value.match(/\d+/g) ?? []).join(",") !== counts[i]))
     throw new Error("Unexpected queue counts");
 };
+const monitoringAdvice = (empty = false) => async (page, ctx) => {
+  const url = `${ctx.origin}/api/admin/monitoring?view=overview`;
+  const response = await page.request.get(url);
+  if (!response.ok()) throw new Error(`Recommendations fixture: HTTP ${response.status()}`);
+  const overview = pinLiveAdmin(new URL(url).pathname, await response.json());
+  const at = FIXED_TIME.getTime();
+  const item = (id, level, title) => ({
+    id, level, title: [title, title], reason: ["Measurement", "Measurement"],
+    action: ["Review the configuration.", "Review the configuration."], docs: ["/docs", "/docs"],
+  });
+  const items = empty ? [] : [
+    { ...item("memory-growth", "warn", "Memory growth"), debug: { samples: 7 } },
+    item("update", "info", "New version"),
+  ];
+  const quiet = empty ? [] : [
+    { id: "disk", title: ["Disk space", "Disk space"], until: null },
+    { id: "backup", title: ["Backup", "Backup"], until: at + 30 * 86400000 },
+  ];
+  await page.route(url, (route) => route.fulfill({ json: {
+    ...overview, advice: { ...overview.advice, at, items, quiet },
+  } }));
+  await settingsSection(page, ctx, "#settings/instance/monitoring/recommendations", "#recommendations summary");
+  const body = page.locator("#recommendations .mon-card-body");
+  const rows = body.locator(":scope > ul > li");
+  if (await rows.count() !== items.length) throw new Error("Unexpected advice count");
+  if (empty) {
+    if (await body.locator(":scope > details").count() !== 1) throw new Error("Unexpected quiet list");
+    await visible(body.getByText(ja("No recommendations."), { exact: true }));
+    return;
+  }
+  for (const [i, entry] of items.entries()) {
+    const row = rows.nth(i);
+    if (await row.locator("strong").textContent() !== entry.title[0] ||
+        await row.getByRole("button").count() !== (entry.debug ? 3 : 2))
+      throw new Error("Unexpected recommendation or actions");
+    await visible(row.locator(`.status-badge.${entry.level}`));
+  }
+  const hidden = body.locator(":scope > details").first();
+  await hidden.locator("summary").click();
+  const restored = hidden.locator("li");
+  if (await restored.count() !== 2 || await restored.first().locator("small").count() !== 0 ||
+      !(await restored.nth(1).locator("small").textContent())?.trim())
+    throw new Error("Unexpected hidden or snoozed advice");
+  await visible(restored.nth(1).getByRole("button"));
+};
 const monitoringWorkerHistory = (empty = false) => async (page, ctx) => {
   const at = FIXED_TIME.getTime();
   const recent = empty ? [] : [
@@ -4681,6 +4726,10 @@ export const STATES = [
   { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
   { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
   { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
+  { name: "monitoring-advice", open: monitoringAdvice() },
+  { name: "monitoring-advice-empty", open: monitoringAdvice(true) },
+  { name: "monitoring-advice-dark", dark: true, open: monitoringAdvice() },
+  { name: "phone-monitoring-advice", phone: true, open: monitoringAdvice() },
   { name: "monitoring-queues", open: monitoringQueues() },
   { name: "monitoring-queues-empty", open: monitoringQueues(true) },
   { name: "monitoring-queues-dark", dark: true, open: monitoringQueues() },
