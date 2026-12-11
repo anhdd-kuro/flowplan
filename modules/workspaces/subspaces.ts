@@ -30,9 +30,10 @@ import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-prope
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { pageRole, requireMember, spaceRole } from "./permissions";
-import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documents/meta-scope-server";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { requireProtectedMovable } from "@/modules/page-locks/protected-pages";
+import { emptyIntoParent, storedDescendants } from "./subspace-empty";
+
+export { emptyIntoParent, storedDescendants };
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isComputedProperty } from "@/modules/document-model/page-properties";
 import { CARD_DATES, MAX_CARD_PROPERTIES, OVERVIEWS, SUBSPACE_DEPTH, cardFieldsOf, pinnedIds, type CardFields } from "./subspace-tree";
@@ -51,19 +52,6 @@ const spaceProperty = async (propertyId: string, space: Pick<Space, "id" | "work
 };
 // A space's parent set, its version counted up.
 const setParent = (parentId: string | null) => ({ parent_id: parentId, version: q`${spacesTable.version} + 1` });
-
-// Every sub-space below `spaceId`, trash included, children first.
-export async function storedDescendants(spaceId: string): Promise<Space[]> {
-  const out: Space[] = [];
-  const seen = new Set([spaceId]);
-  for (let level = [spaceId]; level.length && out.length < 5000; ) {
-    const next = (await all<Space>(`SELECT * FROM spaces WHERE parent_id IN ${sql.jsonValues()} ORDER BY position,seq`, json(level))).filter((s) => !seen.has(s.id));
-    for (const s of next) seen.add(s.id);
-    out.push(...next);
-    level = next.map((s) => s.id);
-  }
-  return out;
-}
 
 // `ids` with every sub-space below a space among them: what is closed to
 // the AI for a space (ai_blocks) is closed in its sub-spaces too.
@@ -219,34 +207,4 @@ export async function spaceCardValues(user: Identity, spaceId: string, named?: s
     } catch {}
   }
   return { values };
-}
-
-// "space.delete" of a sub-space with pagesTo "parent": its pages (with
-// what is in its trash) and its sub-spaces go to the parent, so only the
-// empty sub-space goes to the trash. Moving opens the pages to whoever
-// sees the parent: only for who sees the sub-space and writes in the
-// parent (managing never opens it). Tags and properties of the sub-space
-// are mapped onto the parent's or copied there.
-export async function emptyIntoParent(user: Identity, space: Space) {
-  const parent = space.parent_id ? await one<Space>("SELECT * FROM spaces WHERE id=?", space.parent_id) : undefined;
-  if (!parent || parent.deleted_at) throw new HttpError(409, "Der übergeordnete Bereich fehlt.");
-  if (!(await spaceRole(user, space))) throw new HttpError(403, "Nur wer den Unterbereich sehen darf, kann seine Seiten verschieben.");
-  if (!writes(await spaceRole(user, parent))) throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
-  const pages = await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id);
-  const ids = pages.map((p) => p.id);
-  // Protected pages (#950): only unlocked, only into a parent with a
-  // protection password.
-  await requireProtectedMovable(user, ids, parent.id);
-  const target = { workspaceId: parent.workspace_id, spaceId: parent.id };
-  const foreign = await moveForeignMeta(ids, target);
-  await applyMovePlan(user, ids, foreign, parseMetaPlan("auto"), target);
-  // Its top-level pages after the parent's.
-  const end = Number((await orm.select({ n: max(pagesTable.position) }).from(pagesTable).where(and(eq(pagesTable.space_id, parent.id), isNull(pagesTable.parent_id))))[0]?.n ?? 0);
-  let at = end;
-  for (const p of pages.filter((p) => !p.parent_id).sort((a, b) => (a.position ?? 0) - (b.position ?? 0)))
-    await orm.update(pagesTable).set({ position: ++at }).where(eq(pagesTable.id, p.id));
-  await orm.update(pagesTable).set({ space_id: parent.id }).where(eq(pagesTable.space_id, space.id));
-  await orm.update(spacesTable).set(setParent(parent.id)).where(eq(spacesTable.parent_id, space.id));
-  // Pinned pages and the overview page that moved stay readable there.
-  return { moved: ids.length };
 }

@@ -1,4 +1,4 @@
-import { createWorkflowRecord } from "@/modules/workflows/store";
+import { createWorkflowRecord } from "@/modules/workflows/workflow-record";
 import { createNotebook } from "@/modules/notebooks/notebook";
 import { and, eq, max, sql } from "drizzle-orm";
 import { id, transaction } from "@/modules/platform/db";

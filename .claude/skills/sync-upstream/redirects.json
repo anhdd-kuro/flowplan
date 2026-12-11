@@ -1987,7 +1987,8 @@
         "hashGraph"
       ],
       "importers": [
-        "modules/workflows/archive.ts"
+        "modules/workflows/archive.ts",
+        "modules/workspaces/seed.ts"
       ]
     },
     {
@@ -2238,6 +2239,72 @@
       ],
       "importers": [
         "modules/auth/security-detect.ts"
+      ]
+    },
+    {
+      "from": "modules/publishing/record-share.ts",
+      "to": "modules/publishing/record-share-revoke.ts",
+      "names": [
+        "revokeRecordSharesOfPage",
+        "revokeRecordSharesOfRow"
+      ],
+      "importers": [
+        "modules/documents/page-trash-tree.ts",
+        "modules/workspaces/page-purge.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "to": "modules/workspaces/page-purge.ts",
+      "names": [
+        "purgePages"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-trash.ts",
+      "to": "modules/documents/page-trash-tree.ts",
+      "names": [
+        "trashPageTree"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "to": "modules/workspaces/subspace-empty.ts",
+      "names": [
+        "emptyIntoParent",
+        "storedDescendants"
+      ],
+      "importers": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/page-tree.ts",
+      "to": "modules/workspaces/duplicate-pages.ts",
+      "names": [
+        "duplicatePages"
+      ],
+      "importers": [
+        "modules/workspaces/workspace-lifecycle.ts"
+      ]
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "to": "modules/workspaces/protected-move.ts",
+      "names": [
+        "requireProtectedMovable",
+        "requireProtectionIn",
+        "spaceProtection"
+      ],
+      "importers": [
+        "modules/databases/record-pages.ts",
+        "modules/workspaces/subspace-empty.ts"
       ]
     }
   ],

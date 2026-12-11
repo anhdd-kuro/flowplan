@@ -39,6 +39,12 @@ import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import type { Identity, Page, Field, Row } from "@/modules/shared/types";
 import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
+import { registerDuplicatePages } from "@/modules/workspaces/duplicate-pages";
+
+// duplicateSpace (modules/workspaces/workspace-lifecycle.ts) copies
+// through this registration instead of importing this module, so loading
+// the lifecycle need not load the page copies (see duplicate-pages.ts).
+registerDuplicatePages(duplicatePages);
 // Prepared once (on first use): run for every copied page (#675, a
 // duplicated selection copies a thousand), where building their SQL each
 // time cost more than running it.
