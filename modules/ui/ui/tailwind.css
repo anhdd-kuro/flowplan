@@ -1699,6 +1699,8 @@
 @source "../../settings/ui/admin/monitoring-security.tsx";
 @source "../../settings/ui/admin/monitoring-disclosure.ts";
 @theme inline reference {
+  --color-verdict-note: rgba(255, 255, 255, 0.65);
+  --color-verdict-note-dark: rgba(0, 0, 0, 0.25);
   --color-monitoring-stack: color-mix(in srgb, var(--bg) 96%, var(--text));
   --color-monitoring-error: #b23b37;
   --color-monitoring-error-dark: #f19a96;
@@ -1721,6 +1723,7 @@
 /* Match the shared .responsive-table switch in globals.css, including when the root font size changes. */
 @custom-variant admin-table-narrow (@container main (width <= 767.98px));
 @source "../../settings/ui/admin/admin-table-frame.tsx";
+@source "../../settings/ui/admin/monitoring-note.ts";
 @source "../../settings/ui/admin/monitoring-toolbar.ts";
 @source "../../settings/ui/admin/monitoring-server.tsx";
 @source "../../settings/ui/admin/monitoring-share-bar.tsx";

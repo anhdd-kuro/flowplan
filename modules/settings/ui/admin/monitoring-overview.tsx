@@ -4,6 +4,7 @@
 // first – the warnings, the health of each part, five key figures (each
 // leads to its tab), the recommendations, the latest events and the quick
 // actions. Loaded only while this tab is open (monitoring.tsx).
+import { monitoringNote, monitoringWarning, noteText } from "./monitoring-note";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -52,7 +53,7 @@ export default function OverviewTab() {
       {(d) => (
         <>
           {!d.collecting.enabled && (
-            <p className="mon-note">
+            <p className={monitoringNote}>
               <Info size={16} aria-hidden />
               {t("Die Nutzungsstatistik ist ausgeschaltet – Anfragen, aktive Personen und KI-Tokens werden nicht gezählt.", "Usage statistics are switched off – requests, active people and AI tokens are not counted.")}{" "}
               <a href="#settings/instance/monitoring/metrics">{t("Statistik", "Statistics")}</a>
@@ -297,9 +298,9 @@ function SecondInstanceWarning({ s }: { s: SystemOverview }) {
     const host = waiting.host || "?";
     const since = dateTime(waiting.since);
     return (
-      <p className="mon-note warn" role="alert">
+      <p className={monitoringWarning} role="alert">
         <WarningCircle size={16} aria-hidden />
-        <span>
+        <span className={noteText}>
           {waiting.self
             ? t(
                 `Dieser Container (${host}) wartet seit ${since} auf das Datenverzeichnis: Ein anderer Flowplan-Container nutzt dieselbe SQLite-Datenbank.`,
@@ -330,9 +331,9 @@ function SecondInstanceWarning({ s }: { s: SystemOverview }) {
   const names = s.secondInstances.map((i) => (i.host && i.host !== i.instance ? `${i.instance} (${i.host})` : i.instance)).join(", ");
   const since = Math.min(...s.secondInstances.map((i) => i.since));
   return (
-    <p className="mon-note warn" role="alert">
+    <p className={monitoringWarning} role="alert">
       <WarningCircle size={16} aria-hidden />
-      <span>
+      <span className={noteText}>
         {t(
           `Eine zweite Flowplan-Instanz läuft ohne Cluster-Modus gegen dieselbe Datenbank (${names}, seit ${dateTime(since)}). Geplante Aufgaben wie Erinnerungen, Zusammenfassungen, Sicherungen und Workflows laufen dann doppelt, und Live-Änderungen erreichen die andere Instanz nicht. Schalte auf allen Instanzen den Cluster-Modus ein (FLOWPLAN_CLUSTER=1 mit Redis und S3) oder beende eine der Instanzen. Während eines Neustarts im laufenden Betrieb ist das kurz normal.`,
           `A second Flowplan instance is running against the same database without cluster mode (${names}, since ${dateTime(since)}). Timed jobs such as reminders, digests, backups and workflows then run twice, and live changes do not reach the other instance. Switch cluster mode on for every instance (FLOWPLAN_CLUSTER=1 with Redis and S3) or stop one of the instances. During a rolling restart this is normal for a moment.`,

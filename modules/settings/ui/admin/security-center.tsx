@@ -9,6 +9,7 @@
 // in) and Sperren & Regeln (addresses with failures, blocks, detection).
 // Anchors: #settings/instance/threats/<incidents|addresses|events|sessions|access|blocks|setup>;
 // an incident's own page: #settings/instance/threats/incident/<id>.
+import { monitoringNote, noteText, verdictNote } from "./monitoring-note";
 import { monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle, DownloadSimple, Info, MagnifyingGlass, ShieldCheck, ShieldWarning, WarningCircle } from "@phosphor-icons/react";
@@ -188,7 +189,7 @@ function Verdict({ d }: { d: Overview }) {
           )}
         </span>
         {notes.map((note, i) => (
-          <p key={i} className="mon-note">
+          <p key={i} className={verdictNote}>
             <Info size={16} aria-hidden />
             {note}
           </p>
@@ -409,9 +410,9 @@ function MyAlerts({ alerts }: { alerts: Overview["alerts"] }) {
   const which =
     alerts.threshold === "critical" ? t("nur kritische Vorfälle", "critical incidents only") : alerts.threshold === "warn" ? t("ab Warnung", "from warnings on") : t("alle Vorfälle", "all incidents");
   return (
-    <p className="mon-note security-my-alerts">
+    <p className={`security-my-alerts ${monitoringNote}`}>
       <Info size={16} aria-hidden />
-      <span>
+      <span className={noteText}>
         {channels.length
           ? t(`Wie du benachrichtigt wirst: ${channels.join(", ")} – ${which}.`, `How you are notified: ${channels.join(", ")} – ${which}.`)
           : t("Wie du benachrichtigt wirst: gar nicht – Vorfälle siehst du nur hier.", "How you are notified: not at all – you only see incidents here.")}

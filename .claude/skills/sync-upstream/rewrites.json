@@ -4524,7 +4524,7 @@
       "to": [
         "tests/data-dir-lock.test.ts"
       ],
-      "note": "Upstream a81666e6 moved SecondInstanceWarning to monitoring-overview.tsx but the test still reads monitoring.tsx; the fork reads monitoring-overview.tsx and ends the slice at the next function. Take upstream's own fix when it lands."
+      "note": "Upstream a81666e6 moved SecondInstanceWarning to monitoring-overview.tsx but the test still reads monitoring.tsx; the fork reads monitoring-overview.tsx and ends the slice at the next function. Take upstream's own fix when it lands. The alert uses the shared monitoringWarning utilities."
     },
     {
       "from": "modules/scheduling/reminders.ts",
@@ -18914,7 +18914,6 @@
       "names": [
         ".mon-comms-head",
         ".mon-comms-head .mon-subhead",
-        ".mon-comms .mon-note",
         ".mon-comms-totals",
         ".mon-comms-charts",
         ".mon-comms-chart",
@@ -19161,6 +19160,39 @@
         "modules/shared/marketplace-format.ts"
       ],
       "note": "Primary ZIP entry names come from the shared package format."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-note",
+        ".mon-note.warn",
+        "[data-theme=\"dark\"] .mon-note.warn",
+        ".mon-note-actions",
+        ".mon-note > span:not(.mon-note-actions)",
+        ".mon-note:has(> .mon-note-actions)",
+        ".mon-note:has(> .mon-note-actions) > svg",
+        ".security-verdict .mon-note",
+        "[data-theme=\"dark\"] .security-verdict .mon-note"
+      ],
+      "classes": [
+        "mon-note",
+        "mon-note-actions"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-note.ts",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Shared note, warning, action and verdict utilities. The action row retains the global chrome selection hook."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-comms .mon-note"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-note.ts"
+      ],
+      "note": "The chat and calls note keeps its own margins in commsNote."
     }
   ]
 }

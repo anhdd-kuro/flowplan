@@ -8,6 +8,7 @@
 // process so that the container restarts ("Jetzt neu starten"). Without an
 // incident, a hint when Litestream uses a lot of memory (above the
 // threshold of modules/admin/litestream-memory.ts, for whatever reason).
+import { litestreamAlert, litestreamStatus, monitoringNote, noteActions, noteText } from "./monitoring-note";
 import { useState } from "react";
 import { ArrowClockwise, ArrowsCounterClockwise, WarningCircle } from "@phosphor-icons/react";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
@@ -77,7 +78,7 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     "The replica is repaired on the next restart: Flowplan then deletes the db/ folder in the bucket, and Litestream starts over with a full snapshot. That happens by itself with the next update or restart – or now with “Restart now”.",
   );
   const buttons = (
-    <span className="mon-note-actions">
+    <span className={noteActions}>
       {scheduled ? (
         <>
           <button type="button" className="button" disabled={busy || restarting} onClick={restart}>
@@ -98,16 +99,16 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
   );
   if (restarting)
     return (
-      <p className="mon-note" role="status">
+      <p className={monitoringNote} role="status">
         <ArrowClockwise size={16} aria-hidden />
-        <span>{t("Flowplan startet neu und repariert dabei die Litestream-Replik. Die Seite verbindet sich danach von selbst wieder.", "Flowplan is restarting and repairs the Litestream replica on the way. The page reconnects by itself afterwards.")}</span>
+        <span className={noteText}>{t("Flowplan startet neu und repariert dabei die Litestream-Replik. Die Seite verbindet sich danach von selbst wieder.", "Flowplan is restarting and repairs the Litestream replica on the way. The page reconnects by itself afterwards.")}</span>
       </p>
     );
   if (!incident && !scheduled && memory)
     return (
-      <p className="mon-note" role="status" data-testid="litestream-memory">
+      <p className={monitoringNote} role="status" data-testid="litestream-memory">
         <WarningCircle size={16} aria-hidden />
-        <span>
+        <span className={noteText}>
           {t(
             `Litestream braucht gerade viel Arbeitsspeicher: ${bytes(memory.rss)} (Hinweis ab ${bytes(memory.threshold)}). Steigt das stetig weiter, hängt meist die Replik im Bucket – das erkennt Flowplan nach einigen Minuten und merkt die Reparatur vor. Ohne Reparatur beendet das System Litestream irgendwann wegen Speichermangels, und mit ihm den Container.`,
             `Litestream is using a lot of memory right now: ${bytes(memory.rss)} (hint from ${bytes(memory.threshold)}). If it keeps climbing, the replica in the bucket is usually stuck – Flowplan detects that after a few minutes and schedules the repair. Without a repair the system eventually ends Litestream for lack of memory, and the container with it.`,
@@ -118,9 +119,9 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     );
   if (!incident)
     return (
-      <div className="mon-note" role="status" data-testid="litestream-warning">
+      <div className={litestreamStatus} role="status" data-testid="litestream-warning">
         <ArrowsCounterClockwise size={16} aria-hidden />
-        <span>
+        <span className={noteText}>
           {scheduledText} {link}
         </span>
         {buttons}
@@ -130,9 +131,9 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
   const backup = incident.backup;
   const climbing = incident.memory ?? null;
   return (
-    <div className="mon-note warn" role="alert" data-testid="litestream-warning">
+    <div className={litestreamAlert} role="alert" data-testid="litestream-warning">
       <WarningCircle size={16} aria-hidden />
-      <span>
+      <span className={noteText}>
         {incident.oldestAt !== null && incident.files !== null
           ? t(
               `Die Litestream-Replik im Bucket hängt (seit ${dateTime(incident.since)}): ${files} Änderungsdateien der Ebene 0 werden nicht mehr zusammengefasst, die älteste ist von ${dateTime(incident.oldestAt)}. Meist liegt dort eine beschädigte Datei, etwa nach zwei Containern auf demselben Volume. Die Datenbank im Volume ist in Ordnung, aber eine Wiederherstellung aus dem Bucket kann scheitern.`,
