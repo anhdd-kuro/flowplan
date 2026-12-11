@@ -8,7 +8,7 @@
 // GET /api/ai/admin/rule?scope=user&target=… (aiRuleView) and the command
 // admin.aiRule (saveAiRule); administrators only, every change audited.
 import { z } from "zod";
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, like, lt, not, sql } from "drizzle-orm";
 import { audit } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { aiQuotaUsageTable } from "./db-schema/ai-quota-usage";
@@ -16,17 +16,18 @@ import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
 import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
 import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { groupsTable } from "@/modules/platform/db-schema/groups";
+import { membersTable } from "@/modules/platform/db-schema/members";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { instanceAiSettings } from "./settings";
-import { activeAfter, afterSchema, amountOf, checkedAfter, cleanLimits, instanceModelOptions, limitsSchema, periodBounds, personalLimits, quotaPerson, quotaRules, quotaSettings, type PersonalLimits } from "./quota";
-import { allGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
+import { costOf, instanceAiSettings } from "./settings";
+import { activeAfter, afterSchema, amountOf, checkedAfter, cleanLimits, instanceLimits, instanceModelOptions, limitsSchema, MODEL_NAME, notGuest, requireTarget, periodBounds, personalLimits, quotaPerson, quotaRules, quotaSettings, storeQuotaConfig, type PersonalLimits, type UsageRow } from "./quota";
+import { allGroupKeys, groupChoices } from "@/modules/auth/person-groups";
 import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
-import { allowedByRule, chooseModel, choiceRanges, MODEL_NAME, modelRules } from "./model-policy";
-import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, QUOTA_ROLES, type ModelPolicy, type ModelRule, type ModelRuleScope, type QuotaPeriod, type QuotaRule } from "@/modules/shared/quota-shared";
+import { allowedByRule, chooseModel, choiceRanges, modelRules } from "./model-policy";
+import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, type ModelPolicy, type ModelRule, type QuotaPeriod, type QuotaRole, type QuotaRule } from "@/modules/shared/quota-shared";
 
 const target = z.string().trim().min(1).max(210);
 const scopeInput = z.object({ scope: z.enum(MODEL_RULE_SCOPES), target });
@@ -35,12 +36,6 @@ const excluded = (column: string) => sql.raw(`excluded."${column}"`);
 const groupNames = () =>
   orm.select({ id: groupsTable.id, name: groupsTable.name, workspace: workspacesTable.name }).from(groupsTable).leftJoin(workspacesTable, eq(workspacesTable.id, groupsTable.workspace_id));
 
-// The target exists: a role of QUOTA_ROLES, a group, an account.
-async function requireTarget(scope: ModelRuleScope, id: string) {
-  if (scope === "role" && !(QUOTA_ROLES as readonly string[]).includes(id)) throw new HttpError(400, "Unbekannte Rolle.");
-  if (scope === "group" && !(await validGroupKey(id))) throw new HttpError(404, "Gruppe nicht gefunden.");
-  if (scope === "user" && !(await orm.select({ one: sql`1` }).from(usersTable).where(eq(usersTable.id, id)).limit(1)).length) throw new HttpError(404, "Benutzer nicht gefunden.");
-}
 
 // Models to offer: the instance's default, the models of the price list and
 // of the rules for the instance's provider kind (the provider's own list is
@@ -60,7 +55,6 @@ function rulePolicy(rule: ModelRule | null, scope: "group" | "role", id: string,
   return { model: standard, source: scope, target: id, default: provider.model, allowed, standard, ...(smallest ? { smallest: true } : {}) };
 }
 
-type UsageRow = { day: string; model: string; tokens_in: number; tokens_out: number };
 export type AiRuleUsage = { period: QuotaPeriod; used: number; limit: number | null; resetAt: number };
 
 export async function aiRuleView(user: Identity, raw: unknown, now = Date.now()) {
@@ -117,7 +111,7 @@ export async function aiRuleView(user: Identity, raw: unknown, now = Date.now())
   // Usage of every period (also without a limit), in the quota's unit.
   const bounds = QUOTA_PERIODS.map((p) => ({ p, ...periodBounds(p, now, settings.timeZone, settings.weekStart) }));
   const since = bounds.reduce((a, b) => (b.start < a ? b.start : a), bounds[0].start);
-  const rows: UsageRow[] = [];
+  const rows: Pick<UsageRow, "day" | "model" | "tokens_in" | "tokens_out">[] = [];
   for (let i = 0; i < people.length; i += 500) {
     const slice = people.slice(i, i + 500);
     const u = aiQuotaUsageTable;
@@ -264,7 +258,7 @@ export async function saveAiRule(user: Identity, raw: unknown) {
 // The model column of the limits table and the person table (Administration
 // → KI → Kontingente): the rules, the instance's default, the options and,
 // per person, what applies.
-export async function quotaModelView(people: { id: string; roles: QuotaRule["target"][]; groups: string[] }[]) {
+async function quotaModelView(people: { id: string; roles: QuotaRule["target"][]; groups: string[] }[]) {
   const ai = await instanceAiSettings();
   const models = await modelRules();
   const provider = ai.provider?.model.trim() ? { kind: ai.provider.kind, model: ai.provider.model } : null;
@@ -276,4 +270,83 @@ export async function quotaModelView(people: { id: string; roles: QuotaRule["tar
     modelRanges: choiceRanges(options, ai.prices),
     effective: new Map(people.map((p) => [p.id, provider ? chooseModel(models, { userId: p.id, roles: p.roles as never, groups: p.groups }, provider, ai.prices, options) : null])),
   };
+}
+
+type PersonRow = { id: string; name: string; email: string };
+// Administration → KI → Kontingente: settings, rules, and the usage of the
+// chosen period per person (with their limits), group and model.
+export async function adminQuotaView(period: QuotaPeriod = "month", now = Date.now()) {
+  const settings = await quotaSettings();
+  const ai = await instanceAiSettings();
+  const rules = await quotaRules(settings.unit);
+  const { start, end, resetAt } = periodBounds(period, now, settings.timeZone, settings.weekStart);
+  const usage = aiQuotaUsageTable;
+  const rows: UsageRow[] = await orm
+    .select({ day: usage.day, model: usage.model, kind: usage.kind, user_id: usage.user_id, tokens_in: sql<number>`sum(${usage.tokens_in})`, tokens_out: sql<number>`sum(${usage.tokens_out})` })
+    .from(usage)
+    .where(and(gte(usage.day, start), lt(usage.day, end)))
+    .groupBy(usage.day, usage.model, usage.kind, usage.user_id);
+  const u = usersTable;
+  const people: PersonRow[] = await orm
+    .select({ id: u.id, name: u.name, email: u.email })
+    .from(u)
+    .where(and(eq(u.disabled, 0), isNull(u.demo_until), not(like(u.subject, "deleted:%"))))
+    .orderBy(asc(u.name))
+    .limit(5000);
+  const { adminUserIds } = await import("@/modules/auth/auth");
+  const admins = new Set(await adminUserIds());
+  const groupsOf = await allGroupKeys();
+  const full = new Set((await orm.selectDistinct({ user_id: membersTable.user_id }).from(membersTable).where(notGuest())).map((r) => r.user_id));
+  const groups = await groupChoices(rules.filter((r) => r.scope === "group").map((r) => r.target));
+  const membersOf = new Map<string, string[]>();
+  for (const [userId, keys] of groupsOf) for (const key of keys) membersOf.set(key, [...(membersOf.get(key) || []), userId]);
+  const personal = rows.filter((r) => r.kind === "person");
+  const usedBy = new Map<string, typeof rows>();
+  for (const r of personal) usedBy.set(r.user_id, [...(usedBy.get(r.user_id) || []), r]);
+  const tokens = (list: UsageRow[]) => list.reduce((n, r) => n + Number(r.tokens_in) + Number(r.tokens_out), 0);
+  const priced = (list: UsageRow[]) => (ai.prices.length ? amountOf(list, "cost", ai.prices) : null);
+  const personView = people.map((p) => {
+    const roles: QuotaRole[] = [...(admins.has(p.id) ? (["admin"] as const) : []), ...(!full.has(p.id) ? (["guest"] as const) : [])];
+    const limits = personalLimits(rules, { userId: p.id, roles, groups: groupsOf.get(p.id) || [] }, ai.prices);
+    const mine = usedBy.get(p.id) || [];
+    return { ...p, groups: groupsOf.get(p.id) || [], roles, limits: limits.limits, exempt: limits.exempt, source: limits.source, after: activeAfter(limits, ai.provider ? { kind: ai.provider.kind, model: ai.provider.model } : null), used: amountOf(mine, settings.unit, ai.prices), tokens: tokens(mine), cost: priced(mine), limit: limits.limits?.[period] ?? null };
+  });
+  const instanceRows = rows.filter((r) => r.kind !== "workflow" || settings.workflowsCountInstance);
+  const models = new Map<string, UsageRow[]>();
+  for (const r of rows) models.set(r.model, [...(models.get(r.model) || []), r]);
+  const usedModels = [...models.keys()].filter(Boolean);
+  // The model per person, group and role (modules/ai/model-policy.ts) beside the limits.
+  const model = await quotaModelView(personView);
+  return {
+    model: { provider: model.provider, rules: model.modelRules, options: model.modelOptions, ranges: model.modelRanges },
+    settings,
+    currency: ai.currency,
+    priced: ai.prices.length > 0,
+    // Used models without a price: they count 0 towards cost limits.
+    missingPrices: settings.unit === "cost" ? usedModels.filter((m) => costOf(ai.prices, m, 0, 0) === null) : [],
+    rules,
+    period,
+    start,
+    resetAt,
+    instance: { limit: instanceLimits(rules)?.[period] ?? null, used: amountOf(instanceRows, settings.unit, ai.prices), tokens: tokens(instanceRows), cost: priced(instanceRows) },
+    workflows: { tokens: tokens(rows.filter((r) => r.kind === "workflow")) },
+    people: personView.map((p) => ({ ...p, model: model.effective.get(p.id) ?? null })),
+    groups: groups.map((g) => {
+      const members = new Set(membersOf.get(g.id) || []);
+      const list = personal.filter((r) => members.has(r.user_id));
+      return { ...g, members: Math.max(members.size, g.members), used: amountOf(list, settings.unit, ai.prices), tokens: tokens(list), cost: priced(list) };
+    }),
+    models: [...models].map(([model, list]) => ({ model, used: amountOf(list, settings.unit, ai.prices), tokens: tokens(list), cost: priced(list), priced: costOf(ai.prices, model, 0, 0) !== null })),
+  };
+}
+export async function saveQuotaConfig(user: Identity, raw: unknown) {
+  await storeQuotaConfig(user, raw);
+  return await adminQuotaView();
+}
+
+export type AdminQuotaView = Awaited<ReturnType<typeof adminQuotaView>>;
+// GET /api/ai/admin/quotas: administrators only.
+export async function adminQuotas(user: Identity, period: QuotaPeriod) {
+  requireAdmin(user);
+  return await adminQuotaView(period);
 }

@@ -55,7 +55,7 @@ import { AI_BLOCKED_MESSAGE, aiMayRead } from "./access";
 import { appendHtml, cellPatch, tasksHtml, writableFields } from "./actions";
 import { aiJson } from "./json";
 import { reduceContent } from "./summarize";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { aiComplete, requireAi } from "./run";
 import { cellPlain, nameLookup } from "./sources";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
@@ -291,7 +291,7 @@ export async function summarizeBoard(user: Identity, raw: unknown, signal?: Abor
   const items = (await visibleItems(page)).filter((i) => !wanted || wanted.has(i.id));
   const board = await boardText(user, items);
   if (!board.text.trim()) throw new HttpError(400, "Auf dem Whiteboard steht noch nichts, das sich zusammenfassen ließe.");
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const options = { workspaceId: page.workspace_id, pageId: page.id, signal };
   // Long boards: condensed part by part first (map-reduce).
   const reduced = await reduceContent(

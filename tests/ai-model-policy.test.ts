@@ -22,7 +22,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
 const quota = await import("../modules/ai/quota");
 const policy = await import("../modules/ai/model-policy");
-const { aiRuleView } = await import("../modules/ai/admin-rule");
+const { adminQuotaView, aiRuleView } = await import("../modules/ai/admin-rule");
 const { aiComplete } = await import("../modules/ai/run");
 const { resolveAi, aiStatus } = await import("../modules/ai/resolve");
 const { proposeActions } = await import("../modules/ai/actions");
@@ -212,7 +212,7 @@ test("the quota in a person's details writes the rules of the limits table – n
   // Own limits: the same row the quota table shows and the check uses.
   view = (await rule("user", ben.id, { quota: { exempt: false, limits: { day: 50, month: 9000 } } })) as typeof view;
   assert.deepEqual(view.quota.own, { scope: "user", target: ben.id, exempt: false, limits: { day: 50, month: 9000 } });
-  const table = await quota.adminQuotaView("day");
+  const table = await adminQuotaView("day");
   assert.deepEqual(
     table.rules.find((r) => r.scope === "user" && r.target === ben.id),
     { scope: "user", target: ben.id, exempt: false, limits: { day: 50, month: 9000 } },
@@ -251,7 +251,7 @@ test("the quota in a person's details writes the rules of the limits table – n
   await rule("user", cleo.id, { model: "sonnet" });
   await command(admin, { action: "admin.aiQuotas", rules: [] });
   assert.equal((await policy.modelPolicyFor(cleo)).model, "sonnet");
-  assert.ok((await quota.adminQuotaView()).model.rules.some((r) => r.target === cleo.id && r.model === "sonnet" && r.active));
+  assert.ok((await adminQuotaView()).model.rules.some((r) => r.target === cleo.id && r.model === "sonnet" && r.active));
 });
 
 test("administrators only; checked input; a deleted account's rules go", async () => {

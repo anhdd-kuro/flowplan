@@ -61,6 +61,17 @@ export const aiPriceSchema = z.object({
   output: z.number().min(0).max(100_000),
 });
 export type AiPrice = z.infer<typeof aiPriceSchema>;
+// The cost of tokens of a model with its price per million tokens; null
+// without a price. Model names compare ignoring case and the "models/" prefix.
+export const priceKey = (model: string) => model.trim().toLowerCase().replace(/^models\//, "");
+export function costOf(prices: AiPrice[], model: string, tokensIn: number, tokensOut: number): number | null {
+  const key = priceKey(model);
+  const price = key ? prices.find((p) => priceKey(p.model) === key) : undefined;
+  return price ? (tokensIn / 1e6) * price.input + (tokensOut / 1e6) * price.output : null;
+}
+// How capable a model counts: its price for a million tokens in and out,
+// -1 without one (unpriced below priced).
+export const priceRank = (prices: AiPrice[], model: string) => costOf(prices, model, 1e6, 1e6) ?? -1;
 export const aiFeatureFlags = z.object(Object.fromEntries(AI_FEATURE_IDS.map((id) => [id, z.boolean().optional()])) as Record<AiFeature, z.ZodOptional<z.ZodBoolean>>);
 // Also the shape of the instance settings file's "ai" section (modules/admin/settings-file.ts).
 export const aiInstanceSchema = z.object({
@@ -170,6 +181,7 @@ function envDefaults(): AiInstanceSettings {
 // ---- Instance ----
 
 type Row = { config: string; key_cipher: string | null; key_hint: string };
+const INSTANCE_KEY_AAD = "ai-key:instance";
 const ai = aiInstanceTable;
 const instanceRow = async (): Promise<Row | undefined> =>
   (await orm.select({ config: ai.config, key_cipher: ai.key_cipher, key_hint: ai.key_hint }).from(ai).where(eq(ai.id, 1)).limit(1))[0];
@@ -203,7 +215,7 @@ export async function instanceKey(): Promise<{ key: string; source: "stored" | "
   const row = await instanceRow();
   if (row?.key_cipher) {
     try {
-      return { key: openSecret(row.key_cipher, "ai-key:instance"), source: "stored", unreadable: false };
+      return { key: openSecret(row.key_cipher, INSTANCE_KEY_AAD), source: "stored", unreadable: false };
     } catch {
       return { key: "", source: "stored", unreadable: true };
     }
@@ -213,6 +225,19 @@ export async function instanceKey(): Promise<{ key: string; source: "stored" | "
     key = envKey();
   if (key && provider && env && sameEndpoint(provider, env)) return { key, source: "env", unreadable: false };
   return { key: "", source: null, unreadable: false };
+}
+
+// The key after a save: a new one sealed (only with a provider), null
+// removes it, absent keeps it; another kind or address drops the stored key,
+// so a key never goes to another host.
+function nextKey(row: Pick<Row, "key_cipher" | "key_hint"> | undefined, apiKey: string | null | undefined, before: AiProviderSettings | null, after: AiProviderSettings | null, aad: string) {
+  if (typeof apiKey === "string") {
+    if (!after) throw new HttpError(400, "Bitte zuerst einen KI-Anbieter wählen.");
+    return { cipher: sealSecret(apiKey, aad), hint: keyHint(apiKey), change: "replaced" as const };
+  }
+  const moved = !!row?.key_cipher && (!after || !before || !sameEndpoint(after, before));
+  if (moved || apiKey === null) return { cipher: null, hint: "", change: "removed" as const };
+  return { cipher: row?.key_cipher ?? null, hint: row?.key_hint ?? "", change: "kept" as const };
 }
 
 async function saveInstanceRow(config: AiInstanceSettings, keyCipher: string | null, hint: string) {
@@ -243,21 +268,9 @@ export async function saveInstanceAi(user: Identity, raw: unknown) {
     features: withoutDerivedFeatures({ ...current.features, ...((incoming.features as object) || {}) }, storedFeatures(row?.config), incoming.features as object | undefined),
   });
   if (next.provider?.baseUrl) checkAiUrl(next.provider.baseUrl, true);
-  let cipher = row?.key_cipher ?? null,
-    hint = row?.key_hint ?? "";
-  // Another kind or address: the stored key is gone.
-  const moved = !!cipher && (!next.provider || !current.provider || !sameEndpoint(next.provider, current.provider));
-  if (moved || b.apiKey === null) {
-    cipher = null;
-    hint = "";
-  }
-  if (typeof b.apiKey === "string") {
-    if (!next.provider) throw new HttpError(400, "Bitte zuerst einen KI-Anbieter wählen.");
-    cipher = sealSecret(b.apiKey, "ai-key:instance");
-    hint = keyHint(b.apiKey);
-  }
-  await saveInstanceRow(next, cipher, hint);
-  await audit(user.id, "admin.ai", "instance", JSON.stringify({ enabled: next.enabled, device: next.device, provider: next.provider?.kind || null, key: typeof b.apiKey === "string" ? "replaced" : moved || b.apiKey === null ? "removed" : "kept" }));
+  const key = nextKey(row, b.apiKey, current.provider, next.provider, INSTANCE_KEY_AAD);
+  await saveInstanceRow(next, key.cipher, key.hint);
+  await audit(user.id, "admin.ai", "instance", JSON.stringify({ enabled: next.enabled, device: next.device, provider: next.provider?.kind || null, key: key.change }));
   return await adminAiView();
 }
 
@@ -350,7 +363,7 @@ export function assertSettingsCaller(user: Identity) {
   if (user.demo) throw new HttpError(403, "In der Demo nicht verfügbar. Registriere dich, um das zu nutzen.");
 }
 
-const prefsInput = z.object({
+export const userAiPrefsInput = z.object({
   enabled: z.boolean().optional(),
   features: aiFeatureFlags.optional(),
   source: z.enum(["instance", "user"]).optional(),
@@ -360,26 +373,16 @@ const prefsInput = z.object({
   // null: the default again.
   instanceModel: z.string().trim().max(200).nullable().optional(),
 });
-export async function saveUserAiPrefs(user: Identity, raw: unknown) {
-  assertSettingsCaller(user);
-  const b = prefsInput.parse(raw);
-  if (b.instanceModel === null) b.instanceModel = "";
-  if (b.instanceModel) {
-    // Only what the person's rules allow; the default is stored as ''.
-    const { modelPolicyFor } = await import("./model-policy");
-    const policy = await modelPolicyFor(user);
-    if (!policy.allowed?.includes(b.instanceModel)) throw new HttpError(400, "Dieses Modell ist für dich nicht freigegeben.");
-    if (b.instanceModel === policy.model) b.instanceModel = "";
-  }
-  const current = await userAiSettings(user.id);
-  const row = await userRow(user.id);
+// The person's preferences over what is stored; fields left out keep their value.
+export async function storeUserAiPrefs(userId: string, prefs: z.infer<typeof userAiPrefsInput>) {
+  const current = await userAiSettings(userId);
+  const row = await userRow(userId);
   const next = userSchema.parse({
     ...current,
-    ...Object.fromEntries(Object.entries(b).filter(([, v]) => v !== undefined)),
-    features: withoutDerivedFeatures({ ...current.features, ...(b.features || {}) }, storedFeatures(row?.config), b.features),
+    ...Object.fromEntries(Object.entries(prefs).filter(([, v]) => v !== undefined)),
+    features: withoutDerivedFeatures({ ...current.features, ...(prefs.features || {}) }, storedFeatures(row?.config), prefs.features),
   });
-  await saveUserRow(user.id, next, row?.key_cipher ?? null, row?.key_hint ?? "");
-  return { ok: true };
+  await saveUserRow(userId, next, row?.key_cipher ?? null, row?.key_hint ?? "");
 }
 
 const providerInput = z.object({
@@ -397,21 +400,10 @@ export async function saveUserAiProvider(user: Identity, raw: unknown) {
     throw new HttpError(403, "Eigene KI-Anbieter sind auf dieser Instanz nicht erlaubt.");
   // Own providers are only reached through public https addresses.
   if (b.provider) checkAiUrl(b.provider.baseUrl || AI_DEFAULTS[b.provider.kind].baseUrl, false);
-  let cipher = row?.key_cipher ?? null,
-    hint = row?.key_hint ?? "";
-  const moved = !!cipher && (!b.provider || !current.provider || !sameEndpoint(b.provider, current.provider));
-  if (moved || b.apiKey === null) {
-    cipher = null;
-    hint = "";
-  }
-  if (typeof b.apiKey === "string") {
-    if (!b.provider) throw new HttpError(400, "Bitte zuerst einen KI-Anbieter wählen.");
-    cipher = sealSecret(b.apiKey, userAiKeyAad(user.id));
-    hint = keyHint(b.apiKey);
-  }
+  const key = nextKey(row, b.apiKey, current.provider, b.provider, userAiKeyAad(user.id));
   const next = { ...current, provider: b.provider, ...(b.provider ? {} : { source: "instance" as const }) };
-  await saveUserRow(user.id, next, cipher, hint);
-  await audit(user.id, "ai.provider", user.id, JSON.stringify({ provider: b.provider?.kind || null, key: typeof b.apiKey === "string" ? "replaced" : moved || b.apiKey === null ? "removed" : "kept" }));
+  await saveUserRow(user.id, next, key.cipher, key.hint);
+  await audit(user.id, "ai.provider", user.id, JSON.stringify({ provider: b.provider?.kind || null, key: key.change }));
   return { ok: true };
 }
 

@@ -1,13 +1,9 @@
 // Browser side of the AI core: is a feature usable, may the AI read this
 // page, and streaming an answer from POST /api/ai/run (see modules/ai/index.ts).
 import { serverMessage } from "@/modules/i18n/server-message";
-import { AI_REASON_TEXT, type AiFeature, type AiReason, type AiStatus } from "@/modules/shared/features";
+import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK as MARK, type AiFeature, type AiReason, type AiStatus } from "@/modules/shared/features";
 import type { DatabaseNote } from "./database-note";
 import type { ResolvedTitle } from "./title-links";
-
-export { aiProviderLabel, AI_FEATURES, type AiFeature, type AiStatus } from "@/modules/shared/features";
-
-const MARK = "\u001e";
 
 // Whether the feature can be used (boot.ai from the bootstrap).
 export const aiUsable = (status: AiStatus | null | undefined, feature: AiFeature) => !!status?.features[feature]?.ok;

@@ -20,6 +20,7 @@ const { createWorkspace, createPage } = await import("../modules/workspaces/seed
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
 const quota = await import("../modules/ai/quota");
+const { adminQuotas, adminQuotaView } = await import("../modules/ai/admin-rule");
 const { aiComplete } = await import("../modules/ai/run");
 const { embed } = await import("../modules/ai/providers");
 const { recognizeHandwriting } = await import("../modules/ai/handwriting");
@@ -284,7 +285,7 @@ test("cost limits use the prices of the AI settings and need them", async () => 
     assert.equal(await ask(ben), "OK");
     // A model without a price counts nothing towards cost – the view warns.
     await use(ben, 1_000_000, "person", "unpriced");
-    const view = (await quota.adminQuotaView("day")) as Awaited<ReturnType<typeof quota.adminQuotaView>>;
+    const view = (await adminQuotaView("day")) as Awaited<ReturnType<typeof adminQuotaView>>;
     assert.deepEqual(view.missingPrices, ["unpriced"]);
     await use(ben, 200);
     s = await quota.quotaStatus(ben, "instance");
@@ -356,7 +357,7 @@ test("only administrators set limits; targets must exist; the view lists usage p
   await use(ben, 1200);
   await use(cleo, 300, "person", "other");
   await use(ben, 50, "workflow");
-  const view = await quota.adminQuotaView("month");
+  const view = await adminQuotaView("month");
   assert.equal(view.settings.timeZone, ZONE);
   assert.equal(view.instance.limit, 100_000);
   assert.equal(view.instance.used, 1550);
@@ -369,8 +370,8 @@ test("only administrators set limits; targets must exist; the view lists usage p
   assert.equal(view.groups.find((g) => g.id === groupId)!.used, 300);
   assert.deepEqual(view.models.map((m) => [m.model, m.tokens]).sort(), [["chat", 1250], ["other", 300]]);
   // GET /api/ai/admin/quotas answers administrators only.
-  assert.equal(await status(quota.adminQuotas(ben, "day")), 403);
-  assert.equal((await quota.adminQuotas(admin, "day")).period, "day");
+  assert.equal(await status(adminQuotas(ben, "day")), 403);
+  assert.equal((await adminQuotas(admin, "day")).period, "day");
 });
 
 test("administrators get one notification at the warning and one at the ceiling per period", async () => {
@@ -472,7 +473,7 @@ test("a group goes on with a cheaper model once its quota is used up – counted
     assert.equal(error.quota.level, "instance");
     // The administration shows the model per person.
     await clearUsage();
-    const view = await quota.adminQuotaView("month");
+    const view = await adminQuotaView("month");
     assert.equal(view.people.find((p) => p.id === cleo.id)?.after, "small");
     assert.ok(view.groups.some((g) => g.id === "dir:Plus" && g.directory && g.members === 1));
     // The same through the person's panel (admin.aiRule).

@@ -24,7 +24,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { aiMarkdownToHtml } from "./insert";
 import { applyPageEdits, pageOutline, parsePageEdits, snapshotOf, type ApplyFailure } from "./page-edits";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { aiComplete, requireAi, type AiRunInput } from "./run";
 
 export const PAGE_EDIT_LIMITS = {
@@ -131,7 +131,7 @@ export async function suggestPageEdits(user: Identity, raw: unknown, signal?: Ab
   if (page.kind !== "document") throw new HttpError(400, "Änderungsvorschläge gibt es nur für Dokumente.");
   if (page.locked) throw new HttpError(403, "Die Seite ist gesperrt.");
   const resolved = await requireAi(user, "ask", { workspaceId: page.workspace_id, pageId: page.id });
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   const outline = pageOutline(await storedDocument(page.id), local ? PAGE_EDIT_LIMITS.outlineChars.local : PAGE_EDIT_LIMITS.outlineChars.remote);
   const answer = await aiComplete(
     user,

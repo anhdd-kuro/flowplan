@@ -135,7 +135,7 @@
       "to": [
         "tests/ai-quota.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. The AI helpers are imported from their owning files."
     },
     {
       "from": "tests/app-devices.test.ts",
@@ -1415,7 +1415,7 @@
       "to": [
         "tests/server-metrics.test.ts"
       ],
-      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages."
+      "note": "Fork setup (07582a060; owner, 2026-12-10: keep the fork's wording): pnpm, the fork's package manager, instead of npm in comments and messages. The AI helpers are imported from their owning files."
     },
     {
       "from": "tests/service-desk.test.ts",
@@ -6980,19 +6980,16 @@
         "usageSince",
         "alertInstance",
         "forgetQuotaPerson",
-        "instanceModelOptions",
-        "saveQuotaConfig",
-        "adminQuotaView"
+        "instanceModelOptions"
       ],
       "to": [
         "modules/ai/quota.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember and adminQuotaView, userExists() (new) the user check of saveQuotaConfig, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/ai/admin-rule.ts",
       "names": [
-        "requireTarget",
         "aiRuleView",
         "saveAiRule"
       ],
@@ -16374,6 +16371,97 @@
         "modules/whiteboards/ui/draft-field.tsx"
       ],
       "note": "Tailwind (U4+, whiteboards part 4: the rack details): the details panel beside the board (.wb-rack-inspector, .beside → right-81; its scrolling .wb-rack-form → FORM_PANEL), the rack, device and cable forms (fieldset, .wb-rack-field/-label/-input/-row/-swatch*/-toggle/-totals/-load/-warnings/-devices/-where/-add-ports/-ends, .wb-rack-form .link and .button), the port list (.wb-rack-ports, -port-row/-main/-extra(.net)/-link/-dot/-connect; .wb-rack-port-dot also in the ports table → portDot()), the roles (.wb-rack-roles, -role, -role-suggestions), the style bar's .wb-rack-flip and the field error .wb-field-error (draft-field.tsx, also under the timeline editor's fields) are constants and utilities of rack-panels.tsx and draft-field.tsx; the phone sheet's @media (max-width: 700px) rules on .wb-rack-sheet … → wb-narrow: variants on the sheet's form (FORM_SHEET; wb-rack-sheet is gone from the Modal), the port row's tracks → wb-narrow:grid-cols-[…]. Colours as tokens wb-rack-danger(-dark, -bg, -edge, -bg-dark, -edge-dark), wb-rack-clash, wb-swatch-edge, wb-port(-fibre, -power), wb-role-hover; the chosen view's shadow → shadow-wb-toggle. What the old rules did beyond their names, kept: the text fields' rule (0,2,1) beat the light [aria-invalid] border and lost to the dark one (dark:aria-invalid: only); in the sheet .modal :is(select, .fp-select) beat the port rows' 12 px selects and .modal p.muted gave the rack link 13 px (max-phone:[&_select]:, [.modal_&]:). Hooks kept: wb-rack-inspector (whiteboard.tsx), wb-rack-form, wb-rack-where, wb-rack-role (tests/browser/whiteboard-racks.spec.ts). The group rule .wb-rack-role, .wb-device-card-roles li is in the part 3 entry. Scale: radius 12/8/7/6/2px → rem, font 10/11/11.5/12/12.5/13px → text-xs/xs/xs-plus/sm/sm-plus/md (the fields' font-wb-field), the sheet's 16px → 1rem, 999px → rounded-full. Dead rules deleted without a replacement: none."
+    },
+    {
+      "from": "modules/ai/quota.ts",
+      "names": [
+        "priceRank"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Price ordering shares one calculation with model policy."
+    },
+    {
+      "from": "modules/ai/model-policy.ts",
+      "names": [
+        "rank"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Untangle: rank is settings.ts priceRank (one copy with quota's)."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "prefsInput"
+      ],
+      "to": [
+        "modules/ai/settings.ts",
+        "modules/ai/model-policy.ts"
+      ],
+      "note": "Untangle: the stored part of saveUserAiPrefs is storeUserAiPrefs with userAiPrefsInput; the model-choice check and the command stay in model-policy.ts saveUserAiPrefs."
+    },
+    {
+      "from": "modules/ai/admin-rule.ts",
+      "names": [
+        "requireTarget"
+      ],
+      "to": [
+        "modules/ai/quota.ts"
+      ],
+      "note": "Shared validation of quota and model rule targets uses Drizzle."
+    },
+    {
+      "from": "modules/ai/admin-rule.ts",
+      "names": [
+        "adminQuotaView"
+      ],
+      "to": [
+        "modules/ai/admin-rule.ts"
+      ],
+      "note": "Moved from quota.ts, with Drizzle queries for the admin quota overview."
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "names": [
+        "MARK"
+      ],
+      "to": [
+        "modules/shared/features.ts"
+      ],
+      "note": "The stream delimiter is shared with the response writer."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "saveInstanceAi",
+        "saveUserAiProvider"
+      ],
+      "to": [
+        "modules/ai/settings.ts"
+      ],
+      "note": "Both save paths share nextKey for endpoint binding, sealing and audit outcomes."
+    },
+    {
+      "from": "tests/ai-model-policy.test.ts",
+      "names": [],
+      "to": [
+        "tests/ai-model-policy.test.ts"
+      ],
+      "note": "The AI helpers are imported from their owning files."
+    },
+    {
+      "names": [
+        "saveQuotaConfig"
+      ],
+      "to": [
+        "modules/ai/admin-rule.ts",
+        "modules/ai/quota.ts"
+      ],
+      "note": "The command saves the quota rules through storeQuotaConfig before reading the updated administration view.",
+      "from": "modules/ai/admin-rule.ts"
     }
   ]
 }

@@ -26,7 +26,7 @@ import { DATABASES_HEADER, encodeDatabaseNotes } from "./database-note";
 import { asksForPageList, encodeLinkTargets, findLinkCandidates } from "./link-candidates";
 import { LINKS_HEADER } from "./links";
 import { WRITE_ACTION_IDS, WRITE_LANGUAGES, WRITE_TONES, writePrompt, type WriteAction } from "./prompts";
-import { isLocalProvider } from "./resolve";
+import { localModel } from "./resolve";
 import { aiStreamResponse, requireAi } from "./run";
 
 export const WRITE_LIMITS = {
@@ -68,7 +68,7 @@ export async function aiWriteResponse(user: Identity, raw: unknown, signal: Abor
   const options = { workspaceId: page.workspace_id, pageId: page.id, rowId: b.rowId, signal };
   // The selection is page content too: refused when the AI may not read it.
   const resolved = await requireAi(user, "write", options);
-  const local = resolved.config.kind === "ollama" || isLocalProvider(resolved.config);
+  const local = localModel(resolved.config);
   let context: { title: string; markdown: string } | null = null;
   if (b.context && b.action === "prompt") {
     const limit = local ? WRITE_LIMITS.contextChars.local : WRITE_LIMITS.contextChars.remote;

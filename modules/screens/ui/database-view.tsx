@@ -217,7 +217,8 @@ import { renameDefault } from "@/modules/database-model/field-defaults";
 import { describeRule } from "@/modules/shared/field-access-rules";
 export { CellInput } from "@/modules/databases/ui/cell-input";
 import { AI_OUTPUT_TYPES, AiCellControl, AiFieldEditor, AiFillAll, AiFillDialog, unknownReferences, useAiDatabaseStatus } from "@/modules/ai/ui/ai-database";
-import { aiPageReadable, aiUsable, type AiStatus } from "@/modules/ai/client";
+import { aiPageReadable, aiUsable } from "@/modules/ai/client";
+import type { AiStatus } from "@/modules/shared/features";
 import type { FormConfig } from "@/modules/database-model/form-settings";
 import {
   Plus,

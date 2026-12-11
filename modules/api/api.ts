@@ -55,10 +55,10 @@ import { addDomain, removeDomain, savePublicationTheme } from "@/modules/publish
 import { afterEncryptedPageCreate, e2eeCommand, encryptedPageData, guardEncryptedCommand, isEncryptedPage, makeSpaceEncrypted, requirePlaintext } from "@/modules/auth/e2ee-server";
 import { emergencyCommand } from "@/modules/auth/emergency-access";
 import { deadmanCommand } from "@/modules/auth/dead-man-switch";
-import { saveInstanceAi, saveUserAiPrefs, saveUserAiProvider, setUserAiPolicy } from "@/modules/ai/settings";
+import { saveInstanceAi, saveUserAiProvider, setUserAiPolicy } from "@/modules/ai/settings";
+import { saveUserAiPrefs } from "@/modules/ai/model-policy";
 import { saveImageLibraryKey } from "@/modules/files/image-library";
-import { saveQuotaConfig } from "@/modules/ai/quota";
-import { saveAiRule } from "@/modules/ai/admin-rule";
+import { saveAiRule, saveQuotaConfig } from "@/modules/ai/admin-rule";
 import { setAiBlock, setAiRule } from "@/modules/ai/access";
 import { aiStatus } from "@/modules/ai/resolve";
 import { markdownSource } from "@/modules/import-export/markdown";

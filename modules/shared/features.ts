@@ -262,3 +262,7 @@ export function aiProviderLabel(
   const model = provider.model ? ` · ${provider.model}` : "";
   return provider.local ? `${name}${model} ${t("(lokal)", "(local)")}` : `${name}${model} (${provider.host})`;
 }
+
+// Separates the answer from a late error in the plain-text stream of the AI
+// routes (modules/ai/run.ts writes it, modules/ai/client.ts reads it).
+export const AI_STREAM_ERROR_MARK = "\u001e";
