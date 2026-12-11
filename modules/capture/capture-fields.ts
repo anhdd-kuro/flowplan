@@ -16,100 +16,19 @@
 // same record lookup gives the shorthand ">Title" its candidates
 // (relationProperties: only titles that can match the text).
 import { z } from "zod";
-import { desc, eq, sql } from "drizzle-orm";
-import { one } from "@/modules/platform/db";
-import { orm } from "@/modules/platform/orm";
-import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { database } from "@/modules/databases/database-row";
 import { ct } from "@/modules/platform/content-locale";
-import { pageRole } from "@/modules/workspaces/permissions";
-import { unwritableFieldIds } from "@/modules/record-access/field-access";
-import { visibleFields } from "@/modules/record-access/visible-fields";
-import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { isMultiPerson } from "@/modules/database-model/person-values";
-import { cellText } from "@/modules/shared/cell-text";
 import { localToInstant, validZone } from "@/modules/shared/date-values";
-import { norm, relationQueries, type CaptureMember, type CaptureProperty, type CaptureRecord } from "@/modules/database-model/capture-parse";
-import type { Field, Identity, Page } from "@/modules/shared/types";
+import { norm, type CaptureMember } from "@/modules/database-model/capture-parse";
+import { capturableFields, MAX_SCANNED, readableRecords } from "./capture-relations";
+import type { Identity, Page } from "@/modules/shared/types";
 
-// What a small picker can set. Files need an upload, checklists and aliases
-// a list editor, sprints the database's sprint list: not offered here.
-export const CAPTURE_FIELD_TYPES = ["text", "number", "date", "select", "multiselect", "checkbox", "url", "email", "phone", "person", "relation"] as const;
-// Records of a database looked at for a title (the most recently changed).
-const MAX_SCANNED = 5000;
+export { CAPTURE_FIELD_TYPES, capturableFields, relationProperties } from "./capture-relations";
 const MAX_RECORDS = 20;
-// Records per relation property handed to the shorthand.
-const MAX_RELATION_CANDIDATES = 200;
 export const MAX_CAPTURE_FIELDS = 30;
-
-// The properties of a database the person may set in a capture: visible,
-// writable for them, not the title (the text is the title), not computed,
-// not filled by the AI; a relation only to a database they may read whose
-// titles they see.
-export async function capturableFields(user: Identity, page: Page) {
-  const stored = await database(page.id);
-  const visible = await visibleFields(user, page, stored.fields);
-  const unwritable = await unwritableFieldIds(user, page, stored.fields);
-  const titleId = stored.fields[0]?.id;
-  const out: { field: Field; target: RelationTarget | null }[] = [];
-  for (const f of visible) {
-    if (f.id === titleId || unwritable.has(f.id) || f.ai || !(CAPTURE_FIELD_TYPES as readonly string[]).includes(f.type)) continue;
-    if (f.type === "relation") {
-      const target = await relationTarget(user, f);
-      if (target) out.push({ field: f, target });
-    } else out.push({ field: f, target: null });
-  }
-  return out;
-}
-
-type RelationTarget = { page: Page; titleId: string };
-// The database a relation links to, when the person may read it and its
-// titles; never one of an end-to-end encrypted space (no titles on the server).
-async function relationTarget(user: Identity, f: Field): Promise<RelationTarget | null> {
-  if (!f.relationPage) return null;
-  // Raw: the whole row, read as a Page.
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL AND kind='database'", f.relationPage);
-  if (!page || !(await pageRole(user, page))) return null;
-  const [space] = await orm
-    .select({ encrypted: sql<number>`coalesce(${spacesTable.encrypted},0)` })
-    .from(spacesTable)
-    .where(eq(spacesTable.id, page.space_id))
-    .limit(1);
-  if (space?.encrypted) return null;
-  const fields = (await database(page.id)).fields;
-  const title = fields[0];
-  if (!title || !(await visibleFields(user, page, fields)).some((v) => v.id === title.id)) return null;
-  return { page, titleId: title.id };
-}
-
-// Records of the relation's database the person may read, with their
-// titles, most recently changed first; `keep` decides by the normalised title.
-async function readableRecords(user: Identity, target: RelationTarget, keep: (key: string) => boolean, limit: number): Promise<(CaptureRecord & { key: string })[]> {
-  const rows = await orm
-    .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells })
-    .from(rowsTable)
-    .where(eq(rowsTable.page_id, target.page.id))
-    .orderBy(desc(rowsTable.updated_at))
-    .limit(MAX_SCANNED);
-  const readable = await rowRoleResolver(user, target.page);
-  const out: (CaptureRecord & { key: string })[] = [];
-  for (const row of rows) {
-    let title = "";
-    try {
-      title = cellText((JSON.parse(row.cells) as Record<string, unknown>)[target.titleId]).replace(/\s+/g, " ").trim().slice(0, 300);
-    } catch {
-      continue;
-    }
-    const key = norm(title);
-    if (!key || !keep(key) || !readable(row)) continue;
-    out.push({ id: row.id, title, key });
-    if (out.length >= limit) break;
-  }
-  return out;
-}
 
 // ---- GET /api/capture/fields ----
 
@@ -157,23 +76,6 @@ export async function captureRecordsOf(user: Identity, page: Page, raw: unknown)
       .slice(0, MAX_RECORDS)
       .map(({ r }) => ({ id: r.id, title: r.title })),
   };
-}
-
-// ---- ">Title" in the shorthand ----
-
-// The relation properties of the target with the records the text's ">"
-// could mean: none without a ">" (nothing is looked up then).
-export async function relationProperties(user: Identity, page: Page, text: string): Promise<CaptureProperty[]> {
-  if (page.kind !== "database") return [];
-  const queries = relationQueries(text);
-  if (!queries.length) return [];
-  const out: CaptureProperty[] = [];
-  for (const { field: f, target } of await capturableFields(user, page)) {
-    if (!target) continue;
-    const records = await readableRecords(user, target, (key) => queries.some((q) => key.includes(q)), MAX_RELATION_CANDIDATES);
-    out.push({ id: f.id, name: f.name, type: "relation", single: !!f.parent, records: records.map(({ id, title }) => ({ id, title })) });
-  }
-  return out;
 }
 
 // ---- Saving: `fields` ----

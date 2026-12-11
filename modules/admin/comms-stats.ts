@@ -43,7 +43,7 @@
 // Collected only while the usage statistics are on (modules/admin/metrics.ts – the
 // switch under Überwachung → Statistik, FLOWPLAN_METRICS=off); deleting them
 // deletes these too. The live numbers and the health show either way.
-import { and, asc, count, eq, gte, inArray, isNotNull, lt, max, min, notExists, sql as q, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gte, inArray, isNotNull, lt, max, min, notExists, sql as q } from "drizzle-orm";
 import { run, sql } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
@@ -54,7 +54,7 @@ import { chatMessagesTable } from "@/modules/platform/db-schema/chat-messages";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { schedGuestsTable } from "@/modules/platform/db-schema/sched-guests";
 import { metricsCallsOpenTable } from "./db-schema/metrics-calls-open";
-import { metricsCommsDayTable } from "./db-schema/metrics-comms-day";
+import { add, cd, COUNTERS, type Counter } from "./comms-counters";
 import { localDay, metricsEnabled, metricsSetting } from "./metrics";
 import type { Identity } from "@/modules/shared/types";
 
@@ -63,38 +63,12 @@ const MINUTE = 60_000,
   DAY = 86_400_000;
 export const COMMS_KEEP_DAYS = 365;
 
-const COUNTERS = [
-  "calls",
-  "call_seconds",
-  "call_people",
-  "call_guests",
-  "calls_media_server",
-  "calls_captions",
-  "calls_ice",
-  "calls_relay",
-  "recordings",
-  "recording_bytes",
-  "transcribed_seconds",
-  "chat_messages",
-  "active_channels",
-] as const;
-type Counter = (typeof COUNTERS)[number];
-type Counts = Partial<Record<Counter, number>>;
-const cd = metricsCommsDayTable,
-  open = metricsCallsOpenTable,
+export { noteTranscriptionSeconds } from "./comms-counters";
+const open = metricsCallsOpenTable,
   calls = callsTable;
 // The first number of a one-row read (COUNT, SUM), 0 for none or NULL.
 const firstNumber = async (rows: Promise<{ n: unknown }[]>) => Number((await rows)[0]?.n || 0);
 
-// Adds to the day's counters (one statement, created when missing).
-async function add(day: string, counts: Counts) {
-  const keys = COUNTERS.filter((k) => Number(counts[k]) > 0);
-  if (!keys.length) return;
-  await orm
-    .insert(cd)
-    .values({ day, ...Object.fromEntries(keys.map((k) => [k, Math.round(Number(counts[k]))])) })
-    .onConflictDoUpdate({ target: cd.day, set: Object.fromEntries(keys.map((k) => [k, q`${cd[k]} + excluded.${q.identifier(k)}`])) as Record<Counter, SQL> });
-}
 // Raises the day's maxima (peaks, recordings refreshed from their table).
 // Raw: sql.greatest is dialect SQL (MAX on SQLite, greatest on PostgreSQL).
 async function raise(day: string, values: Partial<Record<"peak_calls" | "peak_people" | "recordings" | "recording_bytes" | "last_relay_at", number>>) {
@@ -184,12 +158,6 @@ export async function noteChatMessage(previousAt: number | null | undefined, now
   const day = localDay(now);
   const first = previousAt === null || previousAt === undefined || !Number(previousAt) || localDay(Number(previousAt)) !== day;
   await add(day, { chat_messages: 1, active_channels: first ? 1 : 0 });
-}
-
-// Seconds of audio a transcription service took (modules/transcription/transcription-quota.ts).
-export async function noteTranscriptionSeconds(seconds: number, now = Date.now()) {
-  if (!metricsEnabled() || !(seconds > 0)) return;
-  await add(localDay(now), { transcribed_seconds: seconds });
 }
 
 /* ---------- Once a minute ---------- */

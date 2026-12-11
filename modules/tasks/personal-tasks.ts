@@ -389,11 +389,11 @@ async function pageShorthand(user: Identity, page: Page, written: string, input:
 
 // A database: its properties the person may write – the due date, #tags,
 // @person, !priority – and ">Title" for records of a relation the person
-// may read (modules/capture/capture-fields.ts relationProperties, as the desktop app's
+// may read (modules/capture/capture-relations.ts relationProperties, as the desktop app's
 // capture, #821).
 async function databaseShorthand(user: Identity, db: Page, written: string, input: ShorthandContext) {
   const { captureProperties } = await import("@/modules/capture/capture-properties");
-  const { relationProperties } = await import("@/modules/capture/capture-fields");
+  const { relationProperties } = await import("@/modules/capture/capture-relations");
   const properties = await captureProperties(user, db);
   const relations = await relationProperties(user, db, written);
   const people = await members(db.workspace_id);

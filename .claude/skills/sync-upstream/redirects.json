@@ -1955,6 +1955,28 @@
       "importers": [
         "modules/notebooks/ink-pictures.ts"
       ]
+    },
+    {
+      "from": "modules/admin/comms-stats.ts",
+      "to": "modules/admin/comms-counters.ts",
+      "names": [
+        "noteTranscriptionSeconds"
+      ],
+      "importers": [
+        "modules/transcription/transcription-quota.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/capture-fields.ts",
+      "to": "modules/capture/capture-relations.ts",
+      "names": [
+        "CAPTURE_FIELD_TYPES",
+        "capturableFields",
+        "relationProperties"
+      ],
+      "importers": [
+        "modules/tasks/personal-tasks.ts"
+      ]
     }
   ],
   "packages": [
