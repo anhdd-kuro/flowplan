@@ -25,7 +25,7 @@ import { cleanHtml, htmlState, stateHtml, htmlJson } from "../document-model/doc
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
 import { documentKey } from "@/modules/shared/live-key";
-import { searchWorkspace } from "@/modules/search/search-index";
+import { searchWorkspace } from "@/modules/platform/search-port";
 import { blockText, findBlock, linkableBlocks, newBlockId, validBlockId } from "../document-model/block-ids";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

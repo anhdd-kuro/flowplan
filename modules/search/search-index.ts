@@ -26,10 +26,12 @@ import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { searchStateTable } from "@/modules/platform/db-schema/search-state";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { searchMetaTable } from "./db-schema/search-meta";
-import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
+import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, MARK_END, MARK_START, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
+import { registerSearchPort } from "@/modules/platform/search-port";
 import { personalBoost, personalSignals, titleScore } from "@/modules/document-model/search-visits";
 import { cellText } from "@/modules/shared/cell-text";
-import { clozeFilled } from "@/modules/study/study-cloze";
+import { clozeFilled } from "@/modules/document-model/study-cloze";
+import { htmlText } from "@/modules/document-model/html-text";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { ticketId } from "@/modules/database-model/ticket-ids";
@@ -82,29 +84,7 @@ const splitTitle = (column: string) => {
   return { title, aliases };
 };
 
-// Marks inside a word ("<strong>Pro</strong>jektmappe", "H<sub>2</sub>O")
-// leave it whole; every other tag separates words.
-const INLINE_TAG = /<\/?(?:a|b|i|u|s|em|strong|span|mark|sub|sup|code)(?:\s[^>]*)?>/gi;
-// Clozes of flashcards in Anki's syntax ("{{c1::Zelle::Hinweis}}") count as the
-// words they stand for ("Zelle", modules/study/study-cloze.ts); the editor's mark is a
-// span and its text a word already.
-export function htmlText(html: string) {
-  return clozeFilled(markupText(html));
-}
-function markupText(html: string) {
-  return html
-    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
-    .replace(INLINE_TAG, "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+export { htmlText } from "@/modules/document-model/html-text";
 // The text of a document with its footnotes (kept in the markers).
 export function documentText(html: string) {
   return [htmlText(html), ...footnoteTexts(html)].join(" ");
@@ -417,8 +397,7 @@ export type SearchSort = "relevance" | "edited" | "created";
 const isoTime = (value: string | null | undefined) =>
   !value ? undefined : /T/.test(value) ? value : `${value.replace(" ", "T")}Z`;
 // Snippet markers; the client renders text between them highlighted.
-export const MARK_START = "\u0002",
-  MARK_END = "\u0003";
+export { MARK_START, MARK_END };
 
 export async function searchWorkspace(
   user: Identity,
@@ -920,3 +899,15 @@ export function startSearchWorker() {
   runtime.flowplanSearchTimer.unref();
   tick();
 }
+
+// The documents module reaches these through the platform slot (modules/platform/search-port.ts).
+declare module "@/modules/platform/search-port" {
+  interface SearchPort {
+    searchWorkspace: typeof import("@/modules/search/search-index").searchWorkspace;
+    termMatches: typeof import("@/modules/search/search-index").termMatches;
+    refreshSearchIndex: typeof import("@/modules/search/search-index").refreshSearchIndex;
+  }
+}
+registerSearchPort("searchWorkspace", searchWorkspace);
+registerSearchPort("termMatches", termMatches);
+registerSearchPort("refreshSearchIndex", refreshSearchIndex);

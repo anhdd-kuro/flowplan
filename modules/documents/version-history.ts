@@ -210,7 +210,10 @@ export async function pruneSnapshots(days?: number) {
 const runtime = globalThis as typeof globalThis & {
   flowplanRetentionTimer?: ReturnType<typeof setInterval>;
 };
-export async function startRetentionWorker() {
+// `featureTasks`: the retention of the features above documents (chat messages,
+// call recordings), which the one caller passes in – a feature below cannot import them.
+// Required, so that no caller leaves their retention out.
+export async function startRetentionWorker(featureTasks: readonly (() => Promise<unknown>)[]) {
   if (runtime.flowplanRetentionTimer) return;
   const tick = () => leaderDuty("retention", async () => {
     // Cluster mode: the leader only (modules/platform/cluster/leader.ts).
@@ -225,10 +228,9 @@ export async function startRetentionWorker() {
       await pruneNotifications();
       // The quick search's visit history (#243).
       await pruneSearchVisits();
-      // Chat messages past their workspace's retention (#951, modules/chat/chat.ts).
-      await (await import("@/modules/chat/chat")).pruneChatMessages();
-      // Call recordings past the instance's retention (#954).
-      await (await import("@/modules/calls/recording")).pruneCallRecordings();
+      // Chat messages past their workspace's retention (#951, modules/chat/chat.ts) and call
+      // recordings past the instance's retention (#954), in this order (instrumentation.ts).
+      for (const task of featureTasks) await task();
     } catch (error) {
       console.error("Snapshot retention failed", error);
     }

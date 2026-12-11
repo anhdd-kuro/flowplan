@@ -13,6 +13,7 @@ import type { RunRow } from "./engine";
 import type { ErrorKind } from "./nodes/types";
 import { noteWorkflow } from "./monitoring";
 import { checkFailureRate, notePause, noteRunFailed } from "./notices";
+import { registerWorkflowPageHook } from "@/modules/platform/workflow-page-hooks";
 
 export const OPEN = ["queued", "running", "waiting"];
 const ENDED = ["succeeded", "failed", "cancelled"];
@@ -102,3 +103,5 @@ export async function pauseWorkflow(pageId: string, options: { status: "paused" 
   }
   return !!changed;
 }
+// The documents module pauses a trashed workflow page through the platform slot (modules/documents/page-trash-tree.ts).
+registerWorkflowPageHook("pauseWorkflow", pauseWorkflow);

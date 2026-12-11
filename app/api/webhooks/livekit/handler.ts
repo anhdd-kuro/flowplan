@@ -6,6 +6,8 @@ import { serverError } from "@/modules/platform/request-context";
 import { mediaServerConfig } from "@/modules/instance/media-config";
 import { receiveMediaWebhook } from "@/modules/calls/livekit";
 import { onMediaEvent } from "@/modules/calls/recording";
+// A first workspace copies the starter content, workflow pages included (modules/platform/workflow-page-hooks.ts).
+import "@/modules/workflows/store";
 
 // LiveKit's webhooks (#954, modules/calls/livekit.ts): no session – the
 // signature (a JWT signed with LIVEKIT_API_SECRET over the body's SHA-256,

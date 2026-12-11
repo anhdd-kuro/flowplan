@@ -27,6 +27,8 @@ import { fullMember, listMeetings, meetingStatusFor, meetingView, requireMeeting
 import { freeBusy } from "@/modules/scheduling/freebusy";
 import { waitingGuests } from "@/modules/calls/guests";
 import "@/modules/calls/call-context";
+// A first workspace copies the starter content, workflow pages included (modules/platform/workflow-page-hooks.ts).
+import "@/modules/workflows/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -2,10 +2,10 @@
 // Creating and changing a collection (#86): its name and emoji in one row,
 // then what it contains – simple by default: quick conditions (tag, space,
 // type, last changed, created by, all required) as chips, each chosen from
-// a small picker (modules/search/collection-simple.ts). Everything else sits under
+// a small picker (modules/database-model/collection-simple.ts). Everything else sits under
 // "Erweitert": the visual filter builder (groups with ALL/ANY, negation,
 // conditions by kind) and the query as text in the search language
-// (modules/search/collection-query.ts). All three show the same query: the chips and
+// (modules/database-model/collection-query.ts). All three show the same query: the chips and
 // the builder write the text, the text is read into the builder again (when
 // the builder cannot show it, the text stays). A stored query the chips
 // cannot show opens with "Erweitert" and is never rewritten by opening it.
@@ -36,8 +36,8 @@ import {
   type DateParts,
   type PropOp,
   type QueryNode,
-} from "@/modules/search/collection-query";
-import { addSimple, editorStart, removeSimple, simpleConditions, simpleQuery, SIMPLE_KINDS, type SimpleCond, type SimpleKind } from "@/modules/search/collection-simple";
+} from "@/modules/database-model/collection-query";
+import { addSimple, editorStart, removeSimple, simpleConditions, simpleQuery, SIMPLE_KINDS, type SimpleCond, type SimpleKind } from "@/modules/database-model/collection-simple";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { PagePropertyDef, PageTag } from "@/modules/document-model/page-properties";
 // What the filter builder needs of the bootstrap (also the query block's
@@ -48,8 +48,7 @@ export type FilterBoot = {
   spaces: { id: string; name: string }[];
   taxonomy?: { tags: PageTag[]; properties: PagePropertyDef[] };
 };
-import type { CollectionItem } from "@/modules/search/collections";
-import { typeName } from "./collection-view";
+import { typeName } from "./collection-type-name";
 
 const EmojiPicker = dynamic(() => import("@/modules/ui/ui/emoji-picker"), { ssr: false });
 
@@ -124,7 +123,7 @@ export default function CollectionEditor({
     setMode("builder");
   };
   // Results of the query as it stands (debounced).
-  const [preview, setPreview] = useState<{ total: number; items: CollectionItem[]; encryptedLeftOut: boolean } | null>(null);
+  const [preview, setPreview] = useState<{ total: number; items: unknown[]; encryptedLeftOut: boolean } | null>(null);
   useEffect(() => {
     if (!text.trim()) {
       setPreview(null);

@@ -11,6 +11,7 @@ import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { TagChip } from "@/modules/documents/ui/tag-picker";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { typeName } from "@/modules/database-model/ui/collection-type-name";
 import type { PageTag } from "@/modules/document-model/page-properties";
 import type { CollectionInfo, CollectionItem } from "@/modules/search/collections";
 import type { Bootstrap } from "@/modules/shared/types";
@@ -52,19 +53,7 @@ const when = (value: string | null) => {
   const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value.replace(" ", "T") : `${value.replace(" ", "T")}Z`);
   return Number.isFinite(date.getTime()) ? date : null;
 };
-export function typeName(type: string, t: T) {
-  return (
-    {
-      document: t("Dokument", "Document"),
-      database: t("Datenbank", "Database"),
-      whiteboard: t("Whiteboard", "Whiteboard"),
-      record: t("Eintrag", "Record"),
-      notebook: t("Notizbuch", "Notebook"),
-      journal: t("Journal", "Journal"),
-      dashboard: t("Dashboard", "Dashboard"),
-    } as Record<string, string>
-  )[type] ?? type;
-}
+export { typeName };
 
 export function CollectionView({
   boot,

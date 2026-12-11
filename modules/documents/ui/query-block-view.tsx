@@ -14,12 +14,12 @@ import { ArrowsClockwise, CheckSquare, FunnelSimple, GearSix } from "@phosphor-i
 import { LocaleProvider, useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { GroupEditor, type FilterBoot } from "@/modules/search/ui/collection-editor";
-import { typeName } from "@/modules/search/ui/collection-view";
+import { GroupEditor, type FilterBoot } from "@/modules/database-model/ui/collection-editor";
+import { typeName } from "@/modules/database-model/ui/collection-type-name";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { LOCALE_TAG, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
-import { builderCanShow, fromBuilder, parseQuery, queryText, toBuilder, type BuilderGroup } from "@/modules/search/collection-query";
+import { builderCanShow, fromBuilder, parseQuery, queryText, toBuilder, type BuilderGroup } from "@/modules/database-model/collection-query";
 import {
   QUERY_BLOCK_MAX,
   QUERY_BUILTIN_COLUMNS,

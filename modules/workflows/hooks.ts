@@ -11,6 +11,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { emitWorkflowEvent, workflowListeners } from "./events";
 import { pageChangedWait } from "./page-changed-wait";
+import { registerWorkflowPageHook } from "@/modules/platform/workflow-page-hooks";
 
 type Cells = Record<string, unknown>;
 export type RecordEventKind = "created" | "form" | "updated" | "overdue";
@@ -120,3 +121,5 @@ export async function journalDayEvent(dayId: string, journal: Page, date: string
   if (!(await workflowListeners(journal.workspace_id, ["journal.day"], journal.id)).queued.has("journal.day")) return;
   await emitWorkflowEvent("journal.day", { workspaceId: journal.workspace_id, scopeId: journal.id, pageId: dayId, actorId: actorId ?? null, payload: { date, journal: journal.id }, dedupeKey: `journal.day:${journal.id}:${date}`, checked: true });
 }
+// The documents module calls it through the platform slot (modules/documents/page-properties-server.ts).
+registerWorkflowPageHook("pageTaggedEvent", pageTaggedEvent);

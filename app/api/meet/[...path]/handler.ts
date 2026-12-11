@@ -39,6 +39,8 @@ import { ipKey } from "@/modules/calls/tokens";
 import { publicInvitation, publicRespond, publicVote } from "@/modules/scheduling/public";
 import { guestLanding, guestLeaves, guestState, knock, requireGuest } from "@/modules/calls/guests";
 import { guestCaptionChunk, guestCaptions, guestConsent, guestJoin, guestKeepalive, guestLeaveCall, guestMedia, guestShareOpen, guestSignal, guestStopRecording, guestVote } from "@/modules/calls/guest-call";
+// A first workspace copies the starter content, workflow pages included (modules/platform/workflow-page-hooks.ts).
+import "@/modules/workflows/store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

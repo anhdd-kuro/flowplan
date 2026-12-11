@@ -32,6 +32,8 @@ import { eventDecor, type EventDecor } from "./calendar-event-context";
 import { localDay, recurrenceSchema, type Recurrence } from "@/modules/shared/recurrence";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { trashRow } from "@/modules/databases/row-trash";
+// A deleted record's trashed workflow sub-pages are paused through the platform slot (modules/platform/workflow-page-hooks.ts).
+import "@/modules/workflows/run-control";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 import { validFilterCells } from "@/modules/databases/database-operations";

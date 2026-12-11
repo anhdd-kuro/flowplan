@@ -35,6 +35,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { textMatch } from "@/modules/platform/search-store";
 import { refreshSearchIndex } from "./search-index";
+import { registerSearchPort } from "@/modules/platform/search-port";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -757,3 +758,15 @@ export async function previewQuery(user: Identity, workspaceId: string, query: s
   await requireMember(user, workspaceId);
   return { query: normalizeQuery(query.slice(0, 1000)), ...(await evaluateQuery(user, workspaceId, query.slice(0, 1000), { ...options, offset: 0, limit: Math.min(options.limit ?? 50, 50) })) };
 }
+
+// The documents module reaches these through the platform slot (modules/platform/search-port.ts).
+declare module "@/modules/platform/search-port" {
+  interface SearchPort {
+    listCollections: typeof import("@/modules/search/collections").listCollections;
+    getCollection: typeof import("@/modules/search/collections").getCollection;
+    evaluateQuery: typeof import("@/modules/search/collections").evaluateQuery;
+  }
+}
+registerSearchPort("listCollections", listCollections);
+registerSearchPort("getCollection", getCollection);
+registerSearchPort("evaluateQuery", evaluateQuery);

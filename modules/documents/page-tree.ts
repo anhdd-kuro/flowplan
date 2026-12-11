@@ -1,4 +1,4 @@
-import { copyWorkflow } from "@/modules/workflows/store";
+import { copyWorkflow } from "@/modules/platform/workflow-page-hooks";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { ct } from "@/modules/platform/content-locale";
 import { copyWhiteboard } from "@/modules/whiteboards/whiteboard";

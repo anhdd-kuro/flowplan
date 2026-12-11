@@ -276,7 +276,7 @@ export function mountCodePreview(element: HTMLElement, kind: PreviewKind, text: 
       break;
     }
     case "markdown":
-      void Promise.all([import("@/modules/import-export/markdown-html"), purify(), loadMath()]).then(([{ markdownToRawHtml }, DOMPurify, { renderMath }]) => {
+      void Promise.all([import("@/modules/document-model/markdown-html"), purify(), loadMath()]).then(([{ markdownToRawHtml }, DOMPurify, { renderMath }]) => {
         if (cancelled) return;
         const box = document.createElement("div");
         box.className = "code-preview-markdown";
