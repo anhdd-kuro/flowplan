@@ -17295,37 +17295,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   flex: none;
   margin-top: 2px;
 }
-.mon-health ul {
-  display: grid;
-  gap: 10px;
-  margin: 0 0 14px;
-  padding: 0;
-  list-style: none;
-}
-.mon-health li {
-  display: flex;
-  min-width: 0;
-}
-.mon-health-tile {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
-  min-height: 62px;
-  padding: 11px 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  text-decoration: none;
-}
-.mon-health-tile:hover {
-  border-color: color-mix(in srgb, var(--blue) 40%, var(--border));
-}
-.mon-health-tile.error {
-  border-color: color-mix(in srgb, #c43a3a 45%, var(--border));
-}
-.mon-health-icon,
 .mon-event-icon {
   display: grid;
   place-items: center;
@@ -17336,58 +17305,39 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   background: #eff0f3;
   color: #636873;
 }
-.mon-health-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-}
-.mon-health-text strong {
-  font-size: 13.5px;
-  font-weight: 600;
-}
-.mon-health-text small {
-  color: var(--secondary);
-  font-size: 12px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-}
-.mon-health-tile.ok .mon-health-icon,
 .mon-event-icon.ok {
   background: #e8f3ec;
   color: var(--ok);
 }
-.mon-health-tile.warn .mon-health-icon,
 .mon-event-icon.warn {
   background: #fbf1dc;
   color: #6f5b22;
 }
-.mon-health-tile.error .mon-health-icon,
 .mon-event-icon.error {
   background: #fbecec;
   color: var(--danger);
 }
-.mon-health-tile.info .mon-health-icon,
 .mon-event-icon.info {
   background: #e9f0fc;
   color: #3f6aa8;
 }
-[data-theme="dark"] :is(.mon-health-icon, .mon-event-icon) {
+[data-theme="dark"] .mon-event-icon {
   background: rgba(170, 175, 190, 0.18);
   color: #c3c7d1;
 }
-[data-theme="dark"] :is(.mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok) {
+[data-theme="dark"] .mon-event-icon.ok {
   background: rgba(90, 170, 120, 0.18);
   color: var(--ok);
 }
-[data-theme="dark"] :is(.mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn) {
+[data-theme="dark"] .mon-event-icon.warn {
   background: #3a2c14;
   color: #f2c27a;
 }
-[data-theme="dark"] :is(.mon-health-tile.error .mon-health-icon, .mon-event-icon.error) {
+[data-theme="dark"] .mon-event-icon.error {
   background: rgba(235, 110, 110, 0.18);
   color: var(--danger);
 }
-[data-theme="dark"] :is(.mon-health-tile.info .mon-health-icon, .mon-event-icon.info) {
+[data-theme="dark"] .mon-event-icon.info {
   background: rgba(110, 140, 240, 0.2);
   color: #b4c6f5;
 }
@@ -17601,10 +17551,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
 }
 @container main (max-width: 520px) {
-  .mon-health-tile {
-    padding: 10px;
-    gap: 8px;
-  }
   .mon-actions,
   .mon-totals {
     grid-template-columns: minmax(0, 1fr);

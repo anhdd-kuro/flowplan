@@ -24,7 +24,6 @@ import {
   Sparkle,
   VideoCamera,
   WarningCircle,
-  type Icon,
 } from "@phosphor-icons/react";
 import type { MonitoringOverviewTab } from "@/modules/admin/admin-monitoring";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
@@ -33,13 +32,14 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { EmptyState, SaveState, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
+import { HealthTiles, type HealthTile } from "./monitoring-health";
 import { useLive } from "./use-live";
 import { ago, bytes, dateTime, ms, num, percent, uptime } from "./monitoring-format";
 import { pushTile, relayHost } from "./push-format";
 import { Kpis } from "./monitoring-kpis";
 import { Recommendations } from "./monitoring-advice";
 import { useDocs } from "./parts";
-import { Card, EventList, Grid, TabFrame, TONE_ICON, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
+import { Card, EventList, Grid, TabFrame, TONE_WORD, useOps, workerName, type Ops } from "./monitoring-parts";
 
 export default function OverviewTab() {
   const t = useT();
@@ -102,7 +102,7 @@ function Health({ d }: { d: MonitoringOverviewTab }) {
   const diskShare = h.uploads.disk ? 1 - h.uploads.disk.free / h.uploads.disk.total : null;
   const aiName = h.ai.provider ? ({ ollama: "Ollama", openai: t("OpenAI-kompatibel", "OpenAI-compatible"), anthropic: "Anthropic", gemini: "Gemini" } as Record<string, string>)[h.ai.provider] || h.ai.provider : "";
   const backupStale = h.backup.lastAt !== null && Date.now() - h.backup.lastAt > (h.backup.hourly ? 3 : 36) * 3_600_000;
-  const tiles: { key: string; title: string; tone: Tone; detail: string; href: string; icon: Icon }[] = [
+  const tiles: HealthTile[] = [
     {
       key: "database",
       title: t("Datenbank", "Database"),
@@ -209,32 +209,7 @@ function Health({ d }: { d: MonitoringOverviewTab }) {
       icon: ArrowCircleUp,
     },
   ];
-  return (
-    <section id="health" className="mon-health" aria-label={t("Zustand", "Health")}>
-      <h2 className="sr-only">{t("Zustand", "Health")}</h2>
-      <ul>
-        {tiles.map((tile) => {
-          const ToneIcon = TONE_ICON[tile.tone];
-          return (
-            <li key={tile.key}>
-              <a className={`mon-health-tile ${tile.tone}`} href={tile.href}>
-                <span className="mon-health-icon" aria-hidden>
-                  {tile.tone === "ok" || tile.tone === "off" ? <tile.icon size={18} /> : <ToneIcon size={18} weight="bold" />}
-                </span>
-                <span className="mon-health-text">
-                  <strong>
-                    {tile.title}
-                    <span className="sr-only">: {TONE_WORD(tile.tone, t)}</span>
-                  </strong>
-                  <small>{tile.detail}</small>
-                </span>
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+  return <HealthTiles label={t("Zustand", "Health")} tiles={tiles} word={(tone) => TONE_WORD(tone, t)} />;
 }
 
 /* ---------- Quick actions ---------- */

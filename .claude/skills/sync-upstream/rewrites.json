@@ -16970,7 +16970,7 @@
       "to": [
         "modules/settings/ui/admin/monitoring-kpis.tsx"
       ],
-      "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule still applies to the shared health list."
+      "note": "Tailwind: the five overview key figures own their grid, links, labels, values, trends, warning meter and delta tones. The 340px container rule also belongs to the shared health list."
     },
     {
       "from": "app/globals.css",
@@ -17380,6 +17380,78 @@
         "modules/drawio/drawio-preview.ts"
       ],
       "note": "Mount the preview in place; all callers use its DOM effect."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-health ul",
+        ".mon-health li",
+        ".mon-health-tile",
+        ".mon-health-tile:hover",
+        ".mon-health-tile.error",
+        ".mon-health-icon, .mon-event-icon",
+        ".mon-health-text",
+        ".mon-health-text strong",
+        ".mon-health-text small",
+        ".mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok",
+        ".mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn",
+        ".mon-health-tile.error .mon-health-icon, .mon-event-icon.error",
+        ".mon-health-tile.info .mon-health-icon, .mon-event-icon.info",
+        "[data-theme=\"dark\"] :is(.mon-health-icon, .mon-event-icon)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.error .mon-health-icon, .mon-event-icon.error)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.info .mon-health-icon, .mon-event-icon.info)",
+        "@container main (max-width: 520px) › .mon-health-tile"
+      ],
+      "prefixes": [
+        "mon-health"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-health.tsx"
+      ],
+      "note": "Tailwind: shared overview and calls health tiles. Event icon selectors remain in globals.css."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-health ul",
+        ".mon-health-tile, .mon-health-tile.error",
+        ".mon-comms-health",
+        "@container main (max-width: 640px) › .mon-health ul",
+        "@container main (max-width: 640px) › .mon-health li:last-child",
+        "@container main (max-width: 340px) › .mon-health ul",
+        "@container main (max-width: 340px) › .mon-health ul, .mon-kpis"
+      ],
+      "prefixes": [
+        "mon-comms-health"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-health.tsx"
+      ],
+      "note": "Tailwind: shared overview and calls health tiles. Event icon selectors remain in globals.css."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-overview.tsx",
+      "names": [
+        "Health"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-overview.tsx",
+        "modules/settings/ui/admin/monitoring-health.tsx"
+      ],
+      "note": "The tab prepares the tile data and accessible labels. HealthTiles renders the shared list."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-comms.tsx",
+      "names": [
+        "CommsHealth"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-comms.tsx",
+        "modules/settings/ui/admin/monitoring-health.tsx"
+      ],
+      "note": "The tab prepares the tile data and accessible labels. HealthTiles renders the shared list."
     }
   ]
 }

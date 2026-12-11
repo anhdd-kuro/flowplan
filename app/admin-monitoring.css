@@ -84,19 +84,6 @@
   margin-top: 0;
 }
 
-/* ---------- Health: 3 × 3 tiles of one height ---------- */
-.mon-health ul {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-/* The "error" tone also matches the global .error box (margin 20px 0, red
-   13px text): reset it, or that tile ends up shorter than its row. */
-.mon-health-tile,
-.mon-health-tile.error {
-  align-items: center;
-  margin: 0;
-  font-size: inherit;
-}
-
 /* ---------- Errors in detail: one row per kind, opened in place ---------- */
 .mon-errors-tools {
   display: flex;
@@ -301,9 +288,6 @@
 }
 
 /* ---------- Chat & calls (monitoring-comms.tsx) ---------- */
-.mon-comms-health {
-  margin-bottom: 14px;
-}
 .mon-comms-head {
   display: flex;
   flex-wrap: wrap;
@@ -359,18 +343,6 @@
     align-items: center;
     width: auto;
     gap: 10px;
-  }
-  .mon-health ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* 9 tiles in two columns: the last one across both. */
-  .mon-health li:last-child {
-    grid-column: 1 / -1;
-  }
-}
-@container main (max-width: 340px) {
-  .mon-health ul {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 /* Reporting an error (monitoring-errors.tsx, error-issue-dialog.tsx): its
