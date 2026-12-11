@@ -236,7 +236,7 @@ export async function syncDocTasks(
 // A recurring task ticked off in this change (#1025, #810 – from My tasks,
 // a widget or the editor): one more closed task with its text, as many
 // open ones as before (the next one took its place). The reminders with
-// that text as their note (modules/notifications/page-reminders.ts) move on by as many days
+// that text as their note (modules/notifications/page-reminder-shift.ts) move on by as many days
 // as the due date did, so the next one reminds as the ticked one would
 // have – the ticked one is done and would not remind any more.
 async function moveRecurringReminders(pageId: string, rowId: string | null, previous: { idx: number; text: string; checked: number }[], tasks: DocTask[]) {
@@ -262,7 +262,7 @@ async function moveRecurringReminders(pageId: string, rowId: string | null, prev
     const next = current.filter((t) => t.text === text && !t.closed && t.repeat && t.due).sort((a, b) => b.due!.localeCompare(a.due!))[0];
     const ticked = next && current.filter((t) => t.text === text && t.closed && t.due && t.due < next.due!).sort((a, b) => b.due!.localeCompare(a.due!))[0];
     if (!next || !ticked) continue;
-    await (await import("@/modules/notifications/page-reminders")).shiftTaskReminders(pageId, rowId, text, day(next.due!) - day(ticked.due!));
+    await (await import("@/modules/notifications/page-reminder-shift")).shiftTaskReminders(pageId, rowId, text, day(next.due!) - day(ticked.due!));
   }
 }
 
