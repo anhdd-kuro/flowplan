@@ -104,3 +104,22 @@ export async function forEachLimited<T>(items: Items<T>, limit: number, fn: (ite
   await Promise.all(Array.from({ length: Math.max(1, Math.min(limit, array.length)) }, lane));
   if (failure) throw (failure as { error: unknown }).error;
 }
+// Up to `limit` items at once, keeping the order (modules/ai/summarize.ts and
+// modules/ai/flashcards.ts: the parts and prompts of one request, a few
+// provider calls at a time). Unlike forEachLimited a failure does not stop
+// the lanes: Promise.all rejects with the first error while the lanes keep
+// taking items – the calls already started are counted and recorded by the
+// provider layer either way, and the caller never reads the results.
+export async function mapLimited<T, U>(items: Items<T>, limit: number, fn: (item: T, index: number) => U | Promise<U>): Promise<U[]> {
+  const array = list(items);
+  const out: U[] = new Array(array.length);
+  let next = 0;
+  const lane = async () => {
+    while (next < array.length) {
+      const index = next++;
+      out[index] = await fn(array[index], index);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, array.length) }, lane));
+  return out;
+}

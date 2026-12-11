@@ -9,6 +9,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import type { Identity } from "@/modules/shared/types";
+import { mapLimited } from "@/modules/shared/each-async";
 import { aiDatabaseText, aiPageMarkdown } from "./content";
 import { encodeLinkTargets, findLinkCandidates } from "./link-candidates";
 import { LINKS_HEADER } from "./links";
@@ -34,20 +35,6 @@ export const SUMMARY_LIMITS = {
   // Transcripts and text sent from the browser.
   maxText: 200_000,
 } as const;
-
-// Runs `task` over the items, at most `limit` at a time, keeping the order.
-async function mapLimit<T, R>(items: T[], limit: number, task: (item: T, index: number) => Promise<R>) {
-  const results: R[] = new Array(items.length);
-  let next = 0;
-  const worker = async () => {
-    while (next < items.length) {
-      const index = next++;
-      results[index] = await task(items[index], index);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
 
 export type SummaryPlan = {
   kind: SummaryKind;
@@ -83,7 +70,7 @@ export async function reduceContent(
   }
   if (chunks.length <= 1) return { content, partial: false, parts: chunks.length, truncated, language };
   let partials = (
-    await mapLimit(chunks, SUMMARY_LIMITS.parallel, (chunk, i) =>
+    await mapLimited(chunks, SUMMARY_LIMITS.parallel, (chunk, i) =>
       complete(chunkSummaryPrompt({ kind: plan.kind, content: chunk, part: i + 1, parts: chunks.length, language, title: plan.title })),
     )
   ).map((text, i) => `#### ${i + 1}/${chunks.length}\n${cleanAnswer(text)}`);
@@ -96,7 +83,7 @@ export async function reduceContent(
       else group.push(partial);
     }
     partials = (
-      await mapLimit(groups, SUMMARY_LIMITS.parallel, (group) =>
+      await mapLimited(groups, SUMMARY_LIMITS.parallel, (group) =>
         group.length === 1 ? Promise.resolve(group[0]) : complete(combineSummaryPrompt({ kind: plan.kind, content: group.join("\n\n"), language })),
       )
     ).map(cleanAnswer);
