@@ -1,24 +1,19 @@
 // Workflow events (docs/specs/workflows.md §8.2): the outbox written in
-// the transaction of the write that caused them, and the dispatcher that
-// turns them into runs. Cheap when nobody listens: before anything else one
+// the transaction of the write that caused them (the dispatcher that turns
+// them into runs is ./dispatch.ts). Cheap when nobody listens: before anything else one
 // indexed lookup in workflow_triggers (which only holds the triggers of
 // active versions), remembered for the request (modules/platform/read-memo.ts).
-import { and, asc, eq, inArray, isNull, sql as q } from "drizzle-orm";
-import { all, id, inSavepoint, one, sql, transaction } from "@/modules/platform/db";
-import { changes, orm } from "@/modules/platform/orm";
-import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { and, eq, inArray, isNull, sql as q } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
 import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
 import { workflowEventsTable } from "./db-schema/workflow-events";
 import { memoized } from "@/modules/platform/read-memo";
-import type { Page } from "@/modules/shared/types";
 import { currentRun } from "./context";
-import { graphOf, startLiveRun, type WorkflowRow } from "./engine";
-import { triggerMatches, type WorkflowEvent } from "./nodes/triggers";
 import { noteWorkflow } from "./monitoring";
-import { wakeAfterCommit } from "./queue";
+import { wakeAfterCommit } from "./wake";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 
-const EVENT_LEASE_MS = 2 * 60_000;
 const holder = globalThis as { flowplanWorkflowLookups?: number };
 // How many trigger lookups ran (the "≤ 1 index lookup per event" measurement).
 export const triggerLookups = () => holder.flowplanWorkflowLookups ?? 0;
@@ -96,84 +91,4 @@ export async function emitWorkflowEvent(kind: string, input: EmitInput): Promise
   noteWorkflow("events");
   wakeAfterCommit();
   return eventId;
-}
-
-type TriggerRow = { page_id: string; node_id: string; version_id: string; kind: string; config: string };
-
-async function claimEvents(now: number, limit = 20) {
-  // raw: the claim locks rows inside a subquery of UPDATE … RETURNING, which the builder and SQLite's bridge cannot take.
-  return await all<WorkflowEvent & { due_at: number }>(
-    `UPDATE workflow_events SET lease_until=? WHERE id IN (SELECT id FROM workflow_events WHERE dispatched_at IS NULL AND due_at<=? AND lease_until<=? ORDER BY due_at LIMIT ${limit}${sql.skipLocked()}) RETURNING id,workspace_id,kind,scope_id,page_id,row_id,payload,actor_id,origin_run_id,depth,due_at`,
-    now + EVENT_LEASE_MS,
-    now,
-    now,
-  );
-}
-
-// Turns due events into runs, one transaction per event (§8.2): matching
-// triggers, visibility for the person each workflow runs as, cascade and
-// rate limits. Returns how many events were dispatched.
-export async function dispatchEvents(now = Date.now()) {
-  const events = await claimEvents(now);
-  let dispatched = 0;
-  for (const event of events)
-    try {
-      if (await transaction(async () => await dispatchOne(event))) dispatched++;
-    } catch (error) {
-      console.error("Workflow event failed", error);
-    }
-  if (dispatched) noteWorkflow("dispatched", dispatched);
-  return dispatched;
-}
-
-async function dispatchOne(event: WorkflowEvent) {
-  // Taken once: a second dispatcher (another instance) changes nothing.
-  const e = workflowEventsTable;
-  const mine = await changes(
-    orm
-      .update(e)
-      .set({ dispatched_at: Date.now(), dedupe_key: q`CASE WHEN ${e.kind}='page.changed' THEN NULL ELSE ${e.dedupe_key} END` })
-      .where(and(eq(e.id, event.id), isNull(e.dispatched_at))),
-  );
-  if (!mine) return false;
-  const payload = JSON.parse(event.payload || "{}") as Record<string, unknown>;
-  // Schedules, dates and manual starts are aimed at one trigger.
-  const tr = workflowTriggersTable;
-  const columns = { page_id: tr.page_id, node_id: tr.node_id, version_id: tr.version_id, kind: tr.kind, config: tr.config };
-  const triggers: TriggerRow[] =
-    typeof payload.workflow === "string" && typeof payload.node === "string"
-      ? await orm
-          .select(columns)
-          .from(tr)
-          .where(and(eq(tr.page_id, payload.workflow), eq(tr.node_id, payload.node), eq(tr.kind, event.kind)))
-      : await orm
-          .select(columns)
-          .from(tr)
-          .where(and(eq(tr.workspace_id, event.workspace_id), eq(tr.kind, event.kind), inArray(tr.scope_id, [event.scope_id, ""]), eq(tr.inline, 0)))
-          .orderBy(asc(tr.page_id), asc(tr.node_id));
-  const r = workflowRunsTable;
-  const originPage = event.origin_run_id ? (await orm.select({ page_id: r.page_id }).from(r).where(eq(r.id, event.origin_run_id)).limit(1))[0]?.page_id : null;
-  for (const t of triggers) {
-    // raw: whole rows of workflows and pages, handed on to the run as WorkflowRow and Page.
-    const workflow = await one<WorkflowRow>("SELECT * FROM workflows WHERE page_id=?", t.page_id);
-    const page = await one<Page>("SELECT * FROM pages WHERE id=?", t.page_id);
-    if (!workflow || !page || page.deleted_at || workflow.status !== "active" || workflow.active_version_id !== t.version_id) continue;
-    const graph = await graphOf({ id: "", version_id: t.version_id });
-    const node = graph?.nodes.find((n) => n.id === t.node_id);
-    if (!graph || !node || node.disabled) continue;
-    // Mail goes to the one workflow its address names.
-    if (event.kind === "mail.received" && payload.workflow !== t.page_id) continue;
-    // Own changes do not trigger the own workflow (unless asked to).
-    if (originPage === t.page_id && !graph.settings.triggerOnOwnChanges) continue;
-    try {
-      await inSavepoint(async () => {
-        const runner = workflow.runner_id ? ({ id: workflow.runner_id } as never) : null;
-        if (!(await triggerMatches(node.type, node.config, event, payload, runner))) return;
-        await startLiveRun({ workflow, page, graph, node, event, payload });
-      });
-    } catch (error) {
-      console.error(`Workflow ${t.page_id}: event ${event.kind} failed`, error);
-    }
-  }
-  return true;
 }

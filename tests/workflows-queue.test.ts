@@ -16,7 +16,8 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { claimSteps, sweepLeases, releaseLeases, drainWorkflows } = await import("../modules/workflows/queue");
 const { executeStep } = await import("../modules/workflows/engine");
-const { dispatchEvents, emitWorkflowEvent } = await import("../modules/workflows/events");
+const { emitWorkflowEvent } = await import("../modules/workflows/events");
+const { dispatchEvents } = await import("../modules/workflows/dispatch");
 const { onPostgres } = await import("./helpers/backend");
 
 const uid = id();

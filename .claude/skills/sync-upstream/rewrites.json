@@ -4141,15 +4141,12 @@
     {
       "from": "modules/workflows/engine.ts",
       "names": [
-        "OPEN",
         "testOptions",
         "graphOf",
         "dayAnchor",
         "pathValues",
         "enqueueSuccessors",
         "finishIfDone",
-        "cancelOpenSteps",
-        "failRun",
         "createRun",
         "admitLiveRun",
         "startInlineRun",
@@ -4164,11 +4161,7 @@
         "endLoop",
         "release",
         "executeStep",
-        "handleFailure",
-        "holdRuns",
-        "resumeRuns",
-        "cancelRun",
-        "cancelOpenRuns"
+        "handleFailure"
       ],
       "to": [
         "modules/workflows/engine.ts"
@@ -4179,8 +4172,7 @@
       "from": "modules/workflows/events.ts",
       "names": [
         "workflowListeners",
-        "emitWorkflowEvent",
-        "dispatchOne"
+        "emitWorkflowEvent"
       ],
       "to": [
         "modules/workflows/events.ts"
@@ -4221,7 +4213,6 @@
         "syncDraft",
         "writeTriggers",
         "activateWorkflow",
-        "pauseWorkflow",
         "trashWorkflows",
         "workflowState",
         "listWorkflows",
@@ -4255,8 +4246,7 @@
       "from": "modules/workflows/inline.ts",
       "names": [
         "batchFor",
-        "flush",
-        "runInlineWorkflows"
+        "flush"
       ],
       "to": [
         "modules/workflows/inline.ts"
@@ -4327,7 +4317,6 @@
       "names": [
         "checkParent",
         "checkWipLimits",
-        "recordStatusChange",
         "rowChanged",
         "processOverdueAutomations",
         "processScheduledAutomations"
@@ -16462,6 +16451,158 @@
       ],
       "note": "The command saves the quota rules through storeQuotaConfig before reading the updated administration view.",
       "from": "modules/ai/admin-rule.ts"
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": [
+        "modules/workflows/run-control.ts"
+      ],
+      "names": [
+        "failRun",
+        "holdRuns",
+        "resumeRuns",
+        "cancelRun",
+        "cancelOpenRuns"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers triggerInput, queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query. Workflow untangle moved these declarations to run-control.ts."
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": [
+        "modules/workflows/run-control.ts"
+      ],
+      "names": [
+        "pauseWorkflow"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query. Workflow untangle moved these declarations to run-control.ts."
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "to": [
+        "modules/workflows/dispatch.ts"
+      ],
+      "names": [
+        "runInlineWorkflows"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the trigger lookup joins workflows, workflow_versions and pages with inArray on the kinds. Kept raw: batchFor's SELECT * FROM rows (the whole record row goes to computedCells). Port an upstream SQL change into the query. Workflow untangle moved these declarations to dispatch.ts."
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "to": [
+        "modules/workflows/status-log.ts"
+      ],
+      "names": [
+        "recordStatusChange"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with helpers storedFields, rowsOf, firstRun (automation_runs claim, changes()) and databasesWith (the settings LIKE). Kept raw: SELECT * FROM pages (the Page of the rules) and SELECT * FROM users (the Identity a scheduled rule acts as). Port an upstream SQL change into the query. Workflow untangle moved these declarations to status-log.ts."
+    },
+    {
+      "from": "modules/workflows/events.ts",
+      "to": [
+        "modules/workflows/dispatch.ts"
+      ],
+      "names": [
+        "dispatchOne"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the outbox insert is insert().onConflictDoNothing / onConflictDoUpdate(setWhere: dispatched_at is null). Kept raw: claimEvents (UPDATE … RETURNING with SKIP LOCKED in a subquery) and dispatchOne's SELECT * FROM workflows / pages (WorkflowRow, Page). Port an upstream SQL change into the query. Workflow untangle moved these declarations to dispatch.ts."
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": [
+        "modules/workflows/run-control.ts"
+      ],
+      "names": [
+        "OPEN",
+        "cancelOpenSteps"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with fork helpers triggerInput, queueStep, cancelApprovals, held, addStep and failClaimed; OPEN is a list for inArray. Kept raw: the whole-row reads SELECT * FROM workflow_runs / workflows / pages (failRun, startInlineRun, executeStep; read as RunRow, WorkflowRow, Page). The row-lock writes (steps=steps, open_children=open_children), lease fences and changes() counts are unchanged. Port an upstream SQL change into the query. Workflow untangle moved these declarations to run-control.ts."
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "names": [
+        "runAutomations"
+      ],
+      "to": [
+        "modules/workflows/inline.ts"
+      ],
+      "note": "Record writes call runRuleAutomations directly."
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "names": [
+        "RecordEvent"
+      ],
+      "to": [
+        "modules/workflows/hooks.ts"
+      ],
+      "note": "RecordEventKind is the common record event type."
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "names": [
+        "Event"
+      ],
+      "to": [
+        "modules/workflows/hooks.ts"
+      ],
+      "note": "RecordEventKind is the common record event type."
+    },
+    {
+      "from": "modules/workflows/ui/node-card.tsx",
+      "names": [
+        "runsInline"
+      ],
+      "to": [
+        "modules/workflows/catalog.ts"
+      ],
+      "note": "The editor uses the same runsInline predicate as the runner."
+    },
+    {
+      "from": "tests/workflows-engine.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-engine.test.ts"
+      ],
+      "note": "The workflow dispatcher moved from events to dispatch. The dynamic test import follows it."
+    },
+    {
+      "from": "tests/workflows-queue.test.ts",
+      "names": [],
+      "to": [
+        "tests/workflows-queue.test.ts"
+      ],
+      "note": "The workflow dispatcher moved from events to dispatch. The dynamic test import follows it."
+    },
+    {
+      "from": "modules/workflows/ui/workflow-view.tsx",
+      "names": [
+        "WorkflowView"
+      ],
+      "to": [
+        "modules/workflows/ui/workflow-view.tsx"
+      ],
+      "note": "The never-set busy state was removed; the activation switch follows draft and workflow status."
+    },
+    {
+      "from": "modules/workflows/queue.ts",
+      "names": [
+        "startWorkflowWorker"
+      ],
+      "to": [
+        "modules/workflows/queue.ts"
+      ],
+      "note": "The worker registers its local pump with wake.ts on startup."
+    },
+    {
+      "from": "modules/workflows/queue.ts",
+      "names": [
+        "wake",
+        "wakeAfterCommit"
+      ],
+      "to": [
+        "modules/workflows/wake.ts"
+      ],
+      "note": "The wake signal targets the registered worker and publishes after the enclosing transaction."
     }
   ]
 }

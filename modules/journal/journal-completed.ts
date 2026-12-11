@@ -1,7 +1,7 @@
 // "An diesem Tag erledigt" (#169): the database records that became done on
 // a journal day – and the document tasks ticked off that day (#208, from any
 // page, the own task page of My tasks included; completedTasks below) – computed from the status log the sprint charts use
-// (row_status_log, written by modules/workflows/automations.ts recordStatusChange) –
+// (row_status_log, written by modules/workflows/status-log.ts recordStatusChange) –
 // nothing is copied into the day. A record counts on the day of its latest
 // change to done, and only while it is still done by its database's done
 // rule: ticking it off again takes it out of the list. Only records the

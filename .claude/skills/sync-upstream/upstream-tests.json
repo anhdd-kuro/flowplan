@@ -2985,6 +2985,10 @@
       "upstream": "7ebd34a90a1063b5a1b989f7134d86535baf21e5",
       "fork": "da1ec2edc247b873ec020f325ea8571f839e3183"
     },
+    "tests/workflows-engine.test.ts": {
+      "upstream": "45f886233d92751020f60d332665e1f1da1c0cb5",
+      "fork": "140e38883f825d84df1f84bf766a9ce11113a972"
+    },
     "tests/workflows-journal-midnight.test.ts": {
       "upstream": "1343d7aaaa8496d45b04e92a8c9a2aaef23aea8d",
       "fork": "b83d9237c1eab7fd2793c93c4cdcb3b0611dda58"
@@ -2992,6 +2996,10 @@
     "tests/workflows-push.test.ts": {
       "upstream": "802360b32920612b59d01eeeebbc244e5de53663",
       "fork": "8e8098a5b8374e71de11d5f5ab2daa5eb632ea4e"
+    },
+    "tests/workflows-queue.test.ts": {
+      "upstream": "cd26b828e2aaa822891cb8647ff0df314cb403a7",
+      "fork": "b45219637b96b1fa5e3084898201733ca358aebe"
     },
     "tests/workspace-groups.test.ts": {
       "upstream": "c6930ce7d04d09f8634da93b9b5cf710f625ab6e",

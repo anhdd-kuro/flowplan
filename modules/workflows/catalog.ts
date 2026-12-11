@@ -14,6 +14,7 @@ import { z } from "zod";
 import { APPLY_MODES } from "@/modules/database-model/record-placeholders";
 import { filterOperators } from "@/modules/database-model/database-filters";
 import { TITLE_LIMITS } from "@/modules/shared/title-shared";
+import type { WorkflowNode } from "./graph";
 
 export const NODE_CATEGORIES = ["trigger", "logic", "records", "pages", "notify", "ai", "http"] as const;
 export type NodeCategory = (typeof NODE_CATEGORIES)[number];
@@ -1145,6 +1146,14 @@ export const isTrigger = (type: string) => type.startsWith("trigger.");
 // "out", so they go on where nothing was chosen or done.
 const SKIP_PORTS: Record<string, string> = { "logic.if": "false", "logic.switch": "default", "logic.foreach": "done", "logic.approval": "rejected" };
 export const skipPort = (type: string) => SKIP_PORTS[type] ?? "out";
+// Whether a node runs in the immediate part (modules/workflows/inline.ts):
+// inline-capable, and record actions only on the triggering record.
+export function runsInline(node: Pick<WorkflowNode, "type" | "config">) {
+  const s = nodeSpec(node.type);
+  if (!s?.inline) return false;
+  if (node.type === "action.record.update" || node.type === "action.record.template") return !String(node.config.record || "").trim();
+  return true;
+}
 export const TRIGGER_EVENTS = NODE_TYPES.filter((n) => n.event).map((n) => n.event!);
 // Triggers on one database: their scope is the database.
 export const RECORD_TRIGGERS = new Set(["trigger.record.created", "trigger.record.changed", "trigger.record.done", "trigger.form.submitted", "trigger.record.date"]);

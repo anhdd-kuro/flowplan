@@ -6,7 +6,7 @@
 import { memo } from "react";
 import { Handle, Position, type NodeProps, type Node } from "@xyflow/react";
 import { Lightning, Warning, WarningCircle, Check, X, Clock, MinusCircle } from "@phosphor-icons/react";
-import { isTrigger, nodeSpec } from "@/modules/workflows/catalog";
+import { isTrigger, nodeSpec, runsInline } from "@/modules/workflows/catalog";
 import { outgoing, type WorkflowGraph, type WorkflowNode } from "@/modules/workflows/graph";
 import { NodeIcon } from "./node-icon";
 import { cn } from "@/modules/ui/cn";
@@ -59,14 +59,8 @@ export type CardData = {
 };
 export type CardNode = Node<CardData, "wf">;
 
-// Whether a node runs in the immediate part (modules/workflows/inline.ts
-// runsInline, reached from an inline-capable trigger through such nodes).
-const runsInline = (n: WorkflowNode) => {
-  const s = nodeSpec(n.type);
-  if (!s?.inline) return false;
-  if (n.type === "action.record.update" || n.type === "action.record.template") return !String(n.config.record || "").trim();
-  return true;
-};
+// The nodes of the immediate part: reached from an inline-capable trigger
+// through nodes that run inline.
 export function inlineNodes(graph: WorkflowGraph) {
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const out = new Set<string>();

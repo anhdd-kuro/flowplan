@@ -1042,6 +1042,96 @@
         "AiFeature",
         "AiStatus"
       ]
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/run-control.ts",
+      "names": [
+        "failRun",
+        "holdRuns",
+        "resumeRuns",
+        "cancelRun",
+        "cancelOpenRuns"
+      ]
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": "modules/workflows/run-control.ts",
+      "names": [
+        "pauseWorkflow"
+      ]
+    },
+    {
+      "from": "modules/workflows/events.ts",
+      "to": "modules/workflows/dispatch.ts",
+      "names": [
+        "dispatchEvents"
+      ]
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "to": "modules/workflows/dispatch.ts",
+      "names": [
+        "runInlineWorkflows"
+      ]
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "to": "modules/workflows/catalog.ts",
+      "names": [
+        "runsInline"
+      ]
+    },
+    {
+      "from": "modules/workflows/queue.ts",
+      "to": "modules/workflows/wake.ts",
+      "names": [
+        "wake",
+        "wakeAfterCommit"
+      ]
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "to": "modules/workflows/status-log.ts",
+      "names": [
+        "recordStatusChange"
+      ]
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/nodes/types.ts",
+      "names": [
+        "FAR"
+      ]
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/nodes/data.ts",
+      "names": [
+        "recordValue"
+      ]
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/graph.ts",
+      "names": [
+        "configTexts"
+      ]
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "to": "modules/workflows/nodes/data.ts",
+      "names": [
+        "personValue",
+        "recordValue"
+      ]
+    },
+    {
+      "from": "modules/workflows/inline.ts",
+      "to": "modules/workflows/nodes/triggers.ts",
+      "names": [
+        "triggerOutput"
+      ]
     }
   ],
   "packages": [

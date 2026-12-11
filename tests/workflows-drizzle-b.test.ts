@@ -13,6 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-drizzle-
 const { run, one } = await import("../modules/platform/db");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const store = await import("../modules/workflows/store");
+const { pauseWorkflow } = await import("../modules/workflows/run-control");
 const { workflowArchive, importWorkflow } = await import("../modules/workflows/archive");
 const { workflowMonitoring } = await import("../modules/workflows/monitoring");
 const S = await import("./helpers/workflow-setup");
@@ -108,10 +109,10 @@ test("archive round trip, pausing", async () => {
   assert.equal(wf!.status, "paused");
   assert.equal(wf!.pause_reason, "Importiert.");
   assert.ok(wf!.active_version_id);
-  assert.equal(await store.pauseWorkflow(pageId, { status: "paused", reason: "x", by: owner.id }), true);
+  assert.equal(await pauseWorkflow(pageId, { status: "paused", reason: "x", by: owner.id }), true);
   assert.equal((await store.workflowState(owner, pageId)).status, "paused");
   // A draft workflow is not paused.
   const draftPage = (await act({ action: "page.create", workspaceId: wid, spaceId: space, kind: "workflow", title: "Draft only" })).id as string;
   await store.workflowState(owner, draftPage);
-  assert.equal(await store.pauseWorkflow(draftPage, { status: "paused", reason: "x", by: owner.id }), false);
+  assert.equal(await pauseWorkflow(draftPage, { status: "paused", reason: "x", by: owner.id }), false);
 });

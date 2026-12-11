@@ -208,7 +208,7 @@ test("pause holds open runs, activating continues them on their version; cancell
   await assert.rejects(act({ action: "workflow.run", pageId, inputs: { Name: "x" } }, viewer), /Keine Berechtigung/);
   await act({ action: "workflow.run", pageId, inputs: { Name: "Held one" } }, editor);
   // Dispatch only (the step stays queued), then pause.
-  const { dispatchEvents } = await import("../modules/workflows/events");
+  const { dispatchEvents } = await import("../modules/workflows/dispatch");
   await dispatchEvents();
   const [r] = await runsOf(pageId);
   assert.ok(r);
@@ -507,7 +507,7 @@ test("a lost lease cannot commit: the second worker's result counts, effects exa
   const create = node("action.record.create", { database: dbId, values: { title: "Fenced" } });
   const { pageId } = await workflow("Fence", chain(trigger, create));
   await act({ action: "workflow.run", pageId });
-  const { dispatchEvents } = await import("../modules/workflows/events");
+  const { dispatchEvents } = await import("../modules/workflows/dispatch");
   await dispatchEvents();
   const [first] = await claimSteps(1);
   assert.ok(first);

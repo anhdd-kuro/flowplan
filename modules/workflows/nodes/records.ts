@@ -22,7 +22,7 @@ import type { RowTemplate } from "@/modules/databases/row-documents";
 import type { ApplyMode } from "@/modules/database-model/record-placeholders";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { applyTemplate, auditApply, fillNewRecord } from "@/modules/databases/record-template-apply";
-import { recordStatusChange } from "../automations";
+import { recordStatusChange } from "../status-log";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import type { Field, Filter, Identity, Page, Row } from "@/modules/shared/types";
 import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";

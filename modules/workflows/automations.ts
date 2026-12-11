@@ -5,31 +5,27 @@
 // cannot loop). Overdue rules are checked by a background tick.
 import { assertContactWritable } from "@/modules/record-access/contact-writable";
 import { and, eq, isNull, like } from "drizzle-orm";
-import { id, inSavepoint, one, transaction, nowText } from "@/modules/platform/db";
+import { inSavepoint, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { usersTable } from "@/modules/platform/db-schema/users";
 import { automationRunsTable } from "./db-schema/automation-runs";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { Temporal } from "@/modules/shared/date-values";
-import { computedCells } from "@/modules/database-model/database";
-import { matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, isDone, type Automation, type AutomationAction, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
+import { doneRule, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { createsCycle, parentField } from "@/modules/database-model/subtasks";
 import { groupKey, groupingField } from "@/modules/databases/database-groups";
-import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
+import type { Field, Identity, Page, View } from "@/modules/shared/types";
 import { latestSlot } from "./automation-schedule";
 import { spawnNextRecord } from "@/modules/database-model/repeat-records";
 import { emitWebhook } from "@/modules/notifications/webhooks";
-import { runInlineWorkflows, runRuleAutomations, runScheduledRule } from "./inline";
+import { runRuleAutomations, runScheduledRule } from "./inline";
 import { recordWorkflowEvents } from "./hooks";
+import { runInlineWorkflows } from "./dispatch";
+import { recordStatusChange } from "./status-log";
 import { queueIssuePush } from "@/modules/database-model/issue-sync-queue";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
@@ -56,7 +52,6 @@ function databasesWith(trigger: string) {
     .innerJoin(pagesTable, eq(pagesTable.id, d.page_id))
     .where(and(isNull(pagesTable.deleted_at), like(d.settings, `%"${trigger}"%`)));
 }
-type Event = "created" | "form" | "updated" | "overdue";
 
 const empty = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
 const text = (v: unknown) => (typeof v === "boolean" ? String(v) : cellText(v));
@@ -127,34 +122,6 @@ async function checkWipLimits(page: Page, fields: Field[], before: Cells, after:
   }
 }
 
-/* ---------- Automations ---------- */
-
-// Runs the automations of a database for one record. Each rule is a small
-// workflow graph run by the workflow engine's immediate part
-// (modules/workflows/inline.ts, docs/specs/workflows.md §2) – with the same
-// results as always: the "set" values of all rules in one update, their
-// own changes trigger no further rules, templates last.
-export async function runAutomations(input: { page: Page; rowId: string; actor: Identity | null; event: Event; before?: Cells | null; only?: string }) {
-  return await runRuleAutomations(input);
-}
-
-/* ---------- Status history (burndown, velocity) ---------- */
-
-// When a record became done or open again, for sprint charts, and who did
-// it (schema 96, "Nur meine" below a journal day, modules/journal/journal-completed.ts):
-// the acting person; for an automation the person who set the rule up;
-// null for share links, the Git connection and rules nobody set up. An
-// account that no longer exists counts as nobody.
-export async function recordStatusChange(pageId: string, rowId: string, fields: Field[], settings: DatabaseSettings, before: Cells, after: Cells, userId: string | null = null) {
-  const rule = doneRule(fields, settings);
-  if (!rule) return;
-  const was = isDone(rule, before),
-    now = isDone(rule, after);
-  if (was === now) return;
-  const by = userId && (await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, userId)).limit(1)).length ? userId : null;
-  await orm.insert(rowStatusLogTable).values({ id: id(), page_id: pageId, row_id: rowId, done: now ? 1 : 0, at: Date.now(), user_id: by });
-}
-
 /* ---------- Hooks for every write path ---------- */
 
 // After a record's properties changed: workflow first (throws), then
@@ -175,7 +142,7 @@ export async function rowChanged(user: Identity | null | "system", page: Page, r
     await emitWebhook(page.workspace_id, "row.done", { pageId: page.id, rowId, cells: after }, user && user !== "system" ? user.name : null);
   // Workflows (#168): the event into the outbox, then the immediate parts.
   await recordWorkflowEvents({ page, rowId, actor: user === "system" ? null : user, event: "updated", before, after, done });
-  await runAutomations({ page, rowId, actor: user === "system" ? null : user, event: "updated", before });
+  await runRuleAutomations({ page, rowId, actor: user === "system" ? null : user, event: "updated", before });
   await runInlineWorkflows({ page, rowId, actor: user === "system" ? null : user, event: "updated", before, after, done });
   // A repeating record that became done gets its successor.
   const actor = user === "system" ? null : user;
@@ -186,7 +153,7 @@ export async function rowChanged(user: Identity | null | "system", page: Page, r
 }
 export async function rowCreated(user: Identity | null, page: Page, rowId: string, viaForm = false) {
   await recordWorkflowEvents({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
-  await runAutomations({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
+  await runRuleAutomations({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
   await runInlineWorkflows({ page, rowId, actor: user, event: viaForm ? "form" : "created" });
   await queueIssuePush(page.id, rowId);
 }
@@ -194,7 +161,7 @@ export async function rowCreated(user: Identity | null, page: Page, rowId: strin
 // A follow-up record (repeating records): rules and workflows as for a new one.
 async function rowCreatedRules(actor: Identity | null, page: Page, rowId: string) {
   await recordWorkflowEvents({ page, rowId, actor, event: "created" });
-  await runAutomations({ page, rowId, actor, event: "created" });
+  await runRuleAutomations({ page, rowId, actor, event: "created" });
   await runInlineWorkflows({ page, rowId, actor, event: "created" });
 }
 
@@ -220,7 +187,7 @@ export async function processOverdueAutomations() {
         if (typeof due !== "string" || due.slice(0, 10) >= day || isDone(rule, cells)) continue;
         const key = due.slice(0, 10);
         if (!(await firstRun(a.id, raw.id, key, Date.now()))) continue;
-        fired += (await runAutomations({ page, rowId: raw.id, actor: null, event: "overdue", only: a.id }));
+        fired += (await runRuleAutomations({ page, rowId: raw.id, actor: null, event: "overdue", only: a.id }));
       }
     }
   }
@@ -252,7 +219,7 @@ export async function processScheduledAutomations(now = Date.now()) {
       // The rule's graph, run for its creator (modules/workflows/inline.ts).
       const counter = { n: created, ids: [] as string[] };
       for (const rid of await runScheduledRule(a, page, who, slot, counter)) {
-        await runAutomations({ page, rowId: rid, actor: who, event: "created" });
+        await runRuleAutomations({ page, rowId: rid, actor: who, event: "created" });
         created++;
       }
       // "Aufgabe erstellen" into a task database (modules/workflows/automation-task.ts):
