@@ -44,6 +44,12 @@ export function connectorGeometry(
   item: WhiteboardItem,
   items: Map<string, WhiteboardItem>,
 ) {
+  const isCable = item.cable || item.from?.port || item.to?.port;
+  if (item.route === "elbow" && !isCable) {
+    // Elbows leave and enter the shapes at right angles to their sides, so
+    // the arrowhead points into the shape (#942).
+    return elbowRoute(item.from, item.to, items);
+  }
   const rawA = connectorPoint(item.from, items),
     rawB = connectorPoint(item.to, items);
   const a = connectorPoint(item.from, items, rawB),
@@ -51,16 +57,12 @@ export function connectorGeometry(
   let d: string;
   let endDir: Point, startDir: Point;
   // Cables between racks run along the racks' cable channels (#90).
-  const routed = item.cable || item.from?.port || item.to?.port ? cableRoute(item, items, a, b) : null;
+  const routed = isCable ? cableRoute(item, items, a, b) : null;
   if (routed) {
     d = routed;
     endDir = { x: 1, y: 0 };
     startDir = { x: -1, y: 0 };
-  } else if (item.route === "elbow" && !item.cable && !item.from?.port && !item.to?.port) {
-    // Elbows leave and enter the shapes at right angles to their sides, so
-    // the arrowhead points into the shape (#942).
-    return elbowRoute(item.from, item.to, items);
-  } else if (item.route === "elbow" || ((item.cable || item.from?.port || item.to?.port) && !item.route)) {
+  } else if (item.route === "elbow" || (isCable && !item.route)) {
     const mx = (a.x + b.x) / 2;
     d = `M ${a.x} ${a.y} H ${mx} V ${b.y} H ${b.x}`;
     endDir = { x: Math.sign(b.x - mx) || 1, y: 0 };
