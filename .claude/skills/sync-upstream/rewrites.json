@@ -2022,6 +2022,17 @@
     {
       "from": "modules/screens/ui/database-view.tsx",
       "names": [
+        "RowTitle",
+        "TypedTitle"
+      ],
+      "to": [
+        "modules/screens/ui/record-title-editors.tsx"
+      ],
+      "note": "The two private record title editors moved together. Their shared focus and autosize effects live in useTitleTextarea. Port upstream editor changes here; their choosing, keys, permissions and save callbacks remain in DatabaseViewBody."
+    },
+    {
+      "from": "modules/screens/ui/database-view.tsx",
+      "names": [
         "SidePanel"
       ],
       "to": [
