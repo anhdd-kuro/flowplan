@@ -278,10 +278,11 @@ export function serializeInk(doc: InkDoc): string {
 }
 
 export const inkItemCount = (doc: InkDoc) => Object.values(doc.pages).reduce((n, list) => n + list.length, 0);
-// Files the pictures of a document show (attachments of the page).
-export function inkFiles(doc: InkDoc): string[] {
+// Files the pictures of a document or a single sheet show (attachments of the page).
+export function inkFiles(ink: InkDoc | InkItem[]): string[] {
+  const pages = Array.isArray(ink) ? [ink] : Object.values(ink.pages);
   const out = new Set<string>();
-  for (const list of Object.values(doc.pages)) for (const item of list) if (item.type === "image" && item.file) out.add(item.file);
+  for (const list of pages) for (const item of list) if (item.type === "image" && item.file) out.add(item.file);
   return [...out];
 }
 // The document with picture files swapped (copies of a page; `map` gives

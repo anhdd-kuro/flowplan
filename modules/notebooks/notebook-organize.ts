@@ -439,10 +439,7 @@ export async function transferSheets(user: Identity, b: Record<string, unknown>)
   const wantedFiles = new Set([
     ...backgrounds.flatMap((bg) => (bg ? [bg.file] : [])),
     ...looks.flatMap((paper) => (paper.image?.file ? [paper.image.file] : [])),
-    ...rows.flatMap((row) => {
-      const ink = inks.get(row.id)?.doc;
-      return ink ? inkFiles({ ...ink, pages: { [row.id]: ink.pages[row.id] || [] } }) : [];
-    }),
+    ...rows.flatMap((row) => inkFiles(inks.get(row.id)?.doc.pages[row.id] || [])),
   ]);
   const sourceFiles = new Set((await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, source.id))).map((f) => f.id.toLowerCase()));
   const files = await copyFilesTo(target, [...wantedFiles].filter((f) => sourceFiles.has(f.toLowerCase())), user);

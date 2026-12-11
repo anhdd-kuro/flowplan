@@ -3020,8 +3020,7 @@
         "restoreSheets",
         "sheetTrash",
         "organizeCommand",
-        "copyFilesTo",
-        "transferSheets"
+        "copyFilesTo"
       ],
       "to": [
         "modules/notebooks/notebook-organize.ts"
@@ -18425,9 +18424,10 @@
       ],
       "to": [
         "modules/notebooks/ink-export.ts",
-        "modules/notebooks/sheet-paper.ts"
+        "modules/notebooks/sheet-paper.ts",
+        "modules/shared/ink/model.ts"
       ],
-      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts."
+      "note": "Notebook sheet dimensions and the light blank PDF backing are resolved in sheet-paper.ts. Image-file lookups use inkFiles on the sheet items and missing ink uses emptyInk."
     },
     {
       "from": "app/admin-monitoring.css",
@@ -18941,6 +18941,49 @@
         "app/globals.css"
       ],
       "note": "The usage and KPI bars use utilities. The server tab still uses the shared CSS selectors."
+    },
+    {
+      "from": "modules/shared/ink/model.ts",
+      "names": [
+        "inkFiles"
+      ],
+      "to": [
+        "modules/shared/ink/model.ts"
+      ],
+      "note": "Accept both a document and the items on one sheet while retaining unique image files in encounter order."
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "names": [
+        "pictureUrls"
+      ],
+      "to": [
+        "modules/notebooks/ink-export.ts",
+        "modules/shared/ink/model.ts"
+      ],
+      "note": "List picture files directly from the sheet items."
+    },
+    {
+      "from": "modules/notebooks/ui/tape-cards.tsx",
+      "names": [
+        "sheetPicture"
+      ],
+      "to": [
+        "modules/notebooks/ui/tape-cards.tsx",
+        "modules/shared/ink/model.ts"
+      ],
+      "note": "Tape-card pictures resolve ink files directly from the selected sheet items."
+    },
+    {
+      "from": "modules/notebooks/notebook-organize.ts",
+      "names": [
+        "transferSheets"
+      ],
+      "to": [
+        "modules/notebooks/notebook-organize.ts",
+        "modules/shared/ink/model.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: the SELECT * FROM pages of notebookPeers (read as a Page). SheetRow is gone (inferred rows). Port an upstream SQL change into the query; the column names are the SQL's. Copy image attachments from the selected surface items using inkFiles."
     }
   ]
 }

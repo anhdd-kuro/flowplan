@@ -13,7 +13,7 @@ import { orm } from "@/modules/platform/orm";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageInkTable } from "@/modules/platform/db-schema/page-ink";
 import { inkSvg } from "./ink/svg";
-import { inkFiles, inkText, type InkItem } from "@/modules/shared/ink/model";
+import { emptyInk, inkFiles, inkText, type InkItem } from "@/modules/shared/ink/model";
 import { ct } from "@/modules/platform/content-locale";
 import { escaped } from "@/modules/document-model/document-server";
 import { publicFile } from "@/modules/publishing/publication";
@@ -24,7 +24,7 @@ import { mapAsync, replaceAsync } from "@/modules/shared/each-async";
 export type InkPicture = { svg: string | null; text: string; width: number; height: number };
 
 async function pictureUrls(pageId: string, items: InkItem[], paperFile?: string) {
-  const files = inkFiles({ format: "flowplan-ink", version: 1, unit: "pt", pages: { s: items } });
+  const files = inkFiles(items);
   if (paperFile) files.push(paperFile);
   return files.length ? await imageDataUrls(files, await pageFileIds(pageId)) : new Map<string, string>();
 }
@@ -72,7 +72,7 @@ export async function inkPicture(
   if (!surface) return null;
   const ink = await surfaceInk(page, surface, records);
   const items = ink?.doc.pages[surface] || [];
-  const text = [inkText(ink?.doc || { format: "flowplan-ink", version: 1, unit: "pt", pages: {} }), ink?.recognized || ""].filter(Boolean).join("\n");
+  const text = [inkText(ink?.doc || emptyInk()), ink?.recognized || ""].filter(Boolean).join("\n");
   if (page.kind === "notebook") {
     const sheet = (await notebookSheets(page.id)).find((s) => s.id === surface);
     if (!sheet) return null;
@@ -140,7 +140,7 @@ export async function publicNotebookSheets(page: Pick<Page, "id" | "title">, tok
         );
       return shared.get(file)!;
     };
-    for (const file of inkFiles({ format: "flowplan-ink", version: 1, unit: "pt", pages: { s: items } })) await shareUrl(file);
+    for (const file of inkFiles(items)) await shareUrl(file);
     const imageHref = (file: string) => shared.get(file) ?? null;
     let src: string | null = null;
     if (sheet.background) src = await shareUrl(sheet.background.file);
