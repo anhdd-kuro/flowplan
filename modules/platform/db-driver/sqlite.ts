@@ -9,8 +9,9 @@
 // the transaction wait for it to end. Calls from inside – found through
 // AsyncLocalStorage, so helpers need no handle passed around – run in it;
 // tx() inside tx() is a savepoint.
-import { db as connection, noteRollback, noteTransaction, noteUnknownWrite, sqliteAll, sqliteOne, sqliteRun, sqliteValues } from "../db";
-import { currentTx, dbContext, endScope, readerThread, type TxScope } from "./context";
+import { db as connection, sqliteAll, sqliteOne, sqliteRun, sqliteValues } from "../db";
+import { noteRollback, noteTransaction, noteUnknownWrite } from "../db-write-notes";
+import { afterCommit, currentTx, dbContext, endScope, readerThread, type TxScope } from "./context";
 import { sqliteDialect } from "./dialect";
 import type { Db, Param, TxOptions } from "./types";
 
@@ -123,16 +124,6 @@ function settled<T>(fn: () => T): Promise<T> {
     return Promise.resolve(fn());
   } catch (error) {
     return Promise.reject(error);
-  }
-}
-
-// The upload cleanup after a commit, outside the transaction; it never
-// fails the transaction that has committed.
-export async function afterCommit() {
-  try {
-    await dbContext.als.exit(async () => dbContext.hooks.afterCommit?.());
-  } catch (error) {
-    console.error("Upload cleanup failed", error);
   }
 }
 

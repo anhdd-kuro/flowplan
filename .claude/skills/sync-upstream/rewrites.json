@@ -2797,10 +2797,10 @@
         "noteNotificationInsert"
       ],
       "to": [
-        "modules/platform/db.ts",
+        "modules/platform/db-write-notes.ts",
         "modules/platform/sql-scan.ts"
       ],
-      "note": "The notification hook reads every row of the insert, quoted table and numbered parameters ($n, ?n) included, with the SQL scanner of modules/platform/sql-scan.ts: notificationRecipients() finds the recipients, notificationParamIndexes() caches them, notificationParamIndex() is the first row's, noteNotificationInsert() tells each recipient once; port an upstream change into those."
+      "note": "The notification hook (modules/platform/db-write-notes.ts, cut out of db.ts) reads every row of the insert, quoted table and numbered parameters ($n, ?n) included, with the SQL scanner of modules/platform/sql-scan.ts: notificationRecipients() finds the recipients, notificationParamIndexes() caches them, notificationParamIndex() is the first row's, noteNotificationInsert() tells each recipient once; port an upstream change into those."
     },
     {
       "from": "modules/screens/ui/time-report.tsx",

@@ -12,7 +12,7 @@
 // lasts at most MAX_AGE ms, for changes by other processes (scripts on the
 // same database file) and long-lived requests (live channels).
 import { AsyncLocalStorage } from "node:async_hooks";
-import { writeGeneration } from "./db";
+import { writeGeneration } from "./db-write-notes";
 
 // `tables`: while set, the tables the SQLite helpers read are collected
 // there (withTrackedReads, modules/platform/kept-answers.ts).
