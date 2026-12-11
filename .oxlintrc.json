@@ -1498,6 +1498,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon", "mon-panel", "mon-tabs"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*:*-[*rem]", "[background:none]", "font-[550]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-health.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["mon-health", "mon-comms-health", "mon-health-tile", "sr-only"] }],

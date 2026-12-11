@@ -1682,6 +1682,7 @@
 @source "../../settings/ui/shell.tsx";
 @source "../../settings/ui/admin/live-panels.tsx";
 @source "../../settings/ui/admin/monitoring-kpis.tsx";
+@source "../../settings/ui/admin/monitoring.tsx";
 @source "../../settings/ui/admin/monitoring-health.tsx";
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";

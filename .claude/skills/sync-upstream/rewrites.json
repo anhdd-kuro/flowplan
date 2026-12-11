@@ -18495,6 +18495,25 @@
       "names": [],
       "to": ["tests/browser/whiteboard-board.spec.ts"],
       "note": "Fork regression: exercise the Frames panel's keyboard focus, hidden thumbnail and both drag markers; SHOTS captures the panel crop on desktop and phone."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-tabs",
+        ".mon-tabs::-webkit-scrollbar",
+        ".mon-tabs [role=\"tab\"]",
+        ".mon-tabs [role=\"tab\"]:hover",
+        ".mon-tabs [role=\"tab\"][aria-selected=\"true\"]",
+        ".mon-tabs [role=\"tab\"][aria-selected=\"true\"]::after",
+        ".mon-tabs [role=\"tab\"]:focus-visible"
+      ],
+      "classes": [
+        "mon-tabs"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring.tsx"
+      ],
+      "note": "Tailwind: scrolling Monitoring tab row, tab buttons, selected underline, hover and keyboard focus."
     }
   ]
 }
