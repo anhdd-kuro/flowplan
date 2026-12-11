@@ -59,6 +59,8 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 import { deviceTokenHash, hashToken } from "./device-session";
 
 export { deviceFromToken, deviceIdentity, identityFromDeviceToken, type MobileDevice } from "./device-session";
+import { openWidgetToken, widgetTokenAad } from "./widget-token";
+export { openWidgetToken, widgetTokenAad };
 
 const MAX_DEVICES = 20;
 const devices = mobileDevicesTable,
@@ -145,8 +147,7 @@ const registration = z
 const relayAad = relayTokenAad,
   liveAad = liveTokenAad;
 export const openLiveToken = (deviceId: string, kind: LiveActivityKind, sealed: string) => openSecret(sealed, liveAad(deviceId, kind));
-export const widgetTokenAad = (deviceId: string) => `push-widgets:${deviceId}`;
-export const openWidgetToken = (deviceId: string, sealed: string) => openSecret(sealed, widgetTokenAad(deviceId));
+// widgetTokenAad and openWidgetToken: ./widget-token.ts, re-exported above.
 
 // The widget push registration of an installation (null removes it).
 async function storeWidgetToken(deviceId: string, token: string | null) {

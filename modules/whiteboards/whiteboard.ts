@@ -98,7 +98,7 @@ async function notifyBoardMentions(user: Identity, page: Page, before: string, a
       params,
       excerpt,
     });
-    const { mentionWebhook } = await import("@/modules/notifications/webhooks");
+    const { mentionWebhook } = await import("@/modules/notifications/webhook-emit");
     await mentionWebhook(page.workspace_id, page.id, null, uid, user.name, user.id);
   }
 }
