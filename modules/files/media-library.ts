@@ -1,7 +1,7 @@
 import { all, sql } from "@/modules/platform/db";
 import { isGuest, memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { hiddenFileIds } from "@/modules/databases/row-files";
+import { fileContainers, hiddenFileIds } from "./file-containers";
 import { usedFileIds } from "./file-usage";
 import { isPreviewableSheet } from "@/modules/files/sheet-files";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -28,7 +28,7 @@ export type MediaItem = {
   // the page is locked, or this person may only read it.
   deleteBlocked?: "locked" | "read-only";
   // A .csv, .xlsx or .numbers this person may make a database of, as in
-  // its viewer (#796, modules/import-export/sheet-database-place.ts canMakeDatabase); only on
+  // its viewer (#796, modules/files/sheet-database-place.ts canMakeDatabase); only on
   // spreadsheets.
   asDatabase?: boolean;
   // A file uploaded into a chat conversation (#951, modules/chat/chat-files.ts): no
@@ -177,7 +177,7 @@ export async function mediaLibrary(
   const chatItems: MediaItem[] =
     options.chat && !options.pageId && options.usage !== "unused"
       ? (
-          await (await import("@/modules/chat/chat-files")).chatMediaItems(user, workspaceId, { kindSql: options.kind && options.kind !== "all" ? kindSql[options.kind] : undefined, query: options.query })
+          await fileContainers().chatMediaItems(user, workspaceId, { kindSql: options.kind && options.kind !== "all" ? kindSql[options.kind] : undefined, query: options.query })
         ).map((c) => ({
           id: c.id,
           name: c.name,
@@ -196,10 +196,10 @@ export async function mediaLibrary(
   const shown = chatItems.length ? [...pageItems, ...chatItems].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0)) : pageItems;
   const items: MediaItem[] = shown.slice(offset, offset + MEDIA_PAGE);
   // Loaded here only: modules/import-export/sheet-database.ts reaches modules/api/api.ts, which needs
-  // this file; its place leaf (sheet-database-place.ts) does not.
+  // this file; its place leaf (modules/files/sheet-database-place.ts) does not.
   const sheets = items.filter((i) => !i.chat && isPreviewableSheet(i.name));
   if (sheets.length) {
-    const { canMakeDatabase } = await import("@/modules/import-export/sheet-database-place");
+    const { canMakeDatabase } = await import("@/modules/files/sheet-database-place");
     // The answer depends on the file's page only.
     const byPage = new Map<string, boolean>();
     for (const item of sheets) {

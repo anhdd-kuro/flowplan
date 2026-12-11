@@ -30,7 +30,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { eq, sql } from "drizzle-orm";
 import { id, transaction } from "@/modules/platform/db";
-import { databasePlace, canMakeDatabase, requireDatabaseRights } from "./sheet-database-place";
+import { databasePlace, canMakeDatabase, requireDatabaseRights } from "@/modules/files/sheet-database-place";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";

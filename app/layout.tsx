@@ -93,6 +93,8 @@ import { runningBuild } from "@/modules/offline/offline-assets-server";
 import { BUILD_META, selfHealScript } from "@/modules/platform/stale-copy";
 import { contentLabelsCss } from "@/modules/documents/content-labels";
 import { PUBLIC_PAGES_META, publicPagesOrigin } from "@/modules/publishing/public-pages";
+// Pages reach the files module without api.ts: how it asks chat and databases (modules/files/file-containers.ts).
+import "@/modules/api/file-containers-registration";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await requestLocale();
   const say = translate(locale);

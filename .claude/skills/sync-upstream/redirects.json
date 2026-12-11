@@ -2162,7 +2162,7 @@
     },
     {
       "from": "modules/import-export/sheet-database.ts",
-      "to": "modules/import-export/sheet-database-place.ts",
+      "to": "modules/files/sheet-database-place.ts",
       "names": [
         "canMakeDatabase"
       ],
@@ -2177,7 +2177,7 @@
         "requireRecordParent"
       ],
       "importers": [
-        "modules/import-export/sheet-database-place.ts"
+        "modules/files/sheet-database-place.ts"
       ]
     },
     {
@@ -2942,9 +2942,7 @@
       "from": "modules/capture/capture.ts",
       "to": "modules/databases/capture-targets.ts",
       "names": [
-        "captureTargets",
-        "writable",
-        "writableCapturePage"
+        "captureTargets"
       ],
       "importers": [
         "modules/databases/page-to-record.ts"
@@ -3134,6 +3132,52 @@
       ],
       "importers": [
         "modules/admin/ui/setup-link-dialog.tsx"
+      ]
+    },
+    {
+      "from": "modules/files/upload-safety.ts",
+      "to": "modules/shared/file-name.ts",
+      "names": [
+        "sanitizeFileName"
+      ],
+      "importers": [
+        "modules/appearance/workspace-fonts.ts"
+      ]
+    },
+    {
+      "from": "modules/capture/capture.ts",
+      "to": "modules/record-access/page-writable.ts",
+      "names": [
+        "writable",
+        "writableCapturePage"
+      ],
+      "importers": [
+        "modules/files/file-records.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/row-files.ts",
+      "to": "modules/files/file-containers.ts",
+      "names": [
+        "hiddenFileIds",
+        "hiddenRowFileIds"
+      ],
+      "importers": [
+        "modules/files/file-access.ts",
+        "modules/files/file-links.ts",
+        "modules/files/file-trash.ts",
+        "modules/files/image-placeholders.ts",
+        "modules/files/media-library.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/row-files.ts",
+      "to": "modules/files/file-containers.ts",
+      "names": [
+        "trashedFileIds"
+      ],
+      "importers": [
+        "modules/databases/row-files.ts"
       ]
     }
   ],

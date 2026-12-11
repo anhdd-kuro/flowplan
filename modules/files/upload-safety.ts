@@ -5,6 +5,10 @@ import { closeSync, createReadStream, createWriteStream, fstatSync, openSync, re
 import { pipeline } from "node:stream/promises";
 import { HttpError } from "@/modules/platform/http-error";
 import { modelUploadMime } from "@/modules/files/model-formats";
+import { sanitizeFileName } from "@/modules/shared/file-name";
+
+// sanitizeFileName lives in modules/shared/file-name.ts (the appearance's fonts use it); re-exported for the other importers.
+export { sanitizeFileName };
 
 // Uploads must say how large they are; a body without Content-Length
 // (chunked) would be read into memory before any limit applies.
@@ -13,21 +17,6 @@ export function requireBodySize(req: Request, max: number, message: string) {
   if (!header || !/^\d+$/.test(header))
     throw new HttpError(411, "Die Größe der Anfrage fehlt.");
   if (Number(header) > max) throw new HttpError(413, message);
-}
-
-// The same name comes out when it goes through again (idempotent): no
-// half of an emoji at the cut (the download's encodeURIComponent would
-// throw), no space before it, no dot after leading spaces (" .htaccess").
-export function sanitizeFileName(name: string, fallback = "datei") {
-  let clean = name
-    .toWellFormed()
-    .normalize("NFC")
-    // Path separators and control characters (C0, DEL and C1).
-    .replace(/[\u0000-\u001f\u007f-\u009f/\\]/g, "")
-    // Not hidden, not "." or "..".
-    .replace(/^[\s.]+/, "");
-  if (clean.length > 200) clean = clean.slice(0, /[\ud800-\udbff]/.test(clean[199]) ? 199 : 200);
-  return clean.trimEnd() || fallback;
 }
 
 const signatures: [RegExp, (b: Buffer) => boolean][] = [

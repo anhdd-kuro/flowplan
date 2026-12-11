@@ -33,7 +33,7 @@ import { fileLinksTable } from "./db-schema/file-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
-import { hiddenRowFileIds } from "@/modules/databases/row-files";
+import { fileContainers, hiddenRowFileIds } from "./file-containers";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { pageUsesFile } from "./file-usage";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -66,8 +66,8 @@ export async function readableThroughLink(user: Identity, file: Pick<LinkedFile,
     if (await pageUsesFile(page.workspace_id, page.id, file.id)) return true;
   }
   // A chat message the person may read shows it (#951, modules/chat/chat.ts).
-  // Loaded when needed: modules/chat/chat-access.ts reaches modules/files/file-access.ts.
-  return await (await import("@/modules/chat/chat-access")).readableThroughChat(user, file.id, owner);
+  // Asked through the registered chat (modules/files/file-containers.ts): modules/chat/chat-access.ts reaches modules/files/file-access.ts.
+  return await fileContainers().readableThroughChat(user, file.id, owner);
 }
 
 // The page a file is to be used on: the person may edit it, it is not

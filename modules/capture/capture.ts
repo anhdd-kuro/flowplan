@@ -14,6 +14,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
+import { writableCapturePage, writable } from "@/modules/record-access/page-writable";
 import { escaped, cleanHtml } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
@@ -24,11 +25,14 @@ import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity } from "@/modules/shared/types";
-import { captureTargets, targetWhere, writable, writableCapturePage } from "@/modules/databases/capture-targets";
+import { captureTargets, targetWhere } from "@/modules/databases/capture-targets";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { parseTitleInput, titleMode } from "@/modules/database-model/title-input";
 
 // The databases to capture into live in modules/databases/capture-targets.ts.
+// Which pages a record or a file may be put into (writableCapturePage,
+// writable) is asked by the files module too, so it lives in
+// modules/record-access/page-writable.ts; re-exported for the capture callers.
 export { captureTargets, writable, writableCapturePage };
 
 export async function setCaptureTarget(user: Identity, workspaceId: string, pageId: string | null) {

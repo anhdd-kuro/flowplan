@@ -24,7 +24,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
-import { sanitizeFileName } from "@/modules/files/upload-safety";
+import { sanitizeFileName } from "@/modules/shared/file-name";
 import { CUSTOM_PREFIX, FONT_SLOTS } from "./theme-fonts";
 import { lookChoiceOf, lookChoiceValue, normalizeTheme, parsePersonalLook, parseTheme, personalLookPatchSchema, personalLookSchema, themeCustomFonts, workspaceThemeSchema, type ThemeFont, type WorkspaceLook, type WorkspaceTheme } from "./workspace-theme";
 import type { Identity } from "@/modules/shared/types";

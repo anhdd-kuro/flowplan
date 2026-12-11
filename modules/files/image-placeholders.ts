@@ -21,7 +21,7 @@ import { decodeImageInSlices } from "./image-decode";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { hiddenFileIds } from "@/modules/databases/row-files";
+import { hiddenFileIds } from "./file-containers";
 import { readableThroughLink } from "./file-links";
 import { readUpload, storageConfig } from "@/modules/platform/storage";
 import { rgbaToThumbHash, thumbHashToBase64 } from "./thumbhash";

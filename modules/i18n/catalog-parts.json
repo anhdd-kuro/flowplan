@@ -236,6 +236,10 @@
    "app-shell",
    "shared"
   ],
+  "modules/app-shell/ui/media-target-dialog.tsx": [
+   "app-shell",
+   "shared"
+  ],
   "modules/app-shell/ui/mobile-tab-bar.tsx": [
    "app-shell",
    "shared"
@@ -1096,10 +1100,6 @@
    "shared"
   ],
   "modules/files/ui/media-picker.tsx": [
-   "files",
-   "shared"
-  ],
-  "modules/files/ui/media-target-dialog.tsx": [
    "files",
    "shared"
   ],
@@ -16446,6 +16446,7 @@
    "1 new task for you",
    "1 record created from a file.",
    "1 task moved to “{0}”",
+   "A new record with this file in a Files property. The file isn't copied.",
    "About Flowplan",
    "Actions for the group {0}",
    "Actions for the tab {0}",
@@ -16461,6 +16462,7 @@
    "Already used in the editor – both apply there.",
    "Also used by “{0}”.",
    "Append a node / connect",
+   "As a record in a database",
    "As records",
    "As sub-pages",
    "Ask AI …",
@@ -16587,6 +16589,7 @@
    "In the destination search: move / take / back",
    "Inbox, {0} unread",
    "Inline formula: write it between dollar signs",
+   "Insert into page",
    "Insert or save in the formula dialog (inline formula: Enter too)",
    "Invitation accepted – welcome to “{0}”.",
    "Item sorted",
@@ -16807,6 +16810,7 @@
    "The browser usually keeps this combination for itself.",
    "The chosen page opens in a new tab.",
    "The chosen page opens in the split view on the right.",
+   "The file goes at the end of the page. It isn't copied.",
    "The links could not be copied.",
    "The page is locked – cannot be changed",
    "The page is locked. Unlock it first to edit.",
@@ -16938,6 +16942,8 @@
    "“{0}” can only be shown in the top view.",
    "“{0}” is no longer in the toolbar.",
    "“{0}” is not below “{1}” – the page tree shows everything again.",
+   "“{0}” is now a record in “{1}”.",
+   "“{0}” is now at the end of “{1}”.",
    "“{0}” moved",
    "“{0}” unscheduled",
    "⇧ + click",
@@ -19985,13 +19991,11 @@
    "1 page created from a file",
    "1 record created",
    "3D/CAD",
-   "A new record with this file in a Files property. The file isn't copied.",
    "A page you can't read",
    "A page you can't read uses one of the files.",
    "All files",
    "Annotated",
    "Arrow keys move it, with Shift in bigger steps. Enter applies, Escape cancels.",
-   "As a record in a database",
    "As a record in a database…",
    "Aspect ratio",
    "At most five minutes, with sound from the microphone.",
@@ -20016,7 +20020,6 @@
    "Files of the media library",
    "Identical files",
    "Images, videos and files from all pages you can read.",
-   "Insert into page",
    "Insert into page…",
    "Insert {0} (from “{1}”)",
    "Left edge",
@@ -20052,7 +20055,6 @@
    "Search files",
    "Search the media library",
    "The annotated file stays – otherwise its annotations would go to the trash with the others.",
-   "The file goes at the end of the page. It isn't copied.",
    "The file stays unchanged.",
    "The media library is still empty.",
    "The page is locked: unlock it to delete the file.",
@@ -20088,8 +20090,6 @@
    "“{0}” can't be read – the file may have been moved or deleted. Please choose it again.",
    "“{0}” is a folder – folders can't be uploaded. Please compress it to a ZIP first.",
    "“{0}” is a package (a folder on the Mac) and can't be uploaded this way. Drag it straight from the Finder or compress it to a ZIP first.",
-   "“{0}” is now a record in “{1}”.",
-   "“{0}” is now at the end of “{1}”.",
    "“{0}” is too large to be packed here. Please compress it to a ZIP first."
   ],
   "forms": [

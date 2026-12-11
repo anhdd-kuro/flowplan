@@ -9,7 +9,7 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { hiddenFileIds } from "@/modules/databases/row-files";
+import { fileContainers, hiddenFileIds } from "./file-containers";
 import { readableThroughLink } from "./file-links";
 import type { Identity } from "@/modules/shared/types";
 
@@ -23,7 +23,7 @@ export async function readableFile(user: Identity, fileId: string): Promise<Stor
   // Uploaded into a chat conversation (#951, modules/chat/chat-files.ts): no page,
   // only the conversation's readers (before it is sent: its uploader).
   if (!file.page_id && file.chat_channel_id) {
-    if (await (await import("@/modules/chat/chat-file-read")).readableChatFile(user, file)) return file;
+    if (await fileContainers().readableChatFile(user, file)) return file;
     throw new HttpError(404, "Datei fehlt.");
   }
   try {

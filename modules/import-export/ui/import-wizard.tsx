@@ -57,7 +57,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { storedZip } from "@/modules/import-export/stored-zip";
+import { storedZip } from "@/modules/shared/stored-zip";
 import { parseCsvFile } from "@/modules/databases/database-csv";
 import { MIGRATION_SOURCES } from "@/modules/import-export/migration-sources";
 import {

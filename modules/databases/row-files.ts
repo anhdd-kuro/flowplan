@@ -2,6 +2,7 @@ import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-acces
 import { all, one, sql } from "@/modules/platform/db";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { trashedRole } from "./trashed-role";
+import { trashedFileIds } from "@/modules/files/file-containers";
 import type { Identity, Page } from "@/modules/shared/types";
 
 // Files of a page hidden from the person: in the file list, downloads,
@@ -19,9 +20,7 @@ export async function hiddenFileIds(user: Identity, page: Pick<Page, "id" | "kin
   for (const id of trashed) rowHidden.add(id);
   return rowHidden;
 }
-// Files of a page in the trash (partial index files_trashed).
-export const trashedFileIds = async (pageId: string) =>
-  new Set((await all<{ id: string }>("SELECT id FROM files WHERE page_id=? AND deleted_at IS NOT NULL", pageId)).map((f) => f.id));
+// Files of a page in the trash: trashedFileIds, in modules/files/file-containers.ts.
 
 // Who a hidden use of a file belongs to: the people who created the record
 // or hold a grant on it (users, groups); `always` for uses whose owners are

@@ -1,0 +1,72 @@
+// The containers a file can sit in that the files module must not know: a
+// chat conversation (uploads, who may read, the media library's chat files)
+// and a database's records (files used only by records hidden from the
+// person). chat and databases are features above files, so
+// modules/api/file-containers-registration.ts registers how to ask them when
+// it loads; the entries that load it – modules/api/api.ts, app/layout.tsx and
+// through api.ts data-steps.ts and the job worker – find it registered. Asking with nothing registered throws
+// (FileContainersNotRegisteredError, an HTTP 500), never allows a read or
+// skips a hidden file. On globalThis because bundles may hold this module more
+// than once.
+import { all } from "@/modules/platform/db";
+import type { Identity, Page } from "@/modules/shared/types";
+
+export type ChatFileRow = { id: string; chat_channel_id?: string | null; created_by?: string | null; deleted_at?: string | null };
+export type ChatChannelRef = { id: string; workspace_id: string };
+export type ChatMediaItem = { id: string; name: string; mime: string; size: number; created_at: string; url: string; channelId: string; messageId: string; kind: "direct" | "channel"; channelName: string | null; general: boolean };
+type PageRef = Pick<Page, "id" | "kind" | "workspace_id"> & Partial<Page>;
+
+export type FileContainers = {
+  readableChatFile(user: Identity, file: ChatFileRow): Promise<boolean>;
+  readableThroughChat(user: Identity, fileId: string, ownerPageId: string): Promise<boolean>;
+  chatMediaItems(user: Identity, workspaceId: string, options?: { kindSql?: string; query?: string }): Promise<ChatMediaItem[]>;
+  chatUploadTarget(user: Identity, channelId: unknown): Promise<ChatChannelRef>;
+  storeChatUpload(
+    user: Identity,
+    channel: ChatChannelRef,
+    file: { name: string; type: string; path: string; size: number; head: Buffer },
+  ): Promise<{ id: string; url: string; name: string; mime: string; size: number }>;
+  hiddenFileIds(user: Identity, page: PageRef): Promise<Set<string>>;
+  hiddenRowFileIds(user: Identity, page: PageRef): Promise<Set<string>>;
+};
+
+const holder = globalThis as unknown as { flowplanFileContainers?: { containers: FileContainers } };
+
+export function registerFileContainers(containers: FileContainers): void {
+  holder.flowplanFileContainers = { containers };
+}
+
+// The error of a missing registration, recognised by its code (not by
+// `instanceof`: a bundle may hold another copy of this class).
+export const FILE_CONTAINERS_NOT_REGISTERED = "FILE_CONTAINERS_NOT_REGISTERED";
+export class FileContainersNotRegisteredError extends Error {
+  readonly code = FILE_CONTAINERS_NOT_REGISTERED;
+  constructor() {
+    super('File containers are not registered: import "@/modules/api/file-containers-registration" (api.ts and app/layout.tsx do) before a file is read, listed or uploaded (modules/files/file-containers.ts).');
+    this.name = "FileContainersNotRegisteredError";
+  }
+}
+
+export function fileContainers(): FileContainers {
+  const registered = holder.flowplanFileContainers;
+  if (!registered) throw new FileContainersNotRegisteredError();
+  return registered.containers;
+}
+
+// Files of a page in the trash (partial index files_trashed).
+export const trashedFileIds = async (pageId: string) =>
+  new Set((await all<{ id: string }>("SELECT id FROM files WHERE page_id=? AND deleted_at IS NOT NULL", pageId)).map((f) => f.id));
+
+// Files of a page hidden from the person (modules/databases/row-files.ts
+// hiddenFileIds): the files in the trash for everyone and, in a database,
+// those only records hidden from the person use. Only a database needs
+// the registration.
+export async function hiddenFileIds(user: Identity, page: PageRef): Promise<Set<string>> {
+  if (page.kind !== "database") return await trashedFileIds(page.id);
+  return await fileContainers().hiddenFileIds(user, page);
+}
+// Only the files of records hidden from the person (trashed files not included).
+export async function hiddenRowFileIds(user: Identity, page: PageRef): Promise<Set<string>> {
+  if (page.kind !== "database") return new Set();
+  return await fileContainers().hiddenRowFileIds(user, page);
+}

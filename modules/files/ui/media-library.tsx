@@ -12,8 +12,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";
 import { sheetAsDatabase } from "./sheet-as-database";
 import { MediaDuplicates } from "./media-duplicates";
-import { MediaTargetDialog, type MediaTargetMode } from "./media-target-dialog";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
 import {
   ArrowSquareIn,
   ArrowSquareOut,
@@ -63,21 +62,32 @@ type Act = (b: Record<string, unknown>) => Promise<unknown>;
 // modules/files/file-trash.ts). "Duplikate" lists files that are there more than once
 // and merges them; a file can become a record of a database or go into a
 // page without being copied (#947).
+export type MediaTargetMode = "record" | "page";
+// What the shell's dialog gets (modules/app-shell/ui/media-target-dialog.tsx).
+export type MediaTargetProps = {
+  mode: MediaTargetMode;
+  file: MediaItem;
+  workspaceId: string;
+  onClose: () => void;
+  // Done: what to say, and the page to open from the message.
+  onDone: (message: string, pageId: string) => void;
+};
+
 export function MediaLibrary({
   workspaceId,
   act,
   onOpen,
   onOpenTrash,
   onUpload,
-  spaces,
-  pages,
+  renderTarget,
 }: {
   workspaceId: string;
   act: Act;
-  // The workspace's spaces and pages, for "Als Eintrag in Datenbank" and
-  // "In Seite einfügen" (#947); without them those are not offered.
-  spaces?: Parameters<typeof MediaTargetDialog>[0]["spaces"];
-  pages?: Parameters<typeof MediaTargetDialog>[0]["pages"];
+  // The dialog of "Als Eintrag in Datenbank" and "In Seite einfügen" (#947),
+  // which shows the pickers of documents and databases and so comes from the
+  // shell (modules/app-shell/ui/media-target-dialog.tsx); without it those
+  // are not offered.
+  renderTarget?: (props: MediaTargetProps) => ReactNode;
   onOpen: (pageId: string) => void;
   onOpenTrash: () => void;
   // "Hochladen …" (#569): files as pages of their own in a chosen space.
@@ -194,7 +204,7 @@ export function MediaLibrary({
     ];
     if (item.kind === "pdf") items.push({ icon: <SidebarSimple />, label: t("Im Seitenfenster öffnen", "Open in side panel"), run: () => openPdfPanel(item.url, item.name) });
     if (item.asDatabase) items.push({ icon: <Database />, label: t("Als Datenbank", "As database"), run: () => void sheetAsDatabase(item.url, t) });
-    if (spaces && pages && !item.chat)
+    if (renderTarget && !item.chat)
       items.push(
         { icon: <Rows />, label: t("Als Eintrag in Datenbank …", "As a record in a database…"), run: () => setTarget({ mode: "record", item }) },
         { icon: <ArrowSquareIn />, label: t("In Seite einfügen …", "Insert into page…"), run: () => setTarget({ mode: "page", item }) },
@@ -565,20 +575,17 @@ export function MediaLibrary({
           {t("Weitere laden", "Load more")}
         </button>
       )}
-      {target && spaces && pages && (
-        <MediaTargetDialog
-          mode={target.mode}
-          file={target.item}
-          workspaceId={workspaceId}
-          spaces={spaces}
-          pages={pages}
-          onClose={() => setTarget(null)}
-          onDone={(text, pageId) => {
+      {target &&
+        renderTarget?.({
+          mode: target.mode,
+          file: target.item,
+          workspaceId,
+          onClose: () => setTarget(null),
+          onDone: (text, pageId) => {
             setTarget(null);
             setPlaced({ text, pageId });
-          }}
-        />
-      )}
+          },
+        })}
       {menu && (
         <ContextMenu x={menu.x} y={menu.y} label={menu.item.name} items={menuItems(menu.item, menu.element)} onClose={() => setMenu(null)} />
       )}

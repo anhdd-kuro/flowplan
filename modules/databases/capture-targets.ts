@@ -1,24 +1,18 @@
 // The databases a person may add records to, and their capture target of a
 // workspace. Cut verbatim out of modules/capture/capture.ts, which imports
 // these back (the databases module turns pages into records and offers these
-// databases as targets, and sits below capture).
+// databases as targets, and sits below capture). Whether a page may take a
+// record (`writable`) is in modules/record-access/page-writable.ts.
 import { and, eq, isNull } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
-import { pageRole, requireMember } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
+import { requireMember } from "@/modules/workspaces/permissions";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { writable } from "@/modules/record-access/page-writable";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-
-export async function writableCapturePage(user: Identity, page: Page) {
-  if (page.deleted_at || page.locked || (page.kind !== "document" && page.kind !== "database")) return false;
-  const role = await pageRole(user, page);
-  return (role === "editor" || role === "owner") && !(await journalLocked(user, page));
-}
-
-export const writable = async (user: Identity, page: Page) => page.kind === "database" && await writableCapturePage(user, page);
 
 // Databases of the workspace this person may add records to.
 export async function captureTargets(user: Identity, workspaceId: string) {
