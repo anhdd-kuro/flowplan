@@ -52,9 +52,8 @@ import {
 import { desktopApp, inDesktopApp } from "@/modules/ui/native-app";
 import { isPendingFile, isPendingPage } from "@/modules/ui/offline-pending";
 import { queueKeys } from "@/modules/offline/offline-queue";
-import { isDrawioCache } from "@/modules/drawio/drawio-offline";
+import { PERIODIC_SYNC_TAG, disableOffline, notifyWorker, offlineGeneration, type PeriodicSyncRegistration } from "@/modules/ui/offline-disable";
 
-const PERIODIC_SYNC_TAG = "flowplan-offline";
 const noCopy = (response: Response) => response.headers.get(NO_COPY_HEADER) === "1";
 // Every request of a refresh: past the copy, to the network (offline-kind.ts OFFLINE_HEADER).
 const refreshFetch = (url: string, init: RequestInit = {}) =>
@@ -95,12 +94,6 @@ export async function registerServiceWorker() {
   await navigator.serviceWorker.register("/sw.js", { scope: "/" });
   return navigator.serviceWorker.ready;
 }
-async function notifyWorker() {
-  if (!browserSupported()) return;
-  const registration = await navigator.serviceWorker.getRegistration();
-  registration?.active?.postMessage({ type: "flowplan-offline" });
-  navigator.serviceWorker.controller?.postMessage({ type: "flowplan-offline" });
-}
 async function writeMarker(marker: OfflineMarker) {
   await (await store().open(SETTINGS_CACHE)).put(
     OFFLINE_MARKER,
@@ -112,21 +105,8 @@ async function offlineOwner(): Promise<string | null> {
   return (await offlineMarker())?.user || null;
 }
 
-// Cancels running refreshes: nothing they fetch is stored any more.
-let generation = 0;
-export async function disableOffline() {
-  if (!offlineSupported()) return;
-  generation++;
-  const copies = store();
-  await (await copies.open(SETTINGS_CACHE)).delete(OFFLINE_MARKER);
-  await copies.remove(DATA_CACHE);
-  // The app's files are of no use without the copy: their room is freed.
-  // So are the shipped draw.io's (#454, modules/drawio/drawio-offline.ts).
-  for (const name of await copies.names()) if (isStaticCache(name) || isDrawioCache(name)) await copies.remove(name);
-  await unregisterPeriodicSync().catch(() => undefined);
-  await notifyWorker();
-  window.dispatchEvent(new Event(OFFLINE_CHANGED));
-}
+// Switching offline use off cancels running refreshes (nothing they fetch is
+// stored any more): modules/ui/offline-disable.ts, whose generation they read.
 // Drops another person's copies, e.g. after a session expired without logout.
 export async function checkOfflineOwner(userId: string) {
   const owner = await offlineOwner();
@@ -458,8 +438,8 @@ async function refreshNow({
   let incomplete = false;
   const marker = await offlineMarker();
   if (!marker) return { ...result, status: "disabled" };
-  const started = generation;
-  const live = async () => started === generation && (await offlineOwner()) === marker.user;
+  const started = offlineGeneration();
+  const live = async () => started === offlineGeneration() && (await offlineOwner()) === marker.user;
   let done = 0,
     total = 3;
   const progress = () => onProgress?.(done, total);
@@ -766,7 +746,7 @@ async function refreshNow({
     throw error;
   } finally {
     // Switched off meanwhile: nothing fetched may stay behind.
-    if (started !== generation || !(await offlineMarker().catch(() => null))) {
+    if (started !== offlineGeneration() || !(await offlineMarker().catch(() => null))) {
       const copies = store();
       await copies.remove(DATA_CACHE).catch(() => undefined);
       for (const name of await copies.names().catch(() => [])) if (isStaticCache(name)) await copies.remove(name).catch(() => undefined);
@@ -775,13 +755,8 @@ async function refreshNow({
 }
 
 // Periodic Background Sync (installed apps in Chromium browsers): the
-// service worker refreshes the copy now and then while the app is closed.
-type PeriodicSyncRegistration = ServiceWorkerRegistration & {
-  periodicSync?: {
-    register(tag: string, options: { minInterval: number }): Promise<void>;
-    unregister(tag: string): Promise<void>;
-  };
-};
+// service worker refreshes the copy now and then while the app is closed
+// (switching it off: modules/ui/offline-disable.ts).
 export async function registerPeriodicSync() {
   if (!browserSupported() || appOfflineBridge()) return false;
   try {
@@ -794,9 +769,4 @@ export async function registerPeriodicSync() {
   } catch {
     return false;
   }
-}
-async function unregisterPeriodicSync() {
-  if (!browserSupported()) return;
-  const registration = (await navigator.serviceWorker.getRegistration()) as PeriodicSyncRegistration | undefined;
-  await registration?.periodicSync?.unregister(PERIODIC_SYNC_TAG);
 }

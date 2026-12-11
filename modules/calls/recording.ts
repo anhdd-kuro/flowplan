@@ -26,7 +26,7 @@
 //              storage (local or S3). Then it is removed from the shared
 //              folder. It counts against the person who asked (their
 //              storage) and the workspace's quota.
-//   Transcript the administrators' choice (modules/calls/transcription.ts),
+//   Transcript the administrators' choice (modules/shared/call-transcription.ts),
 //              only where the workspace has the AI on; the summary with the
 //              instance's AI as the person who asked (its switches, access
 //              and quota apply). Both land in a page below the call's page
@@ -62,7 +62,7 @@ import { routeOfRow, usesMediaServer } from "./route";
 import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media-rules";
 import { requireModerator, announce, contextOf, participant, registerCallTick, type CallRow } from "./store";
 import { callRow } from "./call-row";
-import { callTranscriber } from "./transcription";
+import { callTranscriber } from "@/modules/shared/call-transcription";
 
 export const RECORDING_TEXTS = {
   noEgress: "Aufzeichnungen brauchen einen Medienserver mit LiveKit Egress.",

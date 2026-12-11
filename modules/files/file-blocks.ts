@@ -3,7 +3,7 @@
 // Office files, a player for video and audio, else a link with the file's
 // name. Shared by the editor (a file dropped or pasted into a document,
 // modules/screens/ui/editor.tsx) and the server (a page made from a file,
-// modules/files/file-pages.ts, #569), so both give the same block. Pure: nothing here
+// modules/databases/file-pages.ts, #569), so both give the same block. Pure: nothing here
 // reads a file.
 import { isModelName } from "@/modules/files/model-formats";
 import { isHtmlName } from "@/modules/files/html-files";

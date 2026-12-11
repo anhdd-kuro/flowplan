@@ -1873,6 +1873,16 @@
       }
     },
     {
+      "files": ["modules/app-shell/ui/start-gate.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["start-splash"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
       "files": ["modules/ai/ui/**", "modules/ui/ui/ai-context.tsx", "modules/ui/ui/ai-model-choice.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [

@@ -21,7 +21,7 @@ const { htmlState } = await import("../modules/document-model/document-server");
 const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
 const { readableFile } = await import("../modules/files/file-access");
 const { reusableFile } = await import("../modules/files/file-hashes");
-const { duplicateGroups } = await import("../modules/files/file-duplicates");
+const { duplicateGroups } = await import("../modules/whiteboards/file-duplicates");
 const { publicFile } = await import("../modules/publishing/publication");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
 
@@ -205,7 +205,7 @@ test("a passkey challenge answers once, also to parallel requests", async () => 
 });
 
 test("uploads to a locked protected page or database are refused", async () => {
-  const { acceptUpload, checkUploadStart } = await import("../modules/files/upload-request");
+  const { acceptUpload, checkUploadStart } = await import("../modules/databases/upload-request");
   const fields = (map: Record<string, string>) => ({ get: (k: string) => map[k], has: (k: string) => k in map });
   const incoming = (content: string) => {
     const path = join(uploads, `incoming-${id()}`);

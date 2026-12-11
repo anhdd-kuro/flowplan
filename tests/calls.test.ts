@@ -20,7 +20,7 @@ const { storedWorkspaceModules, setWorkspaceModules } = await import("../modules
 const { pageCallRight } = await import("../modules/calls/rights");
 const { callMode, CAMERA_QUALITY, CALL_MAX_PEOPLE, callHasRoom, videoAllowed } = await import("../modules/shared/limits");
 const { mediaDirections, sdpSends, refusal, overBudget, signalSchema, SIGNAL_BUDGET } = await import("../modules/calls/signal");
-const { iceConfig, iceUrls, turnCredentials, turnTtl, DEFAULT_STUN, isGoogleStun, googleStunUsed } = await import("../modules/calls/turn");
+const { iceConfig, iceUrls, turnCredentials, turnTtl, DEFAULT_STUN, isGoogleStun, googleStunUsed } = await import("../modules/instance/turn");
 const store = await import("../modules/calls/store");
 const { watchCall } = await import("../modules/calls/hub");
 

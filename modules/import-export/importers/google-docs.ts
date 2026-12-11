@@ -6,7 +6,7 @@
 // marks and nested lists. Google's redirect links point to their target
 // again.
 import { posix } from "node:path";
-import { decodeName } from "../zip-names";
+import { decodeName } from "@/modules/platform/zip-names";
 import { readZip } from "../archive";
 import { HttpError } from "@/modules/platform/http-error";
 import { docxEntriesToHtml } from "./docx";

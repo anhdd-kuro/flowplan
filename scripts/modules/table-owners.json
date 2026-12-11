@@ -3,11 +3,8 @@
   "owners": {
     "ai_auto_dirty": "ai",
     "ai_cell_meta": "ai",
-    "ai_instance": "ai",
     "ai_meta": "ai",
-    "ai_quota_after_usage": "ai",
     "ai_quota_alerts": "ai",
-    "ai_quota_usage": "ai",
     "ai_user_policy": "ai",
     "app_devices": "auth",
     "auth_challenges": "auth",

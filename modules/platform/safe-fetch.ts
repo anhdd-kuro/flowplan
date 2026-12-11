@@ -3,7 +3,7 @@ import { request as httpsRequest } from "node:https";
 import { request as httpRequest } from "node:http";
 import { isIP } from "node:net";
 import { HttpError } from "@/modules/platform/http-error";
-import { securityEvent } from "@/modules/auth/security-events";
+import { securityEvent } from "@/modules/platform/security-recorder";
 import { privateAddress } from "./ip-address";
 export { privateAddress };
 

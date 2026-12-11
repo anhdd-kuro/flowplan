@@ -141,7 +141,7 @@ import {
 } from "@/modules/calls/store";
 import * as media from "@/modules/calls/media";
 import * as recording from "@/modules/calls/recording";
-import { noteMediaServerVersion } from "@/modules/calls/media-status";
+import { noteMediaServerVersion } from "@/modules/instance/media-status";
 import { noteIceReport } from "@/modules/admin/comms-stats";
 
 export const runtime = "nodejs";

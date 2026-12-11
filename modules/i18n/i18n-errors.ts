@@ -2360,7 +2360,7 @@ const patterns: [RegExp, string][] = [
     /^Du hast heute schon (\d+) öffentliche Links oder Veröffentlichungen angelegt\. Der nächste ist ab (\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC) möglich\.$/,
     "You have already created $1 public links or publications today. The next one is possible from $2.",
   ],
-  // modules/files/upload-request.ts uploadTooLarge: the limit, and who can raise it.
+  // modules/databases/upload-request.ts uploadTooLarge: the limit, and who can raise it.
   [
     /^Die Datei ist zu groß: Du kannst Dateien bis (\d+) MB hochladen\. Die Administration kann diese Grenze erhöhen\.$/,
     "The file is too large: you can upload files up to $1 MB. Your administrator can raise this limit.",

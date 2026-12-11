@@ -5,7 +5,7 @@
 //
 //   - Uploading: whoever may post there (modules/chat/chat-access.ts chatAccess post), chat
 //     on, not archived, never in an end-to-end encrypted space – like a
-//     comment's attachment there (modules/files/upload-request.ts), the chat refuses
+//     comment's attachment there (modules/databases/upload-request.ts), the chat refuses
 //     uploads in encrypted spaces instead of storing what the server could
 //     read. Limits as for every upload: the largest file, the workspace's
 //     quota (modules/admin/instance-ops.ts workspaceBytes counts chat files) and the

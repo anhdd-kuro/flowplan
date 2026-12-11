@@ -1,6 +1,6 @@
 // Live captions in a call (calls package) – through the own server's
 // Whisper only, never an external service: the instance's speech
-// recognition for calls (modules/calls/transcription.ts) must resolve to
+// recognition for calls (modules/shared/call-transcription.ts) must resolve to
 // "local" (CALLS_WHISPER_URL, or the instance's WHISPER_URL without a key).
 //
 //   Switching   anyone in the call switches them on (guests too) or off;

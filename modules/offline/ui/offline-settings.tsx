@@ -22,7 +22,6 @@ import { Select } from "@/modules/ui/ui/select";
 import {
   OFFLINE_SYNC,
   budgetOf,
-  disableOffline,
   enableOffline,
   offlinePlatform,
   offlineRefreshing,
@@ -34,6 +33,7 @@ import {
   type OfflinePersistence,
 } from "./offline";
 import { offlineMarker, offlineSupported, type OfflineMarker } from "@/modules/ui/offline-marker";
+import { disableOffline } from "@/modules/ui/offline-disable";
 import { useOfflineMarker } from "./use-offline-keep";
 import { refreshProblem, storageText } from "./offline-messages";
 import { offlineUnsupportedReason } from "@/modules/ui/native-app";

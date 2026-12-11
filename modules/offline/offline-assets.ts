@@ -17,11 +17,14 @@ export type OfflineAssets = {
   bytes: number;
 };
 
-const STATIC_CACHE_PREFIX = "flowplan-static-";
+import { STATIC_CACHE_PREFIX, isStaticCache } from "@/modules/ui/offline-store";
+
+// The prefix and isStaticCache are in modules/ui/offline-store.ts (switching
+// offline use off removes these caches).
+export { isStaticCache };
 // Before #47 every release shared this cache and old files stayed in it.
 export const LEGACY_STATIC_CACHE = "flowplan-static-v1";
 export const staticCacheName = (build: string) => `${STATIC_CACHE_PREFIX}${build}`;
-export const isStaticCache = (name: string) => name.startsWith(STATIC_CACHE_PREFIX);
 
 // Caches of other builds (and the shared one before #47): removed once the
 // current build is stored completely.

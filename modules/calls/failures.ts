@@ -13,31 +13,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { DAY, dayOf, KEEP_DAYS, KEY, stored } from "@/modules/instance/call-failures";
+export { callFailures } from "@/modules/instance/call-failures";
 import { callDevicesTable } from "./db-schema/call-devices";
 import type { Identity } from "@/modules/shared/types";
-
-const KEY = "calls-failures";
-export const KEEP_DAYS = 14;
-const DAY = 86_400_000;
-const dayOf = (at: number) => new Date(at).toISOString().slice(0, 10);
-
-type Counts = Record<string, number>;
-async function stored(): Promise<Counts> {
-  try {
-    const raw = JSON.parse((await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY)).limit(1))[0]?.value || "{}") as unknown;
-    if (!raw || typeof raw !== "object") return {};
-    return Object.fromEntries(Object.entries(raw).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && v >= 0)) as Counts;
-  } catch {
-    return {};
-  }
-}
-// The failed connections of the last `days` days (today included).
-export async function callFailures(now = Date.now(), days = 7) {
-  const counts = await stored();
-  let n = 0;
-  for (let i = 0; i < days; i++) n += counts[dayOf(now - i * DAY)] ?? 0;
-  return n;
-}
 
 const runtime = globalThis as { flowplanCallFailures?: Set<string> };
 const seen = (runtime.flowplanCallFailures ??= new Set());

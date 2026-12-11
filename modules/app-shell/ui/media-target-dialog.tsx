@@ -1,6 +1,6 @@
 "use client";
 // The media library's "Als Eintrag in Datenbank …" and "In Seite einfügen …"
-// (#947, modules/files/media-reuse.ts): where the file goes – a database (with its
+// (#947, modules/databases/media-reuse.ts): where the file goes – a database (with its
 // Files property, as files dropped onto a database, #905) or a page whose
 // end gets the file's block. The file is not copied.
 import "@/modules/files/ui/media-reuse.css";

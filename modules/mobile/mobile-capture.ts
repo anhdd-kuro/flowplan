@@ -10,7 +10,7 @@
 //                                       extension, document scanner) as a record,
 //                                       a sub page, or appended to a page; with
 //                                       place "pages" every file as a page of its
-//                                       own in a space (modules/files/file-pages.ts)
+//                                       own in a space (modules/databases/file-pages.ts)
 //   GET  /api/mobile/capture/spotlight  pages and open tasks for the phone's own
 //                                       search (iOS Spotlight)
 //   POST /api/mobile/capture/parse      the shorthand of a title as the capture
@@ -56,7 +56,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { sanitizeFileName, stripLocation, uploadMime, verifiedMime } from "@/modules/files/upload-safety";
-import { createFilePage, filePagePlace, filePageSpaces, type FilePage } from "@/modules/files/file-pages";
+import { createFilePage, filePagePlace, filePageSpaces, type FilePage } from "@/modules/databases/file-pages";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
@@ -109,7 +109,7 @@ export const captureSaveSchema = z.object({
   rowId: z.uuid().optional(),
   // Into a document: a new sub page (shares) or at the end of the page
   // (scans); "pages": every file a page of its own in the space `spaceId`,
-  // below the page `parentId` or at its top level (#569, modules/files/file-pages.ts).
+  // below the page `parentId` or at its top level (#569, modules/databases/file-pages.ts).
   place: z.enum(["subpage", "append", "pages"]).default("subpage"),
   spaceId: z.uuid().optional(),
   parentId: z.uuid().optional(),

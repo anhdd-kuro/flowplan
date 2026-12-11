@@ -134,7 +134,7 @@ import { captureRecord, setCaptureTarget } from "@/modules/capture/capture";
 import { applySort, captureInboxBadge, saveSortRules } from "@/modules/capture/inbox-sort";
 import { deleteInboundAddress, rotateInboundToken, saveInboundAddress } from "@/modules/capture/inbound-mail";
 import { pageToRecord, pagesToRecords, pagesToRecordsPlan } from "@/modules/databases/page-to-record";
-import { fileFieldChoiceSchema } from "@/modules/files/file-records";
+import { fileFieldChoiceSchema } from "@/modules/databases/file-records";
 import { recordToPage } from "@/modules/databases/record-to-page";
 import { addBookmarks, bookmarksDatabase, parseBookmarksHtml } from "@/modules/capture/web-clip";
 import { transcriptionEnabled } from "@/modules/transcription/transcribe";
@@ -2582,7 +2582,7 @@ async function runCommand(
         result = await purgeTrashedFile(user, b);
         break;
       // Files of the media library used elsewhere, duplicates merged (#947,
-      // modules/files/file-links.ts, modules/files/media-reuse.ts, modules/files/file-duplicates.ts).
+      // modules/files/file-links.ts, modules/databases/media-reuse.ts, modules/whiteboards/file-duplicates.ts).
       case "media.use":
         result = await useFile(user, b);
         break;
@@ -4574,7 +4574,7 @@ async function runCommand(
         break;
       }
       case "page.toRecord": {
-        // A file page's file goes into a Files property (#905, modules/files/file-records.ts).
+        // A file page's file goes into a Files property (#905, modules/databases/file-records.ts).
         const moved = await pageToRecord(user, pid(), uuid.parse(b.databaseId), fileFieldChoiceSchema.parse({ fileField: b.fileField, createFileField: b.createFileField }));
         afterCommit.push(...moved.publish);
         result = moved.result;
@@ -5137,8 +5137,8 @@ import { copyPublication } from "@/modules/publishing/publication-copy";
 import { purgeTrashedRow, restoreTrashedRow, trashRow } from "@/modules/databases/row-trash";
 import { purgeTrashedFile, restoreFile, trashFiles, trashUnusedFiles } from "@/modules/files/file-trash";
 import { useFile } from "@/modules/files/file-links";
-import { mediaToPage, mediaToRecord } from "@/modules/files/media-reuse";
-import { mergeFiles } from "@/modules/files/file-duplicates";
+import { mediaToPage, mediaToRecord } from "@/modules/databases/media-reuse";
+import { mergeFiles } from "@/modules/whiteboards/file-duplicates";
 import { emptyTrash, purgeTemplate, purgeTrashedPage, restoreTrashedPage, trashDays } from "@/modules/documents/trash";
 import { saveDashboard } from "@/modules/home/dashboard";
 import { notebookArchive, notebookCommand } from "@/modules/notebooks/notebook";

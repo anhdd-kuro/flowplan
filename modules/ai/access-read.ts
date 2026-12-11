@@ -21,7 +21,7 @@ import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { withSubspaces } from "@/modules/workspaces/subspace-descendants";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-import { userAiSettings } from "./user-settings";
+import { userAiSettings } from "@/modules/instance/ai-user-settings";
 
 export type AiTarget = { pageId: string; rowId?: string | null };
 type PageLite = { id: string; workspace_id: string; space_id: string; parent_id: string | null; deleted_at: string | null; kind: string };

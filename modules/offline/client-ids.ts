@@ -5,7 +5,7 @@
 // only when it is a UUID nobody uses yet; the same page sent again (a retry
 // after a lost answer, also once the Idempotency-Key expired after a day
 // offline) is recognised by its creator and place and created once. The id
-// of an upload made offline is the upload's (modules/files/upload-request.ts
+// of an upload made offline is the upload's (modules/databases/upload-request.ts
 // claimFileId).
 import { z } from "zod";
 import { eq, sql } from "drizzle-orm";

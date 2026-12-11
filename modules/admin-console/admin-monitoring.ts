@@ -64,7 +64,7 @@ import { recommendations } from "./recommendations-data";
 import type { UpdateStatus } from "@/modules/admin/update-check";
 import type { Identity } from "@/modules/shared/types";
 import { systemOverview } from "@/modules/admin/cluster/system";
-import { mediaServerHealth } from "@/modules/calls/media-status";
+import { mediaServerHealth } from "@/modules/instance/media-status";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { flushOpsEvents } from "@/modules/platform/ops-events";
 
@@ -128,7 +128,7 @@ export async function monitoringHealth(now = Date.now(), update: UpdateStatus | 
     ai: await aiHealth(now),
     // The push relay (modules/notifications/push-status.ts), as last checked.
     push: await pushSummary(now),
-    // The media server of calls (#954, modules/calls/media-status.ts): added
+    // The media server of calls (#954, modules/instance/media-status.ts): added
     // field – flowplan-admin reads it when present.
     mediaServer: await mediaServerHealth((await instanceSettings()).callTranscription, now),
     workers: { active: workers.filter((w) => w.active).length, failing: failing.map((w) => w.key) },

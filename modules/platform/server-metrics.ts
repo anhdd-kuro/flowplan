@@ -40,8 +40,7 @@ import { sqliteCacheBytes } from "./db";
 import { orm } from "./orm";
 import { metricsServerTable } from "./db-schema/metrics-server";
 import { activeRecently, diskUsage } from "@/modules/platform/metrics";
-import { liveHubCounts } from "@/modules/document-model/document-live";
-import { workspaceLiveCount } from "@/modules/workspaces/workspace-live";
+import { liveHubCounts, workspaceLiveCount } from "./live-counts";
 import { instanceId } from "./cluster/config";
 import { hasPeers, multiProcess, processIndex, processTable, type ProcessRow } from "./cluster/processes";
 

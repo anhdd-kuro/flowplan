@@ -437,7 +437,5 @@ async function readableCalls(listener: Listener, keys: string[], pages: Page[]) 
   return out;
 }
 
-// What this hub holds (server metrics): open workspace channels.
-export function workspaceLiveCount() {
-  return state.listeners.size;
-}
+// What this hub holds (server metrics, modules/platform/live-counts.ts reads
+// `state.listeners` from globalThis): open workspace channels.

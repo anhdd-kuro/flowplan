@@ -37,7 +37,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
-import { filePagePlace } from "@/modules/files/file-pages";
+import { filePagePlace } from "@/modules/databases/file-pages";
 import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -139,7 +139,7 @@ async function createSheetDatabase(
 // A .csv, .xlsx or .numbers chosen in "Neue Seite" with the kind "Datenbank" ("Datei
 // hochladen …", #779): a new database of it where the dialog would have
 // made the page – in the space, below the page it was opened for – with
-// the checks of the file pages (modules/files/file-pages.ts filePagePlace) and of
+// the checks of the file pages (modules/databases/file-pages.ts filePagePlace) and of
 // page.create. The file is read in memory, within the preview's limits,
 // and not kept. A workbook with several sheets and no `sheet` chosen
 // answers with the sheets' names only ({ sheets }), nothing made yet.

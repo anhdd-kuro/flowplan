@@ -158,7 +158,7 @@ export const instanceSettingsSchema = z.object({
   // Calls with the media server (#954, modules/calls/recording.ts): days a
   // recording is kept before it is deleted (0 = until someone deletes it),
   // and the speech recognition for their transcripts (null: the local
-  // service when there is one, modules/calls/transcription.ts).
+  // service when there is one, modules/shared/call-transcription.ts).
   callRecordingDays: z.number().int().min(0).max(3650).default(30),
   callTranscription: z.enum(["off", "local", "external"]).nullable().default(null),
   feedback: z.enum(["github", "form", "off"]).default("github"),

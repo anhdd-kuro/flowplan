@@ -358,7 +358,7 @@ export type TranscribeOptions = {
   // Check the person's longest recording (default: yes).
   checkLength?: boolean;
   // Another OpenAI-compatible service than WHISPER_URL (call recordings,
-  // #954, modules/calls/transcription.ts): its address, key and model. Only
+  // #954, modules/shared/call-transcription.ts): its address, key and model. Only
   // the audio, the model, the language and the response format go there –
   // no vocabulary (it may hold names).
   endpoint?: { url: string; apiKey?: string; model?: string; uploadMaxBytes?: number };

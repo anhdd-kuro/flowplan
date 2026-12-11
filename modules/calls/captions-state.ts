@@ -7,7 +7,7 @@ import { orm } from "@/modules/platform/orm";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
-import { callTranscriber } from "./transcription";
+import { callTranscriber } from "@/modules/shared/call-transcription";
 import { contextOf } from "./row-context";
 import type { CaptionsState } from "./captions";
 import type { CallRow } from "./store";

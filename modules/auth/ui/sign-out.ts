@@ -21,7 +21,7 @@
 // lose that work, so they stay as before: each is kept per account, offered
 // only to that account and sent once it signs in here again.
 import { clearAppCache } from "@/modules/shared/swr-cache";
-import { disableOffline } from "@/modules/offline/ui/offline";
+import { disableOffline } from "@/modules/ui/offline-disable";
 
 export async function clearAccountData() {
   await disableOffline().catch(() => undefined);

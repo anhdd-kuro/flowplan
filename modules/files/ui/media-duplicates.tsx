@@ -1,5 +1,5 @@
 "use client";
-// "Duplikate" in the media library (#947, modules/files/file-duplicates.ts): exact
+// "Duplikate" in the media library (#947, modules/whiteboards/file-duplicates.ts): exact
 // duplicates (the same content) and files that may be the same (same name
 // and size), shown apart. An exact group can be merged – one file stays
 // (the oldest, or the one chosen), every place that showed another shows
@@ -16,7 +16,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { MediaItem, MediaKind } from "@/modules/files/media-library";
-import type { DuplicateGroup, MergeBlocker } from "@/modules/files/file-duplicates";
+import type { DuplicateGroup, MergeBlocker } from "@/modules/files/duplicate-types";
 
 type Result = { exact: DuplicateGroup[]; maybe: DuplicateGroup[]; duplicates: number; bytes: number; maybeCount: number };
 type Act = (b: Record<string, unknown>) => Promise<unknown>;

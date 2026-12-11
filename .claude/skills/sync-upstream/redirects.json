@@ -1017,7 +1017,7 @@
     },
     {
       "from": "modules/offline/client-ids.ts",
-      "to": "modules/files/upload-request.ts",
+      "to": "modules/databases/upload-request.ts",
       "names": [
         "claimFileId"
       ]
@@ -1578,7 +1578,7 @@
     },
     {
       "from": "modules/ai/quota.ts",
-      "to": "modules/ai/quota-forget.ts",
+      "to": "modules/platform/quota-forget.ts",
       "names": [
         "forgetQuotaPerson"
       ]
@@ -1894,7 +1894,7 @@
       ]
     },
     {
-      "from": "modules/files/upload-request.ts",
+      "from": "modules/databases/upload-request.ts",
       "to": "modules/files/upload-too-large.ts",
       "names": [
         "uploadTooLarge"
@@ -2441,7 +2441,7 @@
     },
     {
       "from": "modules/ai/settings.ts",
-      "to": "modules/ai/user-settings.ts",
+      "to": "modules/instance/ai-user-settings.ts",
       "names": [
         "AiProviderSettings",
         "AiUserSettings",
@@ -3611,7 +3611,7 @@
       "importers": [
         "modules/ai/inbox-sort-read.ts",
         "modules/capture/inbox-sort.ts",
-        "modules/files/file-records.ts",
+        "modules/databases/file-records.ts",
         "modules/tasks/my-task-target.ts"
       ]
     },
@@ -3874,6 +3874,133 @@
       ],
       "importers": [
         "modules/whiteboards/ui/breakout-follow.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "to": "modules/instance/ai-instance-settings.ts",
+      "names": [
+        "AI_CURRENCIES",
+        "AiInstanceSettings",
+        "AiPrice",
+        "aiInstanceSchema",
+        "aiPriceSchema",
+        "instanceAiSettings"
+      ],
+      "importers": [
+        "modules/admin/admin-ops.ts",
+        "modules/admin/admin-summary.ts"
+      ]
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "to": "modules/ui/offline-disable.ts",
+      "names": [
+        "disableOffline"
+      ],
+      "importers": [
+        "modules/offline/ui/offline-settings.tsx",
+        "modules/auth/ui/sign-out.ts"
+      ]
+    },
+    {
+      "from": "modules/offline/offline-assets.ts",
+      "to": "modules/ui/offline-store.ts",
+      "names": [
+        "isStaticCache"
+      ]
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "to": "modules/ui/offline-store.ts",
+      "names": [
+        "isDrawioCache"
+      ]
+    },
+    {
+      "from": "modules/capture/ui/start-capture.tsx",
+      "to": "modules/app-shell/ui/start-gate.tsx",
+      "names": [
+        "StartGate"
+      ]
+    },
+    {
+      "from": "modules/import-export/archive.ts",
+      "to": "modules/instance/read-zip.ts",
+      "names": [
+        "ZipOptions",
+        "readZip"
+      ],
+      "importers": [
+        "modules/files/office-text.ts"
+      ]
+    },
+    {
+      "from": "modules/import-export/archive-limits.ts",
+      "to": "modules/platform/zip-write.ts",
+      "names": [
+        "MANIFEST_LIMIT",
+        "MANIFEST_LIMIT_MB",
+        "MANIFEST_TOO_LARGE"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/file-duplicates.ts",
+      "to": "modules/files/duplicate-types.ts",
+      "names": [
+        "DuplicateGroup",
+        "MergeBlocker"
+      ],
+      "importers": [
+        "modules/files/ui/media-duplicates.tsx"
+      ]
+    },
+    {
+      "from": "modules/calls/transcription.ts",
+      "to": "modules/shared/call-transcription.ts",
+      "names": [
+        "CALL_TRANSCRIPTION",
+        "CallTranscription",
+        "LOCAL_MODEL",
+        "Transcriber",
+        "localTranscriber",
+        "externalTranscriber",
+        "effectiveTranscription",
+        "callTranscriber",
+        "transcriptionOptions"
+      ],
+      "importers": [
+        "modules/calls/captions.ts",
+        "modules/calls/captions-state.ts",
+        "modules/calls/recording.ts",
+        "modules/calls/clips.ts",
+        "modules/transcription/transcribe.ts",
+        "modules/instance/instance-settings.ts",
+        "modules/shared/types.ts",
+        "modules/instance/media-status.ts",
+        "modules/admin/comms-stats.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/failures.ts",
+      "to": "modules/instance/call-failures.ts",
+      "names": [
+        "KEEP_DAYS",
+        "callFailures"
+      ],
+      "importers": [
+        "modules/admin-console/recommendations-data.ts",
+        "modules/admin/comms-stats.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/livekit.ts",
+      "to": "modules/instance/media-server-api.ts",
+      "names": [
+        "EgressStarted",
+        "MediaServerApi",
+        "mediaServerApi",
+        "setMediaServerApi"
       ]
     }
   ],

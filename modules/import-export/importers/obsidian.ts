@@ -24,7 +24,7 @@ import { splitFrontmatter, type FrontmatterValue } from "../frontmatter";
 import { frontmatterAliases } from "@/modules/shared/aliases";
 import { inferPropertyTypes, obsidianTypes } from "../frontmatter-types";
 import { fileRef, isImage, mimeOf, pageRef } from "./html";
-import { nameKey } from "../zip-names";
+import { nameKey } from "@/modules/platform/zip-names";
 import { importIcon } from "./write";
 import { zipText, type ZipData } from "../zip-file";
 import { importReport, isoDate, warningList, zipImportFile, type ImportFile, type ImportPage, type ImportTemplate, type ImportTree } from "./types";

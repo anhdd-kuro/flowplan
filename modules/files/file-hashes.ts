@@ -2,7 +2,7 @@
 // bytes in hex. Set on upload (modules/files/page-upload.ts); older files and those
 // stored by other paths (copies, imports) get theirs from the hash worker,
 // a few at a time in the background, and on demand before the media
-// library lists duplicates (modules/files/file-duplicates.ts). An upload that cannot
+// library lists duplicates (modules/whiteboards/file-duplicates.ts). An upload that cannot
 // be read gets '' (unknown, not tried again). Files of end-to-end encrypted
 // spaces are hashed as stored – their ciphertext never equals anything.
 //

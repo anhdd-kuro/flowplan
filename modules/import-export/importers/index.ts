@@ -25,7 +25,7 @@ import type { Identity } from "@/modules/shared/types";
 import type { PoolJobOptions } from "@/modules/platform/worker-pool";
 
 // File pages (#936) take the largest file the person may upload, as a PDF
-// dropped on the sidebar (modules/files/upload-request.ts): a larger PDF is skipped
+// dropped on the sidebar (modules/databases/upload-request.ts): a larger PDF is skipped
 // and named in the warnings.
 export const pdfTooLarge = (name: string, mb: number) => `${name}: größer als die ${mb} MB, die du hochladen kannst – übersprungen.`;
 async function withinUploadLimit(user: Identity, tree: ImportTree) {

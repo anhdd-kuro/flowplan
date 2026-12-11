@@ -28,7 +28,7 @@ import { encryptionKeyStatus } from "@/modules/platform/encryption";
 import { storageStatus } from "@/modules/platform/storage";
 import { ldapStatus } from "@/modules/auth/ldap-auth";
 import { localLoginEnabled } from "@/modules/auth/local-auth";
-import { instanceAiSettings } from "@/modules/ai/settings";
+import { instanceAiSettings } from "@/modules/instance/ai-instance-settings";
 import { activeAlerts, opsEventSummary, requireOpsAdmin, storedMaintenance, workerStatuses } from "./admin-ops";
 import { pendingRestore } from "./instance-backup";
 import { activeSeries, aiUsage, liveNumbers, requestSeries, storageTrend } from "@/modules/platform/metrics";

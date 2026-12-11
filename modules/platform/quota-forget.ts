@@ -1,11 +1,13 @@
 // A deleted or merged account's AI quota (modules/ai/quota.ts): its usage
 // stays in the instance's totals without a person; its own rule goes. Out
 // of the quota file so the account deletion (modules/platform/metrics.ts)
-// does not import the whole quota.
+// does not import the whole quota. In platform, with the two usage tables
+// (platform/db-schema/ai-quota-usage.ts, ai-quota-after-usage.ts), so the
+// platform's metrics clean-up needs nothing of the AI module.
 import { and, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { aiQuotaAfterUsageTable } from "./db-schema/ai-quota-after-usage";
-import { aiQuotaUsageTable } from "./db-schema/ai-quota-usage";
+import { aiQuotaAfterUsageTable } from "@/modules/platform/db-schema/ai-quota-after-usage";
+import { aiQuotaUsageTable } from "@/modules/platform/db-schema/ai-quota-usage";
 import { aiModelRulesTable } from "@/modules/platform/db-schema/ai-model-rules";
 import { aiQuotaRulesTable } from "@/modules/platform/db-schema/ai-quota-rules";
 

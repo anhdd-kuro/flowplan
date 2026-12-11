@@ -22,7 +22,7 @@ import { deliver } from "./hub";
 import "./guest-extras";
 import { callHasRoom, callMode, SCREENS_FULL, screensFull, videoAllowed } from "@/modules/shared/limits";
 import { delivered, isDirect, overBudget, signalSchema } from "./signal";
-import { iceConfig } from "./turn";
+import { iceConfig } from "@/modules/instance/turn";
 import { announceCall, callOf, callRow, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, SEEN_EVERY_MS } from "./store";
 import { joinNeedsConsent, type RecordingStatus } from "./media-rules";
 import { all } from "@/modules/platform/db";

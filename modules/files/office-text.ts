@@ -1,4 +1,4 @@
-import { readZip } from "@/modules/import-export/archive";
+import { readZip } from "@/modules/instance/read-zip";
 import { decode } from "@/modules/shared/xml-entities";
 
 // Text of Office Open XML and OpenDocument files for the search index.
