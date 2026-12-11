@@ -17860,6 +17860,35 @@
         "app/whiteboard-board.css"
       ],
       "note": "Tailwind: page card frame, heading, selected scroll area, document sizing and status. The shared card title rule truncates the heading. The light canvas document palette stays scoped to dark mode. Imported document descendants retain their cascade in the board sheet."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-error-what strong.mon-restart-when",
+        ".mon-restart-log",
+        ".mon-restart-filters",
+        ".mon-restart-filters .security-incident-count"
+      ],
+      "prefixes": [
+        "mon-restart-"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-restarts.tsx"
+      ],
+      "note": "Tailwind: restart filter alignment, count margin, timestamp color and scrollable log."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-errgroup summary > .status-badge"
+      ],
+      "selectors": [
+        ".mon-errgroup summary > .status-badge"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-restarts.tsx"
+      ],
+      "note": "Tailwind: only restart summaries render a direct status badge. Error summaries keep their shared grid and nested badges."
     }
   ]
 }

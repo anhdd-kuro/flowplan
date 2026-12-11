@@ -2063,6 +2063,37 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+const monitoringRestarts = (mode = "list") => async (page, ctx) => {
+  const logLines = Array.from({ length: 40 }, (_, i) => `worker: retry ${i + 1}`);
+  const rows = ["crash", "clean"].map((reason, i) => {
+    const at = FIXED_TIME.getTime() - (i + 1) * 3600000;
+    return { id: reason, reason, at, endedAt: at, previousStart: at - 3600000, uptimeMs: 3600000,
+      host: "worker", instance: "worker-1", version: "1.0", signal: i ? "SIGTERM" : null,
+      code: i ? 0 : 1, memory: null, error: i ? null : "Worker stopped", lines: i ? 0 : logLines.length, incident: !i };
+  });
+  await page.route("**/api/admin/monitoring?view=restarts&**", (route) => {
+    const filtered = new URL(route.request().url()).searchParams.get("only") === "unexpected";
+    const restarts = filtered ? rows.slice(0, 1) : rows;
+    return route.fulfill({ json: { restarts, offset: 0, total: restarts.length, more: false,
+      counts: { all: 2, unexpected: 1 }, keepDays: 30, unexpected24h: 1, incident: null } });
+  });
+  await page.route("**/api/admin/monitoring?view=restart&id=crash", (route) =>
+    route.fulfill({ json: { ...rows[0], errorText: rows[0].error, logLines, heartbeat: null } }));
+  await settingsSection(page, ctx, "#settings/instance/monitoring/restarts", '[data-testid="restart-row"]');
+  const list = page.getByTestId("restart-row");
+  if (mode === "filtered") {
+    await page.getByTestId("restarts-unexpected").click();
+    await list.nth(1).waitFor({ state: "detached" });
+  }
+  if (await list.count() !== (mode === "filtered" ? 1 : 2) || await list.first().locator("code").textContent() !== rows[0].error)
+    throw new Error("Unexpected restart rows");
+  if (mode === "expanded") {
+    await list.first().locator("summary").click();
+    const log = page.getByTestId("restart-log");
+    await visible(log);
+    if (await log.textContent() !== logLines.join("\n")) throw new Error("Unexpected restart log");
+  }
+};
 const monitoringEvents = (mode = "recent") => async (page, ctx) => {
   const filtered = mode === "filtered";
   const events = mode === "empty" ? [] : [
@@ -4494,6 +4525,11 @@ export const STATES = [
   { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
   { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
   { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
+  { name: "monitoring-restarts", open: monitoringRestarts() },
+  { name: "monitoring-restarts-expanded", open: monitoringRestarts("expanded") },
+  { name: "monitoring-restarts-filtered", open: monitoringRestarts("filtered") },
+  { name: "monitoring-restarts-dark", dark: true, open: monitoringRestarts("expanded") },
+  { name: "phone-monitoring-restarts", phone: true, open: monitoringRestarts("expanded") },
   { name: "monitoring-recent", open: monitoringEvents() },
   { name: "monitoring-recent-dark", dark: true, open: monitoringEvents() },
   { name: "phone-monitoring-recent", phone: true, open: monitoringEvents() },
