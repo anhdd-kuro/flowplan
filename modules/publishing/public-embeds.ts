@@ -5,7 +5,7 @@ import { cellText, computedCells, queryRows } from "@/modules/database-model/dat
 import { database, publicRows as rows } from "@/modules/api/api";
 import { availableLinkedViews, parseLinkedAttributes } from "@/modules/databases/linked-views";
 import { displayText } from "@/modules/database-model/field-format";
-import { publicFieldsOf } from "./shared-content";
+import { publicFieldsOf } from "@/modules/record-access/public-fields";
 import type { Page } from "@/modules/shared/types";
 import { resolveThisRecord, type ThisRecord } from "@/modules/database-model/this-record";
 

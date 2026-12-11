@@ -8,7 +8,7 @@
 // - Access is the link's own (modules/publishing/publication.ts publicPage): password and
 //   end date (modules/publishing/share-access.ts), the pages of the share.
 // - Only public properties: every property the card mapping reads must be
-//   public (publicFieldIds, modules/publishing/shared-content.ts) – else there are no cards
+//   public (publicFieldIds, modules/record-access/public-fields.ts) – else there are no cards
 //   at all, as in the app (rather none than half). Private records never.
 // - Documents go out as on the published page (publishedHtml): files only
 //   through the share's own paths, links outside the share removed.
@@ -23,7 +23,7 @@ import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
-import { publicFieldIds } from "@/modules/publishing/shared-content";
+import { publicFieldIds } from "@/modules/record-access/public-fields";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "./study-content";

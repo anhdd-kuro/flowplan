@@ -2,6 +2,33 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "modules/publishing/ui/public-page.tsx",
+      "names": [
+        "renderPublishedPage"
+      ],
+      "to": [
+        "modules/publishing/ui/public-page.tsx",
+        "modules/record-access/public-fields.ts"
+      ],
+      "note": "Compute public field IDs once for visible properties and both record breadcrumb titles."
+    },
+    {
+      "from": "tests/public-formulas.test.ts",
+      "names": [],
+      "to": [
+        "tests/public-formulas.test.ts"
+      ],
+      "note": "Import the unchanged public field visibility rules from record-access."
+    },
+    {
+      "from": "tests/public-nav.test.ts",
+      "names": [],
+      "to": [
+        "tests/public-nav.test.ts"
+      ],
+      "note": "Import the unchanged public field visibility rules from record-access."
+    },
+    {
       "from": "modules/documents/restore-block.ts",
       "names": [
         "textBlocks"

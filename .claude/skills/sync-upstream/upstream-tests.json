@@ -2789,6 +2789,14 @@
       "upstream": "77bcc238d539be1152ece4466597f2f6cb1568f8",
       "fork": "f4832957f5834e4fb00fe337e8c80441d954f40e"
     },
+    "tests/public-formulas.test.ts": {
+      "upstream": "77fc2eb950f0baac441f2ebbd87e90a41ac0a7ff",
+      "fork": "b5aa40504e9abedebd67aa60d599310f146195b3"
+    },
+    "tests/public-nav.test.ts": {
+      "upstream": "76ac966517bc1e945cbf11114818086a61935932",
+      "fork": "8647991b9a9b0e6ea6c08252954d715fa6b0f745"
+    },
     "tests/public-study.test.ts": {
       "upstream": "4b18cf6c016f2a7bdc43f02d80610d47e37903a5",
       "fork": "f6bf9bec9ec1aefd34c3489eafcb8343357b6a24"

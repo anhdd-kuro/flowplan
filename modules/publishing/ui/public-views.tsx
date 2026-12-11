@@ -23,7 +23,7 @@ import {
   parseRecurrence,
   shiftDateValue,
 } from "@/modules/shared/recurrence";
-import { publicField, publicFieldIds } from "@/modules/publishing/shared-content";
+import { publicField, publicFieldIds } from "@/modules/record-access/public-fields";
 import { publicStudyMapping } from "@/modules/study/shared-study";
 import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Row, View } from "@/modules/shared/types";

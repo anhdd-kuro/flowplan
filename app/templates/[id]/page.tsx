@@ -2,7 +2,7 @@ import { serverT } from "@/modules/i18n/i18n-server";
 import { notFound } from "next/navigation";
 import { publicTemplate } from "@/modules/templates/public-templates";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
-import { publicField } from "@/modules/publishing/shared-content";
+import { publicField } from "@/modules/record-access/public-fields";
 import { displayText } from "@/modules/database-model/field-format";
 import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
