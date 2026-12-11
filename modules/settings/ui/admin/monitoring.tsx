@@ -97,7 +97,7 @@ export default function MonitoringSection() {
   return (
     <div className="mon">
       <TabBar tab={tab} names={names} onOpen={open} />
-      <div className="mon-panel" role="tabpanel" id={`mon-panel-${tab}`} aria-labelledby={`mon-tab-${tab}`} data-tab={tab}>
+      <div className="[&>.setting-group]:min-w-0 [&>.setting-group]:m-0 [&>.setting-group]:mb-3.5 [&>.danger-zone]:mt-0" role="tabpanel" id={`mon-panel-${tab}`} aria-labelledby={`mon-tab-${tab}`} data-tab={tab}>
         {tab === "overview" && <OverviewTab />}
         {tab === "usage" && (
           <UsageTab

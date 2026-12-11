@@ -1,37 +1,3 @@
-/* Administration → Überwachung (modules/settings/ui/admin/monitoring.tsx):
-   five tabs, each a grid of cards – two columns on wide main columns, one
-   on narrow ones, the cards of a row equally high, wide cards across both.
-   The overview has even health tiles and a row of five key figures. Sizes
-   follow the main column (container "main"), so the side panels do not
-   break the layout. */
-
-/* ---------- A tab's cards ---------- */
-.mon-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-.mon-grid > *,
-.mon-panel > .setting-group {
-  min-width: 0;
-  margin: 0;
-}
-.mon-panel > .setting-group {
-  margin-bottom: 14px;
-}
-/* Across both columns: the request chart, the error details and those of
-   external services, the restarts, the Litestream replica, the workers'
-   table, the alerts' form and the quick actions. */
-.mon-grid > :is(.wide, #errors, #upstream, #restarts, #workers, #litestream, #alerts) {
-  grid-column: 1 / -1;
-}
-/* Statistics and their danger zone close the operations tab. */
-.mon-panel > .danger-zone {
-  margin-top: 0;
-}
-
 /* ---------- Errors in detail: one row per kind, opened in place ---------- */
 .mon-errors {
   display: grid;
@@ -131,11 +97,6 @@
   user-select: all;
 }
 /* ---------- Narrower main columns ---------- */
-@container main (max-width: 875px) {
-  .mon-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @container main (max-width: 640px) {
   .mon-errgroup summary {
     grid-template-columns: minmax(0, 1fr);

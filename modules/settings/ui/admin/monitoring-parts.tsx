@@ -80,9 +80,13 @@ export function RangePicker({ range, onRange }: { range: Range; onRange: (range:
   );
 }
 
-// The tabs' grid: two columns on wide screens, one on narrow ones.
+// In the settings body, setting groups keep the shell’s own bottom margin.
 export function Grid({ children }: { children: ReactNode }) {
-  return <div className="mon-grid">{children}</div>;
+  return (
+    <div className="display-grid grid-cols-2 comms-narrow:grid-cols-1 items-stretch gap-3.5 mb-3.5 *:min-w-0 [&>:not(.settings-body_.setting-group)]:m-0 [&>:is(.wide,#errors,#upstream,#restarts,#workers,#litestream,#alerts)]:col-span-full">
+      {children}
+    </div>
+  );
 }
 
 // A bar of a share without a style attribute (strict CSP): an SVG rect.
