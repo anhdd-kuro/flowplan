@@ -1,7 +1,7 @@
 // The reader's language on the server (pages, layouts, API answers).
 import { cookies, headers } from "next/headers";
-import { LOCALE_COOKIE, pickLocale, translate, type Locale } from "./i18n";
-import { translateLabel } from "./i18n-labels";
+import { LOCALE_COOKIE, pickLocale, type Locale } from "./i18n";
+import { translatorFor } from "./i18n-labels";
 import { currentUser } from "@/modules/auth/auth";
 import { fixedLanguage } from "./user-locale";
 import { ensureCatalog } from "./i18n-catalogs-server";
@@ -26,8 +26,5 @@ async function profileLanguage() {
 }
 // Like useT(): t(de, en), or t(label) for the German tables in lib.
 export async function serverT() {
-  const locale = await requestLocale();
-  const pick = translate(locale);
-  return (de: string, en?: string) =>
-    en === undefined ? translateLabel(de, locale) : pick(de, en);
+  return translatorFor(await requestLocale());
 }

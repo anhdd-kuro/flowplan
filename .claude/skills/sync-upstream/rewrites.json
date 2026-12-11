@@ -2,6 +2,39 @@
   "$comment": "Upstream declarations the fork re-implemented instead of moving. Read by port-list.mjs: an upstream change to one of them is reported as `rewritten` with its diff, to be ported by hand. `from` is the fork path of the upstream file (after move.mjs), `names` the top-level declarations (exported or not; \"(module scope)\" for top-level statements such as a loop), `to` the fork file or files that hold the fork's version, `note` what the fork did, in one sentence. Moved code (same text, other file) goes to redirects.json instead. Styles the fork re-implemented (a module converted to Tailwind) are CSS entries: `from` the fork path of the style sheet, and `names: [\"*\"]` (every rule), `selectors` (rules with one of these selectors) and/or `prefixes` (rules using a class with one of these prefixes, in any style sheet), `to` what holds the styles now; see css-rules.mjs.",
   "rewrites": [
     {
+      "from": "modules/i18n/ui/i18n.tsx",
+      "names": [
+        "useT"
+      ],
+      "to": [
+        "modules/i18n/ui/i18n.tsx",
+        "modules/i18n/i18n-labels.ts"
+      ],
+      "note": "The hook memoizes the label-aware translator shared with serverT."
+    },
+    {
+      "from": "modules/i18n/i18n-server.ts",
+      "names": [
+        "serverT"
+      ],
+      "to": [
+        "modules/i18n/i18n-server.ts",
+        "modules/i18n/i18n-labels.ts"
+      ],
+      "note": "The request selects the locale and uses the label-aware translator shared with useT."
+    },
+    {
+      "from": "modules/workflows/ui/model.ts",
+      "names": [
+        "useStableT"
+      ],
+      "to": [
+        "modules/workflows/ui/model.ts",
+        "modules/i18n/ui/i18n.tsx"
+      ],
+      "note": "The workflow editor exposes the stable useT hook under its existing name."
+    },
+    {
       "from": "modules/instance/instance-settings.ts",
       "names": [
         "defaults"

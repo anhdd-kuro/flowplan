@@ -5,7 +5,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { LOCALE_COOKIE, translate, type Locale } from "@/modules/i18n/i18n";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
-import { translateLabel } from "@/modules/i18n/i18n-labels";
+import { translatorFor } from "@/modules/i18n/i18n-labels";
 import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/document-model/save-status";
 
 // Without a provider (a React root of its own in the editor): the page's
@@ -26,11 +26,8 @@ export function useLocale() {
 // methods reloaded themselves in a loop – about 200,000 requests a day while
 // the account settings were open).
 export function useT() {
-  const locale = useContext(LocaleContext);
-  return useMemo(() => {
-    const pick = translate(locale);
-    return (de: string, en?: string) => (en === undefined ? translateLabel(de, locale) : pick(de, en));
-  }, [locale]);
+  const locale = useLocale();
+  return useMemo(() => translatorFor(locale), [locale]);
 }
 // Stores the language for this address. Copies of the cookie for parent
 // domains (flowplan.org shares one with the website and the docs) are

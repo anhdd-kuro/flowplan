@@ -7,10 +7,8 @@ import { aiFieldOutputs, isTrigger, nodeSpec, NODE_TYPES, PORT_TEXT, RECORD_OUTP
 import { nodePorts, outgoing, type GraphIssue, type WorkflowGraph, type WorkflowNode } from "@/modules/workflows/graph";
 import { toDisplay, type DisplayContext } from "@/modules/workflows/placeholders";
 import type { Field } from "@/modules/shared/types";
-import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
-import { translateLabel } from "@/modules/i18n/i18n-labels";
-import { useMemo } from "react";
-import { useLocale } from "@/modules/i18n/ui/i18n";
+import { localeTag, type Locale } from "@/modules/i18n/i18n";
+export { useT as useStableT } from "@/modules/i18n/ui/i18n";
 
 export type T = (de: string, en?: string) => string;
 export type Person = { id: string; name: string; email?: string };
@@ -401,16 +399,6 @@ export function duration(ms: number | null | undefined, locale: Locale) {
   if (ms < 1000) return `${ms} ms`;
   if (ms < 60_000) return `${(ms / 1000).toLocaleString(tag, { maximumFractionDigits: 1 })} s`;
   return `${Math.round(ms / 60_000)} min`;
-}
-
-// useT() with a stable identity per language (useT() makes a new function on
-// every render; the canvas derives its nodes from it).
-export function useStableT(): T {
-  const locale = useLocale();
-  return useMemo(() => {
-    const pick = translate(locale);
-    return (de: string, en?: string) => (en === undefined ? translateLabel(de, locale) : pick(de, en));
-  }, [locale]);
 }
 
 // The difference of two graphs (§10.2 draft changes, §10.5 versions):

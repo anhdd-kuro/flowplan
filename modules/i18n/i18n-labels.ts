@@ -172,3 +172,8 @@ export function translateLabel(text: string, locale: Locale) {
   }
   return text;
 }
+
+export function translatorFor(locale: Locale) {
+  const pick = translate(locale);
+  return (de: string, en?: string) => (en === undefined ? translateLabel(de, locale) : pick(de, en));
+}
