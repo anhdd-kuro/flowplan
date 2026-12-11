@@ -17834,6 +17834,26 @@
     {
       "from": "modules/drawio/ui/drawio-editor.tsx",
       "names": [
+        "toolButton"
+      ],
+      "to": [
+        "modules/editor-kit/diagram-tools.ts"
+      ],
+      "note": "Draw.io and Mermaid use diagramToolButton for identical DOM and event handling."
+    },
+    {
+      "from": "modules/editor-kit/diagram-tools.ts",
+      "names": [
+        "button"
+      ],
+      "to": [
+        "modules/editor-kit/diagram-tools.ts"
+      ],
+      "note": "The button factory is exported as diagramToolButton for both diagram editors."
+    },
+    {
+      "from": "modules/drawio/ui/drawio-editor.tsx",
+      "names": [
         "offlineOn"
       ],
       "to": [

@@ -37,6 +37,16 @@ test("the editor block opens the current diagram and keeps its stored picture in
     block.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter" }) as unknown as KeyboardEvent);
     assert.equal(opened[0]?.xml, "<diagram/>");
     assert.equal(opened[0]?.getPos?.(), 0);
+    const edit = block.querySelectorAll("button")[1]!;
+    let bubbled = 0;
+    block.addEventListener("keydown", () => bubbled++);
+    block.addEventListener("click", () => bubbled++);
+    edit.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }) as unknown as KeyboardEvent);
+    const click = new win.MouseEvent("click", { bubbles: true, cancelable: true });
+    edit.dispatchEvent(click as unknown as MouseEvent);
+    assert.equal(click.defaultPrevented, true);
+    assert.equal(bubbled, 0);
+    assert.equal(opened.length, 2);
     editor.setEditable(false);
     assert.equal(block.getAttribute("role"), "figure");
     assert.equal(block.querySelector("img")?.src, drawioImageUrl(svg));
