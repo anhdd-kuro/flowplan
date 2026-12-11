@@ -38,28 +38,11 @@ import { Select } from "@/modules/ui/ui/select";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
 import { rememberMoveTarget, type MoveTarget } from "@/modules/database-model/move-targets";
 import { RULES_MAX, RULE_TEXT_MAX, type RuleField, type SortRule, type SortTier } from "@/modules/capture/inbox-sort-match";
+import type { SortFile, SortItem, sortQueue } from "../inbox-sort";
 import type { UndoState } from "@/modules/app-shell/undo";
 import type { Command } from "@/modules/app-shell/optimistic-commands";
 
-type SortFile = { id: string; name: string; kind: "audio" | "image" | "file" };
-type SortItem = {
-  rowId: string;
-  version: number;
-  title: string;
-  preview: string;
-  files: SortFile[];
-  createdAt: string;
-  suggestion: { target: string; tier: SortTier; ruleId?: string } | null;
-};
-type Queue = {
-  inbox: { id: string; title: string; workspaceId: string };
-  total: number;
-  items: SortItem[];
-  destinations: MoveTarget[];
-  rules: SortRule[];
-  titleText: boolean;
-  ai: boolean;
-};
+type Queue = Awaited<ReturnType<typeof sortQueue>>;
 type AiProposal = { state: "loading" } | { state: "failed" } | { state: "done"; target: string | null; title: string; content: string };
 type Undo = { label: string; commands: Command[] };
 
