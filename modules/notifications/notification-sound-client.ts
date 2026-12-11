@@ -2,9 +2,8 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_NOTIFICATION_SOUND, SOUND_TONES, notificationSoundOf, tonesLength, type NotificationSound, type Tone } from "@/modules/shared/notification-sound";
 
 // "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts) in the
-// browser: the setting (from the bootstrap and the settings), the sounds
-// drawn with the Web Audio API, and the person's own changes in this
-// browser (so their own rules and workflows stay quiet).
+// browser: the setting (from the bootstrap and the settings) and the sounds
+// drawn with the Web Audio API.
 //
 // Autoplay: browsers let a page make sound only after the person clicked,
 // tapped or typed in it. The AudioContext is created (or resumed) on the
@@ -109,23 +108,4 @@ export function playTones(tones: readonly Tone[], gesture = false): boolean {
   } catch {
     return false;
   }
-}
-
-// The person's own changes in this browser (every POST of modules/ui/ui/ui.tsx
-// api()), shared by its tabs: a rule or workflow they set off themself
-// makes no sound (modules/shared/notification-sound.ts SELF_CAUSED_KINDS).
-const OWN_KEY = "flowplan:own-change";
-let ownAt = 0;
-export function noteOwnAction(now = Date.now()) {
-  ownAt = now;
-  try {
-    localStorage.setItem(OWN_KEY, String(now));
-  } catch {}
-}
-export function ownActionAgo(now = Date.now()) {
-  let at = ownAt;
-  try {
-    at = Math.max(at, Number(localStorage.getItem(OWN_KEY)) || 0);
-  } catch {}
-  return at ? now - at : Infinity;
 }

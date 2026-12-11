@@ -22,9 +22,10 @@
 // window plays only while focused – or always when its notifications are off.
 import { useEffect, useRef, type RefObject } from "react";
 import { api } from "@/modules/ui/ui/ui";
+import { ownActionAgo } from "@/modules/ui/own-action";
 import { desktopApp, nativeApp } from "@/modules/ui/native-app";
 import { rememberKnown, soundDecision, type SoundItem } from "@/modules/shared/notification-sound";
-import { armAudioUnlock, audioUnlocked, notificationSound, ownActionAgo, playNotificationSound } from "@/modules/notifications/notification-sound-client";
+import { armAudioUnlock, audioUnlocked, notificationSound, playNotificationSound } from "@/modules/notifications/notification-sound-client";
 
 type Feed = { now: string; notifications: SoundItem[] };
 const knownKey = (userId: string) => `flowplan:notifications-heard:${userId}`;

@@ -743,7 +743,6 @@
     "modules/ui/ui/legal-footer-server.tsx -> modules/publishing/content-reports.ts",
     "modules/ui/ui/ui.tsx -> modules/document-model/page-mode-client.ts",
     "modules/ui/ui/ui.tsx -> modules/files/ui/image-placeholder.ts",
-    "modules/ui/ui/ui.tsx -> modules/notifications/notification-sound-client.ts",
     "modules/ui/ui/ui.tsx -> modules/page-locks/unlock-signal.ts",
     "modules/whiteboards/ui/ai-panel.tsx -> modules/ai/client.ts",
     "modules/whiteboards/ui/ai-panel.tsx -> modules/ai/ui/ai-context.tsx",
