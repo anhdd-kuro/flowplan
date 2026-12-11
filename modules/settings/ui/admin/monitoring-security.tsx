@@ -36,6 +36,8 @@ export default function SecurityTab({ range, onRange, slot, onSlot }: { range: R
   );
 }
 
+const totalItem = "display-grid min-w-0 gap-px px-2.5 py-2 rounded-md bg-surface";
+
 function Refused({ d }: { d: MonitoringSecurityTab }) {
   const t = useT();
   const kinds = [
@@ -50,17 +52,17 @@ function Refused({ d }: { d: MonitoringSecurityTab }) {
       title={t("Abgewiesene Anfragen", "Refused requests")}
       description={t("Pro Tag, 14 Tage – ein Anstieg deutet auf Angriffe oder zu knappe Grenzen.", "Per day, 14 days – a rise points to attacks or limits that are too tight.")}
     >
-      <ul className="mon-totals">
+      <ul className="display-grid grid-cols-2 health-compact:grid-cols-1 gap-2 m-0 mb-3 p-0 list-none">
         {kinds.map(([key, , long]) => (
-          <li key={key}>
-            <span>{long}</span>
-            <strong>{t(`${num(d.refused.totals[key].day)} in 24 Std.`, `${num(d.refused.totals[key].day)} in 24 h`)}</strong>
-            <small>{t(`${num(d.refused.totals[key].hour)} in der letzten Stunde · ${num(d.refused.totals[key].week)} in 7 Tagen`, `${num(d.refused.totals[key].hour)} in the last hour · ${num(d.refused.totals[key].week)} in 7 days`)}</small>
+          <li key={key} className={totalItem}>
+            <span className="text-secondary-text text-[0.75rem]">{long}</span>
+            <strong className="text-[0.875rem] tabular-nums">{t(`${num(d.refused.totals[key].day)} in 24 Std.`, `${num(d.refused.totals[key].day)} in 24 h`)}</strong>
+            <small className="text-muted-foreground text-[0.71875rem]">{t(`${num(d.refused.totals[key].hour)} in der letzten Stunde · ${num(d.refused.totals[key].week)} in 7 Tagen`, `${num(d.refused.totals[key].hour)} in the last hour · ${num(d.refused.totals[key].week)} in 7 days`)}</small>
           </li>
         ))}
-        <li>
-          <span>{t("Anonyme Uploads heute", "Anonymous uploads today")}</span>
-          <strong>{bytes(d.refused.anonymousBytesToday)}</strong>
+        <li className={totalItem}>
+          <span className="text-secondary-text text-[0.75rem]">{t("Anonyme Uploads heute", "Anonymous uploads today")}</span>
+          <strong className="text-[0.875rem] tabular-nums">{bytes(d.refused.anonymousBytesToday)}</strong>
         </li>
       </ul>
       <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />

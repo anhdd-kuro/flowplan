@@ -18520,6 +18520,20 @@
       "note": "Tailwind: shared native disclosures for error details and restart history, including the stack styling used by the issue preview. Gallery and browser-test hooks stay on their elements."
     },
     {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-totals",
+        ".mon-totals li",
+        ".mon-totals span",
+        ".mon-totals strong",
+        ".mon-totals small",
+        "@container main (max-width: 520px) › .mon-actions, .mon-totals"
+      ],
+      "classes": ["mon-totals"],
+      "to": ["modules/settings/ui/admin/monitoring-security.tsx", "modules/ui/ui/tailwind.css"],
+      "note": "Tailwind: refused request totals and their single-column container layout. The shared breakpoint still styles .mon-actions in globals.css."
+    },
+    {
       "from": "app/admin-monitoring.css",
       "names": [
         ".mon-errors-tools",
