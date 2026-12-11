@@ -30,7 +30,8 @@ import { BoardColors, DARK_CANVAS_CLASS, useBoardColors } from "./board-colors";
 import { boardPalette } from "@/modules/whiteboards/whiteboard-display-colors";
 import { useDarkCanvas } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
 // Racks, devices and cables (#90): the same drawing as the exports.
-import { applyRackLayout, cableStyle, isCable } from "@/modules/whiteboards/whiteboard-rack";
+import { applyRackLayout, isCable } from "@/modules/whiteboards/whiteboard-rack";
+import { RackCable } from "./rack-cable";
 import { RACK_DEFS, deviceSvg, rackContext, rackSvg } from "@/modules/whiteboards/whiteboard-rack-svg";
 // Pen opacity, highlighter, collapsed frames and own colours (#455).
 import { CaretDown, CaretRight } from "@phosphor-icons/react";
@@ -335,25 +336,7 @@ function ShapeBody({
     case "connector": {
       const { a, b, d, endDir, startDir } = connectorGeometry(item, items);
       if (isCable(item) && item.cable) {
-        // A cable: coloured by its type, its ends marked (highlighted
-        // together while the cable is hovered or selected).
-        const style = cableStyle(item.cable);
-        return (
-          <g>
-            {/* A narrow hit area: cables lie on devices, whose ports stay clickable. */}
-            <path className="wb-cable-hit" d={d} fill="none" stroke="transparent" strokeWidth={5} />
-            <path className="wb-cable-line" d={d} fill="none" stroke={style.color} strokeWidth={style.width} strokeDasharray={style.dash} strokeLinecap="round" strokeLinejoin="round" />
-            <circle className="wb-cable-end" cx={a.x} cy={a.y} r={2.4} fill={style.color} stroke={style.color} />
-            <circle className="wb-cable-end" cx={b.x} cy={b.y} r={2.4} fill={style.color} stroke={style.color} />
-            {item.cable.label && (
-              <foreignObject x={(a.x + b.x) / 2 - 60} y={(a.y + b.y) / 2 - 9} width={120} height={18} className="wb-cable-label-box">
-                <div className="wb-connector-label wb-cable-label">
-                  <span>{item.cable.label}</span>
-                </div>
-              </foreignObject>
-            )}
-          </g>
-        );
+        return <RackCable cable={item.cable} a={a} b={b} d={d} />;
       }
       const color = colors.ink(item.stroke || "#1f2937"),
         width = item.strokeWidth ?? 2;

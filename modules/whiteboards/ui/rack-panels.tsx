@@ -1578,8 +1578,15 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
 
 // ---- on the board ----
 
-// Classes of board elements: cables, and cables while they are hidden.
-export const rackItemClass = (item: WhiteboardItem) => (isCable(item) ? " wb-cable" : "");
+// The raw SVG is also used in exports and library previews. Only the live
+// board's item wrapper adds port hover and selection styles.
+export function rackItemClass(item: WhiteboardItem) {
+  if (item.type === "rack") return " [&.selected_.wb-rack-body]:stroke-wb-rack-selection [&.selected_.wb-rack-body]:stroke-2";
+  if (item.type === "device")
+    return " [&.selected_.wb-device-body]:stroke-wb-rack-selection [&.selected_.wb-device-body]:[stroke-opacity:1] [&.selected_.wb-device-body]:stroke-[0.09375rem]"
+      + " [&_.wb-rack-port_rect:first-child]:[transition:stroke_0.12s] [&_.wb-rack-port:hover_rect:first-child]:stroke-wb-port-highlight [&_.wb-rack-port:hover_rect:first-child]:stroke-[0.0875rem]";
+  return isCable(item) ? " wb-cable [.wb-cables-hidden_&:not(.selected)]:hidden" : "";
+}
 // The focused port, ringed on the board.
 export function RackWorld({ board }: { board: BoardApi }) {
   const focus = useRackFocus();
@@ -1588,7 +1595,7 @@ export function RackWorld({ board }: { board: BoardApi }) {
   if (!device || !board.selection.has(device.id)) return null;
   const at = portAnchor(device, focus.port, board.byId);
   if (!at) return null;
-  return <circle data-ui className="wb-rack-focus" cx={at.x} cy={at.y} r={7 / Math.max(0.4, board.zoom)} strokeWidth={2 / board.zoom} />;
+  return <circle data-ui className="wb-rack-focus fill-none stroke-wb-rack-focus pointer-events-none" cx={at.x} cy={at.y} r={7 / Math.max(0.4, board.zoom)} strokeWidth={2 / board.zoom} />;
 }
 // Arrow keys move devices in their rack by whole units (Alt: height).
 export function rackKey(board: BoardApi, e: React.KeyboardEvent, selected: WhiteboardItem[]) {

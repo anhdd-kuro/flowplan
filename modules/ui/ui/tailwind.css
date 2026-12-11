@@ -1487,6 +1487,25 @@
   --color-wb-port-power: #f08c00;
   --color-wb-role-hover: color-mix(in srgb, currentColor 14%, transparent);
 }
+/* Live cables have a separate hit path. Static previews share their labels,
+ * whose dark colours follow the independent canvas setting. */
+@custom-variant wb-cable-live (&:is(.wb-item.wb-cable *));
+@custom-variant wb-cable-highlight (&:is(.wb-item.wb-cable:is(:hover, .selected) *));
+@custom-variant wb-light-canvas (&:not(.wb-dark-canvas *));
+
+@theme {
+  --color-wb-rack-selection: #4dabf7;
+  --color-wb-port-highlight: #ffd43b;
+  --color-wb-rack-focus: #fab005;
+  --color-wb-cable-ink: #1f2328;
+}
+@utility filter-wb-cable {
+  filter: drop-shadow(0 0 0.125rem rgb(255 255 255 / 90%));
+}
+@utility shadow-wb-cable-label {
+  box-shadow: 0 0 0 0.0625rem rgb(0 0 0 / 15%);
+}
+
 @utility shadow-wb-toggle {
   box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.12);
 }
@@ -1571,6 +1590,7 @@
 @source "../../whiteboards/ui/timeline-item.tsx";
 @source "../../whiteboards/ui/rack-panels.tsx";
 @source "../../whiteboards/ui/rack-card.tsx";
+@source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/draft-field.tsx";
 /* shadcn/ui components for new fork UI (unit U3; components.json aliases.ui). */
 @source "shadcn";
