@@ -1925,7 +1925,7 @@ persönlichen KI-Einstellungen (`modules/shared/features.ts`).
   ist für eine englische Kollegin lesbar: `{{Trigger.Title | truncate: 140}}`.
 - Texte, die der Server erzeugt (Benachrichtigungen über Fehler, Pausen,
   Freigaben; Probelauf-Beschreibungen), in der Sprache der Empfängerin
-  (`modules/i18n/user-locale.ts`). Inhalte, die ein Workflow schreibt, sind die
+  (`modules/platform/user-locale.ts`). Inhalte, die ein Workflow schreibt, sind die
   Texte der Bauenden – keine Übersetzung.
 - Filter `date`/`number` formatieren nach der Sprache der Workflow-Einstellung
   (Standard: Sprache der aktivierenden Person), nicht der Server-Locale.

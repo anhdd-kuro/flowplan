@@ -30,7 +30,7 @@ import { apiTokensTable } from "./db-schema/api-tokens";
 import { idempotencyKeysTable } from "./db-schema/idempotency-keys";
 import { mobileDevicesTable } from "./db-schema/mobile-devices";
 import { sessionsTable } from "./db-schema/sessions";
-import { cookieName } from "@/modules/auth/session-cookie";
+import { cookieName } from "@/modules/platform/session-cookie";
 import { HttpError } from "@/modules/platform/http-error";
 import { localeOfRequest } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";

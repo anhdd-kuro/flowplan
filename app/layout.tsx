@@ -67,7 +67,7 @@ import "./database-phone.css";
 import "./block-display.css";
 import "./home-tasks-widget.css";
 import "./postpone-options.css";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import { localeTag, translate } from "@/modules/i18n/i18n";
 import { siteUrl } from "@/modules/publishing/seo";
 import { LocaleProvider } from "@/modules/i18n/ui/i18n";

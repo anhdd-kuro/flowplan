@@ -36,7 +36,7 @@ import { codeAfterPasskey, hasPasskey, totpEnabled, twoFactorRequired } from "./
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { queueLinkMail } from "@/modules/notifications/mail";
 import { translate, type Locale } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { User } from "@/modules/shared/types";
 import { lockedOut } from "./dormant-accounts";
 

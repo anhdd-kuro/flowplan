@@ -411,7 +411,7 @@ async function mergeEvidence(incidentId: string, add: ProbeEvidence) {
 const BACKGROUND_401 = /^\/api\/(?:live|activity|maintenance|bootstrap|ai\/quota)(?:$|[/?])/;
 const MAX_SEEN = 500;
 
-// Called for every answered request (modules/platform/request-metrics.ts): many 401, 403
+// Called for every answered request (modules/admin/request-metrics.ts): many 401, 403
 // and 404 answers of the API from one address in ten minutes are recorded
 // as one event, which opens an incident. Only *different* requests count:
 // a tab polling a record that was deleted meanwhile, or a page it may no

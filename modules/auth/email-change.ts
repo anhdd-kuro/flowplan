@@ -43,7 +43,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { securityEvent } from "./security-events";
 import { auditAsync } from "@/modules/platform/audit";
 import { translate, type Locale } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { User } from "@/modules/shared/types";
 
 export const EMAIL_CHANGE_HOURS = 24;

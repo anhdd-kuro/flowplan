@@ -6,7 +6,7 @@ import { createContext, useContext, useMemo } from "react";
 import { LOCALE_COOKIE, translate, type Locale } from "@/modules/i18n/i18n";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { translatorFor } from "@/modules/i18n/i18n-labels";
-import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/document-model/save-status";
+import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/i18n/save-status";
 
 // Without a provider (a React root of its own in the editor): the page's
 // language in the browser (DEFAULT_LOCALE when it names none), German on

@@ -1,5 +1,5 @@
 import { PublishedPage } from "@/modules/publishing/ui/public-page";
-import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
+import { PublicLegalFooter } from "@/modules/publishing/ui/legal-footer-server";
 import { ExternalLinkGuard } from "@/modules/publishing/ui/external-link-guard";
 import { publicationMetadata, requestCustomHost } from "@/modules/publishing/publication-meta";
 export const dynamic = "force-dynamic";

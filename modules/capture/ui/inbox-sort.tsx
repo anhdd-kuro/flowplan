@@ -40,11 +40,14 @@ import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/docum
 import { rememberMoveTarget, type MoveTarget } from "@/modules/database-model/move-targets";
 import { RULES_MAX, RULE_TEXT_MAX, type RuleField, type SortRule, type SortTier } from "@/modules/capture/inbox-sort-match";
 import type { SortFile, SortItem, sortQueue } from "../inbox-sort";
-import type { UndoState } from "@/modules/app-shell/undo";
-import type { Command } from "@/modules/app-shell/optimistic-commands";
+import { slot, type Slots } from "@/modules/ui/host-slots";
 
 type Queue = Awaited<ReturnType<typeof sortQueue>>;
 type AiProposal = { state: "loading" } | { state: "failed" } | { state: "done"; target: string | null; title: string; content: string };
+// The shell's undo (the slot "undoFor", modules/app-shell/ui/host-registration.ts) and its types.
+type UndoFor = Slots["undoFor"];
+type UndoState = Parameters<UndoFor>[1];
+type Command = ReturnType<NonNullable<ReturnType<UndoFor>>["commands"]>[number];
 type Undo = { label: string; commands: Command[] };
 
 const ICONS = { space: FolderSimple, page: FileText, database: Table, record: Rows, journal: CalendarCheck } as const;
@@ -160,7 +163,7 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
   async function undoPlan(action: Record<string, unknown>, result: unknown, label: string) {
     // modules/app-shell/undo.ts knows how to take inbox.apply and row.delete back; it
     // needs nothing of the workspace for them.
-    const { undoFor } = await import("@/modules/app-shell/undo");
+    const undoFor = slot("undoFor");
     const state = { boot: { pages: [], spaces: [] } as unknown as UndoState["boot"], data: null };
     const plan = undoFor(action, state, null, result);
     setUndo(plan ? { label, commands: plan.commands(state) } : null);

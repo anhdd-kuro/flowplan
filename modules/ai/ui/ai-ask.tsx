@@ -32,7 +32,7 @@ import { PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { AiActionsPanel, type AiActionsRequest } from "./ai-actions";
 import { AiMarkdown } from "./ai-markdown";
-import { SidebarResize } from "@/modules/app-shell/ui/sidebar-resize";
+import { SidebarResize } from "@/modules/ui/ui/sidebar-resize";
 import { useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { SHEET_HANDLE } from "@/modules/ui/ui/sheet-drag-shared";
 import { useMedia } from "@/modules/ui/ui/use-media";

@@ -9,7 +9,7 @@ import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import {
   applyIncoming,
   cancelIncoming,

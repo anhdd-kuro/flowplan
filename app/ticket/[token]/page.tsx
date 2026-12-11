@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { serverT, requestLocale } from "@/modules/i18n/i18n-server";
+import { serverT, requestLocale } from "@/modules/auth/i18n-server";
 import { HttpError } from "@/modules/platform/http-error";
 import { withContentLocale } from "@/modules/platform/content-locale";
 import { customerTicket } from "@/modules/forms/service-desk";

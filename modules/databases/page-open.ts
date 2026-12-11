@@ -20,7 +20,7 @@
 // preview made anew): the same function on the request thread. The links
 // table of the backlinks, which typing elsewhere keeps marking, is brought
 // up to date here first (modules/document-model/text-links.ts).
-import { pageData, type PageRowsOptions } from "@/modules/api/api";
+import { registeredPageDataReader, type PageRowsOptions } from "@/modules/platform/page-data-reader";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { notePresence, pagePresence } from "@/modules/document-model/page-presence";
 import { withActivity } from "@/modules/document-model/page-activity";
@@ -46,7 +46,7 @@ export function rowsKind(data: unknown): RowsKind | null {
 // null: not the plain answer of a database after all.
 // `rows`: the app's records (modules/databases/row-delta.ts), as the request asked.
 export async function openedDatabaseJson(user: Identity, pageId: string, present: unknown, activity: Record<string, unknown>, rows: PageRowsOptions = {}): Promise<OpenedDatabase | null> {
-  const data = (await pageData(user, pageId, { presence: false, ...rows })) as Record<string, unknown> & { page: { kind: string } };
+  const data = (await registeredPageDataReader()(user, pageId, { presence: false, ...rows })) as Record<string, unknown> & { page: { kind: string } };
   if (data.page.kind !== "database" || !("database" in data) || !("present" in data) || "locked" in data) return null;
   // An existing key keeps its place; the activity's come last, as with
   // withActivity()'s spread.

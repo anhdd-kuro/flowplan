@@ -9,7 +9,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { dateFormats, formulaFormats, numberFormats } from "@/modules/database-model/field-format";
@@ -223,7 +224,7 @@ async function save(
   extra: { optionRenames?: OptionRename[]; relation?: Record<string, unknown> } = {},
   withinTransaction = false,
 ) {
-  await command(
+  await registeredCommandRunner()(
     user,
     { action: "database.update", pageId: page.id, version: db.version, fields, views: db.views, ...extra },
     withinTransaction,

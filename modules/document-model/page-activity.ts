@@ -21,6 +21,54 @@ import { filterAsync } from "@/modules/shared/each-async";
 import { recordSearchVisit } from "@/modules/document-model/search-visits";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 
+// Commands that change a page's content (`pageId`): recorded as an edit
+// (modules/document-model/page-activity.ts); "My activity" counts them from the activity log
+// (modules/home/my-activity.ts).
+export const editActions = new Set([
+  "document.sync",
+  "database.update",
+  "database.settings",
+  "study.settings",
+  "survey.save",
+  "row.schedule",
+  "timeline.cascade",
+  "timeline.link",
+  "timeline.unlink",
+  "timeline.restore",
+  "row.move",
+  "rows.bulk",
+  "rows.transfer",
+  "row.create",
+  "row.document.sync",
+  "rows.import",
+  "row.update",
+  "row.delete",
+  "whiteboard.sync",
+  "notebook.sheet.add",
+  "notebook.sheet.duplicate",
+  "notebook.sheet.delete",
+  "notebook.sheet.move",
+  "notebook.sheet.paper",
+  "notebook.paper",
+  "notebook.import",
+  "notebook.sheet.meta",
+  "notebook.sheet.links",
+  "notebook.sheet.tapes",
+  "notebook.outline",
+  "notebook.outline.add",
+  "notebook.sheets.duplicate",
+  "notebook.sheets.delete",
+  "notebook.trash.restore",
+  "notebook.sheets.transfer",
+  "row.recurrence",
+  "row.repeat",
+  "row.detachOccurrence",
+  "row.appearance",
+  "snapshot.restore",
+  "row.snapshot.restore",
+  "page.update",
+]);
+
 const BASELINE_LIMIT = 300_000;
 const now = () => Date.now();
 const pv = pageVisitsTable;

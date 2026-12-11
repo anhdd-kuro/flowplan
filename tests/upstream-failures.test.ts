@@ -19,7 +19,7 @@ const { AiError } = await import("../modules/ai/transport");
 const details = await import("../modules/platform/error-details");
 const metrics = await import("../modules/platform/metrics");
 const context = await import("../modules/platform/request-context");
-const { startRequestMetrics } = await import("../modules/platform/request-metrics");
+const { startRequestMetrics } = await import("../modules/admin/request-metrics");
 const { serializeError, reviveError } = await import("../modules/platform/worker-pool");
 const { storedError, restoredError } = await import("../modules/platform/background-jobs");
 

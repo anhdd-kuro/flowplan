@@ -54,6 +54,7 @@ import { packageFileName, packageTitle } from "@/modules/shared/marketplace-hand
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
 import { peopleCleaner, publicTemplateContent, type People } from "./marketplace-public-template";
 import type { Identity } from "@/modules/shared/types";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 
 export const MARKETPLACE_LANGUAGES = ["de", "en", "fr", "zh", "multi"] as const;
 
@@ -610,7 +611,7 @@ export async function importPackage(user: Identity, pkg: ParsedPackage, rawTarge
     case "workflow": {
       await requireMember(user, wid, "editor");
       if (!target.spaceId) throw fail("Bitte einen Bereich wählen.");
-      const { command } = await import("@/modules/api/api");
+      const command = registeredCommandRunner();
       const title = (p.data.title || pkg.manifest.title).trim().slice(0, 200) || "Workflow";
       const page = (await command(user, { action: "page.create", workspaceId: wid, spaceId: target.spaceId, parentId: target.parentId ?? undefined, kind: "workflow", title })) as { id: string };
       const imported = (await command(user, { action: "workflow.import", pageId: page.id, data: p.data })) as { unresolved: unknown[] };

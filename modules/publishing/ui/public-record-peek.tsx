@@ -1,6 +1,6 @@
 "use client";
 // Published databases on wide windows (#392): a record opened from a view
-// shows in the side panel beside it (modules/app-shell/ui/side-panel.tsx) instead of
+// shows in the side panel beside it (modules/settings-kit/ui/side-panel.tsx) instead of
 // as a page of its own – decided by the window's width, not the device.
 // The record's published page is fetched and its content (title,
 // properties, text) shown in the panel; "Als Seite öffnen" leads to that
@@ -13,7 +13,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { RECORD_DOCK_MEDIA } from "@/modules/ui/side-panel";
 import { recordLinkOf } from "@/modules/publishing/public-nav";
 
-const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));
+const SidePanel = lazy(() => import("@/modules/settings-kit/ui/side-panel"));
 
 // What of the record's page the panel shows: not the page's frame (header,
 // publication line, back link, path, footer) nor anything that runs.

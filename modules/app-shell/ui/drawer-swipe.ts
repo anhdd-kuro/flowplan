@@ -15,8 +15,8 @@
 import "@/modules/app-shell/ui/drawer-swipe.css";
 import { useEffect, useRef } from "react";
 import { canScrollBack, sidewaysBoxes } from "@/modules/app-shell/sideways-scroll";
-import { OPEN_EDGE, drawerSwipeApplies, openFrom } from "@/modules/app-shell/edge-swipe";
-import { edgeSwipePref, onEdgeSwipePref, reportEdgeSwipe } from "@/modules/app-shell/edge-swipe-pref";
+import { OPEN_EDGE, drawerSwipeApplies, openFrom } from "@/modules/ui/edge-swipe";
+import { edgeSwipePref, onEdgeSwipePref, reportEdgeSwipe } from "@/modules/ui/edge-swipe-pref";
 import { nativeApp, nativeHaptic } from "@/modules/ui/native-app";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 

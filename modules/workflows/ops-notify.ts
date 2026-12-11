@@ -14,7 +14,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { rememberApprovalTarget } from "@/modules/notifications/notification-targets";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import type { Page } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields, type NotificationFields } from "@/modules/platform/notification-fields";
 

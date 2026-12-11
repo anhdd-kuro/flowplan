@@ -2,7 +2,7 @@ import { PublicOutline } from "@/modules/documents/ui/document-outline";
 import { moduleOff, pageModule } from "@/modules/feature-modules/instance-modules";
 import { coloredChoices } from "./option-chips";
 import { choiceChipClass, columnTint } from "@/modules/database-model/option-colors";
-import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
+import { requestLocale, serverT } from "@/modules/auth/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";

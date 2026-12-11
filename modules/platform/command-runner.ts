@@ -7,9 +7,9 @@
 // import cycle. api.ts registers its command here when it loads; the entries
 // that load api.ts (every route through it, modules/api/data-steps.ts –
 // which instrumentation loads before the automation worker starts – and the
-// job worker thread, modules/api/workers/job-worker.ts) find it registered,
-// and a workflow step reaches it through the node implementations' own
-// command (modules/workflows/nodes/records.ts loads api.ts).
+// job worker thread, modules/api/workers/job-worker.ts) find it registered;
+// a workflow step reaches it the same way (modules/workflows/nodes/records.ts
+// no longer loads api.ts itself).
 // Calling it with nothing registered throws, never silently skips a write.
 // On globalThis because bundles may hold this module more than once (as in
 // modules/workflows/node-registry.ts).

@@ -48,6 +48,7 @@ import { notebookData } from "@/modules/notebooks/notebook";
 import { templateDraftInfo } from "@/modules/templates/template-drafts";
 import { workflowState } from "@/modules/workflows/store";
 import { mapAsync } from "@/modules/shared/each-async";
+import { registerPageDataReader, type PageRowsOptions } from "@/modules/platform/page-data-reader";
 
 // `renew`: an opening (not a refresh) – it keeps the space of a protected
 // page unlocked for another 15 minutes (#950).
@@ -55,7 +56,7 @@ import { mapAsync } from "@/modules/shared/each-async";
 // `rowsSince` only what changed since that cursor; "window": above the
 // threshold none at all, the view loads them in windows (modules/api/row-window.ts).
 // Without it, every visible record in the API's shape.
-export type PageRowsOptions = { rows?: "slim" | "window"; rowsSince?: string };
+export type { PageRowsOptions };
 export async function pageData(user: Identity, pid: string, options: { presence?: boolean; renew?: boolean } & PageRowsOptions = {}) {
   const data = await pageContent(user, pid, options);
   // Tags and property values (#70); none behind a journal PIN or for
@@ -315,3 +316,11 @@ export async function commentReactions(user: Identity, commentId: string) {
   }
   return [...byEmoji.values()];
 }
+
+// Lower modules read a page's answer through modules/platform/page-data-reader.ts.
+declare module "@/modules/platform/page-data-reader" {
+  interface PageDataSlot {
+    read: typeof pageData;
+  }
+}
+registerPageDataReader(pageData);

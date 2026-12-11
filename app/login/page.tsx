@@ -6,7 +6,7 @@ import { currentUser } from "@/modules/auth/auth";
 import Login from "@/modules/auth/ui/login";
 import { loginOptions } from "@/modules/auth/local-auth";
 import { instanceSettings } from "@/modules/instance/instance-settings";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await serverT();

@@ -1057,7 +1057,7 @@
       ]
     },
     {
-      "from": "modules/app-shell/ui/side-panel.tsx",
+      "from": "modules/settings-kit/ui/side-panel.tsx",
       "to": "modules/ui/side-panel.ts",
       "names": [
         "SIDE_DOCK_ROOT"
@@ -2077,7 +2077,7 @@
     },
     {
       "from": "modules/auth/auth.ts",
-      "to": "modules/auth/session-cookie.ts",
+      "to": "modules/platform/session-cookie.ts",
       "names": [
         "cookieName"
       ],
@@ -3134,6 +3134,34 @@
       ]
     },
     {
+      "from": "modules/api/api.ts",
+      "to": "modules/document-model/page-activity.ts",
+      "names": [
+        "editActions"
+      ]
+    },
+    {
+      "from": "modules/database-model/field-format.ts",
+      "to": "modules/i18n/currencies.ts",
+      "names": [
+        "currencies"
+      ],
+      "importers": [
+        "modules/i18n/i18n-labels.ts"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-canvas-pref-client.ts",
+      "to": "modules/ui/dark-theme.ts",
+      "names": [
+        "darkTheme",
+        "useDarkTheme"
+      ],
+      "importers": [
+        "modules/feature-modules/ui/feature-cards.tsx"
+      ]
+    },
+    {
       "from": "modules/ai/client.ts",
       "to": "modules/shared/ai-usable.ts",
       "names": [
@@ -3306,6 +3334,51 @@
       ],
       "importers": [
         "modules/workspaces/workspace-lifecycle.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "to": "modules/feature-modules/ui/feature-suggest-client.ts",
+      "names": [
+        "suggestFeaturesAi"
+      ],
+      "importers": [
+        "modules/feature-modules/ui/feature-assistant.tsx"
+      ]
+    },
+    {
+      "from": "modules/settings/ui/admin/parts.tsx",
+      "to": "modules/settings-kit/ui/admin-status.tsx",
+      "names": [
+        "AdminStatus",
+        "FixLink",
+        "StatusItem"
+      ],
+      "importers": [
+        "modules/ai/ui/ai-settings.tsx"
+      ]
+    },
+    {
+      "from": "modules/app-shell/layout-cookie.ts",
+      "to": "modules/ui/sidebar-width.ts",
+      "names": [
+        "SIDEBAR_WIDTH_KEY",
+        "SIDEBAR_MIN",
+        "SIDEBAR_MAX",
+        "clampSidebar"
+      ],
+      "importers": [
+        "modules/ui/ui/sidebar-resize.tsx"
+      ]
+    },
+    {
+      "from": "modules/api/page-data.ts",
+      "to": "modules/platform/page-data-reader.ts",
+      "names": [
+        "PageRowsOptions"
+      ],
+      "importers": [
+        "modules/databases/page-open.ts"
       ]
     }
   ],

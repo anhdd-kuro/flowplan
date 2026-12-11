@@ -4,7 +4,7 @@
 // and the frames of breakout rooms (modules/calls/breakout-board.ts).
 import * as Y from "yjs";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -34,7 +34,7 @@ export async function changeBoard(user: Identity, page: Page, change: (items: Y.
     doc.transact(() => change(doc.getMap<Y.Map<unknown>>("items"), current));
     const update = Y.encodeStateAsUpdate(doc, before);
     if (update.length <= 2) return;
-    await command(user, { action: "whiteboard.sync", pageId: page.id, generation: stored.generation, update: Buffer.from(update).toString("base64") });
+    await registeredCommandRunner()(user, { action: "whiteboard.sync", pageId: page.id, generation: stored.generation, update: Buffer.from(update).toString("base64") });
   } finally {
     doc.destroy();
   }

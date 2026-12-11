@@ -89,7 +89,8 @@ import { aiJson } from "@/modules/ai/json";
 import { aiStreamResponse } from "@/modules/ai/run";
 import { resolveAi } from "@/modules/ai/resolve";
 import { AI_REASON_TEXT } from "@/modules/shared/features";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { writableFields } from "@/modules/ai/actions";
 import { validateCellPatch } from "@/modules/databases/database-operations";
@@ -1460,7 +1461,7 @@ async function fillRecordProperties(actor: Identity, row: MeetingRow) {
       if (!(error instanceof HttpError) && !(error instanceof z.ZodError)) throw error;
     }
   if (!Object.keys(valid).length) return;
-  await command(actor, { action: "row.update", pageId: page.id, rowId: record.id, version: record.version, cells: valid });
+  await registeredCommandRunner()(actor, { action: "row.update", pageId: page.id, rowId: record.id, version: record.version, cells: valid });
 }
 // After the transcript: a failure here leaves the meeting's status as it is.
 const fillRecordLogged = (actor: Identity, row: MeetingRow) =>
@@ -1597,7 +1598,7 @@ export async function createMeetingFromUpload(user: Identity, input: MeetingUplo
     if (await isEncryptedPage(pageOrDb)) throw new HttpError(409, "Besprechungsnotizen sind in verschlüsselten Bereichen nicht verfügbar.");
     const fields = (await database(pageOrDb.id)).fields;
     const titleField = fields[0];
-    const created = (await command(user, { action: "row.create", pageId: pageOrDb.id, cells: titleField ? { [titleField.id]: title } : {} })) as { id: string };
+    const created = (await registeredCommandRunner()(user, { action: "row.create", pageId: pageOrDb.id, cells: titleField ? { [titleField.id]: title } : {} })) as { id: string };
     rowId = created.id;
     pageId = pageOrDb.id;
     const blockNode = rewriteSchema().nodeFromJSON((htmlJson(html) as { content: Record<string, unknown>[] }).content[0]);

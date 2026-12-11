@@ -104,7 +104,7 @@ import {
   type QuestionId,
 } from "@/modules/feature-modules/feature-assistant";
 import { saveFeatureModules, setFeatureModulesOff, setFeatureModulesStandard, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
-import { suggestFeaturesAi } from "@/modules/ai/client";
+import { suggestFeaturesAi } from "./feature-suggest-client";
 import { serverMessage } from "@/modules/i18n/server-message";
 import type { SetupConfig, SetupNote } from "@/modules/feature-modules/feature-assistant/setup-link";
 import { copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";

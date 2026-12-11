@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AccountLink from "@/modules/auth/ui/account-link";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {

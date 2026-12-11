@@ -46,7 +46,7 @@ import { mailConfig, mailEscape, mailLayout, queueMail, senderAddress } from "@/
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/shared/recurrence";
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";

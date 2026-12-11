@@ -57,7 +57,7 @@ import type { MotionPref } from "@/modules/shared/motion-pref";
 import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { useMotionPref } from "@/modules/ui/motion-pref-client";
 import { prefersReducedMotion } from "@/modules/ui/motion";
-import { useDarkTheme } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
+import { useDarkTheme } from "@/modules/ui/dark-theme";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Switch } from "@/modules/ui/ui/form-primitives";

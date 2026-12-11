@@ -65,7 +65,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";

@@ -17,7 +17,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { schedSentTable } from "./db-schema/sched-sent";
 import { notificationFields } from "@/modules/platform/notification-fields";
 import { contentLocale } from "@/modules/platform/content-locale";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { ensureOccurrencePage, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "@/modules/calls/meetings";
 import { meetingHash } from "@/modules/calls/meeting-rules";
 import { dropStale } from "@/modules/calls/guests";

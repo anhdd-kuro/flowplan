@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AppPasskeyAdd from "@/modules/auth/ui/app-passkey-add";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { isAppPasskeyReturn } from "@/modules/auth/app-passkey";
 import { appPasskeyTokenAccount } from "@/modules/auth/local-auth";
 import { authFrame } from "@/modules/auth/auth-frame";

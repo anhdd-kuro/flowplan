@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { currentUser } from "@/modules/auth/auth";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { apiDocsAllowed } from "@/modules/admin/instance-disclosure";
 import { openApiDocument } from "@/modules/api/openapi";
 

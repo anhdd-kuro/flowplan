@@ -11,8 +11,8 @@
 // (FlowplanApp.forwardState): on Android it then keeps a strip of the right
 // edge from the system's back gesture.
 import { useEffect, useRef } from "react";
-import { atRightEdge, CHEVRON, FORWARD_EDGE, forwardCommits, forwardSwipeOn, forwardTravel } from "@/modules/app-shell/forward-swipe";
-import { edgeSwipePref, onEdgeSwipePref } from "@/modules/app-shell/edge-swipe-pref";
+import { atRightEdge, CHEVRON, FORWARD_EDGE, forwardCommits, forwardSwipeOn, forwardTravel } from "@/modules/ui/forward-swipe";
+import { edgeSwipePref, onEdgeSwipePref } from "@/modules/ui/edge-swipe-pref";
 import { goForward, historySteps, subscribeHistory } from "@/modules/settings-kit/history-nav";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { nativeApp } from "@/modules/ui/native-app";

@@ -10,7 +10,7 @@ import { ArrowLeft, Lock, LockKey, MagnifyingGlass, X } from "@phosphor-icons/re
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
 import { relativeTime } from "@/modules/ui/ui/format";
-import { SidebarResize } from "./sidebar-resize";
+import { SidebarResize } from "@/modules/ui/ui/sidebar-resize";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { DOCLIST_DEFAULT, DOCLIST_MAX, DOCLIST_MIN } from "@/modules/app-shell/layout-cookie";
 import {

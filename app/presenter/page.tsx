@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { PresenterView } from "@/modules/documents/ui/presenter-view";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 
 // Rendered per request: the scripts need the nonce of proxy.ts.
 export const dynamic = "force-dynamic";

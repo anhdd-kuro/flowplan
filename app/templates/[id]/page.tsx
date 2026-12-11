@@ -1,4 +1,4 @@
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { notFound } from "next/navigation";
 import { publicTemplate } from "@/modules/templates/public-templates";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
@@ -9,7 +9,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { catalogRows } from "@/modules/templates/template-rows";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import { computedCells } from "@/modules/database-model/database";
 import type { Row } from "@/modules/shared/types";
 import { templateCategories } from "@/modules/platform/template-categories";

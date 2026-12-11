@@ -6,7 +6,7 @@
 // provider, workspace and person, with errors and response times.
 //
 // Cheap by design: a request only increments counters in memory (no
-// database write per request, modules/platform/request-metrics.ts); once a minute the
+// database write per request, modules/admin/request-metrics.ts); once a minute the
 // finished minutes are written and rolled up into hours (modules/admin/metrics-worker.ts),
 // once an hour today's storage row is refreshed, once a day old rows go.
 // Privacy: only counts are stored – no addresses, paths, user agents or

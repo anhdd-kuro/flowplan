@@ -44,7 +44,7 @@ import { authHooks } from "./auth-hooks";
 import { encryptedLog, sealedKey, type SpaceFlags } from "./e2ee-server";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { translate } from "@/modules/i18n/i18n";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";

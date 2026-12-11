@@ -20,7 +20,7 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { withContentLocale } from "@/modules/platform/content-locale";
 import { retryWhenBusy } from "@/modules/platform/worker-pool";
-import { fixedLanguage, userLocale } from "@/modules/i18n/user-locale";
+import { fixedLanguage, userLocale } from "@/modules/platform/user-locale";
 import { gitConfig, type GitRun } from "@/modules/instance/git-export-config";
 import { syncGit } from "./git-export";
 import { encryptionEnabled, seal } from "@/modules/platform/encryption";

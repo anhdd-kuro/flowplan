@@ -1,4 +1,4 @@
-// Usage statistics (modules/admin/metrics.ts, modules/platform/request-metrics.ts) and the
+// Usage statistics (modules/platform/metrics.ts, modules/admin/request-metrics.ts) and the
 // monitoring dashboard (modules/admin-console/admin-monitoring.ts, app/api/admin/monitoring).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-metrics-"))
 delete process.env.FLOWPLAN_METRICS;
 const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
 const metrics = await import("../modules/platform/metrics");
-const { startRequestMetrics, countedPath } = await import("../modules/platform/request-metrics");
+const { startRequestMetrics, countedPath } = await import("../modules/admin/request-metrics");
 const { recordOpsEvent, flushOpsEvents } = await import("../modules/platform/ops-events");
 const { monitoringFor, monitoringOverview, monitoringLive, monitoringEvents } = await import("../modules/admin-console/admin-monitoring");
 const { adminSummary } = await import("../modules/admin/admin-summary");

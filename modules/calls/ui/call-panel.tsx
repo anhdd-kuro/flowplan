@@ -1,7 +1,7 @@
 "use client";
 // The call screen (#952), loaded with the first call (modules/calls/ui/
 // call-host.tsx). Docked beside the page or whiteboard in the shell's right
-// column (modules/app-shell/ui/side-panel.tsx, kind "call") – the page stays usable
+// column (modules/settings-kit/ui/side-panel.tsx, kind "call") – the page stays usable
 // next to it, with its facilitation tools (follow me, voting, timer,
 // private mode) – or, when that column is needed for something else or the
 // person goes on, a small bar at the bottom. Remote audio keeps playing in
@@ -39,7 +39,7 @@ import { REACTIONS } from "@/modules/calls/signal";
 import { CALL_AUDIO_ONLY_FROM, CALL_MAX_SCREENS, CALL_REDUCED_FROM, videoAllowed } from "@/modules/shared/limits";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
-import { SidePanel } from "@/modules/app-shell/ui/side-panel";
+import { SidePanel } from "@/modules/settings-kit/ui/side-panel";
 import { activeCall, closeCall, reclaimCall, serverActiveCall, showCall, subscribeActiveCall } from "./call-store";
 import { devicePeers, screensShared, type CallSession, type Notice, type SessionView } from "./call-session";
 import { CallMediaSettings } from "./call-media-settings";

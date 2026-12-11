@@ -35,7 +35,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { studyDecks } from "@/modules/study/study-stats";
 import { studyOptimize } from "@/modules/study/study-optimize";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { relatedData } from "@/modules/database-model/related-data";
 import { computedCells } from "@/modules/database-model/database";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
@@ -483,12 +484,12 @@ type CollectionArgs = { workspaceId?: string; collectionId?: string; name?: stri
 async function saveCollection(user: Identity, args: CollectionArgs) {
   if (args.collectionId) {
     const { workspaceId: _ignored, ...rest } = args;
-    return await command(user, { action: "collection.update", ...rest });
+    return await registeredCommandRunner()(user, { action: "collection.update", ...rest });
   }
-  return await command(user, { action: "collection.create", ...args });
+  return await registeredCommandRunner()(user, { action: "collection.create", ...args });
 }
 async function removeCollection(user: Identity, args: { collectionId: string }) {
-  return await command(user, { action: "collection.delete", collectionId: args.collectionId });
+  return await registeredCommandRunner()(user, { action: "collection.delete", collectionId: args.collectionId });
 }
 async function tasks(user: Identity, args: { workspaceId?: string; includeDone?: boolean }) {
   const ids = args.workspaceId
@@ -579,7 +580,7 @@ async function writeRecordDocument(
       ? documentRewrite(stored.state, stored.html, (doc) => replaceSection(doc, htmlNode(html), args.section!, args.occurrence))
       : documentUpdate(stored.state, stored.html, html, args.mode || "replace");
   try {
-    await command(user, {
+    await registeredCommandRunner()(user, {
       action: "row.document.sync",
       pageId: args.databaseId,
       rowId: row.id,
@@ -662,7 +663,7 @@ async function updatePage(
         ? documentRewrite(stored.state, stored.html, (doc) => replaceSection(doc, htmlNode(html), args.section!, args.occurrence))
         : documentUpdate(stored.state, stored.html, html, mode as "replace" | "append");
     try {
-      await command(user, {
+      await registeredCommandRunner()(user, {
         action: "document.sync",
         pageId: page.id,
         generation: stored.generation,
@@ -683,7 +684,7 @@ async function updatePage(
     ...(args.title !== undefined && args.title !== page.title ? { title: args.title } : {}),
     ...(args.icon !== undefined && args.icon !== page.icon ? { icon: args.icon } : {}),
   };
-  if (Object.keys(patch).length) await command(user, { action: "page.update", pageId: page.id, patch });
+  if (Object.keys(patch).length) await registeredCommandRunner()(user, { action: "page.update", pageId: page.id, patch });
   // Raw: the whole page row, read as a Page.
   const after = (await one<Page>("SELECT * FROM pages WHERE id=?", page.id))!;
   return {
@@ -731,7 +732,7 @@ async function movePage(
   if (args.spaceId && !destination) await requirePlaintext({ space_id: args.spaceId });
   const meta = args.tagsAndProperties ? { meta: args.tagsAndProperties } : {};
   try {
-    await command(
+    await registeredCommandRunner()(
       user,
       neighbour
         ? { action: "page.move", pageId: page.id, targetId: neighbour, placement: args.afterId ? "after" : "before", ...meta }
@@ -767,7 +768,7 @@ async function trashPage(user: Identity, args: { pageId: string }) {
   const page = await changeablePage(user, args.pageId);
   if (page.synced) throw new HttpError(400, "This page is the content of a synced block; remove the block from its page instead.");
   const below = (await subtreeOf(page.id)).filter((p) => p.id !== page.id && !p.deleted_at).length;
-  await command(user, { action: "page.delete", pageId: page.id });
+  await registeredCommandRunner()(user, { action: "page.delete", pageId: page.id });
   return {
     ok: true,
     pageId: page.id,
@@ -782,7 +783,7 @@ async function trashRecord(user: Identity, args: { databaseId: string; recordId:
   await requireUnlocked(user, page);
   await requirePlaintext(page);
   if (page.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
-  await command(user, { action: "row.delete", pageId: page.id, rowId: row.id });
+  await registeredCommandRunner()(user, { action: "row.delete", pageId: page.id, rowId: row.id });
   return {
     ok: true,
     databaseId: page.id,
@@ -852,7 +853,7 @@ async function setTask(
     if (!person) throw new HttpError(400, `“${args.assignee}” is no member of this workspace (give an e-mail address or a name).`);
     assignee = person.id;
   }
-  await command(user, {
+  await registeredCommandRunner()(user, {
     action: "task.update",
     pageId: page.id,
     rowId: args.recordId ?? null,
@@ -896,7 +897,7 @@ async function createPage(
     await requirePlaintext({ space_id: args.spaceId });
     const properties = args.properties;
     const id = await transaction(async () => {
-      const { id } = (await command(user, { ...create, databaseKind: "empty" }, true)) as { id: string };
+      const { id } = (await registeredCommandRunner()(user, { ...create, databaseKind: "empty" }, true)) as { id: string };
       // Raw: the whole page row, read as a Page.
       await setUpProperties(user, (await one<Page>("SELECT * FROM pages WHERE id=?", id))!, properties);
       return id;
@@ -905,7 +906,7 @@ async function createPage(
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", id))!;
     return { id, kind, url: pageLink(id), properties: (await readableDatabase(user, page, await database(id))).fields.map(fieldInfo) };
   }
-  const { id } = (await command(user, create)) as { id: string };
+  const { id } = (await registeredCommandRunner()(user, create)) as { id: string };
   if (args.markdown) await appendToPage(user, { pageId: id, markdown: args.markdown });
   if (board) await fillBoard(user, id, board.drafts);
   return { id, kind, url: pageLink(id), ...(board ? { items: board.drafts.length, ...(board.skipped.length ? { skipped: board.skipped } : {}) } : {}) };
@@ -981,7 +982,7 @@ async function createRecord(
   await requireUnlocked(user, page);
   if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
   const cells = await cellPatch(user, page, (await readableDatabase(user, page, await database(page.id))).fields, args.properties);
-  const { id } = (await command(user, { action: "row.create", pageId: page.id, cells })) as { id: string };
+  const { id } = (await registeredCommandRunner()(user, { action: "row.create", pageId: page.id, cells })) as { id: string };
   // The text takes the place of a default template's document.
   if (args.document !== undefined)
     await writeRecordDocument(user, { databaseId: page.id, recordId: id, markdown: args.document });
@@ -1013,7 +1014,7 @@ async function updateRecord(
   if (args.properties !== undefined) {
     const before = typeof row.cells === "string" ? (JSON.parse(row.cells) as Record<string, unknown>) : (row.cells as Record<string, unknown>);
     const cells = await cellPatch(user, page, (await readableDatabase(user, page, await database(page.id))).fields, args.properties, before);
-    await command(user, {
+    await registeredCommandRunner()(user, {
       action: "row.update",
       pageId: page.id,
       rowId: row.id,
@@ -1258,7 +1259,7 @@ const tools: Tool[] = [
     }),
     write: true,
     run: (async (user: Identity, args: { pageId: string; scope?: "deck" | "all"; group?: string; weights: number[] | null; timeZone?: string }) => {
-      const answer = (await command(user, { action: "study.params", pageId: args.pageId, scope: args.scope, group: args.group, weights: args.weights, zone: args.timeZone })) as { model?: unknown; recomputed?: number };
+      const answer = (await registeredCommandRunner()(user, { action: "study.params", pageId: args.pageId, scope: args.scope, group: args.group, weights: args.weights, zone: args.timeZone })) as { model?: unknown; recomputed?: number };
       return { model: answer.model, recomputed: answer.recomputed };
     }) as Tool["run"],
   },

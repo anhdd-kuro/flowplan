@@ -13,7 +13,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Identity } from "@/modules/shared/types";
 
 export const pageLink = (id: string) => `${appUrl().replace(/\/$/, "")}/#page=${id}`;
@@ -59,7 +59,7 @@ export async function appendHtmlToPage(user: Identity, args: { pageId: string; h
     .limit(1);
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const update = documentUpdate(stored.state, stored.html as string, args.html, "append");
-  await command(user, {
+  await registeredCommandRunner()(user, {
     action: "document.sync",
     pageId: page.id,
     generation: stored.generation as string,

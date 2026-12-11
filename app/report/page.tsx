@@ -4,11 +4,11 @@
 // not editable. Without the instance setting, or for an address that is
 // not public, the page does not exist (404). No cookies, no tracking.
 import { notFound } from "next/navigation";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { reportsEnabled, resolveReportTarget } from "@/modules/publishing/content-reports";
 import { instanceSettings } from "@/modules/instance/instance-settings";
 import { ReportDone, ReportForm } from "@/modules/publishing/ui/report-form";
-import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
+import { PublicLegalFooter } from "@/modules/publishing/ui/legal-footer-server";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {

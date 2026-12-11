@@ -17,7 +17,7 @@
 //   POST /api/workflow-approvals/{approvalId}   {decision, comment?}
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Identity } from "@/modules/shared/types";
 import { parseExport, resolveReferences } from "./portable";
 
@@ -54,20 +54,20 @@ export async function workflowPost(user: Identity, path: string[], body: unknown
       return { ok: true, preview: true, unresolved, references: data.references, title: data.title || null };
     }
     const title = input.title || data.title || "Workflow";
-    const { id } = (await command(user, { action: "page.create", workspaceId: input.workspaceId, spaceId: input.spaceId, parentId: input.parentId, kind: "workflow", title })) as { id: string };
-    const result = (await command(user, { action: "workflow.import", pageId: id, data, mapping: input.mapping })) as Record<string, unknown>;
+    const { id } = (await registeredCommandRunner()(user, { action: "page.create", workspaceId: input.workspaceId, spaceId: input.spaceId, parentId: input.parentId, kind: "workflow", title })) as { id: string };
+    const result = (await registeredCommandRunner()(user, { action: "workflow.import", pageId: id, data, mapping: input.mapping })) as Record<string, unknown>;
     return { ...result, id };
   }
   if (path[0] === "workflows" && path.length === 3 && PAGE_ACTIONS[path[2]]) {
     const pageId = uuid.parse(path[1]);
     const extra = path[2] === "run" ? { source: "api" } : {};
-    return await command(user, { ...b, ...extra, action: PAGE_ACTIONS[path[2]], pageId });
+    return await registeredCommandRunner()(user, { ...b, ...extra, action: PAGE_ACTIONS[path[2]], pageId });
   }
   if (path[0] === "workflow-runs" && path.length === 3 && (path[2] === "retry" || path[2] === "cancel"))
-    return await command(user, { ...b, action: path[2] === "retry" ? "workflow.run.retry" : "workflow.run.cancel", runId: uuid.parse(path[1]) });
+    return await registeredCommandRunner()(user, { ...b, action: path[2] === "retry" ? "workflow.run.retry" : "workflow.run.cancel", runId: uuid.parse(path[1]) });
   if (path[0] === "workflow-approvals" && path.length === 2) {
     if (user.apiScope) throw new HttpError(403, "Freigaben werden nur angemeldet entschieden, nicht mit einem API-Token.");
-    return await command(user, { ...b, action: "workflow.approve", approvalId: uuid.parse(path[1]) });
+    return await registeredCommandRunner()(user, { ...b, action: "workflow.approve", approvalId: uuid.parse(path[1]) });
   }
   return undefined;
 }

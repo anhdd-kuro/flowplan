@@ -27,7 +27,7 @@ import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { command } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
 import { taskKey } from "@/modules/tasks/doc-tasks";
@@ -506,7 +506,7 @@ async function writeJournal(user: Identity, input: z.infer<typeof journalNote>) 
   if (!access || access.page.kind !== "journal") throw new HttpError(404, ct("Seite nicht gefunden.", "Page not found."));
   if (access.encrypted) throw new HttpError(409, ct("Für verschlüsselte Seiten nicht verfügbar.", "Not available for encrypted pages."));
   if (access.locked) throw new HttpError(423, ct("Dieses Journal ist gesperrt.", "This journal is locked."));
-  const { dayId } = (await command(writer, { action: "journal.roll", pageId: input.journalId, date: input.today, write: true })) as { dayId: string };
+  const { dayId } = (await registeredCommandRunner()(writer, { action: "journal.roll", pageId: input.journalId, date: input.today, write: true })) as { dayId: string };
   const dayPage = await requirePage(writer, dayId, true);
   await requireUnlocked(writer, dayPage);
   if (dayPage.locked) throw new HttpError(409, ct("Diese Seite ist gesperrt.", "This page is locked."));

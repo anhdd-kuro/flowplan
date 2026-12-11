@@ -30,7 +30,8 @@ import { orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/document-model/document-server";
@@ -331,7 +332,7 @@ export async function summarizeBoard(user: Identity, raw: unknown, signal?: Abor
   const parentOk = !!parent && ["editor", "owner"].includes(await pageRole(user, parent) || "") && !parent.locked;
   const w = WORDS[b.locale];
   const title = `${w.title}: ${page.title || "Whiteboard"}`.slice(0, 200);
-  const { id } = (await command(user, {
+  const { id } = (await registeredCommandRunner()(user, {
     action: "page.create",
     workspaceId: page.workspace_id,
     spaceId: page.space_id,

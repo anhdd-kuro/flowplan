@@ -216,7 +216,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   dark), keyboard (arrow keys) and touch, a table under every chart. Classes
   `vz-*` (the database charts own `chart-*`).
 - Collected numbers: `modules/platform/metrics.ts` (requests, 5xx and latency per minute
-  from `modules/platform/request-metrics.ts` via Node's `diagnostics_channel` – no
+  from `modules/admin/request-metrics.ts` via Node's `diagnostics_channel` – no
   database write per request; people per hour from `modules/auth/auth.ts`; AI tokens
   from `modules/ai/run.ts`; storage per day), written once a minute by
   `modules/admin/metrics-worker.ts`. Kept 48 h / 35 d / 400 d. `FLOWPLAN_METRICS=off`
@@ -228,7 +228,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   tools) by route, command, error name and top app frame in `error_groups`
   (14 days, 500 groups, the last 20 occurrences). The request's context
   (`modules/platform/request-context.ts`: request id, route pattern, command, role, the
-  exception) starts in `modules/platform/request-metrics.ts` and travels by
+  exception) starts in `modules/admin/request-metrics.ts` and travels by
   AsyncLocalStorage; route handlers' catches note the exception with
   `serverError(e)`, Next's own with `onRequestError` (instrumentation.ts).
   Every answer carries `X-Request-Id`. Tests: `tests/error-details.test.ts`.
@@ -239,7 +239,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   (AI provider, linked site, image search, calendar server, Git provider,
   SFTP/S3, LDAP …). Made inside a request it notes itself on the request's
   context; when the answer has its status (and no exception made it a 500)
-  `modules/platform/request-metrics.ts` counts it as a request but not as a 5xx (chart,
+  `modules/admin/request-metrics.ts` counts it as a request but not as a 5xx (chart,
   KPI "Fehler 24 Std.", recommendations, time per endpoint) and
   `modules/platform/error-details.ts` keeps it in `upstream_failures` (per place, service
   and host: count, first/last time; 14 days, 200 rows) instead of

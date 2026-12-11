@@ -14,7 +14,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
-import { requestLocale } from "@/modules/i18n/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
 import { translate } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { desktopPage } from "@/modules/auth/desktop-sign-in";

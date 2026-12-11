@@ -22,7 +22,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { LANGUAGES, textLocale, translate, type Locale } from "@/modules/i18n/i18n";
-import { userLocale } from "@/modules/i18n/user-locale";
+import { userLocale } from "@/modules/platform/user-locale";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "./mail";
 import type { Identity, Page } from "@/modules/shared/types";
 import { aiFilter } from "@/modules/ai/access";

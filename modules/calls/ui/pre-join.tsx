@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { PhoneCall } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SidePanel } from "@/modules/app-shell/ui/side-panel";
+import { SidePanel } from "@/modules/settings-kit/ui/side-panel";
 import { cancelJoin, confirmJoin } from "./call-store";
 import { DeviceCheck, initialJoinStart } from "./device-check";
 import type { JoinStart } from "./call-session";

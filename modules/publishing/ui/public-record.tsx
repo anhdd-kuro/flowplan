@@ -4,7 +4,7 @@
 // record itself; links inside its document to other pages and records are
 // removed (publishedHtml with the share's pages, none yet).
 import { coloredChoices } from "./option-chips";
-import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
+import { requestLocale, serverT } from "@/modules/auth/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";

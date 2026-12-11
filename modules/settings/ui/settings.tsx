@@ -11,7 +11,7 @@ import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import type { AdminSummary } from "@/modules/admin/admin-summary";
 import { settingsHash, type GroupMeta, type Text } from "@/modules/settings-kit/settings-sections";
 import { sectionVisible } from "@/modules/settings-kit/settings-level";
-import { setOwnSettingsLevel, useSettingsLevel } from "@/modules/settings/settings-level-client";
+import { setOwnSettingsLevel, useSettingsLevel } from "@/modules/settings-kit/settings-level-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { quotaPossible } from "@/modules/admin/limits-summary";
 import { useT } from "@/modules/i18n/ui/i18n";

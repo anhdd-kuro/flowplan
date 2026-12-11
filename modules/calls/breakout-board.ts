@@ -30,6 +30,7 @@ import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { Identity } from "@/modules/shared/types";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { boardOptions, type BreakoutBoard } from "./breakout-board-options";
 
 export { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
@@ -76,7 +77,7 @@ async function roomsBoard(user: Identity, context: { kind: string; id: string },
   }
   if (existing && existing.pageId !== context.id) return existing.pageId;
   if (!options.create) throw new HttpError(409, BREAKOUT_BOARD_TEXTS.noBoard);
-  const { command } = await import("@/modules/api/api");
+  const command = registeredCommandRunner();
   const { ct } = await import("@/modules/platform/content-locale");
   const title = ct("Breakout-Räume", "Breakout rooms");
   let target: { workspaceId: string; spaceId: string; parentId?: string };

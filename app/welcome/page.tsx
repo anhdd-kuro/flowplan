@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import WelcomePassword from "@/modules/auth/ui/welcome-password";
-import { serverT } from "@/modules/i18n/i18n-server";
+import { serverT } from "@/modules/auth/i18n-server";
 import { welcomeAccount } from "@/modules/admin/account-create";
 import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";

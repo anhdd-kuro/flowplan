@@ -22,7 +22,8 @@ import { aiCellMetaTable } from "./db-schema/ai-cell-meta";
 import { aiCellJobsTable } from "@/modules/platform/db-schema/ai-cell-jobs";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
-import { command, database } from "@/modules/api/api";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
+import { database } from "@/modules/databases/database-row";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
@@ -221,7 +222,7 @@ export async function runAiCell(user: Identity, pageId: string, fieldId: string,
   if (mode === "fill" && !isEmptyCell(current)) return { status: "skipped" };
   const next = value === null ? emptyAiCell(field) : value;
   const changed = JSON.stringify(current ?? emptyAiCell(field)) !== JSON.stringify(next);
-  if (changed) await command(user, { action: "row.update", pageId, rowId, version: fresh.version, cells: { [field.id]: next } });
+  if (changed) await registeredCommandRunner()(user, { action: "row.update", pageId, rowId, version: fresh.version, cells: { [field.id]: next } });
   await saveMeta(rowId, fieldId, pageId, { ...meta, model: content ? meta.model : "", status: value === null ? "empty" : "ok" });
   return { status: value === null ? "cleared" : changed ? "ok" : "unchanged", value: next };
 }

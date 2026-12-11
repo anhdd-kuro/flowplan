@@ -34,7 +34,7 @@ import { CONTROL, SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-p
 import { setLineNumbersByDefault, useLineNumbersByDefault } from "@/modules/documents/code-block-prefs";
 import { setBlockHandlesAlways, useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";
 import { saveOwnDiscoveryPanels, setOwnDiscoveryPanel, useDiscoveryPanelsState } from "@/modules/document-model/discovery-panels-prefs";
-import { setEdgeSwipePref, useEdgeSwipeChoosable, useEdgeSwipePref, useForwardSwipeHere } from "@/modules/app-shell/edge-swipe-pref";
+import { setEdgeSwipePref, useEdgeSwipeChoosable, useEdgeSwipePref, useForwardSwipeHere } from "@/modules/ui/edge-swipe-pref";
 import { useUserSettings } from "../user-context";
 import { setDrawioPref, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
 import { DRAWIO_UIS, type DrawioUi } from "@/modules/document-model/drawio";

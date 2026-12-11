@@ -198,7 +198,6 @@
    "shared"
   ],
   "modules/app-shell/ui/center-page.tsx": [
-   "app-shell",
    "shared"
   ],
   "modules/app-shell/ui/command-palette.tsx": [
@@ -224,10 +223,6 @@
   "modules/app-shell/ui/hide-keyboard-button.tsx": [
    "shared"
   ],
-  "modules/app-shell/ui/history-buttons.tsx": [
-   "app-shell",
-   "shared"
-  ],
   "modules/app-shell/ui/keyboard-shortcuts.tsx": [
    "app-shell",
    "shared"
@@ -240,19 +235,11 @@
    "app-shell",
    "shared"
   ],
-  "modules/app-shell/ui/open-as-menu.tsx": [
-   "app-shell",
-   "shared"
-  ],
   "modules/app-shell/ui/page-tree-row.tsx": [
    "app-shell",
    "shared"
   ],
   "modules/app-shell/ui/record-tree-item.tsx": [
-   "app-shell",
-   "shared"
-  ],
-  "modules/app-shell/ui/side-panel.tsx": [
    "app-shell",
    "shared"
   ],
@@ -665,6 +652,10 @@
   ],
   "modules/databases/ui/list-title-width.tsx": [
    "databases"
+  ],
+  "modules/databases/ui/open-as-menu.tsx": [
+   "databases",
+   "shared"
   ],
   "modules/databases/ui/option-color-list.tsx": [
    "databases",
@@ -1639,7 +1630,14 @@
    "search",
    "shared"
   ],
+  "modules/settings-kit/ui/admin-status.tsx": [
+   "shared"
+  ],
   "modules/settings-kit/ui/fresh-secret.tsx": [
+   "settings-kit",
+   "shared"
+  ],
+  "modules/settings-kit/ui/history-buttons.tsx": [
    "settings-kit",
    "shared"
   ],
@@ -1647,6 +1645,10 @@
    "shared"
   ],
   "modules/settings-kit/ui/setup-wizard-parts.tsx": [
+   "shared"
+  ],
+  "modules/settings-kit/ui/side-panel.tsx": [
+   "settings-kit",
    "shared"
   ],
   "modules/settings/ui/admin-contacts-ldap.tsx": [
@@ -2903,7 +2905,6 @@
    "Your recipes in one place instead of bookmarks and notes.\n\n- properties: **course**, **diet**, **time (min)**, **servings**, **rating**, **source**, **cooked before**\n- views: **gallery**, **quick (up to 30 min)**, **by course**\n- every recipe page has the ingredients as a checklist and the method in steps\n\nAdd photos to the recipe page – the gallery shows the first picture.",
    "after",
    "before",
-   "check time zone",
    "contains",
    "contains all",
    "currency",
@@ -4588,6 +4589,7 @@
    "ceil(number)",
    "chat apps messenger telegram bot gotify ntfy matrix notifications server addresses allow block api relay",
    "chat channels messages zip",
+   "check time zone",
    "clipper bookmarks bookmarklet browser extension capture chrome web store",
    "coalesce(value, …)",
    "code block editor",
@@ -8354,6 +8356,7 @@
    "calls statistics call minutes participants guests media server livekit turn relay whisper captions recordings transcription messages channels",
    "chat apps messenger telegram bot gotify ntfy matrix notifications server addresses allow block api relay",
    "chat channels messages zip",
+   "check time zone",
    "clipper bookmarks bookmarklet browser extension capture chrome web store",
    "code block editor",
    "color",
@@ -11680,6 +11683,7 @@
    "ceil(number)",
    "chat apps messenger telegram bot gotify ntfy matrix notifications server addresses allow block api relay",
    "chat channels messages zip",
+   "check time zone",
    "clipper bookmarks bookmarklet browser extension capture chrome web store",
    "coalesce(value, …)",
    "code block editor",
@@ -13152,6 +13156,7 @@
    "ceil(number)",
    "chat apps messenger telegram bot gotify ntfy matrix notifications server addresses allow block api relay",
    "chat channels messages zip",
+   "check time zone",
    "clipper bookmarks bookmarklet browser extension capture chrome web store",
    "coalesce(value, …)",
    "code block editor",
@@ -14700,6 +14705,7 @@
    "calls statistics call minutes participants guests media server livekit turn relay whisper captions recordings transcription messages channels",
    "chat apps messenger telegram bot gotify ntfy matrix notifications server addresses allow block api relay",
    "chat channels messages zip",
+   "check time zone",
    "clipper bookmarks bookmarklet browser extension capture chrome web store",
    "code block editor",
    "color",
@@ -16470,7 +16476,6 @@
    "Close group",
    "Close navigation",
    "Close other tabs",
-   "Close side panel",
    "Close split view",
    "Close tab",
    "Close the focused tab",
@@ -16494,7 +16499,6 @@
    "Ctrl + Shift + click",
    "Ctrl + click",
    "Ctrl + mouse wheel",
-   "Current page",
    "Customize toolbar…",
    "Dark theme",
    "Date “{0}” removed",
@@ -16657,11 +16661,9 @@
    "Open again on the left",
    "Open again on the right",
    "Open another page beside it …",
-   "Open centred",
    "Open chat",
    "Open comments",
    "Open favourite 1–9",
-   "Open full",
    "Open in a new tab",
    "Open in desktop app",
    "Open in new browser tab",
@@ -16695,7 +16697,6 @@
    "Page tree focused on “{0}”",
    "Pages by tag",
    "Pages duplicated.",
-   "Pages forward",
    "Pages in {0}",
    "Pages moved to the trash.",
    "Pages moved.",
@@ -16716,7 +16717,6 @@
    "Quick navigation",
    "Quick search",
    "Recently created",
-   "Recently visited",
    "Record copied to “{0}”.",
    "Record moved",
    "Record moved to “{0}”.",
@@ -16759,7 +16759,6 @@
    "Show the workspaces' numbers",
    "Show whole page tree",
    "Shown for Apple keyboards: ⌘ Command, ⌥ Option, ⇧ Shift, ⌃ Control.",
-   "Side panel width",
    "Sidebar width",
    "Sign up",
    "Skip to content",
@@ -18575,6 +18574,7 @@
    "Only when dates overlap",
    "Only when dates overlap: waiting records move only as far as the dependency needs; slack stays. Keep the gaps: they move by the same days.",
    "Opaque",
+   "Open centred",
    "Open data source",
    "Open records or change the period shown.",
    "Option colours",
@@ -28634,6 +28634,11 @@
    "≈ {0} (estimated)"
   ],
   "settings-kit": [
+   "Close side panel",
+   "Current page",
+   "Pages forward",
+   "Recently visited",
+   "Side panel width",
    "– visible only now:"
   ],
   "shared": [
@@ -29453,6 +29458,7 @@
    "Open comment by {0}",
    "Open conversation",
    "Open database",
+   "Open full",
    "Open in database",
    "Open page",
    "Open preview",

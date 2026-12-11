@@ -373,8 +373,15 @@ async function markSpaceDirty(spaceId: string) {
 // Marks the page "Geschützt" (on) or takes the mark away (off). Marking
 // needs the space's password to exist and ends every public way in (share
 // links, publications, public forms – like a journal PIN); taking it away
-// needs the space unlocked in this session.
-export async function setPageProtected(user: Identity, page: Page, on: boolean) {
+// needs the space unlocked in this session. `revokePublicAccess` is the
+// journal's (modules/journal/journal-extras.ts), which this layer cannot
+// import: modules/api/api.ts, the only caller, passes it.
+export async function setPageProtected(
+  user: Identity,
+  page: Page,
+  on: boolean,
+  revokePublicAccess: (user: Identity, page: Page, action: string) => Promise<number>,
+) {
   if (user.apiScope) throw new HttpError(403, PROTECTION_SESSION_ONLY);
   const role = await pageRole(user, page);
   if (role !== "editor" && role !== "owner") throw new HttpError(403, "Keine Berechtigung für diese Seite.");
@@ -386,7 +393,6 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
       throw new HttpError(409, "Lege zuerst in den Einstellungen des Bereichs ein Schutzpasswort fest.");
     await orm.update(pagesTable).set({ protected_at: nowText() }).where(eq(pagesTable.id, page.id));
     await audit(user.id, "page.protect", page.id, (page.title || "").slice(0, 200));
-    const { revokePublicAccess } = await import("@/modules/journal/journal-extras");
     const revoked = await revokePublicAccess(user, page, "protection.revoke");
     await markTreeDirty(page.id);
     return { protected: true, revoked };

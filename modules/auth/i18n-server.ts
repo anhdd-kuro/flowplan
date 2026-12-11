@@ -1,10 +1,10 @@
 // The reader's language on the server (pages, layouts, API answers).
 import { cookies, headers } from "next/headers";
-import { LOCALE_COOKIE, pickLocale, type Locale } from "./i18n";
-import { translatorFor } from "./i18n-labels";
-import { currentUser } from "@/modules/auth/auth";
-import { fixedLanguage } from "./user-locale";
-import { ensureCatalog } from "./i18n-catalogs-server";
+import { LOCALE_COOKIE, pickLocale, type Locale } from "@/modules/i18n/i18n";
+import { translatorFor } from "@/modules/i18n/i18n-labels";
+import { currentUser } from "./auth";
+import { fixedLanguage } from "@/modules/platform/user-locale";
+import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
 // A language fixed in the profile wins: the cookie can be stale or doubled
 // (flowplan.org shares one with the website and the docs). Its catalogue
