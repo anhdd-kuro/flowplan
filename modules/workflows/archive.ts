@@ -13,7 +13,7 @@ import { workflowDraftsTable } from "./db-schema/workflow-drafts";
 import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { draftGraph } from "./draft";
 import { parseGraph } from "./graph";
-import { createWorkflowRecord, hashGraph } from "./store";
+import { createWorkflowRecord, hashGraph } from "./workflow-record";
 
 export const workflowArchiveSchema = z.object({
   graph: z.unknown(),

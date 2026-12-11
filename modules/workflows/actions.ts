@@ -31,7 +31,7 @@ import { personValue } from "./nodes/data";
 import { requireWorkflow, draftOf } from "./store";
 import { workflowLimits } from "@/modules/platform/limits";
 import { wakeAfterCommit } from "./wake";
-import { ensureHook, hookCommandSchema, hookViews } from "./inbound";
+import { ensureHook, hookCommandSchema, hookViews } from "./hook-addresses";
 import { RESERVED_HEADERS } from "./nodes/http";
 
 const uuid = z.string().uuid();

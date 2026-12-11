@@ -5,68 +5,22 @@
 // AI budget once a day. Throttled per workflow and kind in
 // workflow_notices, so a cluster sends each message once; in the language
 // of each recipient (modules/i18n/user-locale.ts).
-import { and, desc, eq, gt, inArray, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
-import { id, one, run } from "@/modules/platform/db";
+import { and, desc, eq, gt, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
-import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { usersTable } from "@/modules/platform/db-schema/users";
 import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
-import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { workflowNoticesTable } from "./db-schema/workflow-notices";
-import { translate, type Locale } from "@/modules/i18n/i18n";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { rememberApprovalTarget } from "@/modules/notifications/notification-targets";
 import { securityEvent } from "@/modules/auth/security-recorder";
-import { userLocale } from "@/modules/i18n/user-locale";
 import type { Identity, Page } from "@/modules/shared/types";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields, type NotificationFields } from "@/modules/platform/notification-fields";
+import { opsNotify } from "./ops-notify";
+
+export { opsNotify } from "./ops-notify";
 
 const HOUR = 3_600_000;
-type Text = (tr: (de: string, en: string) => string) => string;
-
-// Inserts one notification per member (never a guest of the workspace).
-// `approvalId`: the notification asks for that approval – the apps show
-// "Approve" / "Reject" on its push (modules/notifications/notification-targets.ts, §11.8).
-// `fields`: what the inbox shows instead of the text (modules/platform/notification-fields.ts).
-export async function opsNotify(userIds: (string | null | undefined)[], pageId: string, text: Text, rowId: string | null = null, approvalId: string | null = null, fields?: NotificationFields) {
-  // raw: a whole-row read of the page (Page), as other modules read it
-  const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
-  if (!page) return 0;
-  let sent = 0;
-  for (const uid of [...new Set(userIds.filter((u): u is string => !!u))]) {
-    const m = membersTable;
-    const g = workspaceGuestsTable;
-    const [member] = await orm
-      .select({ one: sql`1` })
-      .from(m)
-      .innerJoin(usersTable, eq(usersTable.id, m.user_id))
-      .where(
-        and(
-          eq(m.workspace_id, page.workspace_id),
-          eq(m.user_id, uid),
-          eq(usersTable.disabled, 0),
-          notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, m.user_id)))),
-        ),
-      )
-      .limit(1);
-    if (!member) continue;
-    const tr = translate((await userLocale(uid)) as Locale);
-    const notificationId = id();
-    // raw: the column list of the notification fields comes from notifications (NOTIFICATION_FIELDS)
-    if (fields)
-      await run(
-        `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
-        notificationId, uid, text(tr).slice(0, 500), page.id, rowId, "workflow_ops", ...notificationFields(fields),
-      );
-    else await orm.insert(notificationsTable).values({ id: notificationId, user_id: uid, body: text(tr).slice(0, 500), page_id: page.id, row_id: rowId, kind: "workflow_ops" });
-    if (approvalId) await rememberApprovalTarget(notificationId, approvalId);
-    sent++;
-  }
-  return sent;
-}
 
 // Once per `everyMs` per workflow and kind; otherwise counted as pending.
 async function throttled(pageId: string, kind: string, everyMs: number, detail: string, now = Date.now()): Promise<{ send: boolean; pending: number }> {

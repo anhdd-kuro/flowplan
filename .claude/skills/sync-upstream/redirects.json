@@ -1977,6 +1977,54 @@
       "importers": [
         "modules/tasks/personal-tasks.ts"
       ]
+    },
+    {
+      "from": "modules/workflows/inbound.ts",
+      "to": "modules/workflows/hook-addresses.ts",
+      "names": [
+        "ensureHook",
+        "hookCommandSchema",
+        "hookUrl",
+        "hookViews"
+      ],
+      "importers": [
+        "modules/workflows/actions.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/notices.ts",
+      "to": "modules/workflows/ops-notify.ts",
+      "names": [
+        "opsNotify"
+      ],
+      "importers": [
+        "modules/workflows/nodes/logic.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/nodes/triggers.ts",
+      "to": "modules/workflows/page-changed-wait.ts",
+      "names": [
+        "PAGE_CHANGED_CONTENT_WAIT_MS",
+        "PAGE_CHANGED_MIN_WAIT_MS",
+        "PAGE_CHANGED_TITLE_WAIT_MS",
+        "PAGE_CHANGED_WAITS",
+        "pageChangedWait"
+      ],
+      "importers": [
+        "modules/workflows/hooks.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": "modules/workflows/workflow-record.ts",
+      "names": [
+        "createWorkflowRecord",
+        "hashGraph"
+      ],
+      "importers": [
+        "modules/workflows/archive.ts"
+      ]
     }
   ],
   "packages": [

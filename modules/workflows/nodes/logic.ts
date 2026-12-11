@@ -17,7 +17,7 @@ import { Temporal } from "@/modules/shared/date-values";
 import { durationMs } from "../catalog";
 import { lower, workflowLimits } from "@/modules/platform/limits";
 import { runnerIdentity } from "../runner";
-import { opsNotify } from "../notices";
+import { opsNotify } from "../ops-notify";
 
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 function inferredType(value: unknown): Field["type"] {

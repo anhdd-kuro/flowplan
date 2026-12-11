@@ -5029,7 +5029,6 @@
     {
       "from": "modules/workflows/store.ts",
       "names": [
-        "createWorkflowRecord",
         "requireWorkflow",
         "hasWorkflowRecord",
         "storedDraft",
@@ -5054,6 +5053,16 @@
         "modules/workflows/store.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "names": [
+        "createWorkflowRecord"
+      ],
+      "to": [
+        "modules/workflows/workflow-record.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Port an upstream SQL change into the query. The record and the graph hash were cut out of store.ts into workflow-record.ts (store.ts re-exports them)."
     },
     {
       "from": "modules/workflows/archive.ts",
@@ -5126,7 +5135,6 @@
     {
       "from": "modules/workflows/inbound.ts",
       "names": [
-        "ensureHook",
         "refuse",
         "receiveWorkflowHook"
       ],
@@ -5134,6 +5142,16 @@
         "modules/workflows/inbound.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads (SELECT *) of workflow_hooks (opened by openWorkflowHook of platform), workflows (WorkflowRow of the engine) and pages, in ensureHook, hookViews and receiveWorkflowHook. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/inbound.ts",
+      "names": [
+        "ensureHook"
+      ],
+      "to": [
+        "modules/workflows/hook-addresses.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads (SELECT *) of workflow_hooks (opened by openWorkflowHook of platform), in ensureHook and hookViews. Port an upstream SQL change into the query. The addresses were cut out of inbound.ts into hook-addresses.ts (inbound.ts re-exports them)."
     },
     {
       "from": "modules/workflows/automations.ts",
@@ -5300,7 +5318,6 @@
     {
       "from": "modules/workflows/notices.ts",
       "names": [
-        "opsNotify",
         "throttled",
         "workflowInfo",
         "noteRunFailed",
@@ -5312,6 +5329,16 @@
         "modules/workflows/notices.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the throttle and flush claims are changes() of conditional UPDATEs. Stays raw: SELECT * FROM pages (read as Page for other modules) and the notification insert with the notification fields, whose column list comes from modules/platform/notification-fields.ts. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/notices.ts",
+      "names": [
+        "opsNotify"
+      ],
+      "to": [
+        "modules/workflows/ops-notify.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: SELECT * FROM pages (read as Page for other modules) and the notification insert with the notification fields, whose column list comes from modules/platform/notification-fields.ts. Port an upstream SQL change into the query. The sending was cut out of notices.ts into ops-notify.ts (notices.ts re-exports it)."
     },
     {
       "from": "modules/workflows/portable.ts",
