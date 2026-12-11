@@ -89,15 +89,7 @@ export function Grid({ children }: { children: ReactNode }) {
   );
 }
 
-// A bar of a share without a style attribute (strict CSP): an SVG rect.
-export function ShareBar({ share, className }: { share: number; className?: string }) {
-  return (
-    <svg className={`mon-share${className ? ` ${className}` : ""}`} width="100%" height="6" aria-hidden>
-      <rect width="100%" height="6" rx="3" className="mon-share-track" />
-      <rect width={`${Math.max(1.5, Math.min(100, share * 100))}%`} height="6" rx="3" className="mon-share-fill" />
-    </svg>
-  );
-}
+export { ShareBar } from "./monitoring-share-bar";
 
 /* ---------- Words ---------- */
 

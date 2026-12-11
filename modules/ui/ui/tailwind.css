@@ -525,6 +525,8 @@
 @custom-variant admin-main-narrow (@container main (width <= 47.99875rem));
 @theme inline reference {
   /* The storage parts (#713): the chart palette, then mixes of it with --muted. */
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-accent: var(--chart-accent);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -1717,6 +1719,7 @@
   --color-health-off-foreground: var(--chip-gray-fg);
 }
 @source "../../settings/ui/admin/monitoring-server.tsx";
+@source "../../settings/ui/admin/monitoring-share-bar.tsx";
 @source "../../settings/ui/admin/monitoring-traffic.tsx";
 @source "../../settings/ui/admin/monitoring-usage.tsx";
 

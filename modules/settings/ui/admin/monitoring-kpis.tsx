@@ -55,7 +55,7 @@ export function Kpis({ d }: { d: MonitoringOverviewTab }) {
         note={diskShare === null ? undefined : <span className={diskShare >= 0.9 ? "text-danger" : undefined}>{t(`Datenträger ${percent(diskShare)} belegt`, `disk ${percent(diskShare)} used`)}</span>}
       >
         {diskShare !== null ? (
-          <ShareBar share={diskShare} className={cn("mb-1", diskShare >= 0.9 && "[&_.mon-share-fill]:fill-figures-alert dark:[&_.mon-share-fill]:fill-figures-alert-dark")} />
+          <ShareBar share={diskShare} className="mb-1" alert={diskShare >= 0.9} />
         ) : (
           <Sparkline values={d.storage.trend.map((p) => p.bytes)} label={t("Speicher je Tag, 30 Tage", "Storage per day, 30 days")} height={26} />
         )}
