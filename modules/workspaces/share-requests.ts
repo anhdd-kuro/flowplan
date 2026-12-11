@@ -40,7 +40,7 @@ import { canSharePage, sharePage } from "./page-share";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { notificationsChanged } from "@/modules/workspaces/workspace-live";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export const SHARE_REQUEST_DAYS = 30;

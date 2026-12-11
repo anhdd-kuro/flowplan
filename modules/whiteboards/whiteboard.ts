@@ -13,7 +13,7 @@ import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { retitleMentions, summaryHtml } from "./whiteboard-richtext";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/document-model/document-server";
 import { itemText, type WhiteboardItem } from "./whiteboard-model";

@@ -28,7 +28,7 @@ import { cipherText, requireChannelRules, sendMessage } from "./chat-messages";
 import { CHAT_LIMITS, mentionsOf } from "./chat-client";
 import { sweepChatFiles } from "./chat-files";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import type { Identity } from "@/modules/shared/types";
 
 export const PIN_MAX = 50;

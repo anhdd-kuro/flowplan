@@ -30,7 +30,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { callHistoryTable } from "./db-schema/call-history";
 import { callHistoryRingsTable } from "./db-schema/call-history-rings";
 import type { Identity } from "@/modules/shared/types";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/platform/notification-fields";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { callRow, registerCallRingHook, type CallRow } from "./store";
 

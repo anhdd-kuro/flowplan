@@ -43,7 +43,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { lockedPageIds, pageShielded } from "@/modules/page-locks/page-locks";
 import { notificationOn } from "@/modules/platform/notification-kinds";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationExcerpt, notificationFields } from "@/modules/notifications/notification-fields";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationExcerpt, notificationFields } from "@/modules/platform/notification-fields";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import { announcesCall, channelRules, slowWait, SNOOZE_MAX_MS } from "./chat-rules";
 import { CHAT_LIMITS, mentionsOf, refsOfText, replaceTokens } from "./chat-client";

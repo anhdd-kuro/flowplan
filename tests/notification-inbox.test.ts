@@ -15,7 +15,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { translate } = await import("../modules/i18n/i18n");
 const { notificationLine, notificationActionLabel, similarKey } = await import("../modules/notifications/notification-display");
 const { notificationCategory } = await import("../modules/platform/notification-kinds");
-const { notificationFields, notificationExcerpt } = await import("../modules/notifications/notification-fields");
+const { notificationFields, notificationExcerpt } = await import("../modules/platform/notification-fields");
 const { inboxNotifications, unreadNotifications } = await import("../modules/notifications/notification-inbox");
 const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
 

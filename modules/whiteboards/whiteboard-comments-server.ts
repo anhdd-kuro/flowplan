@@ -21,7 +21,7 @@ import { parseTargetKey } from "@/modules/document-model/link-targets";
 import { boardMessageContent } from "./whiteboard-comments";
 import type { WhiteboardMessage } from "./whiteboard-model";
 import type { Identity, Page } from "@/modules/shared/types";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 
 export const MENTION_KEYS_LIMIT = 100;

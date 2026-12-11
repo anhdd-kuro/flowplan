@@ -32,7 +32,7 @@ import { db } from "@/modules/platform/db-driver";
 import { HttpError } from "@/modules/platform/http-error";
 import { auditAsync } from "@/modules/platform/audit";
 import { securityEvent } from "./security-events";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 
 export const NAME_MAX = 80;

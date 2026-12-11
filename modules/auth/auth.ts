@@ -29,7 +29,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { rememberPolicy, rememberedEnd, sessionTerms } from "./session-policy";
 import { proxySessionEnds } from "./proxy-auth-config";
-import { notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/platform/notification-fields";
 import { addInviteGroups } from "@/modules/workspaces/invite-groups";
 export const cookieName = "flowplan_session";
 export const hash = (value: string) =>
