@@ -1498,9 +1498,19 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-parts.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "mon-card", "mon-card-body", "mon-range", "mon-share", "mon-share-fill", "mon-share-track", "mon-toolbar", "muted", "setting-group", "setting-group-actions", "wide"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["mon", "mon-panel", "mon-tabs"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon", "mon-tabs"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*:*-[*rem]", "[background:none]", "font-[550]"] }],
         "shadcn/require-static-classes": "error",

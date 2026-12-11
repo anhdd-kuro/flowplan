@@ -18651,11 +18651,30 @@
         "@container main (max-width: 875px) › .mon-grid, .mon-comms-charts"
       ],
       "to": [
-        "app/admin-monitoring.css",
+        "modules/settings/ui/admin/monitoring-parts.tsx",
         "modules/settings/ui/admin/monitoring-comms.tsx",
         "modules/ui/ui/tailwind.css"
       ],
       "note": "The monitoring grid and communications charts share the inclusive main-container breakpoint."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
+        ".mon-grid",
+        ".mon-grid > *, .mon-panel > .setting-group",
+        ".mon-panel > .setting-group",
+        ".mon-grid > :is(.wide, #errors, #upstream, #restarts, #workers, #litestream, #alerts)",
+        ".mon-panel > .danger-zone"
+      ],
+      "classes": [
+        "mon-grid",
+        "mon-panel"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-parts.tsx",
+        "modules/settings/ui/admin/monitoring.tsx"
+      ],
+      "note": "Tailwind: shared card tracks, full-width cards and direct-child spacing across the monitoring tabs."
     }
   ]
 }

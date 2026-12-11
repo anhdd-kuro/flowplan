@@ -1685,7 +1685,8 @@
 @source "../../settings/ui/admin/monitoring.tsx";
 @source "../../settings/ui/admin/monitoring-health.tsx";
 @source "../../settings/ui/admin/monitoring-comms.tsx";
-/* Keep both grids aligned with the shared .mon-grid breakpoint in admin-monitoring.css. */
+@source "../../settings/ui/admin/monitoring-parts.tsx";
+/* Communications charts and the shared monitoring card grid stack together. */
 @custom-variant comms-narrow (@container main (width <= 875px));
 @source "../../settings/ui/admin/monitoring-icon-colors.ts";
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
