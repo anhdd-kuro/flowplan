@@ -44,7 +44,7 @@ import { userAiKeyAad } from "@/modules/ai/settings";
 import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { rekeyDirectConversations } from "@/modules/chat/chat";
+import { rekeyDirectConversations } from "@/modules/chat/chat-rekey";
 
 export type MergeStrategy = "move" | "role" | "drop" | "custom" | "none";
 

@@ -6473,13 +6473,22 @@
         "messageToTask",
         "messageToPage",
         "setChatRetention",
-        "chatRetention",
-        "rekeyDirectConversations"
+        "chatRetention"
       ],
       "to": [
         "modules/chat/chat.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "rekeyDirectConversations"
+      ],
+      "to": [
+        "modules/chat/chat-rekey.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts; chat_channels and chat_members in the platform db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/chat/chat.ts",

@@ -77,7 +77,7 @@ import {
   unreadOf,
   userName,
 } from "./chat-messages";
-import { chatArchiveFiles, purgeChatFilesOfChannels, sweepChatFiles } from "./chat-files";
+import { purgeChatFilesOfChannels, sweepChatFiles } from "./chat-files";
 import { cancelScheduled, pinMessage, pinnedIds, readReceipts, remindOfMessage, scheduleMessage, setReceipts } from "./chat-extras";
 import { voiceRoomPeople } from "./chat-calls";
 import { setDoNotDisturb, setQuietHours, setStatus } from "./chat-presence";
@@ -710,71 +710,15 @@ export async function pruneChatMessages(now = Date.now()) {
 
 // ---- Export (workspace archive, modules/import-export/archive.ts) ----
 
-// The channels of the spaces the exporter may read, with their messages
-// (not of encrypted spaces, not direct conversations – those are
-// personal). Not imported again (Slack exports are, modules/chat/chat-slack-import.ts).
-export async function chatArchive(user: Identity, workspaceId: string) {
-  if (!(await chatRole(user, workspaceId))) return undefined;
-  const channels = [];
-  for (const channel of await all<ChatChannel>("SELECT * FROM chat_channels WHERE workspace_id=? AND kind='channel' ORDER BY created_at,id", workspaceId)) {
-    const access = await chatAccess(user, channel);
-    if (!access.read || access.encrypted) continue;
-    const messages = await all<ChatMessageRow & { author: string | null }>(
-      "SELECT m.*,COALESCE(u.name,m.import_author) author FROM chat_messages m LEFT JOIN users u ON u.id=m.author_id WHERE m.channel_id=? AND m.deleted_at IS NULL ORDER BY m.seq",
-      channel.id,
-    );
-    const files = await chatArchiveFiles(messages.map((m) => m.id));
-    channels.push({
-      id: channel.id,
-      spaceId: channel.space_id,
-      name: channel.general ? null : channel.name,
-      general: !!channel.general,
-      topic: channel.topic,
-      private: !!channel.private,
-      archived: !!channel.archived_at,
-      messages: messages.map((m) => ({
-        id: m.id,
-        author: m.author,
-        text: m.text,
-        threadId: m.thread_id,
-        alsoChannel: !!m.also_channel,
-        createdAt: new Date(Number(m.created_at)).toISOString(),
-        ...(m.edited_at ? { editedAt: new Date(Number(m.edited_at)).toISOString() } : {}),
-        // Files uploaded into the channel (modules/chat/chat-files.ts): in the
-        // archive under chat-files/<id>.
-        ...(files.some((f) => f.message_id === m.id)
-          ? { files: files.filter((f) => f.message_id === m.id).map((f) => ({ id: f.id, name: f.name, mime: f.mime, size: Number(f.size || 0) })) }
-          : {}),
-      })),
-    });
-  }
-  return channels.length ? { format: "flowplan-chat-1", channels } : undefined;
-}
+// The archive export itself is a leaf (modules/chat/chat-archive.ts), so
+// the archive does not import this file; re-exported here for its callers.
+export { chatArchive } from "./chat-archive";
 
 // ---- Account merge (modules/auth/account-merge.ts) ----
 
-// After the rows moved: direct conversations of the merged account get the
-// key of their members again (a conversation of the two accounts becomes
-// one with oneself); one that would repeat an existing key keeps its
-// messages but is found by its id only.
-export async function rekeyDirectConversations(userId: string) {
-  const c = chatChannelsTable;
-  const m = chatMembersTable;
-  for (const channel of await orm
-    .select({ id: c.id, workspace_id: c.workspace_id, dm_key: c.dm_key })
-    .from(c)
-    .innerJoin(m, eq(m.channel_id, c.id))
-    .where(and(eq(m.user_id, userId), eq(c.kind, "direct")))) {
-    const key = (await orm.select({ user_id: m.user_id }).from(m).where(eq(m.channel_id, channel.id)).orderBy(asc(m.user_id))).map((r) => r.user_id).join(",");
-    if (key === channel.dm_key) continue;
-    const [taken] = await orm
-      .select({ x: q`1` })
-      .from(c)
-      .where(and(eq(c.workspace_id, channel.workspace_id), eq(c.dm_key, key), ne(c.id, channel.id)))
-      .limit(1);
-    await orm.update(c).set({ dm_key: taken ? null : key }).where(eq(c.id, channel.id));
-  }
-}
+// The merge step itself is a leaf (modules/chat/chat-rekey.ts), so the
+// merge does not import this file; re-exported here for its callers.
+export { rekeyDirectConversations } from "./chat-rekey";
 
 // ---- Commands (modules/api/api.ts) ----
 
