@@ -1706,6 +1706,14 @@
       "names": [
         "storedAncestors"
       ]
+    },
+    {
+      "from": "modules/record-access/field-access.ts",
+      "to": "modules/record-access/visible-fields.ts",
+      "names": [
+        "visibleFields",
+        "readableDatabase"
+      ]
     }
   ],
   "packages": [

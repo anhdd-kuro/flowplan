@@ -26,7 +26,7 @@ import { chartConfigError, chartSchema, defaultChart } from "@/modules/database-
 import { filterOperators, operatorsFor } from "@/modules/database-model/database-filters";
 import { relativeDateNames } from "@/modules/database-model/relative-dates";
 import { canGroupField } from "@/modules/databases/database-groups";
-import { readableDatabase } from "@/modules/record-access/field-access";
+import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { findProperty } from "./mcp-properties";
 import { spaceRole } from "@/modules/workspaces/permissions";
 import { changeableDatabase } from "./mcp-page-access";

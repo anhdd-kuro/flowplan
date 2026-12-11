@@ -31,7 +31,7 @@ import { parseTiles } from "@/modules/shared/dashboard-schema";
 import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { hasOffset, instantOf, isTimed, validDateValue } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { readingNow } from "@/modules/document-model/library";
 import { libraryPages } from "@/modules/documents/library-server";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";

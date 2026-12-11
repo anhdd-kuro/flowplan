@@ -24,7 +24,7 @@ import { database, rows as allRows } from "./api";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleFields } from "@/modules/record-access/visible-fields";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { presentRows, rowsCursor, slimRow } from "@/modules/databases/row-delta";
 import { calculationFor, columnSummary, type ColumnSummary } from "@/modules/databases/database-summary";
