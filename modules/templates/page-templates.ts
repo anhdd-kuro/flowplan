@@ -68,7 +68,7 @@ import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { personCell, personIds } from "@/modules/database-model/person-values";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { fittingStudySettings } from "@/modules/shared/study-schema";
 import { cleanRecordLayout, parseRecordLayout } from "@/modules/database-model/record-layout";
 import { withOptionColors } from "@/modules/database-model/option-colors";

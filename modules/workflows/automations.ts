@@ -14,7 +14,7 @@ import { automationRunsTable } from "./db-schema/automation-runs";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { cellText } from "@/modules/shared/cell-text";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { createsCycle, parentField } from "@/modules/database-model/subtasks";
 import { groupKey, groupingField } from "@/modules/databases/database-groups";

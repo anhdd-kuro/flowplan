@@ -15,7 +15,7 @@ import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { cellText } from "@/modules/shared/cell-text";
 import { computedCells } from "@/modules/database-model/database";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, type Automation } from "@/modules/database-model/database-settings-schema";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";

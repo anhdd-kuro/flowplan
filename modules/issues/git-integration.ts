@@ -17,7 +17,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { resolveTicket } from "@/modules/database-model/ticket-refs";
 import { rowChanged } from "@/modules/workflows/automations";

@@ -35,7 +35,7 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { command } from "@/modules/api/api";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";

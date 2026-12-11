@@ -27,7 +27,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { allow } from "@/modules/platform/action-limits";
 import { createPage } from "@/modules/workspaces/seed";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import type { Identity, Page } from "@/modules/shared/types";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { AI_TYPES, isTrigger, nodeSpec, runsInline, triggerScope } from "./catalog";

@@ -38,7 +38,7 @@ import { journalSettings } from "./journal-extras";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { dayOrDraft } from "@/modules/journal/journal-day-state";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { cellText } from "@/modules/shared/cell-text";
 import { Temporal, validZone } from "@/modules/shared/date-values";

@@ -1674,6 +1674,15 @@
       "names": [
         "afterCommit"
       ]
+    },
+    {
+      "from": "modules/databases/database-settings.ts",
+      "to": "modules/databases/database-settings-store.ts",
+      "names": [
+        "databaseSettings",
+        "storeSettings",
+        "stampAutomation"
+      ]
     }
   ],
   "packages": [

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { all, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requirePage } from "@/modules/workspaces/permissions";
-import { databaseSettings } from "./database-settings";
+import { databaseSettings } from "./database-settings-store";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import { relatedData } from "@/modules/database-model/related-data";
 import { queryRows } from "@/modules/database-model/database";

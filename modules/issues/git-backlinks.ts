@@ -26,7 +26,7 @@ import { gitBacklinksTable } from "./db-schema/git-backlinks";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings-store";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/shared/cell-text";
 import { ticketId } from "@/modules/database-model/ticket-ids";

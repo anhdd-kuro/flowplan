@@ -8,7 +8,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { databaseSettings, storeSettings } from "./database-settings";
+import { databaseSettings, storeSettings } from "./database-settings-store";
 import { doneRule, isDone, type Sprint } from "@/modules/database-model/database-settings-schema";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 

@@ -35,7 +35,7 @@ import { optionColor, type OptionColor } from "@/modules/database-model/option-c
 import { isTagField } from "@/modules/shared/tag-field";
 import { contextTags } from "@/modules/documents/page-properties-server";
 import { viewHiddenFields } from "@/modules/databases/view-toolbar";
-import { databaseSettings } from "@/modules/databases/database-settings";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
 import { doneRule, dueField, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Field, FieldType, Identity, Page, Row, View } from "@/modules/shared/types";
 
