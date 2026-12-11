@@ -948,6 +948,26 @@
       ]
     },
     {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-archive.ts",
+      "names": [
+        "chatArchive"
+      ],
+      "importers": [
+        "modules/import-export/archive.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-rekey.ts",
+      "names": [
+        "rekeyDirectConversations"
+      ],
+      "importers": [
+        "modules/auth/account-merge.ts"
+      ]
+    },
+    {
       "from": "modules/tasks/tasks-to-database.ts",
       "to": "modules/tasks/tasks-to-database-schema.ts",
       "names": [
