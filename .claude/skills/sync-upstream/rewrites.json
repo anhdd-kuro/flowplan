@@ -2045,6 +2045,17 @@
     {
       "from": "modules/screens/ui/database-view.tsx",
       "names": [
+        "DatabaseViewBody"
+      ],
+      "to": [
+        "modules/screens/ui/database-view.tsx",
+        "modules/databases/ui/record-recurrence.tsx"
+      ],
+      "note": "The nested recurrenceControl is now RecordRecurrence beside RecordRepeat. Port recurrence rendering and row.recurrence command changes there. The first-date condition, permission check and auto-open decision stay in DatabaseViewBody."
+    },
+    {
+      "from": "modules/screens/ui/database-view.tsx",
+      "names": [
         "RowTitle",
         "TypedTitle"
       ],
