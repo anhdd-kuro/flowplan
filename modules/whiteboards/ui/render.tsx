@@ -188,7 +188,7 @@ function ShapeBody({
   // The board shows its own card for devices instead of their tooltip.
   deviceCards?: boolean;
   // The board's view: large page cards in it show the whole document (#549),
-  // drawn by fullCard, which the board passes in (page-card-doc.tsx loads
+  // drawn by fullCard, which the board passes in (modules/documents/ui/page-card-doc.tsx loads
   // there, not here: static previews pass neither and show the small card).
   fullCards?: CardView;
   fullCard?: (pageId: string) => ReactNode;

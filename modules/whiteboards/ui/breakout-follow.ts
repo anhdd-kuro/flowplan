@@ -2,11 +2,11 @@
 // this tab shows follows its person to their room's frame while the rooms
 // are open (like "Folge mir", modules/whiteboards/ui/whiteboard.tsx), and
 // hides the cursors of people in other rooms. Read from the call this tab is
-// in (modules/calls/ui/call-store.ts) – nothing when it is in no call, the
+// in (modules/ui/active-call.ts, written by modules/calls/ui/call-store.ts) – nothing when it is in no call, the
 // call's rooms are not on this board, or the call screen is a guest's.
 import { useMemo, useSyncExternalStore } from "react";
-import type { SessionView } from "@/modules/calls/ui/call-session";
-import { activeCall, serverActiveCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";
+import type { CallSession, SessionView } from "@/modules/calls/ui/call-session";
+import { readActiveCall, serverActiveCall, subscribeActiveCall } from "@/modules/ui/active-call";
 
 export type BreakoutFollow = { room: number; frame: string | null; away: ReadonlySet<string> };
 
@@ -31,7 +31,7 @@ export function parseBreakoutFollow(key: string): BreakoutFollow | null {
 
 const quiet = () => () => {};
 export function useBreakoutFollow(pageId: string): BreakoutFollow | null {
-  const active = useSyncExternalStore(subscribeActiveCall, activeCall, serverActiveCall);
+  const active = useSyncExternalStore(subscribeActiveCall, () => readActiveCall<{ session: CallSession | null }>(), serverActiveCall);
   const session = active?.session ?? null;
   const key = useSyncExternalStore(
     session ? session.subscribe : quiet,

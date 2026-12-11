@@ -31,8 +31,8 @@ import {
 import { aiReasonText } from "@/modules/ai/client";
 import { DEVICE_REASON_TEXT, deviceReason } from "@/modules/ai/device";
 import type { DeviceAiMode } from "@/modules/shared/features";
-import { useDeviceAi } from "./ai-context";
-import { AiModelSelect } from "./ai-model-choice";
+import { useDeviceAi } from "@/modules/ui/ui/ai-context";
+import { AiModelSelect } from "@/modules/ui/ui/ai-model-choice";
 import type { Bootstrap } from "@/modules/shared/types";
 import { cn } from "@/modules/ui/cn";
 

@@ -13,7 +13,7 @@ import { streamAiFrom } from "@/modules/ai/client";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import { cleanAnswer } from "@/modules/ai/prompts";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
+import { AiProviderFooter } from "@/modules/ui/ui/ai-context";
 import { api } from "@/modules/ui/ui/ui";
 
 type Phase = "ask" | "running" | "done" | "error" | "exists";

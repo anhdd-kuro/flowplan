@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type * as Y from "yjs";
 import { ArrowSquareOut, Database, FileText, Info, Sparkle, Stop, TreeStructure, UsersFour, Warning } from "@phosphor-icons/react";
 import { textLocale } from "@/modules/i18n/i18n";
-import { aiPageReadable, aiUsable } from "@/modules/ai/client";
+import { aiPageReadable, aiUsable } from "@/modules/shared/ai-usable";
 import { serverMessage } from "@/modules/i18n/server-message";
 import {
   freeSpot,
@@ -30,7 +30,7 @@ import {
   type ThemeGroup,
 } from "@/modules/whiteboards/whiteboard-ai";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
-import { AiProviderFooter, useAi, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
+import { AiProviderFooter, useAi, useAiBlockedHint } from "@/modules/ui/ui/ai-context";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { showToast, showUndo } from "@/modules/ui/ui/toast";
 import { Modal, PageIcon, api } from "@/modules/ui/ui/ui";

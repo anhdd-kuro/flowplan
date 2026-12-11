@@ -8,7 +8,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Microphone, Stop, Trash } from "@phosphor-icons/react";
 import { Modal } from "@/modules/ui/ui/ui";
-import type { AiAvailability } from "@/modules/ai/ui/ai-context";
+import type { AiAvailability } from "@/modules/ui/ui/ai-context";
 import { transcriptionQuota } from "@/modules/transcription/transcribe-client";
 import { minutesLeftText, minutesUsedUp, type TranscriptionQuotaInfo } from "@/modules/transcription/transcription-quota-text";
 import { TRANSCRIBE_MAX_SECONDS } from "@/modules/shared/transcription";

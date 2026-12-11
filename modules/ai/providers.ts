@@ -25,10 +25,9 @@ export type AiConfig = {
   trusted: boolean;
 };
 // Pictures go with a user message to models that understand images
-// (handwriting recognition, modules/ai/handwriting.ts): base64 without a
-// data: prefix. A model without vision answers with an error or ignores them.
-export type ChatImage = { mime: "image/png" | "image/jpeg"; data: string };
-export type ChatMessage = { role: "user" | "assistant"; content: string; images?: ChatImage[] };
+// (handwriting recognition, modules/ai/handwriting.ts); the shapes are in modules/shared/ai-run-types.ts.
+import type { ChatMessage } from "@/modules/shared/ai-run-types";
+export type { ChatImage, ChatMessage } from "@/modules/shared/ai-run-types";
 export type ChatInput = {
   system?: string;
   messages: ChatMessage[];

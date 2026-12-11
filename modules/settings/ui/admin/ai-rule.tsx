@@ -12,7 +12,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
+import { upToLabel } from "@/modules/ui/ui/ai-model-choice";
 import type { AiRuleView } from "@/modules/ai/admin-rule";
 import { QUOTA_PERIODS, quotaShare, type ModelDefault, type ModelPolicy, type QuotaLimits, type QuotaPeriod, type QuotaUnit } from "@/modules/shared/quota-shared";
 

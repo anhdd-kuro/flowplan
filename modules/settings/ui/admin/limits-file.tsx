@@ -11,7 +11,7 @@ import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { FileIssue, LimitsChange, LimitsImportResult, QuotaSide } from "@/modules/admin-console/limits-file";
-import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
+import { upToLabel } from "@/modules/ui/ui/ai-model-choice";
 
 type T = ReturnType<typeof useT>;
 const num = (n: number) => n.toLocaleString(LOCALE_TAG);

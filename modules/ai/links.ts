@@ -17,8 +17,8 @@
 // (an id or URL with "#page=") is never linked – it could name any page.
 
 export type LinkTarget = { handle: string; pageId: string; title: string };
-// What the prompt shows of a page: no id.
-export type PromptLink = { handle: string; title: string; excerpt: string };
+// What the prompt shows of a page (modules/shared/ai-run-types.ts): no id.
+export type { PromptLink } from "@/modules/shared/ai-run-types";
 
 export const LINKS_HEADER = "X-Flowplan-Links";
 // The person's choice in the writing assistant ("Mit bestehenden Seiten

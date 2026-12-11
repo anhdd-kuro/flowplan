@@ -8,6 +8,8 @@ import { readableDatabase } from "@/modules/record-access/visible-fields";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { fileUrls } from "@/modules/database-model/file-cells";
+import { computedTypes } from "@/modules/database-model/field-computed";
+import { registerMarkdownExportPort } from "@/modules/platform/markdown-export-port";
 import { readFileSync, statSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { sanitizeDrawioSvg } from "@/modules/document-model/drawio-svg";
@@ -117,8 +119,8 @@ export type MarkdownExportOptions = {
 };
 const unavailable = () => ct("Nicht verfügbar", "Not available"),
   recordWord = () => ct("Eintrag", "Record");
-// Values the database computes; exported, but not read back on import.
-export const computedTypes = ["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id", "progress", "time"];
+// Values the database computes (modules/database-model/field-computed.ts); exported, but not read back on import.
+export { computedTypes };
 // What bounds a Markdown export is its size, not a count a large database
 // reaches: the scheduled backup export (modules/admin/scheduled-markdown-export.ts)
 // takes whole databases, and it used to fail above 5,000 records. The text
@@ -1128,3 +1130,11 @@ async function markdownHere(
     mime: "application/zip",
   };
 }
+
+// The ai module reaches exportMarkdown through the platform slot (modules/platform/markdown-export-port.ts).
+declare module "@/modules/platform/markdown-export-port" {
+  interface MarkdownExportPort {
+    exportMarkdown: typeof import("@/modules/import-export/markdown-export").exportMarkdown;
+  }
+}
+registerMarkdownExportPort("exportMarkdown", exportMarkdown);

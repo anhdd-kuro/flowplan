@@ -32,6 +32,7 @@ import { personalBoost, personalSignals, titleScore } from "@/modules/document-m
 import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/document-model/study-cloze";
 import { htmlText } from "@/modules/document-model/html-text";
+import { JOURNAL_DAY_SQL } from "@/modules/document-model/journal-day-sql";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { ticketId } from "@/modules/database-model/ticket-ids";
@@ -85,6 +86,7 @@ const splitTitle = (column: string) => {
 };
 
 export { htmlText } from "@/modules/document-model/html-text";
+export { JOURNAL_DAY_SQL } from "@/modules/document-model/journal-day-sql";
 // The text of a document with its footnotes (kept in the markers).
 export function documentText(html: string) {
   return [htmlText(html), ...footnoteTexts(html)].join(" ");
@@ -327,7 +329,6 @@ const SHORT_TERMS = 4;
 // `journalDays`: only journal days and the pages directly below one (a
 // notebook of the day), with their files, newest day first – for "the last
 // …" questions (modules/ai/ask.ts); only terms of three characters or more.
-export const JOURNAL_DAY_SQL = "COALESCE(p.journal_date,(SELECT d.journal_date FROM pages d WHERE d.id=p.parent_id))";
 export async function termMatches(
   workspaceId: string,
   terms: string[],

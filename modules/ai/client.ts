@@ -1,25 +1,18 @@
 // Browser side of the AI core: is a feature usable, may the AI read this
 // page, and streaming an answer from POST /api/ai/run (see modules/ai/index.ts).
 import { serverMessage } from "@/modules/i18n/server-message";
+import { AiRequestError, postJson, recognizeHandwritingAi } from "@/modules/ui/ai-request";
 import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK as MARK, type AiFeature, type AiReason, type AiStatus } from "@/modules/shared/features";
 import type { DatabaseNote } from "./database-note";
 import type { ResolvedTitle } from "./title-links";
 
-// Whether the feature can be used (boot.ai from the bootstrap): modules/shared/ai-usable.ts.
-export { aiUsable } from "@/modules/shared/ai-usable";
-// Whether the AI may read this page (false: show "KI hat keinen Zugriff").
-export const aiPageReadable = (status: AiStatus | null | undefined, pageId: string) => !!status?.enabled && !status.excludedPages.includes(pageId);
+// Whether the feature can be used (boot.ai from the bootstrap), and whether the AI may read
+// this page (false: show "KI hat keinen Zugriff"): modules/shared/ai-usable.ts.
+export { aiUsable, aiPageReadable } from "@/modules/shared/ai-usable";
 export const aiReasonText = (reason: AiReason | undefined, t: (de: string, en: string) => string) =>
   reason ? t(AI_REASON_TEXT[reason][0], AI_REASON_TEXT[reason][1]) : "";
 
-export class AiRequestError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-  ) {
-    super(message);
-  }
-}
+export { AiRequestError, recognizeHandwritingAi };
 
 export type StreamAiOptions = {
   feature: AiFeature;
@@ -195,24 +188,13 @@ export function splitSources(text: string, sources: AskSource[]): { shown: AskSo
   return { shown: sources.filter(visible), hidden: sources.filter((s, i) => !visible(s, i)) };
 }
 
-// ---- Handwriting → text (POST /api/ai/handwriting, modules/ai/handwriting.ts) ----
-
-// The plain text of handwriting in a PNG (base64) of a lasso selection.
-export async function recognizeHandwritingAi(body: { pageId: string; image: string }, signal?: AbortSignal) {
-  return (await postJson<{ text: string }>("/api/ai/handwriting", body, signal)).text || "";
-}
+// ---- Handwriting → text: modules/ui/ai-request.ts ----
 
 // ---- AI actions (POST /api/ai/actions/{propose,run}, modules/ai/actions.ts) ----
 
 export type { ActionPreview, ActionResult } from "./actions";
 import type { ActionPreview, ActionResult } from "./actions";
 
-async function postJson<T>(url: string, body: unknown, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new AiRequestError(serverMessage(data?.error || "Die KI-Anfrage ist fehlgeschlagen."), response.status);
-  return data as T;
-}
 export type ProposeActionsOptions = {
   workspaceId: string;
   instruction: string;

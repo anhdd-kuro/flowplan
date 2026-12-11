@@ -24,7 +24,7 @@
 // loaded only then). Plain questions go straight to the answer; the switch
 // "Nur antworten" turns plans off.
 import { AiQuotaNote } from "@/modules/admin/ui/ai-quota";
-import { AiModelRadios } from "./ai-model-choice";
+import { AiModelRadios } from "@/modules/ui/ui/ai-model-choice";
 import { Fragment, lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowClockwise, ArrowSquareOut, ArrowUp, CalendarCheck, CaretDown, ChatText, Check, Copy, FileText, Info, Lifebuoy, ListBullets, ListChecks, MagnifyingGlass, PencilLine, Plus, PushPin, PushPinSlash, Sparkle, Stop, Warning, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

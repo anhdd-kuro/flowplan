@@ -13,7 +13,7 @@ import { ArrowsClockwise, PencilSimple, Sparkle, Warning } from "@phosphor-icons
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, needsConnection } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
+import { AiProviderFooter } from "@/modules/ui/ui/ai-context";
 
 import { addAiFlashcards, proposeAiFlashcards } from "@/modules/ai/client";
 import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type FlashcardSourceInput, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";

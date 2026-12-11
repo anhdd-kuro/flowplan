@@ -9,13 +9,13 @@ import { diagramDock, dockToKeep, type RightDock } from "@/modules/whiteboards/w
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useStatusLabel, useT } from "@/modules/i18n/ui/i18n";
 import {
-  lazy,
   useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import * as Y from "yjs";
@@ -251,9 +251,6 @@ const EmojiPicker = dynamic(() => loadView(() => import("@/modules/ui/ui/emoji-p
   ssr: false,
   loading: () => <EmojiLoading />,
 });
-// The whole document on large page cards (#549): loads with the first such
-// card; render.tsx draws it through the fullCard passed below.
-const PageCardDocument = lazy(() => loadView(() => import("./page-card-doc")));
 function EmojiLoading() {
   const t = useT();
   return <p className="muted">{t("Emojis werden geladen …", "Loading emojis …")}</p>;
@@ -410,11 +407,16 @@ export default function Whiteboard({
   guest,
   members = NO_MEMBERS,
   workspaceId,
+  PageCardDocument,
 }: {
   // For "@" in texts (#567, board-mention.tsx): the workspace's people and
   // the workspace (records, journal days).
   members?: { id: string; name: string }[];
   workspaceId?: string;
+  // The whole document on large page cards (#549), loaded with the first such card; render.tsx
+  // draws it through the fullCard below. A prop because it is the documents' (modules/documents/
+  // ui/page-card-lazy.ts), which every file that shows a board passes.
+  PageCardDocument: ComponentType<{ pageId: string }>;
   // A guest of an edit link (#280, modules/publishing/share-canvas.ts): the board syncs
   // through the link, without uploads, AI, templates, page links,
   // facilitation or exports.

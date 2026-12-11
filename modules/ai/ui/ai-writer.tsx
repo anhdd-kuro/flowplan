@@ -27,7 +27,7 @@ import { decodeLinkTargets, linkedTargets, LINKS_HEADER, LINKS_STORAGE_KEY, type
 import { defaultTranslateTarget, WRITE_ACTIONS, WRITE_LANGUAGES, WRITE_TONES, type WriteAction, type WriteLanguage, type WriteTone } from "@/modules/ai/prompts";
 import { aiTarget, setAiTarget } from "@/modules/editor-kit/target";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { AiProviderFooter, DeviceAiChip, useAi, useAiRoute } from "./ai-context";
+import { AiProviderFooter, DeviceAiChip, useAi, useAiRoute } from "@/modules/ui/ui/ai-context";
 import { DatabaseNotes } from "./ai-database-notes";
 import { DATABASES_HEADER, decodeDatabaseNotes, type DatabaseNote } from "@/modules/ai/database-note";
 import { AiActionsPanel, type AiActionsRequest } from "./ai-actions";

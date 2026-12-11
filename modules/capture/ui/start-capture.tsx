@@ -12,7 +12,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentProps } from "r
 import { Check } from "@phosphor-icons/react";
 import { startDecision } from "@/modules/shared/start-screen";
 import { nativeRefresh } from "@/modules/ui/native-app";
-import { AiProvider } from "@/modules/ai/ui/ai-context";
+import { AiProvider } from "@/modules/ui/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { isQueueable, useOfflineQueue } from "@/modules/offline/ui/offline-queue";
 import { QuickCapture } from "./quick-capture";

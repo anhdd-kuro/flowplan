@@ -2,7 +2,7 @@
 // Live content on page cards of the board: the first lines of the
 // document (the hover-card summary, /api/pages/<id>/preview) on cards tall
 // enough, and – on large cards in view (#549) – the whole document as
-// read-only HTML (?full=1, modules/whiteboards/ui/page-card-doc.tsx draws
+// read-only HTML (?full=1, modules/documents/ui/page-card-doc.tsx draws
 // it). Kept per page and device; asked again after a minute, when the page
 // was saved in this window (an editor beside the board, PAGE_SAVED_EVENT),
 // and – for whole documents on screen – every 30 s and when the window

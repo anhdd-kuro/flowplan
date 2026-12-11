@@ -11,6 +11,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { shareBoardUrl, shareNotebookUrl, type ShareGuest } from "./share-guest";
 import type { NotebookPayload } from "@/modules/notebooks/notebook";
+import { PageCardDocument } from "@/modules/documents/ui/page-card-lazy";
 
 const Whiteboard = dynamic(() => import("@/modules/whiteboards/ui/whiteboard"), { ssr: false, loading: () => <Loading /> });
 const NotebookView = dynamic(() => import("@/modules/notebooks/ui/notebook-view"), { ssr: false, loading: () => <Loading /> });
@@ -83,6 +84,7 @@ export function SharedCanvas({
           state={board.state}
           generation={board.generation}
           editable
+          PageCardDocument={PageCardDocument}
           pages={pages.map((p) => ({ id: p.id, title: p.title, icon: p.icon || "", kind: p.kind }))}
           onReload={() => void load()}
           onError={onError}

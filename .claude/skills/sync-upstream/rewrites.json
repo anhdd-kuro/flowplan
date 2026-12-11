@@ -6053,7 +6053,7 @@
       "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\". Database rules render dates in runnerLocale (the actor, else the rule creator; a scheduled rule its creator) instead of always \"de\". Fork: runRuleAutomations no longer runs the rules' task actions; it returns { fired, tasks } and every caller in modules/workflows/automations.ts (rowChanged, rowCreated, rowCreatedRules, processOverdueAutomations, processScheduledAutomations) runs `for (const t of ran.tasks) await runTaskActions(t)` right after it. Port a new upstream caller with that loop, else its task actions are silently skipped."
     },
     {
-      "from": "modules/ai/device-prompts.ts",
+      "from": "modules/shared/device-prompts.ts",
       "names": [
         "deviceWritePrompt",
         "deviceSummaryLanguage",
@@ -6062,17 +6062,17 @@
         "devicePartPrompt"
       ],
       "to": [
-        "modules/ai/device-prompts.ts"
+        "modules/shared/device-prompts.ts"
       ],
       "note": "Japanese (ja) UI language: the summary language is the content's TextLanguage (ja kept, not collapsed to the instruction language de/en/fr), so a Japanese summary is asked in Japanese with Japanese headings; guessLanguage gets the locale. Round 2: deviceSummaryPrompt and devicePartPrompt take the output language resolved once from the original content (optional language argument)."
     },
     {
-      "from": "modules/ai/device.ts",
+      "from": "modules/ui/device.ts",
       "names": [
         "deviceSummary"
       ],
       "to": [
-        "modules/ai/device.ts"
+        "modules/ui/device.ts"
       ],
       "note": "Japanese (ja) UI language: deviceSummary resolves the output language once from the original content and passes it to the part prompts, the final prompt and the headings (the condensed parts could be in another language)."
     },
@@ -6186,7 +6186,7 @@
       "note": "Japanese (ja) UI language, the fork default: ja in the locale union, its language name, the schema default DEFAULT_LOCALE instead of \"de\". Only ja/en offered (owner, 2026-12-09): the locale enum keeps every language but ends in .transform(offeredOr), so a hidden UI language from an old client reads as ja."
     },
     {
-      "from": "modules/ai/prompts.ts",
+      "from": "modules/shared/prompts.ts",
       "names": [
         "AiLocale",
         "TextLanguage",
@@ -6199,7 +6199,7 @@
         "CHINESE_ONLY"
       ],
       "to": [
-        "modules/ai/prompts.ts"
+        "modules/shared/prompts.ts"
       ],
       "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese. guessLanguage counts kana letters only (not ・ or ー), and kanji with few or no kana are not Chinese when some kana are present or the interface is Japanese (its new locale argument, passed by defaultTranslateTarget, writePrompt and summaryLanguage). Round 2: kana-free text with two or more Chinese-only characters (CHINESE_ONLY, new: simplified forms, 們 這, 吗 呢 吧) is Chinese also under the Japanese interface."
     },
@@ -11681,10 +11681,10 @@
       "to": [
         "modules/ai/ui/ai-actions.tsx",
         "modules/ai/ui/ai-ask.tsx",
-        "modules/ai/ui/ai-context.tsx",
+        "modules/ui/ui/ai-context.tsx",
         "modules/ai/ui/ai-database-notes.tsx",
         "modules/ai/ui/ai-database.tsx",
-        "modules/ai/ui/ai-model-choice.tsx",
+        "modules/ui/ui/ai-model-choice.tsx",
         "modules/ai/ui/ai-plan.tsx",
         "modules/admin/ui/ai-quota.tsx",
         "modules/ai/ui/ai-settings.tsx",
@@ -11707,10 +11707,10 @@
       "to": [
         "modules/ai/ui/ai-actions.tsx",
         "modules/ai/ui/ai-ask.tsx",
-        "modules/ai/ui/ai-context.tsx",
+        "modules/ui/ui/ai-context.tsx",
         "modules/ai/ui/ai-database-notes.tsx",
         "modules/ai/ui/ai-database.tsx",
-        "modules/ai/ui/ai-model-choice.tsx",
+        "modules/ui/ui/ai-model-choice.tsx",
         "modules/ai/ui/ai-plan.tsx",
         "modules/admin/ui/ai-quota.tsx",
         "modules/ai/ui/ai-settings.tsx",
@@ -19118,7 +19118,7 @@
       ],
       "to": [
         "modules/whiteboards/ui/page-card-styles.ts",
-        "modules/whiteboards/ui/page-card-doc.tsx",
+        "modules/documents/ui/page-card-doc.tsx",
         "modules/ui/ui/tailwind.css",
         "app/whiteboard-board.css"
       ],
@@ -20609,6 +20609,40 @@
         "modules/app-shell/ui/host-registration.ts"
       ],
       "note": "Layering: undoFor of the shell's undo.ts is the slot \"undoFor\" (slot() of modules/ui/host-slots.ts) instead of import(\"@/modules/app-shell/undo\"); the types of its arguments come from the slot."
+    },
+    {
+      "from": "modules/calls/ui/call-store.ts",
+      "names": [
+        "emit",
+        "listeners"
+      ],
+      "to": [
+        "modules/calls/ui/call-store.ts",
+        "modules/ui/active-call.ts"
+      ],
+      "note": "The listeners and the call this tab is in are held by modules/ui/active-call.ts (on globalThis), so the whiteboards read the call without importing calls; emit publishes the call there before it notifies."
+    },
+    {
+      "from": "modules/whiteboards/ui/breakout-follow.ts",
+      "names": [
+        "useBreakoutFollow"
+      ],
+      "to": [
+        "modules/whiteboards/ui/breakout-follow.ts"
+      ],
+      "note": "Reads the call this tab is in with readActiveCall of modules/ui/active-call.ts instead of activeCall of modules/calls/ui/call-store.ts (whiteboards sit below calls)."
+    },
+    {
+      "from": "modules/whiteboards/ui/whiteboard.tsx",
+      "names": [
+        "PageCardDocument",
+        "Whiteboard"
+      ],
+      "to": [
+        "modules/whiteboards/ui/whiteboard.tsx",
+        "modules/documents/ui/page-card-lazy.ts"
+      ],
+      "note": "The board takes the document of a large page card as its required prop `PageCardDocument` (whiteboards sit below documents) instead of loading modules/documents/ui/page-card-doc.tsx itself; every file that shows a board passes the lazy component of modules/documents/ui/page-card-lazy.ts (workspace-app.tsx, split-pane.tsx, publishing/ui/shared-canvas.tsx)."
     }
   ]
 }

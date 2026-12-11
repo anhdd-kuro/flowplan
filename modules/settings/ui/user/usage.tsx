@@ -14,7 +14,7 @@ import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { QuotaBarList } from "@/modules/ai/ui/ai-quota-bars";
-import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
+import { upToLabel } from "@/modules/ui/ui/ai-model-choice";
 import { refreshAiQuota, resetText, useAiQuota } from "@/modules/admin/ui/ai-quota";
 import { useUserSettings } from "../user-context";
 import type { UserLimitField } from "@/modules/admin/user-limits";

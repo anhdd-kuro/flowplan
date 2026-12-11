@@ -11,7 +11,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { cn } from "@/modules/ui/cn";
-import { modelDisplayName, modelFamilyName } from "@/modules/ai/ask-suggestions";
+import { modelDisplayName, modelFamilyName } from "@/modules/shared/ask-suggestions";
 import type { AiStatus } from "@/modules/shared/features";
 import type { ModelTier } from "@/modules/shared/quota-shared";
 

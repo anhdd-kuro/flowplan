@@ -57,7 +57,7 @@ import { TableControls } from "@/modules/documents/ui/table-controls";
 import { ImageTools } from "@/modules/documents/ui/image-tools";
 import { TableShortcuts } from "@/modules/documents/table-commands";
 import { AiWriter, blocksFromHtml, type AiWriterRequest } from "@/modules/ai/ui/ai-writer";
-import { useAi, useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
+import { useAi, useAiAvailability, useAiBlockedHint } from "@/modules/ui/ui/ai-context";
 import { AiActionsPanel, type AiActionsRequest } from "@/modules/ai/ui/ai-actions";
 import { transcribeRecording } from "@/modules/transcription/transcribe-client";
 import { transcriptHtml, transcriptText } from "@/modules/transcription/transcript";

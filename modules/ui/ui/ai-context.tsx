@@ -6,14 +6,14 @@
 // pages the AI may not read.
 //
 // On the Flowplan apps for iPhone, iPad and Mac some features also run on
-// the device (Apple's model, modules/ai/device.ts): entry points that pass
+// the device (Apple's model, modules/ui/device.ts): entry points that pass
 // { device: true } appear there even without the server's AI.
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Cloud, DeviceMobile, HardDrives } from "@phosphor-icons/react";
 import { textLocale } from "@/modules/i18n/i18n";
 import { AI_PROVIDER_NAMES, AI_PROVIDER_NAMES_EN, type AiFeature, type AiStatus } from "@/modules/shared/features";
-import { aiPageReadable, aiUsable } from "@/modules/ai/client";
-import { aiRoute, checkDeviceAi, deviceAiState, subscribeDeviceAi, type AiRoute, type DeviceAiState } from "@/modules/ai/device";
+import { aiPageReadable, aiUsable } from "@/modules/shared/ai-usable";
+import { aiRoute, checkDeviceAi, deviceAiState, subscribeDeviceAi, type AiRoute, type DeviceAiState } from "@/modules/ui/device";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { AiModelSelect } from "./ai-model-choice";
 import { cn } from "@/modules/ui/cn";

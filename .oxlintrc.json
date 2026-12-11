@@ -1194,7 +1194,7 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/page-card-styles.ts", "modules/whiteboards/ui/page-card-doc.tsx"],
+      "files": ["modules/whiteboards/ui/page-card-styles.ts", "modules/documents/ui/page-card-doc.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-card-body", "wb-pagecard", "wb-pagecard-head", "wb-pagecard-scroll", "wb-pagecard-note", "wb-pagecard-doc"] }],
         "shadcn/no-raw-colors": "error",
@@ -1873,7 +1873,7 @@
       }
     },
     {
-      "files": ["modules/ai/ui/**"],
+      "files": ["modules/ai/ui/**", "modules/ui/ui/ai-context.tsx", "modules/ui/ui/ai-model-choice.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",

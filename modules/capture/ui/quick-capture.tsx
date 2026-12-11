@@ -20,7 +20,7 @@ import { captureImprovable, captureImproveChanged, captureImproveSource, lostCap
 import { cn } from "@/modules/ui/cn";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { AiProviderFooter, DeviceAiChip, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
+import { AiProviderFooter, DeviceAiChip, useAiBlockedHint, useAiRoute } from "@/modules/ui/ui/ai-context";
 import { CaptureTargetPicker, rememberCaptureTarget, useCaptureTargets } from "./capture-target";
 
 type Improve = {

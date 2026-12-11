@@ -100,7 +100,7 @@ import { PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout } from "
 import { ASK_OVERLAY_MEDIA } from "@/modules/ai/ask-panel";
 import { dockState, evictDock, serverDockState, subscribeDock } from "@/modules/ui/side-dock";
 import { proposalPayload, type DatabaseProposal } from "@/modules/ai/ui/ai-database";
-import { AiProvider, useAiRoute } from "@/modules/ai/ui/ai-context";
+import { AiProvider, useAiRoute } from "@/modules/ui/ui/ai-context";
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
 import { aiUsable } from "@/modules/ai/client";
 import { FLASHCARDS_AI_EVENT, FLASHCARDS_AI_PROBE_EVENT, type AiCardsStart } from "@/modules/ui/ui/flashcards-ai";
@@ -172,6 +172,7 @@ import { anyOf, byBlockId, byText, bySelector, jumpTo, snippetHit } from "@/modu
 import { flipList, installTaskFeedback, sameRelativeOrder, type Point } from "@/modules/ui/motion";
 import { Collapse, useLeaving } from "@/modules/ui/ui/motion";
 import dynamic from "next/dynamic";
+import { PageCardDocument } from "@/modules/documents/ui/page-card-lazy";
 import { PageCommentField } from "@/modules/comments/ui/page-comment-field";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
 // The hosts and their slots, for the feature files that show a host (loadHost).
@@ -7439,6 +7440,7 @@ export default function WorkspaceApp({
                       state={data.whiteboard.state}
                       generation={data.whiteboard.generation}
                       editable={editable}
+                      PageCardDocument={PageCardDocument}
                       pages={activePages.map((p) => ({
                         id: p.id,
                         title: p.title,

@@ -1,6 +1,6 @@
 "use client";
 import { JournalDaysPanel } from "./journal-days-settings";
-import { useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
+import { useAiAvailability, useAiBlockedHint } from "@/modules/ui/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { LOCALE_TAG, PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";

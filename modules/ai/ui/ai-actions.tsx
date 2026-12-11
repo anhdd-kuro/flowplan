@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, ArrowSquareOut, CheckSquare, FilePlus, ListChecks, Play, Sparkle, TextAlignLeft, Table, PencilSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
-import { AiProviderFooter } from "./ai-context";
+import { AiProviderFooter } from "@/modules/ui/ui/ai-context";
 import { proposeAiActions, runAiActions, type ActionPreview, type ActionResult } from "@/modules/ai/client";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { pageLocationHash } from "@/modules/ui/page-location";

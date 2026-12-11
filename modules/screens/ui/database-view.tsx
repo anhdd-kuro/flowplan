@@ -169,7 +169,7 @@ import {
   hasRelativeFilters,
 } from "@/modules/database-model/database-filters";
 import RowDocument from "@/modules/databases/ui/row-document";
-import { useAi, useAiAvailability, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
+import { useAi, useAiAvailability, useAiBlockedHint, useAiRoute } from "@/modules/ui/ui/ai-context";
 import { FIELD_MODULE, moduleShownIn, VIEW_MODULE } from "@/modules/instance/feature-modules";
 import { moduleOffHere, useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";

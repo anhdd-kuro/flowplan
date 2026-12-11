@@ -3581,10 +3581,14 @@
       "from": "modules/ai/client.ts",
       "to": "modules/shared/ai-usable.ts",
       "names": [
-        "aiUsable"
+        "aiUsable",
+        "aiPageReadable"
       ],
       "importers": [
-        "modules/admin/ui/setup-link-dialog.tsx"
+        "modules/admin/ui/setup-link-dialog.tsx",
+        "modules/ui/ui/ai-context.tsx",
+        "modules/ui/device.ts",
+        "modules/whiteboards/ui/ai-panel.tsx"
       ]
     },
     {
@@ -3798,6 +3802,78 @@
       ],
       "importers": [
         "modules/databases/page-open.ts"
+      ]
+    },
+    {
+      "from": "modules/search/search-index.ts",
+      "to": "modules/document-model/journal-day-sql.ts",
+      "names": [
+        "JOURNAL_DAY_SQL"
+      ],
+      "importers": [
+        "modules/ai/ask.ts"
+      ]
+    },
+    {
+      "from": "modules/import-export/markdown-export.ts",
+      "to": "modules/database-model/field-computed.ts",
+      "names": [
+        "computedTypes"
+      ],
+      "importers": [
+        "modules/ai/content.ts",
+        "modules/import-export/markdown-records.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/links.ts",
+      "to": "modules/shared/ai-run-types.ts",
+      "names": [
+        "PromptLink"
+      ],
+      "importers": [
+        "modules/shared/prompts.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/providers.ts",
+      "to": "modules/shared/ai-run-types.ts",
+      "names": [
+        "ChatImage",
+        "ChatMessage"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/ai/run.ts",
+      "to": "modules/shared/ai-run-types.ts",
+      "names": [
+        "AiRunInput"
+      ],
+      "importers": [
+        "modules/shared/prompts.ts"
+      ]
+    },
+    {
+      "from": "modules/ai/client.ts",
+      "to": "modules/ui/ai-request.ts",
+      "names": [
+        "AiRequestError",
+        "recognizeHandwritingAi"
+      ],
+      "importers": [
+        "modules/notebooks/ui/ink/ai-convert.tsx"
+      ]
+    },
+    {
+      "from": "modules/calls/ui/call-store.ts",
+      "to": "modules/ui/active-call.ts",
+      "names": [
+        "subscribeActiveCall",
+        "serverActiveCall"
+      ],
+      "importers": [
+        "modules/whiteboards/ui/breakout-follow.ts"
       ]
     }
   ],

@@ -25,7 +25,7 @@ import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { Modal, api, needsConnection } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingsBlock, SettingsDialog, SettingsFooter, SettingsGroup, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
-import { useAiAvailability } from "@/modules/ai/ui/ai-context";
+import { useAiAvailability } from "@/modules/ui/ui/ai-context";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { StudyFocus } from "./focus";
 import type { StudyOverview } from "./focus-core";

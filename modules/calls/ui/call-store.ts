@@ -4,23 +4,19 @@
 // first call (modules/calls/ui/call-session.ts, call-panel.tsx).
 import type { CallContext } from "@/modules/calls/rights";
 import { nativeApp } from "@/modules/ui/native-app";
+import { publishActiveCall, serverActiveCall, subscribeActiveCall } from "@/modules/ui/active-call";
 import type { CallEndpoint, CallSession, JoinStart } from "./call-session";
 
 // `prepare`: the device check before joining shows (modules/calls/ui/
 // pre-join.tsx); the session starts once the person joins from it.
 type Active = { context: CallContext; key: string; session: CallSession | null; docked: boolean; endpoint?: CallEndpoint; prepare?: { self: { id: string; name: string } } };
 let active: Active | null = null;
-const listeners = new Set<() => void>();
-const emit = () => {
-  for (const listener of [...listeners]) listener();
-};
+// The listeners and what the files below the calls module read are in modules/ui/active-call.ts:
+// every change publishes the call there.
+const emit = () => publishActiveCall(active);
 
-export const subscribeActiveCall = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+export { serverActiveCall, subscribeActiveCall };
 export const activeCall = () => active;
-export const serverActiveCall = () => null;
 export const callKey = (context: CallContext) => `${context.kind}:${context.id}`;
 
 // A call token for the app (#955): POST /api/calls/app-token with this

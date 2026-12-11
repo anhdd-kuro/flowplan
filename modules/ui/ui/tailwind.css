@@ -1674,6 +1674,8 @@
 @source "../../forms/ui";
 /* AI: the Ask panel, the writing assistant, AI settings, plans and AI fields (unit U4+). */
 @source "../../ai/ui";
+@source "ai-context.tsx";
+@source "ai-model-choice.tsx";
 /* Notifications (unit U4+). */
 @source "../../notifications/ui";
 /* Comments (unit U4+). */
@@ -1824,7 +1826,7 @@
 @source "../../whiteboards/ui/frames-panel.tsx";
 @source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/page-card-styles.ts";
-@source "../../whiteboards/ui/page-card-doc.tsx";
+@source "../../documents/ui/page-card-doc.tsx";
 @source "../../whiteboards/ui/player-styles.ts";
 @source "../../whiteboards/ui/prototype-player.tsx";
 @source "../../whiteboards/ui/player-dialog.tsx";

@@ -30,7 +30,7 @@ import { sharedWidthStep, WIDTH_STEPS } from "@/modules/notebooks/ink/selection"
 import { sharedTextLook } from "@/modules/notebooks/ink/text-style";
 import { TextStyleBar } from "./text-style-bar";
 import { MenuAvoid } from "./menu-placement";
-import { useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
+import { useAiAvailability, useAiBlockedHint } from "@/modules/ui/ui/ai-context";
 import { ColorPicker } from "./color-picker";
 import { InkPopover } from "./ink-style-picker";
 import { AiConvertDialog } from "./ai-convert";

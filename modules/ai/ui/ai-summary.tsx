@@ -19,7 +19,7 @@ import { aiCanInsert, aiInsertInto, aiReadOpen } from "@/modules/editor-kit/edit
 import { DeviceAiError, deviceErrorText, deviceSummary, deviceSummaryFits, runRouted } from "@/modules/ai/device";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { AiProviderFooter, DeviceAiChip, useAiRoute } from "./ai-context";
+import { AiProviderFooter, DeviceAiChip, useAiRoute } from "@/modules/ui/ui/ai-context";
 import { Modal } from "@/modules/ui/ui/ui";
 
 export type AiSummaryTarget = {

@@ -11,7 +11,7 @@ import { escaped } from "@/modules/document-model/document-server";
 import { occlusionTargets, toAnkiOcclusion } from "@/modules/document-model/study-occlusion";
 import { sidePlain, type CardSide, type DerivedCard } from "./study-content";
 import type { StudySettings } from "@/modules/shared/study-schema";
-import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
+import { htmlToMarkdown, type MarkdownContext } from "@/modules/document-model/markdown";
 import { inlineToHtml, toPlain } from "@/modules/shared/inline-markdown";
 import { readUpload } from "@/modules/platform/storage";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";

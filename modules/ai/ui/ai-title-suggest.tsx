@@ -13,7 +13,7 @@ import { DeviceAiError, deviceErrorText, runOnDevice, runRouted, type AiRoute } 
 import { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/shared/title-shared";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { textLocale } from "@/modules/i18n/i18n";
-import { AiProviderFooter, DeviceAiChip } from "./ai-context";
+import { AiProviderFooter, DeviceAiChip } from "@/modules/ui/ui/ai-context";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { cn } from "@/modules/ui/cn";
 

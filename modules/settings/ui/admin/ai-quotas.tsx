@@ -18,7 +18,7 @@ import { ResponsiveTable, SaveState, Switch, useSaveState } from "@/modules/ui/u
 import { AdminTableFrame } from "./admin-table-frame";
 import { NumberInput } from "./parts";
 import { AfterLimitField, AfterSelect, choiceText, DefaultModelSelect, LimitInput, modelSource, PERIOD_NAMES, ROLE_NAMES } from "./ai-rule";
-import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
+import { upToLabel } from "@/modules/ui/ui/ai-model-choice";
 import { DirectoryGroupInput, GroupOptions, groupLabel } from "./group-picker";
 import { DirectoryMembersButton } from "./directory-groups";
 import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";

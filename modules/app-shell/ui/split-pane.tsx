@@ -18,6 +18,7 @@
 // the middle; the share's hook and the drop zones at the edges stay in the
 // shell (modules/app-shell/ui/split-edge.tsx).
 import dynamic from "next/dynamic";
+import { PageCardDocument } from "@/modules/documents/ui/page-card-lazy";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -414,6 +415,7 @@ export function SplitPane({
         state={data.whiteboard.state}
         generation={data.whiteboard.generation}
         editable={editable}
+        PageCardDocument={PageCardDocument}
         pages={pages.map((p) => ({ id: p.id, title: p.title, icon: p.icon, kind: p.kind, journal_date: p.journal_date, aliases: p.aliases }))}
         members={members}
         workspaceId={data.page.workspace_id}

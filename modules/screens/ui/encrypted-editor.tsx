@@ -54,7 +54,7 @@ import { aiTargetPlugin } from "@/modules/editor-kit/target";
 import { aiInsertedPlugin, selectionText } from "@/modules/ai/insert";
 import { registerAiReader } from "@/modules/editor-kit/editor-bridge";
 import { AiWriter, type AiWriterRequest } from "@/modules/ai/ui/ai-writer";
-import { useAiAvailability } from "@/modules/ai/ui/ai-context";
+import { useAiAvailability } from "@/modules/ui/ui/ai-context";
 import { BlockIdAttribute, blockLinkHref, linkableBlockAt, linkableBlocks, newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { BlockIds, HeadingLinks } from "@/modules/document-model/block-ids-plugin";
 import { showToast } from "@/modules/ui/ui/toast";

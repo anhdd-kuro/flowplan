@@ -7,7 +7,8 @@ import { limitAi } from "@/modules/platform/action-limits";
 import type { Identity } from "@/modules/shared/types";
 import { requireAiRead } from "./access";
 import { AI_REASON_TEXT, AI_STREAM_ERROR_MARK, type AiFeature } from "@/modules/shared/features";
-import { streamChat, type ChatMessage, type TokenUsage } from "./providers";
+import { streamChat, type TokenUsage } from "./providers";
+import type { AiRunInput } from "@/modules/shared/ai-run-types";
 import { estimateTokens, noteAiCall } from "@/modules/platform/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
 import { eq } from "drizzle-orm";
@@ -33,12 +34,7 @@ export const AI_LIMITS = {
   imageChars: 4_000_000,
 } as const;
 
-export type AiRunInput = {
-  system?: string;
-  messages: ChatMessage[];
-  maxTokens?: number;
-  temperature?: number;
-};
+export type { AiRunInput };
 export type AiRunOptions = {
   workspaceId?: string;
   // The page (or record) whose content is in the prompt: refused when the
