@@ -236,6 +236,10 @@ export function htmlBlocks(html: string): TextBlock[] {
   return blocks;
 }
 
+// Text blocks of stored document HTML, one entry per paragraph-like element.
+export const htmlParagraphs = (html: string) =>
+  htmlBlocks(html).map((block) => block.text);
+
 // Block-level comparison that keeps the structure: a block only matches a
 // block of the same kind. A removed block directly followed by an added one
 // of the same kind is shown as an inline word-level change.

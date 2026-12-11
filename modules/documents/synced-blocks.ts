@@ -5,7 +5,7 @@ import { all, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { htmlParagraphs } from "./version-history";
+import { htmlParagraphs } from "@/modules/document-model/text-diff";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";

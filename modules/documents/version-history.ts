@@ -19,7 +19,6 @@ import { pruneNotifications } from "@/modules/notifications/notification-retenti
 import { pruneSearchVisits } from "@/modules/document-model/search-visits";
 import {
   compareDocuments,
-  htmlBlocks,
   type BlockChange,
   type DiffLimit,
 } from "@/modules/document-model/text-diff";
@@ -29,9 +28,7 @@ import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { versionHtml, type StoredVersionContent } from "@/modules/document-model/version-payload";
 
-// Text blocks of stored document HTML, one entry per paragraph-like element.
-export const htmlParagraphs = (html: string) =>
-  htmlBlocks(html).map((block) => block.text);
+export { htmlParagraphs } from "@/modules/document-model/text-diff";
 
 // The comparison of two document versions, block by block with word-level
 // changes and the number of words that came and went. `changes` is null

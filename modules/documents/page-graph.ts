@@ -13,7 +13,7 @@ import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
-import { htmlParagraphs } from "./version-history";
+import { htmlParagraphs } from "@/modules/document-model/text-diff";
 import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { assertRowAccess, rowRoleResolver } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/record-access/require-row";
