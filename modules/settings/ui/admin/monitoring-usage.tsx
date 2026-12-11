@@ -102,12 +102,12 @@ function AiUsage({ d }: { d: MonitoringUsageTab }) {
         <>
           <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
           <BarChart title={t("KI-Tokens je Tag", "AI tokens per day")} description={t("Eingabe- und Ausgabe-Tokens je Tag.", "Input and output tokens per day.")} labels={d.ai.days.map((x) => shortDay(x.day))} tips={d.ai.days.map((x) => longDay(x.day))} series={series} formatY={(n) => compact(n)} />
-          <h3 className="mon-subhead">{t("Nach Funktion", "By feature")}</h3>
-          <ul className="mon-bars">
+          <h3 className="mx-0 mt-3.5 mb-1 text-secondary-text text-sm-plus font-semibold">{t("Nach Funktion", "By feature")}</h3>
+          <ul className="m-0 display-grid list-none p-0">
             {d.ai.features.map((f) => (
-              <li key={f.feature}>
+              <li key={f.feature} className="display-grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-0 py-2 text-md not-first:border-t not-first:border-t-border">
                 <span>{featureName(f.feature)}</span>
-                <strong>{t(`${compact(f.tokens)} · ${num(f.requests)} Anfragen`, `${compact(f.tokens)} · ${num(f.requests)} requests`)}</strong>
+                <strong className="text-right font-[550] tabular-nums">{t(`${compact(f.tokens)} · ${num(f.requests)} Anfragen`, `${compact(f.tokens)} · ${num(f.requests)} requests`)}</strong>
                 <ShareBar share={Math.max(0.02, f.tokens / max)} />
               </li>
             ))}
@@ -134,11 +134,11 @@ function Storage({ d }: { d: Pick<MonitoringUsageTab, "storage"> }) {
   const disk = d.storage.disk;
   return (
     <Card id="storage" title={t("Speicher", "Storage")} description={t(`${bytes(d.storage.total)} · nach Art und größte Arbeitsbereiche`, `${bytes(d.storage.total)} · by kind and largest workspaces`)} actions={<a className="button compact" href={settingsHash({ area: "admin", section: "storage" })}>{t("Details", "Details")}</a>}>
-      <div className="mon-storage">
+      <div className="display-grid grid-cols-2 [align-items:start] gap-4.5 main-narrow:grid-cols-1">
         <Donut title={t("Speicher nach Art", "Storage by kind")} segments={segments} format={bytes} center={bytes(d.storage.total)} centerLabel={t("gesamt", "total")} />
-        <div className="mon-storage-side">
+        <div className="display-grid min-w-0 gap-2.5">
           {disk && <UsageMeter label={t("Datenträger", "Disk")} used={disk.total - disk.free} limit={disk.total} format={bytes} />}
-          <h3 className="mon-subhead">{t("Größte Arbeitsbereiche", "Largest workspaces")}</h3>
+          <h3 className="mx-0 mt-1.5 mb-0 text-secondary-text text-sm-plus font-semibold">{t("Größte Arbeitsbereiche", "Largest workspaces")}</h3>
           {d.storage.workspaces.length ? (
             d.storage.workspaces.map((w) => <UsageMeter key={w.id} label={w.name || w.id.slice(0, 8)} used={w.bytes} limit={w.quotaMb * 1024 * 1024} format={bytes} />)
           ) : (

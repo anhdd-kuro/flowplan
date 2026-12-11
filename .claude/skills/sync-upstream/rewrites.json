@@ -16901,6 +16901,27 @@
         "modules/settings/ui/admin/monitoring-traffic.tsx"
       ],
       "note": "Only the error plot accepts bucket selections. The card styles its data-pickable descendant, leaving the shared LineChart unchanged."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-storage",
+        ".mon-storage-side",
+        ".mon-storage-side .mon-subhead",
+        ".mon-bars",
+        ".mon-bars li",
+        ".mon-bars li:first-child",
+        ".mon-bars strong",
+        "@container main (max-width: 767.98px) \u203a .mon-storage"
+      ],
+      "prefixes": [
+        "mon-storage",
+        "mon-bars"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-usage.tsx"
+      ],
+      "note": "Tailwind: the storage card owns the container-responsive grid and meter column. The AI usage card owns its feature list and row typography."
     }
   ]
 }
