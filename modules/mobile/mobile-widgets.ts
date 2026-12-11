@@ -89,8 +89,10 @@ import {
 } from "./mobile-widget-schema";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { clip, pageAccess, spaceInfo, untitled, type Access } from "./widget-page-access";
+import { captureTargetList, listedPage, rank, readablePages, workspaceIds } from "@/modules/document-model/readable-pages";
 
 export { clip, pageAccess, spaceInfo, untitled, type Access };
+export { captureTargetList, listedPage, rank, readablePages, workspaceIds };
 
 export { MAX_ITEMS, MAX_WIDGET_BYTES, LIST_WIDGET_BYTES, MAX_WIDGETS, widgetKinds, type WidgetKind } from "./mobile-widget-schema";
 const DETAIL = 60;
@@ -143,8 +145,6 @@ export function widgetContext(user: Identity, today?: string, zone?: string, now
   return { user, today: today || localToday(tz), zone: tz, now };
 }
 
-export const workspaceIds = async (user: Identity) =>
-  (await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))).map((m) => m.workspace_id);
 // A database's stored properties, views and settings; a record's cells.
 async function databaseOf(pageId: string) {
   const d = databasesTable;
@@ -168,42 +168,6 @@ export const status = (a: Access) => (a.encrypted ? { encrypted: true as const }
 // only the journal's own name (the sidebar shows it too).
 export const headingOf = (a: Access, max = 40) =>
   a.encrypted || (a.locked && a.page.kind !== "journal") ? "" : clip(a.page.title || untitled(), max);
-
-// Readable pages across the person's workspaces (for option lists).
-type Listed = Page & { space_name: string; workspace_name: string; encrypted: number };
-export async function readablePages(user: Identity, kinds: Page["kind"][], limit = 300) {
-  const out: (Listed & { pinLocked: boolean })[] = [];
-  for (const wid of await workspaceIds(user)) {
-    const locked = await lockedPageIds(user, wid);
-    // Raw: the whole page row (p.*) is read as a Page for pageRole().
-    const pages = await all<Listed>(
-      `SELECT p.*,s.name space_name,w.name workspace_name,COALESCE(s.encrypted,0) encrypted FROM pages p
-         JOIN spaces s ON s.id=p.space_id JOIN workspaces w ON w.id=p.workspace_id
-       WHERE p.workspace_id=? AND p.deleted_at IS NULL AND s.deleted_at IS NULL AND COALESCE(p.synced,0)=0
-         AND p.kind IN (${kinds.map(() => "?").join(",")})
-       ORDER BY lower(p.title) LIMIT 2000`,
-      wid,
-      ...kinds,
-    );
-    for (const page of pages) {
-      if (out.length >= limit) return out;
-      if (!(await pageRole(user, page))) continue;
-      out.push({ ...page, pinLocked: locked.has(page.id) && !page.encrypted });
-    }
-  }
-  return out;
-}
-export const listedPage = (p: Listed & { pinLocked: boolean }) => ({
-  id: p.id,
-  // Nothing of encrypted spaces; titles stay where the sidebar shows them.
-  name: p.encrypted ? "" : clip(p.title || untitled()),
-  icon: p.encrypted ? "" : p.icon,
-  kind: p.kind,
-  space: clip(p.space_name, 40),
-  workspace: clip(p.workspace_name, 40),
-  ...(p.encrypted ? { encrypted: true } : {}),
-  ...(p.pinLocked ? { locked: true } : {}),
-});
 
 // A database with the rows of one view as the person sees them.
 type Loaded = { page: Page; fields: Field[]; shown: Field[]; views: View[]; view: View; rows: Row[]; settings: unknown };
@@ -312,14 +276,6 @@ export function capped<T extends Record<string, unknown>>(data: T, limit = MAX_W
 
 // ---- 1. Quick capture ----
 
-export const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
-// Where the person may capture to: databases (a record) and documents (a
-// sub page, or a task appended to the page).
-export async function captureTargetList(user: Identity) {
-  return (await filterAsync(await readablePages(user, ["database", "document"], 400), async (p) => !p.encrypted && !p.pinLocked && !p.locked && !p.journal_date && rank[await pageRole(user, p) || ""] >= 2))
-    .slice(0, 200)
-    .map(listedPage);
-}
 async function captureData(ctx: Context, config: WidgetConfig<"capture">) {
   const targetId =
     config.targetId ||

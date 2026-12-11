@@ -7,9 +7,6 @@
 // One summary per journal and month: it is remembered in meeting_notes (the
 // table of pages a journal creates for something, keyed per journal) under
 // "month-summary:YYYY-MM", so asking again offers the existing page.
-import * as Y from "yjs";
-import { Node as PMNode } from "@tiptap/pm/model";
-import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
@@ -17,20 +14,20 @@ import { orm } from "@/modules/platform/orm";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { meetingNotesTable } from "@/modules/platform/db-schema/meeting-notes";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { documentSchema } from "@/modules/document-model/document-schema";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
-import { openTasks } from "@/modules/journal/journal-document";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { journalReview, plainText } from "./journal-extras";
+import { stillOpenTasks } from "@/modules/document-model/journal-review";
 import { aiSummaryKey, monthPattern, monthRange, reviewPeriod, summaryKey } from "@/modules/shared/journal-nav";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import type { Identity, Page } from "@/modules/shared/types";
 
 import { moodFaces } from "./journal-trackers";
+export { stillOpenTasks };
 const MAX_TASKS = 50;
 
 export const summaryInput = z.object({
@@ -77,33 +74,6 @@ export async function existingSummary(user: Identity, journal: Page, month: stri
   // Raw SQL: the row is read as a Page (modules/shared/types), a shape the table's schema does not give.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", row.page_id);
   return page && await pageRole(user, page) ? page.id : null;
-}
-
-let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;
-const schema = () => (cachedSchema ??= documentSchema());
-
-// Tasks written down up to the month's end that are still open now. Open
-// tasks move on to each new day (modules/journal/journal.ts), so they live on the
-// journal's latest day, marked with the day they were first written; copied
-// on instead (#469), the originals left behind are closed and not counted.
-export async function stillOpenTasks(journal: Page, from: string, to: string) {
-  // Raw SQL: read as a Page.
-  const latest = await one<Page>(
-    "SELECT * FROM pages WHERE parent_id=? AND journal_date>=? AND deleted_at IS NULL ORDER BY journal_date DESC LIMIT 1",
-    journal.id,
-    from,
-  );
-  if (!latest) return [];
-  const [row] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, latest.id)).limit(1);
-  const ydoc = new Y.Doc();
-  Y.applyUpdate(ydoc, row?.state || htmlState(row?.html || ""));
-  const doc = PMNode.fromJSON(schema(), yDocToProsemirrorJSON(ydoc, "default"));
-  ydoc.destroy();
-  return openTasks(doc).flatMap((task) => {
-    const since = typeof task.attrs.journalSince === "string" && task.attrs.journalSince ? task.attrs.journalSince : latest.journal_date!;
-    const text = task.firstChild?.textContent.trim() || task.textContent.trim();
-    return text && since <= to ? [{ text, since, dayId: latest.id, date: latest.journal_date! }] : [];
-  });
 }
 
 const number = (value: number) =>

@@ -14,8 +14,8 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
+import { requireMember, requirePage } from "@/modules/workspaces/permissions";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { escaped, cleanHtml } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "@/modules/databases/row-documents";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
@@ -27,16 +27,10 @@ import { stripCells, unwritableFieldIds } from "@/modules/record-access/field-ac
 import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
+import { writable, writableCapturePage } from "@/modules/document-model/capture-writable";
+export { writable, writableCapturePage };
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { parseTitleInput, titleMode } from "@/modules/database-model/title-input";
-
-export async function writableCapturePage(user: Identity, page: Page) {
-  if (page.deleted_at || page.locked || (page.kind !== "document" && page.kind !== "database")) return false;
-  const role = await pageRole(user, page);
-  return (role === "editor" || role === "owner") && !(await journalLocked(user, page));
-}
-
-export const writable = async (user: Identity, page: Page) => page.kind === "database" && await writableCapturePage(user, page);
 
 // Databases of the workspace this person may add records to.
 export async function captureTargets(user: Identity, workspaceId: string) {

@@ -21,7 +21,7 @@ import { orm } from "@/modules/platform/orm";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity, Page } from "@/modules/shared/types";
-import { captureTargetList } from "@/modules/mobile/mobile-widgets";
+import { captureTargetList } from "@/modules/document-model/readable-pages";
 import { findMember, type CaptureMember, type CaptureProperty } from "@/modules/database-model/capture-parse";
 import { aiMayRead } from "./access";
 import { aiJson } from "./json";
@@ -44,7 +44,7 @@ type Candidate = { id: string; name: string; workspaceId: string; properties: Ca
 // Lazy: modules/capture/desktop-capture imports this file for
 // captureSuggestMode; only a suggestion needs the capture properties.
 async function propertiesOf(user: Identity, page: Page) {
-  const { captureProperties } = await import("@/modules/capture/capture-properties");
+  const { captureProperties } = await import("@/modules/databases/capture-properties");
   return await captureProperties(user, page);
 }
 // Databases of workspaces where this AI may run for the person: the switch

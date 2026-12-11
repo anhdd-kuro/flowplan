@@ -1,7 +1,7 @@
 // "Mit KI zusammenfassen" in a journal's review (#170): the period the
 // review shows (a week or a month) as a narrative review – highlights and
 // achievements, a chronological overview, open items. The server collects
-// what the review computes (modules/journal/journal-extras.ts journalReview: the days'
+// what the review computes (modules/document-model/journal-review.ts journalReview: the days'
 // text, completed tasks, trackers, tasks still open) itself, after the same
 // checks as "Seite zusammenfassen" (modules/ai/summarize.ts): the feature, the
 // person, the provider, the journal's read rights and the AI's rules – a
@@ -15,9 +15,8 @@ import { z } from "zod";
 import { all } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { dayEntry, journalReview } from "@/modules/journal/journal-extras";
+import { dayEntry, journalReview, stillOpenTasks } from "@/modules/document-model/journal-review";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { stillOpenTasks } from "@/modules/journal/journal-summary";
 import { reviewPeriod } from "@/modules/shared/journal-nav";
 import type { Identity, Page } from "@/modules/shared/types";
 import { aiReadablePages } from "./access";

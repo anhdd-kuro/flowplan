@@ -17,32 +17,26 @@
 // text; at most HISTORY_MAX entries).
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
-import { and, asc, count, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
-import { all, id, one } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { id, one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
-import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
-import { filesTable } from "@/modules/platform/db-schema/files";
-import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { restrictedRows } from "@/modules/record-access/record-access-indexes";
 import { inboxSortHistoryTable } from "./db-schema/inbox-sort-history";
 import { inboxSortRulesTable } from "./db-schema/inbox-sort-rules";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { writable } from "./capture";
-import { pageTargets } from "@/modules/databases/record-to-page";
+import { pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { writable } from "@/modules/document-model/capture-writable";
+import { type Space, SORT_LIMITS, captureInbox, itemOf, requireInbox, sortDestinations, type SortFile, type StoredRow } from "@/modules/ai/inbox-sort-read";
+export { SORT_LIMITS, captureInbox, itemOf, requireInbox, sortDestinations, type SortFile };
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { snapshotRow } from "@/modules/document-model/row-document";
-import { htmlText } from "@/modules/search/search-index";
-import { cellText } from "@/modules/shared/cell-text";
 import { titleMode } from "@/modules/database-model/title-input";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { moveTargets, type MoveTarget } from "@/modules/database-model/move-targets";
 import {
   HISTORY_MAX,
   RULES_MAX,
@@ -54,32 +48,11 @@ import {
   type SortRule,
   type SortSuggestion,
 } from "./inbox-sort-match";
-import type { Field, Identity, Page, Space as BareSpace } from "@/modules/shared/types";
+import type { Field, Identity, Page } from "@/modules/shared/types";
 
-// Spaces as stored (end-to-end encrypted ones are never destinations).
-type Space = BareSpace & { encrypted?: number };
-
-export const SORT_LIMITS = { items: 100, preview: 1500, aiText: 4000, title: 300, content: 20_000 } as const;
-const FILE_URL = /\/api\/files\/([0-9a-f-]{36})/gi;
 const writes = (role: string | null) => role === "editor" || role === "owner";
 const fieldsOf = async (pageId: string) =>
   JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
-
-// The person's capture inbox in the workspace (null: none, or not a
-// database they may still edit).
-export async function captureInbox(user: Identity, workspaceId: string): Promise<Page | null> {
-  const [target] = await orm
-    .select({ page_id: captureTargetsTable.page_id })
-    .from(captureTargetsTable)
-    .where(and(eq(captureTargetsTable.user_id, user.id), eq(captureTargetsTable.workspace_id, workspaceId)))
-    .limit(1);
-  const chosen = target?.page_id;
-  if (!chosen) return null;
-  // Raw: the whole row, read as a Page.
-  const page = await one<Page>("SELECT * FROM pages WHERE id=? AND workspace_id=?", chosen, workspaceId);
-  if (!page || !(await writable(user, page))) return null;
-  return page;
-}
 
 // Records the person sees in the inbox: everything but records private to
 // someone else.
@@ -94,59 +67,6 @@ async function visibleRowCount(user: Identity, page: Page) {
 export async function captureInboxBadge(user: Identity, workspaceId: string) {
   const page = await captureInbox(user, workspaceId);
   return page ? { pageId: page.id, unsorted: Number(await visibleRowCount(user, page)) } : null;
-}
-
-// The inbox named, checked: the person's own, editable, unlocked.
-export async function requireInbox(user: Identity, pageId: string): Promise<Page> {
-  const page = await requirePage(user, pageId, true);
-  await requireUnlocked(user, page);
-  const inbox = await captureInbox(user, page.workspace_id);
-  if (!inbox || inbox.id !== page.id)
-    throw new HttpError(403, ct("Das ist nicht dein Eingang zum Erfassen.", "This is not your capture inbox."));
-  return page;
-}
-
-// Where items of the inbox may go: the move picker's tree (modules/database-model/move-targets.ts)
-// without the inbox, encrypted spaces and records; destinations the person
-// may not write to (or that are locked) are shown greyed out.
-export async function sortDestinations(user: Identity, inbox: Page): Promise<MoveTarget[]> {
-  // Raw: whole rows, read as a Space.
-  const spaces = (await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", inbox.workspace_id)).filter((s) => !s.encrypted);
-  const open = new Set(spaces.map((s) => s.id));
-  const pages = (
-    (await orm
-      .select({
-        id: pagesTable.id,
-        space_id: pagesTable.space_id,
-        parent_id: pagesTable.parent_id,
-        parent_row_id: pagesTable.parent_row_id,
-        title: pagesTable.title,
-        kind: pagesTable.kind,
-        position: pagesTable.position,
-        deleted_at: pagesTable.deleted_at,
-        journal_date: pagesTable.journal_date,
-        locked: pagesTable.locked,
-        synced: pagesTable.synced,
-      })
-      .from(pagesTable)
-      .where(and(eq(pagesTable.workspace_id, inbox.workspace_id), isNull(pagesTable.deleted_at), eq(pagesTable.synced, 0)))) as Page[]
-  ).filter((p) => open.has(p.space_id));
-  const allowed = await allowedTargets(user, inbox, open);
-  return moveTargets({ spaces, pages, exclude: new Set([inbox.id]), untitled: ct("Ohne Titel", "Untitled") }).map((o) =>
-    allowed.has(o.value) ? o : { ...o, disabled: true },
-  );
-}
-
-// The values the person may move an inbox item to.
-async function allowedTargets(user: Identity, inbox: Page, open: Set<string>): Promise<Set<string>> {
-  const out = new Set<string>();
-  for (const target of await pageTargets(user, inbox.workspace_id))
-    if (open.has(target.spaceId)) out.add(target.parentId ? `page:${target.parentId}` : `space:${target.spaceId}`);
-  const locked = await lockedPageIds(user, inbox.workspace_id);
-  // Raw: whole rows, read as a Page.
-  for (const db of await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND kind='database' AND deleted_at IS NULL AND synced=0 AND id<>?", inbox.workspace_id, inbox.id))
-    if (open.has(db.space_id) && !locked.has(db.id) && (await writable(user, db))) out.add(`page:${db.id}`);
-  return out;
 }
 
 // One destination, checked on its own (inbox.apply): what kind it is.
@@ -255,7 +175,6 @@ export async function rememberSort(userId: string, workspaceId: string, target: 
 
 // ---- The items ----
 
-export type SortFile = { id: string; name: string; kind: "audio" | "image" | "file" };
 export type SortItem = {
   rowId: string;
   version: number;
@@ -265,27 +184,6 @@ export type SortItem = {
   createdAt: string;
   suggestion: SortSuggestion | null;
 };
-
-type StoredRow = { id: string; cells: string; version: number; created_at: string; content: string | null };
-
-// Title, text and attached files of a record of the inbox.
-export async function itemOf(inbox: Page, fields: Field[], row: StoredRow) {
-  const cells = JSON.parse(row.cells || "{}") as Record<string, unknown>;
-  const title = cellText(cells[fields[0]?.id || "title"]).trim();
-  const html = (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html ?? row.content ?? "";
-  const text = htmlText(html);
-  const fileIds = [...new Set([...JSON.stringify(cells).matchAll(FILE_URL), ...html.matchAll(FILE_URL)].map((m) => m[1].toLowerCase()))].slice(0, 20);
-  const files: SortFile[] = [];
-  for (const fid of fileIds) {
-    const [file] = (await orm
-      .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime })
-      .from(filesTable)
-      .where(and(eq(filesTable.id, fid), eq(filesTable.page_id, inbox.id), isNull(filesTable.deleted_at)))
-      .limit(1)) as { id: string; name: string; mime: string }[];
-    if (file) files.push({ id: file.id, name: file.name, kind: file.mime.startsWith("audio/") ? "audio" : file.mime.startsWith("image/") ? "image" : "file" });
-  }
-  return { title, text, html, files };
-}
 
 // GET /api/capture/sort?page=…: the items (oldest first), the destinations,
 // the rules and whether the AI can help.

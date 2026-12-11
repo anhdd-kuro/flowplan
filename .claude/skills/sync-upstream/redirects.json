@@ -1746,7 +1746,7 @@
     },
     {
       "from": "modules/capture/desktop-capture.ts",
-      "to": "modules/capture/capture-properties.ts",
+      "to": "modules/databases/capture-properties.ts",
       "names": [
         "captureProperties"
       ],
