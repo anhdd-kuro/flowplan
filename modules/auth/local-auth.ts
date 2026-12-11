@@ -9,8 +9,7 @@
 // - Passwords are hashed with scrypt; failed attempts are limited per
 //   address, per pair of e-mail and address, and (higher, with a growing
 //   delay) per e-mail.
-import { promisify } from "node:util";
-import { randomBytes, scrypt as scryptCb, scryptSync, timingSafeEqual } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import {
   generateAuthenticationOptions,
@@ -20,8 +19,8 @@ import {
   type AuthenticationResponseJSON,
   type RegistrationResponseJSON,
 } from "@simplewebauthn/server";
-import { and, asc, count as countRows, eq, gte, inArray, isNull, like, lt, ne, notLike, or, sql, type AnyColumn } from "drizzle-orm";
-import { id, inTransaction, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, count as countRows, eq, gte, inArray, isNull, like, lt, ne, or, sql, type AnyColumn } from "drizzle-orm";
+import { id, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
 import { changes, orm } from "@/modules/platform/orm";
 import { authChallengesTable } from "@/modules/auth/db-schema/auth-challenges";
@@ -53,44 +52,17 @@ import { proxyAuthConfig } from "./proxy-auth-config";
 import { mapAsync, someAsync } from "@/modules/shared/each-async";
 import { demoSignInAllowed } from "@/modules/platform/e2e-build";
 import { displayNameSchema, parseDisplayName } from "./member-name";
+import { DUMMY_HASH, hashPassword, verifyPassword } from "./password-hash";
+import { keyOrPrefix, pruneLoginFailures, reserveAttempt, type Attempt } from "./login-failures";
 
-const scrypt = promisify(scryptCb) as (password: string, salt: Buffer, length: number, options: object) => Promise<Buffer>;
-const SCRYPT = { N: 1 << 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+export { DUMMY_HASH, hashPassword, hashPasswordSync, verifyPassword } from "./password-hash";
+export { pruneLoginFailures, reserveAttempt, type Attempt, type AttemptCounter } from "./login-failures";
 export const MIN_PASSWORD = 10;
 
 export function localLoginEnabled() {
   return process.env.FLOWPLAN_LOCAL_LOGIN !== "false";
 }
 
-// ---- Passwords ----
-
-export async function hashPassword(password: string) {
-  const salt = randomBytes(16);
-  const key = await scrypt(password.normalize("NFKC"), salt, 64, SCRYPT);
-  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString("base64url")}$${key.toString("base64url")}`;
-}
-// The same hash, computed synchronously: for passwords set inside a database
-// transaction (share links).
-export function hashPasswordSync(password: string) {
-  const salt = randomBytes(16);
-  const key = scryptSync(password.normalize("NFKC"), salt, 64, SCRYPT);
-  return `scrypt$${SCRYPT.N}$${SCRYPT.r}$${SCRYPT.p}$${salt.toString("base64url")}$${key.toString("base64url")}`;
-}
-// A stored hash to compare against when there is none, so a wrong guess
-// takes as long as a real check.
-export const DUMMY_HASH = "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAA";
-export async function verifyPassword(password: string, stored: string) {
-  const [kind, n, r, p, salt, key] = stored.split("$");
-  if (kind !== "scrypt" || !salt || !key) return false;
-  const expected = Buffer.from(key, "base64url");
-  const actual = await scrypt(password.normalize("NFKC"), Buffer.from(salt, "base64url"), expected.length, {
-    N: Number(n),
-    r: Number(r),
-    p: Number(p),
-    maxmem: SCRYPT.maxmem,
-  });
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
 export const passwordSchema = (t: Tr) =>
   z
     .string()
@@ -349,8 +321,6 @@ function counters(keys: string[]): { key: string; limit: number }[] {
 }
 const failuresOf = async (key: string, since: number) =>
   Number((await orm.select({ n: countRows() }).from(lf).where(and(eq(lf.key, key), gte(lf.at, since))))[0]?.n || 0);
-// The key itself, or one starting with `prefix` (compared as text, see clearFailures).
-const keyOrPrefix = (key: string, prefix: string) => or(eq(lf.key, key), sql`substr(${lf.key}, 1, ${[...prefix].length}) = ${prefix}`);
 // An address or network the administrators blocked (Administration →
 // Sicherheit) does not get to try at all.
 async function blockedAttempt(keys: string[]) {
@@ -377,61 +347,6 @@ export async function failed(keys: string[]) {
   for (const { key } of counters(keys)) await orm.insert(lf).values({ key, at: now });
 }
 
-// ---- Attempts: reserved before the secret is checked ----
-//
-// Checking the count, then the secret, then writing the failure leaves a
-// gap: on PostgreSQL parallel requests all read the same count before any
-// of them writes, and each gets its guess (300 wrong codes at once, none
-// refused). So an attempt first writes its row – under "<key>#<nonce>", so
-// it can be told apart – and then counts, its own row and every attempt
-// still running included; over the limit, it takes the row back and is
-// refused. Of the parallel attempts, the one written last sees all the
-// others, so no more than the limit get through. A wrong secret turns the
-// row into an ordinary failure under <key>; anything else (right secret,
-// another error) takes it away again. Rows are written on their own, never
-// inside a transaction, so they count for everybody at once; a process that
-// dies in between leaves a row that counts as a failure until it is pruned.
-// SQLite behaves as before: the same limits, the same rows afterwards.
-export type AttemptCounter = { key: string; limit: number; windowMs: number };
-export type Attempt = {
-  // The secret was wrong: the attempt counts as a failure.
-  failed(): Promise<void>;
-  // Done (in a finally): without failed(), the attempt leaves no trace.
-  end(): Promise<void>;
-};
-const RESERVED = "#";
-// Failures and running attempts under a key since `since`.
-async function attemptsSince(key: string, since: number) {
-  const prefix = `${key}${RESERVED}`;
-  return Number((await orm.select({ n: countRows() }).from(lf).where(and(keyOrPrefix(key, prefix), gte(lf.at, since))))[0]?.n || 0);
-}
-// Reserves one attempt under every counter's key; null when one of them
-// already had `limit` failures (or running attempts) within its window.
-export async function reserveAttempt(list: AttemptCounter[], now = Date.now()): Promise<Attempt | null> {
-  if (inTransaction()) throw new Error("reserveAttempt runs outside transactions: its rows must count for parallel requests at once.");
-  const nonce = id();
-  const reserved = new Map([...new Set(list.map((c) => c.key))].map((key) => [key, `${key}${RESERVED}${nonce}`]));
-  for (const row of reserved.values()) await orm.insert(lf).values({ key: row, at: now });
-  let open = true;
-  const end = async () => {
-    if (!open) return;
-    open = false;
-    await orm.delete(lf).where(inArray(lf.key, [...reserved.values()]));
-  };
-  for (const { key, limit, windowMs } of list)
-    if ((await attemptsSince(key, now - windowMs)) > limit) {
-      await end();
-      return null;
-    }
-  return {
-    async failed() {
-      if (!open) return;
-      open = false;
-      for (const [key, row] of reserved) await orm.update(lf).set({ key }).where(eq(lf.key, row));
-    },
-    end,
-  };
-}
 // One attempt at a sign-in secret (password, code, passkey) under the
 // limits of `keys`; null when refused (blocked address, too many failures).
 export async function beginAttempt(keys: string[]): Promise<Attempt | null> {
@@ -1097,9 +1012,3 @@ export async function loginOptions(setup?: string, invite?: string, join?: strin
   };
 }
 export type LoginOptions = Awaited<ReturnType<typeof loginOptions>>;
-
-// Old failures go – but journal PIN counters (pin:…, modules/journal/journal-extras.ts)
-// count over a whole day, so they keep a day.
-export async function pruneLoginFailures(before: number, now = Date.now()) {
-  await orm.delete(lf).where(or(and(notLike(lf.key, "pin:%"), lt(lf.at, before)), lt(lf.at, now - 24 * 60 * 60 * 1000)));
-}

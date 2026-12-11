@@ -38,20 +38,9 @@ import { translate } from "@/modules/i18n/i18n";
 import { mailConfig, queueFormConfirmationMail } from "@/modules/notifications/mail";
 import { allow, mailAllowed } from "@/modules/platform/action-limits";
 import { withDefaults } from "@/modules/database-model/field-defaults";
-export async function formSettings(pageId: string) {
-  const [raw] = (await orm.select().from(formsTable).where(eq(formsTable.page_id, pageId)).limit(1)) as {
-    token: string;
-    enabled: number;
-    internal: number;
-    anonymous: number;
-    config: string;
-  }[];
-  return raw
-    ? { ...raw, config: formConfigSchema.parse(JSON.parse(raw.config)) }
-    : null;
-}
-// A database's form as stored, with its settings read.
-export type FormSettings = NonNullable<Awaited<ReturnType<typeof formSettings>>>;
+import { formSettings } from "./form-settings-read";
+
+export { formSettings, type FormSettings } from "./form-settings-read";
 export async function getForm(token: string, user: Identity | null) {
   // Forms switched off for the instance (#386): every form is closed – the
   // public page, its answers, drafts, suggestions and fonts.

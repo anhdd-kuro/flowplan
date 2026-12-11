@@ -625,7 +625,7 @@
     "modules/page-locks/protected-pages.ts -> modules/journal/journal-extras.ts",
     "modules/pdf/ui/pdf-panel.tsx -> modules/app-shell/ui/side-panel.tsx",
     "modules/platform/db.ts -> modules/database-model/relation-sync.ts",
-    "modules/platform/idempotency.ts -> modules/auth/auth.ts",
+    "modules/platform/idempotency.ts -> modules/auth/session-cookie.ts",
     "modules/platform/request-metrics.ts -> modules/admin/metrics.ts",
     "modules/platform/request-metrics.ts -> modules/auth/security-detect.ts",
     "modules/platform/request-metrics.ts -> modules/auth/security-events.ts",

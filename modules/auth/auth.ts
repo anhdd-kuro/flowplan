@@ -31,7 +31,9 @@ import { rememberPolicy, rememberedEnd, sessionTerms } from "./session-policy";
 import { proxySessionEnds } from "./proxy-auth-config";
 import { notificationFields } from "@/modules/platform/notification-fields";
 import { addInviteGroups } from "@/modules/workspaces/invite-groups";
-export const cookieName = "flowplan_session";
+import { cookieName } from "./session-cookie";
+
+export { cookieName } from "./session-cookie";
 export const hash = (value: string) =>
   createHash("sha256").update(value).digest("hex");
 export function adminGroup() {
