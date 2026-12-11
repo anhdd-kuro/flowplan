@@ -419,6 +419,15 @@ test("an upstream CSS diff from history (acb701a7, content-manager.css)", { skip
 const cssCase = (base: string, tip: string, extra: Record<string, unknown> = {}) =>
   analyzeCssFile({ file: CSS_FILE, status: "M", forkFile: CSS_FILE, baseRules: cssRulesOf(base), tipRules: cssRulesOf(tip), hunks: diffOf(CSS_FILE, base, tip), forkExists: true, ...extra }) as Item[];
 
+test("shared class tokens flag scoped selectors without matching longer class names", () => {
+  const selectors = [".wb-rich .wb-link:hover", ".wb-dark-canvas .wb-tag", ".wb-tags > button", ".wb-link-menu"];
+  const items = cssCase("", lines(...selectors.map((s) => s + " { color: red; }")), {
+    rewrites: [{ from: "app/whiteboard-board.css", classes: ["wb-link", "wb-tag", "wb-tags"], to: VIEWER_TSX }],
+  });
+  const by = byName(items);
+  assert.deepEqual(selectors.map((s) => by[s].category), ["rewritten", "rewritten", "rewritten", "auto"]);
+});
+
 test("a change to an at-rule header only goes to the rules it governs", () => {
   const base = lines("@media (min-width: 600px) {", "  .html-viewer-frame { gap: 0; }", "}", ".page-title { gap: 0; }");
   const tip = lines("@media (min-width: 700px) {", "  .html-viewer-frame { gap: 0; }", "}", ".page-title { gap: 0; }");

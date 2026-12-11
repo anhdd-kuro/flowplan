@@ -7,6 +7,7 @@
 import { hasRichText, parseRichText, type Span } from "@/modules/whiteboards/whiteboard-richtext";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { TextMeasure } from "@/modules/whiteboards/whiteboard-text-fit";
+import { BOARD_LINK } from "./rich-styles";
 
 function spanNode(span: Span): Node {
   let node: Node = document.createTextNode(span.text);
@@ -22,7 +23,7 @@ function spanNode(span: Span): Node {
   }
   if (!span.href) return node;
   const link = document.createElement("span");
-  link.className = "wb-link";
+  link.className = BOARD_LINK;
   link.append(node);
   return link;
 }

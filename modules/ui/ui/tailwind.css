@@ -1450,11 +1450,19 @@
     --wb-mini-line: var(--muted);
   }
 }
+/* In embedded boards the editor supplies the colour and decoration of web
+ * links, and its own chip, icon and hover background for page references. */
+@custom-variant wb-own-link (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) :is(a[href^="http"], a[href*="#page="], a[href^="/share/"]))));
+@custom-variant wb-own-page (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) :is(a[href*="#page="], a[href^="/share/"]))));
+@custom-variant wb-own-offset (&:not(:where(:is(.document-editor, .shared-rich-editor, .inline-comment-panel) a[href^="http"])));
 @custom-variant wb-dock (&:where(.whiteboard.wb-layout-dock *));
 @theme inline reference {
   /* The Frames panel is 300px wide with a 12px inset and a 12px gap. */
   --spacing-wb-frames-clearance: calc(324px + var(--wb-inset-right, 0px));
   --background-image-wb-embed-preview: radial-gradient(circle at 50% 35%, #374151, #1f2937 70%);
+  --color-wb-link: color-mix(in srgb, currentColor 55%, transparent);
+  --color-wb-mention: color-mix(in srgb, currentColor 12%, transparent);
+  --color-wb-mention-hover: color-mix(in srgb, currentColor 20%, transparent);
   --color-wb-embed-ink: #1f2937;
   --color-wb-embed-provider: #ced4da;
   --color-wb-embed-note: #adb5bd;
@@ -1581,6 +1589,9 @@
   animation-timing-function: ease-out;
 }
 
+@utility shadow-wb-link {
+  box-shadow: 0 0.0625rem 0.1875rem #0003;
+}
 @utility shadow-wb-toggle {
   box-shadow: 0 0.0625rem 0.125rem rgba(0, 0, 0, 0.12);
 }
@@ -1705,6 +1716,8 @@
 @source "../../whiteboards/ui/rack-cable.tsx";
 @source "../../whiteboards/ui/arrange-styles.ts";
 @source "../../whiteboards/ui/zoom-styles.ts";
+@source "../../whiteboards/ui/rich-styles.ts";
+@source "../../whiteboards/ui/rich-text.tsx";
 @source "../../whiteboards/ui/embed-item.tsx";
 @source "../../whiteboards/ui/minimap.tsx";
 @source "../../whiteboards/ui/page-card-styles.ts";

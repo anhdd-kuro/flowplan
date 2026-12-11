@@ -9,6 +9,7 @@
 //     "names": ["*"],                                 every rule of it, or rules by key
 //                                                     (".modal", "@media (max-width: 600px) › .modal"), and/or
 //     "selectors": [".html-viewer-frame"],            rules with one of these selectors, and/or
+//     "classes": ["wb-link"],                       exact class tokens in any style sheet, and/or
 //     "prefixes": ["html-viewer-"],                   rules using a class with one of these prefixes, in any style sheet
 //     "to": ["modules/viewers/ui/html-viewer.tsx"],   what holds the styles now (TSX, or the CSS that took the rules)
 //     "note": "Tailwind: …" }
@@ -105,7 +106,7 @@ export function cssRulesOf(text) {
  * The CSS entries of rewrites.json that cover a rule of `forkFile` (every one: a
  * grouped selector can have two destinations).
  * `rule` null: lines outside any rule (module scope), covered only by "*".
- * @param {{ from: string, names?: string[], selectors?: string[], prefixes?: string[] }[]} rewrites
+ * @param {{ from: string, names?: string[], selectors?: string[], classes?: string[], prefixes?: string[] }[]} rewrites
  * @param {string} forkFile @param {CssRule | null} rule
  */
 export function cssRewritesOf(rewrites, forkFile, rule) {
@@ -114,6 +115,7 @@ export function cssRewritesOf(rewrites, forkFile, rule) {
     if (!rule) return false;
     if (r.from === forkFile && r.names?.includes(rule.key)) return true;
     if (r.from === forkFile && r.selectors?.some((s) => rule.selectors.includes(s))) return true;
+    if (r.classes?.some((c) => rule.classes.includes(c))) return true;
     return !!r.prefixes?.some((p) => rule.classes.some((c) => c.startsWith(p)));
   });
 }

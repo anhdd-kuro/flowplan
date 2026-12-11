@@ -1569,11 +1569,68 @@ const playerPrepare = async (command, ids, admin) => {
   ids.playerBoardId = board.id;
 };
 const PAGE_CARD_PAGES = ["Page preview board", "Page preview document"];
+const richBoardTitle = "Rich board links";
+const richPrepare = async (command, ids, admin) => {
+  if (ids.richBoardId) return;
+  await purgeFixtures(command, admin, [richBoardTitle]);
+  const board = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "whiteboard", title: richBoardTitle });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const items = doc.getMap("items");
+  items.set("rich", new Y.Map(Object.entries({
+    type: "sticky", x: 0, y: 0, w: 210, h: 136, tags: ["Design", "Review"],
+    text: `[Web](https://example.org/) [Board](/#page=${board.id}) [Alex](mention:alex) [Next](#item=target)`,
+    link: "https://example.org/",
+  })));
+  items.set("target", new Y.Map(Object.entries({ type: "sticky", x: 8, y: 150, w: 160, h: 88, text: "Target", proto: "frame:finish" })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  ids.richBoardId = board.id;
+};
+const richDocumentTitle = "Embedded rich board";
+const richStaticPrepare = async (command, ids, admin) => {
+  await richPrepare(command, ids, admin);
+  if (ids.richDocumentId) return;
+  await purgeFixtures(command, admin, [richDocumentTitle]);
+  const document = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "document", title: richDocumentTitle });
+  const { generation } = await (await admin.api.get(`/api/pages/${document.id}`)).json();
+  const { htmlState } = await import("../modules/document-model/document-server.ts");
+  const html = `<div data-whiteboard="${ids.richBoardId}" data-whiteboard-height="300"></div>`;
+  await command({ action: "document.sync", workspaceId: ids.workspaceId, pageId: document.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });
+  ids.richDocumentId = document.id;
+};
+const richState = (mode) => async (page, ctx) => {
+  await go(page, ctx, `#page=${ctx.ids.richBoardId}`);
+  const item = page.locator('.wb-item[data-item="rich"]');
+  const mention = item.locator("[data-wb-mention=page]");
+  await visible(mention);
+  if (mode === "dark") await visible(page.locator(".wb-dark-canvas .wb-link-badges circle"));
+  if (mode === "light-canvas") {
+    await page.route("**/api/command", (route) => route.request().postDataJSON()?.action === "profile.whiteboardCanvas"
+      ? route.fulfill({ json: { ok: true } }) : route.fallback());
+    const menu = page.getByRole("button", { name: "View and actions", exact: true });
+    await menu.click();
+    await page.getByRole("button", { name: "Dark canvas", exact: true }).click();
+    await menu.click();
+    await visible(page.locator('[data-theme="dark"] .whiteboard:not(.wb-dark-canvas) [data-wb-mention=page]'));
+  }
+  if (mode === "hover") await mention.hover();
+  if (mode === "badge") await item.locator("a.wb-link-badge").hover();
+  if (mode === "focus") {
+    await item.locator(".wb-rich a").first().focus();
+    await page.keyboard.press("Tab");
+    await visible(mention.and(page.locator(":focus-visible")));
+  }
+  await settle(page);
+};
 const embedSrc = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
 const embedBoardTitle = "Embedded player preview";
 const embedPrepare = async (command, ids, admin) => {
   if (ids.embedBoardId) return;
-  await purgeFixtures(command, admin, [embedBoardTitle]);
+  await purgeFixtures(command, admin, [embedBoardTitle, richBoardTitle, richDocumentTitle]);
+  delete ids.richBoardId;
+  delete ids.richDocumentId;
   const board = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "whiteboard", title: embedBoardTitle });
   const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
   const doc = new Y.Doc();
@@ -7502,6 +7559,15 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  { name: "wb-rich-static", locale: "en-US", prepare: richStaticPrepare, open: async (page, ctx) => {
+    await go(page, ctx, `#page=${ctx.ids.richDocumentId}`);
+    await visible(page.locator(".wb-static .wb-tag").filter({ hasText: /^Design$/ }));
+    await settle(page);
+  } },
+  ...["focus", "hover", "badge", "dark", "light-canvas", "phone"].map((mode) => ({
+    name: `wb-rich-${mode}`, locale: "en-US", dark: mode === "dark" || mode === "light-canvas", phone: mode === "phone",
+    prepare: richPrepare, open: richState(mode),
+  })),
   ...["focus", "hover", "phone", "live-focus", "live-phone"].map((mode) => ({
     name: `wb-embed-${mode}`, locale: "en-US", dark: mode === "live-phone", phone: mode.endsWith("phone"),
     prepare: embedPrepare, open: embedState(mode),
@@ -7746,8 +7812,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId"]) delete ids[key];
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });
