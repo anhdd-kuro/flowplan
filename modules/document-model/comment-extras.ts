@@ -28,7 +28,7 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/page-locks/page-locks";
+import { journalLocked } from "@/modules/page-locks/page-lock-check";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";

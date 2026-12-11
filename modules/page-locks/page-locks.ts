@@ -9,27 +9,20 @@ import { orm } from "@/modules/platform/orm";
 import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
 import { journalUnlocksTable } from "@/modules/platform/db-schema/journal-unlocks";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { HttpError } from "@/modules/platform/http-error";
 import { encryptedPageIds } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { someAsync } from "@/modules/shared/each-async";
-import { keepUntil } from "@/modules/platform/read-memo";
 import { JOURNAL_TREE } from "./lock-descendants";
 import { enclosingLocks } from "./lock-ancestors";
-import { anyProtected, lockedProtectedRoots, PROTECTED_LOCKED, PROTECTED_TOKEN, protectedTreeIds, spaceUnlocked } from "./protected-pages";
+import { journalLocked, requireUnlocked, settingsRow, type PageLock, journalUnlock, lockingJournal, pageLock } from "./page-lock-check";
+import { anyProtected, lockedProtectedRoots, protectedTreeIds } from "./protected-pages";
 
-type SettingsRow = {
-  page_id: string;
-  template: string;
-  trackers: string;
-  lock_hash: string | null;
-  ics_url: string | null;
-  options: string;
-};
-export async function settingsRow(journalId: string) {
-  const [row]: (SettingsRow | undefined)[] = await orm.select().from(journalSettingsTable).where(eq(journalSettingsTable.page_id, journalId)).limit(1);
-  return row;
-}
+// The lock checks themselves (a page's lock, a journal PIN's unlock) live in
+// modules/page-locks/page-lock-check.ts, which the record and comment
+// readers import without loading this module's protected-pages machinery;
+// this module re-exports them for its other callers.
+export { settingsRow, journalLocked, requireUnlocked, journalUnlock, lockingJournal, pageLock, type PageLock };
+
 // Whether the page is a journal with a PIN, one of its days or a page
 // below it – or a protected page (#950) or one below it. Such pages are not
 // shared or published (modules/publishing/share-links.ts, modules/publishing/publication.ts) – whether or
@@ -53,62 +46,6 @@ export async function pinJournalPageIds(workspaceId: string) {
   return ids;
 }
 export const PIN_JOURNAL_NOT_SHARED = "Ein Journal mit PIN oder eine geschützte Seite lässt sich nicht freigeben oder veröffentlichen.";
-// What keeps the page closed for the person: a journal whose PIN they have
-// not entered (the page itself, a day or any page below a journal), or a
-// protected page whose space this session has not unlocked (#950; API
-// tokens never unlock) – or null.
-// The person's unlock of a journal's PIN that still lasts.
-async function journalUnlockRow(userId: string, journalId: string) {
-  const [unlock] = await orm
-    .select({ until: journalUnlocksTable.until })
-    .from(journalUnlocksTable)
-    .where(and(eq(journalUnlocksTable.user_id, userId), eq(journalUnlocksTable.page_id, journalId), gt(journalUnlocksTable.until, Date.now())))
-    .limit(1);
-  return unlock;
-}
-export type PageLock = { id: string; protectedSpace: string | null };
-export async function pageLock(user: Identity, page: Pick<Page, "id">): Promise<PageLock | null> {
-  for (const lock of await enclosingLocks(page.id)) {
-    if (lock.protected_at) {
-      if (!(await spaceUnlocked(user, lock.space_id))) return { id: lock.id, protectedSpace: lock.space_id };
-    }
-    if (lock.kind !== "journal" || !(await settingsRow(lock.id))?.lock_hash) continue;
-    const unlock = await journalUnlockRow(user.id, lock.id);
-    // An answer kept for its unchanged refresh ends with the unlock (modules/platform/kept-answers.ts).
-    if (unlock) keepUntil(Number(unlock.until));
-    else return { id: lock.id, protectedSpace: null };
-  }
-  return null;
-}
-// An open page inside a journal with a PIN (the journal, a day, a page
-// below): the journal and until when the person's unlock lasts – the
-// earliest of nested ones. The client shows the lock screen then, without
-// a reload. null: no PIN journal above, or not unlocked.
-export async function journalUnlock(user: Identity, page: Pick<Page, "id">) {
-  let out: { journalId: string; until: number } | null = null;
-  for (const lock of await enclosingLocks(page.id)) {
-    if (lock.kind !== "journal" || !(await settingsRow(lock.id))?.lock_hash) continue;
-    const unlock = await journalUnlockRow(user.id, lock.id);
-    if (!unlock) return null;
-    if (!out || Number(unlock.until) < out.until) out = { journalId: lock.id, until: Number(unlock.until) };
-  }
-  return out;
-}
-// The journal (or protected page) that keeps the page closed for the
-// person, or null.
-export async function lockingJournal(user: Identity, page: Page) {
-  return (await pageLock(user, page))?.id || null;
-}
-// Whether the page is behind a journal PIN the person has not entered, or
-// a protected page of a space this session has not unlocked.
-export async function journalLocked(user: Identity, page: Page) {
-  return !!(await pageLock(user, page));
-}
-export async function requireUnlocked(user: Identity, page: Page) {
-  const lock = await pageLock(user, page);
-  if (lock)
-    throw new HttpError(423, lock.protectedSpace ? (user.apiScope ? PROTECTED_TOKEN : PROTECTED_LOCKED) : "Dieses Journal ist gesperrt.");
-}
 // The locks a page lies behind, whoever asks: journals with a PIN
 // ("journal:<id>") and protected pages (#950) by their space
 // ("protected:<space>" – one unlock opens all of a space's).

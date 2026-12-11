@@ -4021,18 +4021,14 @@
     {
       "from": "modules/page-locks/page-locks.ts",
       "names": [
-        "settingsRow",
         "pinJournalPageIds",
-        "pageLock",
-        "journalUnlock",
-        "journalUnlockRow",
         "lockedNotification",
         "lockedPageIds"
       ],
       "to": [
         "modules/page-locks/page-locks.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock, the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
@@ -4040,8 +4036,6 @@
         "spaceProtection",
         "anyProtected",
         "unlockRow",
-        "spaceUnlocked",
-        "unlockedUntil",
         "unlockFor",
         "renewUnlock",
         "checkAttempt",
@@ -4063,7 +4057,22 @@
       "to": [
         "modules/page-locks/protected-pages.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); unlockedUntil owns the session gate and active unlock query used by spaceUnlocked; protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; protectedRoots and requireProtectedMovable keep the old row types by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/page-locks/page-lock-check.ts",
+      "names": [
+        "settingsRow",
+        "pageLock",
+        "journalUnlock",
+        "journalUnlockRow",
+        "spaceUnlocked",
+        "unlockedUntil"
+      ],
+      "to": [
+        "modules/page-locks/page-lock-check.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); journalUnlockRow (new) is the SELECT until FROM journal_unlocks of pageLock and journalUnlock; unlockedUntil owns the session gate and active unlock query used by spaceUnlocked. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/templates/public-templates.ts",
