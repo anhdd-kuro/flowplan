@@ -1,0 +1,49 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { Window } from "happy-dom";
+import { drawioConfig, drawioImageUrl } from "../modules/document-model/drawio";
+import { drawioEditor, drawioOpenQueued, queueDrawioOpen, setDrawioEditor, takeDrawioOpen } from "../modules/drawio/editor-session";
+import { drawioNodeView, type DrawioTarget } from "../modules/drawio/ui/drawio-editor";
+
+const win = new Window({ url: "https://flowplan.test/" });
+Object.assign(globalThis, { window: win, document: win.document, location: win.location });
+after(() => win.happyDOM.close());
+
+test("a page queued from a template opens once and uses the bundled editor on this origin", () => {
+  setDrawioEditor(drawioConfig("", "32.6.9"));
+  assert.equal(drawioEditor()?.url, "https://flowplan.test/drawio/32.6.9/");
+  queueDrawioOpen("template-page");
+  assert.equal(drawioOpenQueued("other-page"), false);
+  assert.ok(takeDrawioOpen("template-page"));
+  assert.equal(drawioOpenQueued("template-page"), false);
+  setDrawioEditor(null);
+  assert.equal(drawioEditor(), null);
+});
+
+test("the editor block opens the current diagram and keeps its stored picture in reading mode", () => {
+  setDrawioEditor(drawioConfig("https://editor.example.org/"));
+  const svg = "<svg></svg>";
+  const opened: DrawioTarget[] = [];
+  const editor = new Editor({
+    element: document.createElement("div"),
+    extensions: [StarterKit, drawioNodeView((target) => opened.push(target))],
+    content: { type: "doc", content: [{ type: "drawioBlock", attrs: { xml: "<diagram/>", svg } }] },
+  });
+  try {
+    const block = editor.view.dom.querySelector<HTMLElement>(".drawio-block")!;
+    assert.equal(block.querySelector("img")?.src, drawioImageUrl(svg));
+    block.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Enter" }) as unknown as KeyboardEvent);
+    assert.equal(opened[0]?.xml, "<diagram/>");
+    assert.equal(opened[0]?.getPos?.(), 0);
+    editor.setEditable(false);
+    assert.equal(block.getAttribute("role"), "figure");
+    assert.equal(block.querySelector("img")?.src, drawioImageUrl(svg));
+    assert.equal(block.querySelectorAll("button").length, 1);
+    assert.equal(block.querySelector("iframe"), null);
+  } finally {
+    editor.destroy();
+    setDrawioEditor(null);
+  }
+});

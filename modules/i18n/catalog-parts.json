@@ -1245,6 +1245,10 @@
    "journal",
    "shared"
   ],
+  "modules/journal/ui/journal-day-bar.tsx": [
+   "journal",
+   "shared"
+  ],
   "modules/journal/ui/journal-days-settings.tsx": [
    "journal"
   ],

@@ -18,6 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import * as Y from "yjs";
+import { pinLiveAdmin } from "./style-snapshot-admin.mjs";
 import { seedAccount } from "./production-server.mjs";
 import { registerCatalog, translateCatalog } from "../modules/i18n/i18n-catalogs.ts";
 
@@ -1543,6 +1544,238 @@ const diagramBoard = async (page, ctx) => {
   await visible(wb.locator(".wb-item.wb-timeline"));
   return wb;
 };
+// Two linked screens, a missing destination and a video in a table cell.
+const playerBoardTitle = "Prototype screens";
+const playerPrepare = async (command, ids, admin) => {
+  if (ids.playerBoardId) return;
+  await purgeFixtures(command, admin, [playerBoardTitle]);
+  const { workspaceId, spaceId } = ids;
+  const board = await command({ action: "page.create", workspaceId, spaceId, title: playerBoardTitle, kind: "whiteboard" });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const items = {
+    start: { type: "frame", x: 0, y: 0, w: 320, h: 180, text: "Start" },
+    finish: { type: "frame", x: 340, y: 0, w: 320, h: 180, text: "Finish" },
+    next: { type: "sticky", x: 20, y: 30, w: 100, h: 100, text: "Next", proto: "frame:finish" },
+    broken: { type: "sticky", x: 160, y: 30, w: 100, h: 100, text: "Missing", proto: "frame:missing" },
+    table: { type: "table", x: 0, y: 220, w: 320, h: 100, cells: [["https://vimeo.com/12345678"]] },
+  };
+  for (const [id, props] of Object.entries(items)) doc.getMap("items").set(id, new Y.Map(Object.entries(props)));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
+  ids.playerBoardId = board.id;
+};
+const PAGE_CARD_PAGES = ["Page preview board", "Page preview document"];
+const embedSrc = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ";
+const embedBoardTitle = "Embedded player preview";
+const embedPrepare = async (command, ids, admin) => {
+  if (ids.embedBoardId) return;
+  await purgeFixtures(command, admin, [embedBoardTitle]);
+  const board = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "whiteboard", title: embedBoardTitle });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("items").set("video", new Y.Map(Object.entries({ type: "embed", x: 0, y: 0, w: 300, h: 180, text: "Embedded video preview", src: embedSrc })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  ids.embedBoardId = board.id;
+};
+const embedState = (mode) => async (page, ctx) => {
+  let requests = 0;
+  await page.route(embedSrc, (route) => {
+    requests++;
+    return route.fulfill({ contentType: "text/html", body: '<body data-fixture="player" style="background:#000"></body>' });
+  });
+  await go(page, ctx, `#page=${ctx.ids.embedBoardId}`);
+  const item = page.locator('.wb-item[data-item="video"]');
+  const load = item.locator('[data-wb-embed="load"]');
+  await visible(load);
+  if (requests || await item.locator("iframe").count()) throw new Error("Player loaded before consent");
+  if (mode.startsWith("live")) {
+    await load.click();
+    const frame = item.locator("iframe");
+    await visible(frame);
+    await frame.contentFrame().locator('body[data-fixture="player"]').waitFor({ state: "attached" });
+    if (requests !== 1 || await frame.getAttribute("sandbox") !== "allow-scripts allow-same-origin allow-presentation")
+      throw new Error("Expected one sandboxed player");
+  }
+  if (mode.endsWith("focus")) {
+    const button = item.locator("button");
+    await page.keyboard.press("Tab");
+    await button.focus();
+    await visible(button.and(page.locator(":focus-visible")));
+  } else if (mode === "hover") await load.hover();
+  await settle(page);
+};
+const pageCardPrepare = async (command, ids, admin) => {
+  if (ids.pageCardBoardId) return;
+  await purgeFixtures(command, admin, [...PAGE_CARD_PAGES, embedBoardTitle]);
+  delete ids.embedBoardId;
+  const where = { workspaceId: ids.workspaceId, spaceId: ids.spaceId };
+  const board = await command({ action: "page.create", ...where, kind: "whiteboard", title: PAGE_CARD_PAGES[0] });
+  const page = await command({ action: "page.create", ...where, kind: "document", title: PAGE_CARD_PAGES[1] });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  doc.getMap("items").set("preview", new Y.Map(Object.entries({ type: "card", x: 0, y: 0, w: 330, h: 240, pageId: page.id })));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id IN (?, ?)").run(at, board.id, page.id));
+  Object.assign(ids, { pageCardBoardId: board.id, pageCardDocId: page.id });
+};
+const pageCardState = (mode) => async (page, ctx) => {
+  const notes = {
+    loading: "Loading …", locked: "Locked – open the page to read it.", encrypted: "Encrypted – open the page to read it.",
+    denied: "No access to the content.", empty: "This page is still empty.",
+  };
+  // Pin the preview response so short-lived and access-dependent states can be captured.
+  await page.route(`**/api/pages/${ctx.ids.pageCardDocId}/preview?full=1`, (route) => {
+    if (mode === "loading") return;
+    const html = "<h2>Preview heading</h2><pre>Preview code</pre>" + "<p>Page content</p>".repeat(12);
+    return route.fulfill({ status: mode === "denied" ? 403 : 200, json: { html: mode === "empty" ? "" : html, locked: mode === "locked", encrypted: mode === "encrypted" } });
+  });
+  await go(page, ctx, `#page=${ctx.ids.pageCardBoardId}`);
+  if (mode === "light-canvas") {
+    // Keep the toggle local to this snapshot's browser context.
+    await page.route("**/api/command", (route) => route.request().postDataJSON()?.action === "profile.whiteboardCanvas"
+      ? route.fulfill({ json: { ok: true } }) : route.fallback());
+    const menu = page.getByRole("button", { name: "View and actions", exact: true });
+    await menu.click();
+    await page.getByRole("button", { name: "Dark canvas", exact: true }).click();
+    await menu.click();
+    await visible(page.locator('[data-theme="dark"] .whiteboard:not(.wb-dark-canvas) .wb-pagecard'));
+  }
+  const card = page.locator(".wb-item.wb-card");
+  if (notes[mode]) {
+    const note = card.locator(".wb-pagecard-note");
+    await visible(note.and(page.getByText(notes[mode], { exact: true }).or(page.getByText(ja(notes[mode]), { exact: true }))));
+  } else {
+    await visible(card.getByText("Preview heading", { exact: true }));
+  }
+  if (mode === "selected") {
+    await card.locator(".wb-pagecard-head").click();
+    await visible(page.locator(".wb-item.selected [data-wb-scroll]"));
+  }
+  await settle(page);
+  const touchAction = await card.locator("[data-wb-scroll]").evaluate((el) => getComputedStyle(el).touchAction);
+  if (touchAction !== (mode === "selected" ? "pan-y" : "none")) throw new Error(`Unexpected card touch action: ${touchAction}`);
+  if (mode === "light-canvas" && await card.locator(".wb-pagecard-doc").evaluate((el) => getComputedStyle(el).colorScheme) !== "light")
+    throw new Error("Expected the document to use the light canvas palette");
+};
+const minimapState = async (page, ctx, mode) => {
+  await page.addInitScript(() => localStorage.setItem("flowplan-board-minimap", "1"));
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  const map = board.getByRole("slider", { name: /^Minimap:/ });
+  if (mode === "panel") {
+    await board.getByRole("button", { name: "View and actions", exact: true }).click();
+    await board.getByRole("button", { name: "Frames", exact: true }).click();
+    await visible(board.locator(":scope > .wb-side-panel"));
+    const smallFont = await page.addStyleTag({ content: "html { font-size: 12px !important }" });
+    try {
+      const panel = await board.locator(":scope > .wb-side-panel").boundingBox();
+      const minimap = await board.locator(".wb-minimap").boundingBox();
+      if (!panel || !minimap || minimap.x + minimap.width > panel.x)
+        throw new Error("Frames panel overlaps the minimap at a 12px root font size");
+    } finally {
+      await smallFont.evaluate((el) => el.remove());
+    }
+  }
+  if (mode === "dark") await visible(page.locator(".wb-dark-canvas .wb-minimap"));
+  if (mode === "phone") await visible(page.locator(".wb-layout-dock .wb-minimap"));
+  await visible(map);
+  const size = await map.boundingBox();
+  if (size.width !== (mode === "phone" ? 150 : 200) || size.height !== (mode === "phone" ? 100 : 136))
+    throw new Error("Unexpected minimap dimensions");
+  if (mode === "focus") {
+    await page.keyboard.press("Tab");
+    await map.focus();
+    await visible(map.and(page.locator(":focus-visible")));
+  }
+  await settle(page);
+};
+const zoomDockState = async (page, ctx, mode) => {
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  if (mode === "narrow") {
+    await board.evaluate((el) => {
+      el.style.width = "440px";
+      el.style.setProperty("--wb-inset-left", "28px");
+      el.style.setProperty("--wb-inset-right", "80px");
+      el.dir = "rtl";
+    });
+    await visible(page.locator(".wb-layout-menu > .wb-zoom"));
+  }
+  const toggle = board.locator(".wb-actions-toggle");
+  if (mode === "phone" || mode === "open") {
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await visible(board.locator('.wb-actions-toggle[aria-expanded="true"]'));
+    await visible(board.locator(".wb-actions"));
+  }
+  const controls = board.locator(mode === "phone" ? ".wb-actions-zoom" : ".wb-zoom");
+  const reset = controls.getByRole("button", { name: "Reset zoom", exact: true });
+  await visible(reset);
+  if (mode === "focus") {
+    await reset.focus();
+    await page.keyboard.press("Tab");
+    await visible(controls.getByRole("button", { name: "Zoom in", exact: true }).and(page.locator(":focus-visible")));
+  }
+  if (mode === "narrow") {
+    if (await controls.locator("button span").isVisible()) throw new Error("Present label should collapse");
+    if (!(await controls.evaluate((el) => el.scrollWidth > el.clientWidth && ["auto", "scroll"].includes(getComputedStyle(el).overflowX)))) {
+      throw new Error("Expected a horizontally scrollable zoom toolbar");
+    }
+    await controls.getByRole("button", { name: "Present", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".wb-zoom .wb-actions-toggle:focus-visible");
+      if (!button) return false;
+      const toolbar = button.closest('[role="toolbar"]');
+      const left = toolbar.getBoundingClientRect().left + toolbar.clientLeft;
+      const bounds = button.getBoundingClientRect();
+      return bounds.left >= left - 1 && bounds.right <= left + toolbar.clientWidth + 1;
+    }, null, { timeout: 3000 });
+  }
+  await settle(page);
+};
+const playerState = async (page, ctx, mode) => {
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  if (mode === "motion") await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (mode === "embed") {
+    await page.route("https://player.vimeo.com/**", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+    await board.getByRole("button", { name: "Play Vimeo" }).click();
+    await visible(page.getByRole("dialog").locator('iframe[title="Vimeo"]'));
+    return;
+  }
+  await board.getByRole("button", { name: "View and actions", exact: true }).click();
+  await board.getByRole("button", { name: "Play prototype", exact: true }).click();
+  const player = page.getByRole("dialog", { name: "Prototype" });
+  const missing = player.getByRole("button", { name: "Target missing" });
+  await visible(missing);
+  if (mode === "hint") {
+    // Keep the 1.4s hint visible until the recorder has finished settling.
+    await page.evaluate(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms, ...args) => original(fn, ms === 1400 ? 60_000 : ms, ...args);
+    });
+    await player.getByRole("button", { name: "Show clickable areas" }).dispatchEvent("click");
+  } else if (mode === "broken-hover") await missing.hover();
+  else if (mode === "broken-focus") {
+    await page.keyboard.press("Tab");
+    await missing.focus();
+  } else if (mode === "back") {
+    await player.getByRole("button", { name: "Go to Finish" }).click();
+    await visible(player.getByText("Finish", { exact: true }));
+    await page.keyboard.press("Tab");
+    await player.getByRole("button", { name: "Back", exact: true }).focus();
+  }
+};
 // Exercise the actual selection toolbar. The frame on this board also gives
 // the link dialog a heading and a direct action below its nested form.
 const arrangeControl = async (page, ctx, name, hover) => {
@@ -1589,6 +1822,32 @@ const connectedTableMenu = async (page, ctx, layout) => {
     await page.keyboard.press("ArrowDown");
     await visible(bar.getByRole("menuitem", { name: "Left to right" }).and(page.locator(":focus-visible")));
   } else await visible(bar.getByRole("dialog", { name: "Table colours" }));
+  await settle(page);
+};
+// Use the two notes on the existing board. Releasing on empty canvas opens
+// the picker. Keeping the pointer down over the other note shows the target.
+const connectState = async (page, ctx, state) => {
+  await go(page, ctx, `#page=${ctx.ids.connectedTableId}`);
+  const wb = page.locator(".whiteboard");
+  await wb.locator('[data-item="second"]').click();
+  const handle = wb.locator('[data-connect-handle="right"]');
+  await handle.hover();
+  if (state !== "hover") {
+    await page.mouse.down();
+    if (state === "target") {
+      const note = await wb.locator('[data-item="note"]').boundingBox();
+      await page.mouse.move(note.x + note.width / 2, note.y + note.height / 2, { steps: 5 });
+      await visible(wb.locator('[data-connect-target="note"][data-connect-fixed]'));
+    } else {
+      const { x, y, width, height } = await handle.boundingBox();
+      await page.mouse.move(x + width + 32, y + height, { steps: 5 });
+      await page.mouse.up();
+      const choices = wb.locator("[role=menuitem][data-choice]");
+      await visible(choices.first().and(page.locator(":focus")));
+      await page.keyboard.press("ArrowRight");
+      await visible(choices.nth(1).and(page.locator(":focus-visible")));
+    }
+  }
   await settle(page);
 };
 const disabledArrangePrepare = async (command, ids, admin) => {
@@ -1854,7 +2113,7 @@ const monitoringQueues = (empty = false) => async (page, ctx) => {
   const url = `${ctx.origin}/api/admin/monitoring?view=operations&range=24h`;
   const response = await page.request.get(url);
   if (!response.ok()) throw new Error(`Operations fixture: HTTP ${response.status()}`);
-  const operations = { ...await response.json(), queues };
+  const operations = { ...pinLiveAdmin(new URL(url).pathname, await response.json()), queues };
   await page.route(url, (route) => route.fulfill({ json: operations }));
   await settingsSection(page, ctx, "#settings/instance/monitoring/operations", "#queues li");
   const rows = page.locator("#queues li");
@@ -2048,6 +2307,29 @@ const monitoringTraffic = (empty = false) => async (page, ctx) => {
   });
   await settingsSection(page, ctx, "#settings/instance/monitoring/traffic", empty ? "#traffic .settings-empty" : "#traffic [data-pickable] svg");
   if (!empty && await page.locator("#traffic .vz-plot").count() !== 2) throw new Error("Expected both traffic plots");
+};
+const monitoringUsageCards = (empty = false) => async (page, ctx) => {
+  await page.route("**/api/admin/monitoring?view=usage&range=24h", async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    await route.fulfill({ response, json: {
+      ...data,
+      ai: {
+        days: [{ day: "2026-10-15", tokensIn: empty ? 0 : 80, tokensOut: empty ? 0 : 20, requests: empty ? 0 : 4 }],
+        features: empty ? [] : [{ feature: "embeddings", tokens: 80, requests: 3 }, { feature: "ask", tokens: 20, requests: 1 }],
+      },
+      aiEnabled: true,
+      storage: {
+        ...data.storage, total: 4096, byType: [{ key: "database", bytes: 3072 }, { key: "images", bytes: 1024 }],
+        disk: empty ? null : { total: 8192, free: 4096 },
+        workspaces: empty ? [] : [{ id: "example", name: "Example", bytes: 2048, quotaMb: 1 }],
+      },
+    } });
+  });
+  await settingsSection(page, ctx, "#settings/instance/monitoring/ai", empty ? "#ai .settings-empty" : "#ai li:nth-child(2) > strong");
+  const meters = page.locator("#storage [role=meter]");
+  if (await meters.count() !== (empty ? 0 : 2)) throw new Error("Unexpected storage meter count");
+  if (!empty && await meters.last().getAttribute("aria-valuenow") !== "2048") throw new Error("Expected the example workspace");
 };
 // The start page's search results: a list of section tiles (the tiles of
 // modules/settings/ui/shell.tsx).
@@ -4338,6 +4620,10 @@ export const STATES = [
   { name: "monitoring-worker-history-empty", open: monitoringWorkerHistory(true) },
   { name: "monitoring-worker-history-dark", dark: true, open: monitoringWorkerHistory() },
   { name: "phone-monitoring-worker-history", phone: true, open: monitoringWorkerHistory() },
+  { name: "monitoring-usage-cards-wide", width: 1800, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
+  { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
+  { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
   { name: "monitoring-queues", open: monitoringQueues() },
   { name: "monitoring-queues-empty", open: monitoringQueues(true) },
   { name: "monitoring-queues-dark", dark: true, open: monitoringQueues() },
@@ -7250,6 +7536,26 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  ...["focus", "hover", "phone", "live-focus", "live-phone"].map((mode) => ({
+    name: `wb-embed-${mode}`, locale: "en-US", dark: mode === "live-phone", phone: mode.endsWith("phone"),
+    prepare: embedPrepare, open: embedState(mode),
+  })),
+  ...["ready", "selected", "light-canvas", "locked", "loading", "encrypted", "denied", "empty", "phone"].map((mode) => ({
+    name: `wb-pagecard-${mode}`, locale: "en-US", dark: mode === "light-canvas" || mode === "locked",
+    phone: mode === "phone", prepare: pageCardPrepare, open: pageCardState(mode),
+  })),
+  { name: "wb-minimap-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "focus") },
+  { name: "wb-minimap-panel", locale: "en-US", prepare: playerPrepare, open: (p, c) => minimapState(p, c, "panel") },
+  { name: "wb-minimap-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => minimapState(p, c, "dark") },
+  { name: "phone-wb-minimap", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => minimapState(p, c, "phone") },
+  { name: "wb-zoom-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "focus") },
+  { name: "wb-zoom-open-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "open") },
+  { name: "wb-zoom-narrow-rtl", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "narrow") },
+  { name: "phone-wb-zoom", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "phone") },
+  { name: "wb-connect-handle-hover", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "hover") },
+  { name: "wb-connect-target", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "target") },
+  { name: "wb-connect-picker-keyboard", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "picker") },
+  { name: "wb-connect-picker-dark", dark: true, prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "picker") },
   { name: "wb-shape-library", prepare: diagramPrepare, open: shapeLibrary },
   { name: "wb-shape-library-dark", dark: true, prepare: diagramPrepare, open: shapeLibrary },
   { name: "phone-wb-shape-library", phone: true, prepare: diagramPrepare, open: shapeLibrary },
@@ -7448,6 +7754,14 @@ export const STATES = [
   { name: "wb-rack-details-cable", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "wb-rack-details-cable-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "phone-wb-rack-details-cable", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "wb-player-motion", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "motion") },
+  { name: "wb-player-broken-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-focus") },
+  { name: "wb-player-broken-hover", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-hover") },
+  { name: "wb-player-hint-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "hint") },
+  { name: "wb-player-back-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "back") },
+  { name: "phone-wb-player", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "base") },
+  { name: "wb-player-embed", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
+  { name: "phone-wb-player-embed", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
   { name: "wb-arrange-row-hover", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Align left") },
   { name: "wb-arrange-action-dark", locale: "en-US", dark: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Stack as a row") },
   { name: "phone-wb-arrange", locale: "en-US", phone: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange") },
@@ -7466,8 +7780,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, "Connected table", ...RACK_PAGES]);
-      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId"]) delete ids[key];
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

@@ -1,4 +1,6 @@
 "use client";
+import { JournalDayBar } from "@/modules/journal/ui/journal-day-bar";
+import type { EntryData } from "@/modules/journal/journal-extras";
 import { setCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { applyTheme, setThemeChoice, syncThemeColor, themeChoice, watchTheme, type ThemeChoice } from "@/modules/appearance/theme";
@@ -353,9 +355,7 @@ import {
   ago,
 } from "@/modules/ui/ui/format";
 import {
-  JournalDayBar,
   JournalLockScreen,
-  type DayEntry,
   type JournalSettings,
 } from "@/modules/journal/ui/journal-parts";
 import { JournalCompleted } from "@/modules/journal/ui/journal-completed";
@@ -375,7 +375,7 @@ import { CONNECT_CALENDAR_EVENT, connectCalendar, type ConnectCalendar } from "@
 import type { ChatContext } from "@/modules/chat/ui/chat-view";
 import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
-import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs";
+import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/editor-session";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { TextSizeStyle } from "@/modules/appearance/ui/text-size-style";
 import { setTextSizeLocal, useTextSize } from "@/modules/appearance/text-size-pref-client";
@@ -574,7 +574,7 @@ type PageData = DatabaseData & {
     date: string;
     trackers: JournalSettings["trackers"];
     options?: { place: boolean; events: boolean; completed?: boolean };
-    entry: DayEntry;
+    entry: EntryData;
   };
   // Behind a journal PIN that was not entered yet – or a protected page
   // whose space this session has not unlocked (#950).
@@ -1020,7 +1020,7 @@ export default function WorkspaceApp({
     root.classList.toggle(DONE_TASKS_PLAIN_CLASS, !strikeDone);
     return () => root.classList.remove(DONE_TASKS_PLAIN_CLASS);
   }, [strikeDone]);
-  // The draw.io editor the documents' blocks open (modules/drawio/drawio-prefs.ts).
+  // The draw.io editor the documents' blocks open (modules/drawio/editor-session.ts).
   setDrawioEditor(boot.instance?.drawio);
   const data = useMemo(
     () => (dataState ? layers.reduce((d, layer) => (layer.page ? safeLayer(layer.page, d) : d), dataState) : null),

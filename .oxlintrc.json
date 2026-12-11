@@ -887,7 +887,7 @@
               "*-[*rem]", "*-[*rem*]", "*-[*%]", "[.call-full_&]:*", "[.side-panel-call.call-full_&]:*", "[.call-frame*]:*", "[.call-tile.has-video_&]:*",
               "[.call-pip-picture_&]:*", "[.call-log_&]:*", "[&:fullscreen]:*", "col-[2/-1]", "[:hover>&]:*", "[:focus-within>&]:*", "[@media(hover:none)]:*",
               "[background:var(--*)]", "[background:none]", "*:[background:var(--*)]", "[border:0]", "[border-bottom:*]", "[transform:*]", "[translate:*]",
-              "[stroke-linecap:round]", "[vector-effect:non-scaling-stroke]", "grid-cols-[*]", "*:grid-cols-[*]", "auto-rows-[*]", "*:auto-rows-[*]",
+              "wb-spot-error:[stroke-dasharray:6_4]", "[stroke-linecap:round]", "[vector-effect:non-scaling-stroke]", "grid-cols-[*]", "*:grid-cols-[*]", "auto-rows-[*]", "*:auto-rows-[*]",
               "flex-[*]", "*:flex-[*]", "aspect-[*]", "*:aspect-[*]", "rounded-[50%]", "max-w-[60%]", "leading-[1.4]",
               "top-[var(--*)]", "left-[var(--*)]", "max-h-[*]", "*:max-h-[*]", "*:content-['']"
             ]
@@ -1166,14 +1166,67 @@
       }
     },
     {
-      "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
+      "files": ["modules/whiteboards/ui/library-shape.tsx", "modules/whiteboards/ui/connect-handles.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-connect-handle", "wb-connect-hit", "wb-connect-target", "wb-connect-outline", "wb-connect-anchor"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": [
+          "*-[*rem]", "left-[var(--wb-connect-left,0.5rem)]", "top-[var(--wb-connect-top,0.5rem)]",
+          "[fill-opacity:*", "*:[fill-opacity:*", "[stroke-dasharray:6_4]", "[transition:fill-opacity_0.12s]", "bg-position-[initial]", "*:bg-position-[initial]"
+        ] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/page-card-styles.ts", "modules/whiteboards/ui/page-card-doc.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-card-body", "wb-pagecard", "wb-pagecard-head", "wb-pagecard-scroll", "wb-pagecard-note", "wb-pagecard-doc"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["leading-[1.6]", "[scrollbar-width:thin]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/embed-item.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-embed", "wb-embed-preview", "wb-embed-bar", "wb-embed-note"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["tracking-[0.06em]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/minimap.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-minimap", "wb-minimap-view"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[calc(*rem*)]", "*:*-[calc(*rem*)]", "rounded-[0.375rem]", "bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/zoom-styles.ts"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-zoom", "wb-sep", "wb-status"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[calc(*rem*)]", "*:rounded-[*rem]", "bg-position-[initial]", "*:bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
+      "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/player-styles.ts", "modules/whiteboards/ui/prototype-player.tsx", "modules/whiteboards/ui/player-dialog.tsx", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
           {
             "allow": [
               "wb-library",
-              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip",
+              "wb-timeline", "editable", "wb-timeline-bar", "wb-timeline-grip", "wb-player-bar", "wb-hotspot", "wb-link-badges", "wb-link-badge",
               "wb-sep", "wb-check", "wb-swatch", "active", "text-button", "button", "primary", "muted", "wb-timeline-note", "no-select"
             ]
           }
@@ -1186,7 +1239,7 @@
               "*-[*rem]", "*-[*rem*]", "*-[*em]", "*-[*%]", "*:*-[*rem]", "*:*-[*rem*]", "*:*-[*%]", "*-[calc(*", "*:*-[calc(*",
               "grid-cols-[repeat(*", "grid-cols-[minmax(*", "*:grid-cols-[1fr_1fr]", "leading-[1.2]", "[align-items:end]",
               "[font-family:var(--font-mono)]", "[tab-size:*", "[word-break:*", "[&_.fp-select]:*", "[&>span]:*",
-              "bg-position-[initial]", "*:bg-position-[initial]", "max-h-[*dvh]", "leading-[1.4]", "[background:transparent]"
+              "bg-position-[initial]", "*:bg-position-[initial]", "max-h-[*dvh]", "leading-[1.4]", "wb-spot-error:[stroke-dasharray:6_4]", "[stroke-linecap:round]", "[stroke-linejoin:round]", "[border:0]", "[background:transparent]"
             ]
           }
         ],
@@ -1392,6 +1445,16 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["modules/settings/ui/admin/monitoring-usage.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "muted"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["grid-cols-[minmax(0,1fr)_auto]", "font-[550]", "[align-items:start]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
       }
     },
     {

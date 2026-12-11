@@ -14973,7 +14973,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   z-index: 3;
 }
 .wb-toolbar button,
-.wb-zoom button,
 .wb-style-bar button,
 .wb-shape-menu button {
   padding: 7px;
@@ -15013,54 +15012,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   box-shadow: var(--shadow);
   z-index: 3;
   animation: menu-in var(--motion-fast) var(--ease-standard) both;
-}
-.wb-zoom {
-  position: absolute;
-  left: calc(12px + var(--wb-inset-left, 0px));
-  bottom: calc(12px + var(--wb-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  z-index: 3;
-  font-size: 12px;
-}
-.wb-zoom-value {
-  min-width: 52px;
-}
-.wb-zoom .wb-sep {
-  height: 18px;
-  margin: 0 3px;
-}
-.wb-zoom .wb-zoom-present {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  font-size: 13px;
-  white-space: nowrap;
-}
-.wb-zoom .wb-status {
-  padding: 0 8px 0 4px;
-  white-space: nowrap;
-}
-/* Narrow boards: the bar never grows past the board; presenting keeps its
-   symbol only. */
-.wb-zoom {
-  max-width: calc(100% - 24px - var(--wb-inset-left, 0px) - var(--wb-inset-right, 0px));
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-.wb-zoom > * {
-  flex: none;
-}
-.whiteboard.wb-layout-menu .wb-zoom .wb-zoom-present span {
-  display: none;
 }
 /* The rail: creation and drawing tools, the "+" panel at its end. */
 .wb-toolbar .wb-has-menu {
@@ -16228,10 +16179,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   border-radius: 8px;
   color: var(--text);
 }
-.wb-zoom .wb-actions-toggle.active {
-  background: var(--blue-light);
-  color: var(--blue);
-}
 /* Options of the chosen tool and the vote and timer panels sit above the
    bar; badges at the top move below the corner buttons. */
 .whiteboard.wb-layout-dock .wb-shape-menu,
@@ -17333,43 +17280,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   color: var(--muted);
   font-size: 11.5px;
 }
-.mon-storage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-.mon-storage-side {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
-}
-.mon-storage-side .mon-subhead {
-  margin: 6px 0 0;
-}
-.mon-bars {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mon-bars li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 8px 0;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-.mon-bars li:first-child {
-  border-top: 0;
-}
-.mon-bars strong {
-  font-weight: 550;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 .mon-filters {
   display: flex;
   flex-wrap: wrap;
@@ -17503,9 +17413,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   .settings-detail-actions .settings-refresh:hover {
     background: var(--hover);
     color: var(--text);
-  }
-  .mon-storage {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 @container main (max-width: 520px) {
@@ -20973,65 +20880,6 @@ h3 .block-reactions {
 /* A fixed anchor (#942): filled; the side midpoints it snaps to are marked. */
 .wb-connect-anchor.fixed {
   fill: var(--blue);
-}
-.wb-connect-mid {
-  fill: var(--blue);
-  fill-opacity: 0.45;
-}
-/* The arrow handles around a selected shape (#942): a click adds a
-   connected shape, a drag draws a connector. The hit area is 36 px. */
-.wb-connect-handle {
-  cursor: pointer;
-}
-.wb-connect-hit {
-  fill: transparent;
-}
-.wb-connect-arrow {
-  fill: var(--blue);
-  fill-opacity: 0.55;
-  transition: fill-opacity 0.12s;
-}
-.wb-connect-handle:hover .wb-connect-arrow {
-  fill-opacity: 1;
-}
-@media (pointer: coarse) {
-  .wb-connect-arrow {
-    fill-opacity: 0.8;
-  }
-}
-.wb-connect-preview line {
-  stroke: var(--blue);
-  stroke-dasharray: 6 4;
-}
-.wb-connect-preview circle {
-  fill: var(--blue);
-}
-/* The shapes offered where a line from a handle ends on the empty board. */
-.wb-connect-picker {
-  position: absolute;
-  /* Set from script (modules/whiteboards/ui/connect-handles.tsx). */
-  left: var(--wb-connect-left, 8px);
-  top: var(--wb-connect-top, 8px);
-  z-index: 6;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-}
-.wb-connect-picker button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
-  color: var(--text);
-}
-.wb-connect-picker button:hover,
-.wb-connect-picker button:focus-visible {
-  background: var(--hover, rgba(0, 0, 0, 0.06));
 }
 .wb-laser line {
   stroke: #ff2d2d;

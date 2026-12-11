@@ -2,6 +2,7 @@
 // write (drafts), the template a day was created from, "Leere Tage
 // entfernen", "@heute" links, search ranking, the graph and the counts.
 import { test } from "node:test";
+import { onPostgres } from "./helpers/backend";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -15,8 +16,11 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { rollJournal, rollJournals } = await import("../modules/journal/journal");
-const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDays, pageCounts, dayTemplateHtml } = await import(
+const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDays, pageCounts } = await import(
   "../modules/journal/journal-days"
+);
+const { dayTemplateHtml } = await import(
+  "../modules/journal/journal-day-state"
 );
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { pageGraph } = await import("../modules/documents/page-graph");
@@ -47,6 +51,31 @@ const dayOf = async (journalId: string, date: string) =>
 const roll = async (journalId: string, date: string, options: { write?: boolean } = {}) =>
   await rollJournal(owner, await page(journalId), date, date, false, options);
 const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
+
+test("opening a draft fails if its reservation disappears before the roll can return it", { skip: onPostgres }, async () => {
+  const journal = await createJournal("Missing draft");
+  await act({ action: "journal.settings", pageId: journal, options: { create: "write" } });
+  // Reproduce the gap between reservation and lookup on the isolated SQLite connection.
+  await run("CREATE TEMP TRIGGER lose_draft AFTER INSERT ON journal_drafts BEGIN DELETE FROM journal_drafts WHERE id=NEW.id; END"); // sqlite-only
+  try {
+    await assert.rejects(roll(journal, "2026-10-26"), { message: `journal draft ${journal}/2026-10-26 is gone` });
+    assert.equal(await dayOf(journal, "2026-10-26"), undefined);
+  } finally {
+    await run("DROP TRIGGER lose_draft"); // sqlite-only
+  }
+  assert.equal((await roll(journal, "2026-10-26")).draft, true);
+});
+
+test("unreadable and invalid stored options use the same defaults as a new journal", async () => {
+  const journal = await createJournal("Damaged options");
+  const { journalSettings } = await import("../modules/journal/journal-extras");
+  const defaults = (await journalSettings(journal)).options;
+  await act({ action: "journal.settings", pageId: journal, options: { create: "write" } });
+  for (const options of ["broken JSON", '{"create":"unknown","events":false}']) {
+    await run("UPDATE journal_settings SET options=? WHERE page_id=?", options, journal);
+    assert.deepEqual((await journalSettings(journal)).options, defaults);
+  }
+});
 
 test("a journal set to 'beim ersten Schreiben' shows a draft and creates the day only on the first write", async () => {
   const journal = await createJournal("Entwurfsjournal");

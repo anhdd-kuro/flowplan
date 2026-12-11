@@ -2,8 +2,9 @@
 // exports (PDF print view, EPUB, Word, Markdown). Drawing blocks and
 // notebook sheets become SVG pictures (modules/notebooks/ink/svg.ts) with their typed and
 // recognised text; callers have checked that the page may be read.
+import { exportSheetPaper } from "./sheet-paper";
 import { drawBlockHeight, drawBlockId, drawBlockPaper, DRAW_BLOCK_WIDTH } from "../document-model/draw-block-node";
-import { blockPaperLayout, effectivePaper, paperImageOf, paperLayout, paperSize, paperSvg } from "@/modules/shared/notebook-paper";
+import { blockPaperLayout, paperImageOf, paperLayout, paperSvg } from "@/modules/shared/notebook-paper";
 import { imageDataUrls, pageFileIds } from "./notebook-library";
 import { notebookPaper, notebookSheets } from "./notebook";
 import { pageInkDocs } from "./page-ink-store";
@@ -75,14 +76,13 @@ export async function inkPicture(
   if (page.kind === "notebook") {
     const sheet = (await notebookSheets(page.id)).find((s) => s.id === surface);
     if (!sheet) return null;
-    const paper = effectivePaper(await notebookPaper(page.id), sheet.paper);
-    const size = sheet.background ? { width: sheet.background.width, height: sheet.background.height } : paperSize(paper);
+    const { paper, size } = exportSheetPaper(await notebookPaper(page.id), sheet);
     // A PDF page as background cannot be drawn here: plain paper of its size.
-    const layout = sheet.background ? paperLayout({ ...paper, template: "blank", color: "light" }, size) : paperLayout(paper, size);
+    const layout = paperLayout(paper, size);
     // Pictures go into the picture itself (the export leaves Flowplan).
     const urls = await pictureUrls(page.id, items, layout.image?.file);
     const imageHref = (file: string) => urls.get(file) ?? null;
-    return { svg: inkSvg(items, size, { paper: paperSvg(layout, { imageHref }), title: page.title, dark: !sheet.background && paper.color === "dark", imageHref }), text, ...size };
+    return { svg: inkSvg(items, size, { paper: paperSvg(layout, { imageHref }), title: page.title, dark: paper.color === "dark", imageHref }), text, ...size };
   }
   const size = { width: DRAW_BLOCK_WIDTH, height: drawBlockHeight(attrs.height) };
   if (!items.length) return { svg: null, text, ...size };
@@ -126,8 +126,7 @@ export async function publicNotebookSheets(page: Pick<Page, "id" | "title">, tok
   const inks = await pageInkDocs(page.id);
   return await mapAsync(await notebookSheets(page.id), async (sheet, index) => {
     const items = inks.get(sheet.id)?.doc.pages[sheet.id] || [];
-    const paper = effectivePaper(defaults, sheet.paper);
-    const size = sheet.background ? { width: sheet.background.width, height: sheet.background.height } : paperSize(paper);
+    const { paper, size } = exportSheetPaper(defaults, sheet);
     const label = ct(`Blatt ${index + 1}`, `Sheet ${index + 1}`);
     // Files of the published page only (pictures, own paper, PDF pages).
     const shared = new Map<string, string | null>();
@@ -153,7 +152,7 @@ export async function publicNotebookSheets(page: Pick<Page, "id" | "title">, tok
     const ownSrc = own ? shared.get(own.file) : null;
     if (own?.kind === "pdf" && ownSrc)
       return { id: sheet.id, label, ...size, background: { src: ownSrc, page: 1 }, ink: inkSvg(items, size, { title: label, imageHref }) };
-    const layout = sheet.background ? paperLayout({ ...paper, template: "blank", color: "light" }, size) : paperLayout(paper, size);
-    return { id: sheet.id, label, ...size, svg: inkSvg(items, size, { paper: paperSvg(layout, { imageHref }), title: label, dark: !sheet.background && paper.color === "dark", imageHref }) };
+    const layout = paperLayout(paper, size);
+    return { id: sheet.id, label, ...size, svg: inkSvg(items, size, { paper: paperSvg(layout, { imageHref }), title: label, dark: paper.color === "dark", imageHref }) };
   });
 }

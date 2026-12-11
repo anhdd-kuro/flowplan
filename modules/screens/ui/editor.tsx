@@ -61,7 +61,7 @@ import { AiActionsPanel, type AiActionsRequest } from "@/modules/ai/ui/ai-action
 import { transcribeRecording } from "@/modules/transcription/transcribe-client";
 import { transcriptHtml, transcriptText } from "@/modules/transcription/transcript";
 import { canRecordInApp, recordInApp } from "@/modules/mobile/native-voice";
-import type { Transcript } from "@/modules/transcription/transcribe";
+import type { Transcript } from "@/modules/shared/transcription";
 import { aiTargetPlugin } from "@/modules/editor-kit/target";
 import { aiInsertedPlugin, aiInsertTransaction, aiMarkdownToHtml, selectionText } from "@/modules/ai/insert";
 import { registerAiInserter, registerAiReader } from "@/modules/editor-kit/editor-bridge";
@@ -106,7 +106,7 @@ import {
 } from "@/modules/editor-kit/ui/mermaid-editor";
 import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { drawioNodeView, DrawioEditorDialog, type DrawioTarget } from "@/modules/drawio/ui/drawio-editor";
-import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/drawio-prefs";
+import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/editor-session";
 import { DocumentBlockControls } from "@/modules/documents/ui/document-block-controls";
 import {
   BlockShortcuts,

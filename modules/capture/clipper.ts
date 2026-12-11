@@ -22,11 +22,11 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { identityFromApiToken } from "@/modules/auth/api-tokens";
 import { blockedRequest } from "@/modules/auth/security-events";
-import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
+import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
-import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
-import { captureRecord } from "./capture";
+import { escaped, cleanHtml, htmlState } from "@/modules/document-model/document-server";
+import { captureRecord, writableCapturePage } from "./capture";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { addBookmarks, bookmarksDatabase } from "./web-clip";
 import { addPageTags } from "@/modules/documents/page-properties-server";
@@ -68,9 +68,6 @@ export async function clipperUser(request: Headers | string | null): Promise<Ide
   return user;
 }
 
-const rank: Record<string, number> = { viewer: 1, commenter: 1, editor: 2, owner: 3 };
-const writable = async (user: Identity, page: Page) =>
-  !page.deleted_at && !page.locked && ["document", "database"].includes(page.kind) && rank[await pageRole(user, page) || ""] >= 2 && !(await journalLocked(user, page));
 const MAX_TARGET_PAGES = 400;
 
 // Workspaces, spaces and pages (documents and databases) this person may
@@ -96,7 +93,7 @@ export async function clipperTargets(user: Identity) {
       const pages = await mapAsync((await filterAsync(await all<Page>(
         "SELECT * FROM pages WHERE workspace_id=? AND kind IN ('document','database') AND deleted_at IS NULL AND synced=0 AND journal_date IS NULL ORDER BY updated_at DESC LIMIT 2000",
         w.id,
-      ), async (p) => names.has(p.space_id) && !locked.has(p.id) && await writable(user, p)))
+      ), async (p) => names.has(p.space_id) && !locked.has(p.id) && await writableCapturePage(user, p)))
         .slice(0, MAX_TARGET_PAGES), async (p) => ({ id: p.id, title: p.title, kind: p.kind, space: p.space_id, bookmarks: p.kind === "database" && await isBookmarks(p.id) }));
       return { id: w.id, name: w.name, spaces: spaces.map((s) => ({ id: s.id, name: s.name })), pages };
     }),
@@ -372,8 +369,7 @@ export function clipInputError(error: z.ZodError) {
   return new HttpError(400, `Das Feld „${field}“ ist ungültig.`);
 }
 
-const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const link = (url: string, title?: string) => `<a href="${esc(url)}">${esc(title?.trim() || url)}</a>`;
+const link = (url: string, title?: string) => `<a href="${escaped(url)}">${escaped(title?.trim() || url)}</a>`;
 const openUrl = (pageId: string, rowId?: string) => `${appUrl().replace(/\/$/, "")}/#page=${pageId}${rowId ? `&row=${rowId}` : ""}`;
 
 // A space the person may create pages in.
@@ -388,7 +384,7 @@ async function writableSpace(user: Identity, workspaceId: string, spaceId: strin
 async function targetPage(user: Identity, workspaceId: string, pageId: string) {
   const page = await requirePage(user, pageId, true);
   if (page.workspace_id !== workspaceId) throw new HttpError(400, "Nur innerhalb eines Arbeitsbereichs.");
-  if (!(await writable(user, page))) throw new HttpError(403, "In diese Seite kann nicht gespeichert werden.");
+  if (!(await writableCapturePage(user, page))) throw new HttpError(403, "In diese Seite kann nicht gespeichert werden.");
   await requirePlaintext(page);
   return page;
 }
@@ -420,6 +416,12 @@ async function tagRecord(user: Identity, page: Page, rowId: string, tags: string
   await setCells(rowId, cells);
 }
 
+function sourceUrlPattern(url: string) {
+  const parsed = new URL(url);
+  const literal = (parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`);
+  return `%${literal}%`;
+}
+
 // The page saved for a web page in a space (#990): a page whose first block
 // is the link to it, as the extension writes it – a whole page, a selection
 // or the page of earlier highlights; the latest one the person may write to.
@@ -427,8 +429,6 @@ async function tagRecord(user: Identity, page: Page, rowId: string, tags: string
 // trailing slash (clipUrlKey).
 async function sourcePage(user: Identity, workspaceId: string, spaceId: string, url: string) {
   const key = clipUrlKey(url);
-  const parsed = new URL(url);
-  const near = (parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`);
   // Raw: whole rows, read as a Page.
   const candidates = await all<Page & { head: string }>(
     `SELECT p.*,substr(d.html,1,4000) head FROM pages p JOIN documents d ON d.page_id=p.id
@@ -436,9 +436,9 @@ async function sourcePage(user: Identity, workspaceId: string, spaceId: string, 
        AND substr(d.html,1,4000) LIKE ? ESCAPE '\\' ORDER BY p.updated_at DESC LIMIT 50`,
     workspaceId,
     spaceId,
-    `%${near}%`,
+    sourceUrlPattern(url),
   );
-  for (const page of candidates) if (sourceLink(page.head) === key && (await writable(user, page))) return page;
+  for (const page of candidates) if (sourceLink(page.head) === key && (await writableCapturePage(user, page))) return page;
   return null;
 }
 // The address in the first block of a page, when that is a paragraph with a
@@ -461,7 +461,7 @@ export async function saveClip(user: Identity, raw: unknown) {
   const tags = [...new Set(input.tags || [])];
   // Tags go to the page's tags (#990); only those that cannot be set there
   // (no right to create them, the limits) stay in the text.
-  const tagText = (names: string[]) => (names.length ? `<p>${names.map((t) => `#${esc(t)}`).join(" ")}</p>` : "");
+  const tagText = (names: string[]) => (names.length ? `<p>${names.map((t) => `#${escaped(t)}`).join(" ")}</p>` : "");
   const target = input.target.pageId ? (await targetPage(user, workspaceId, input.target.pageId)) : null;
   const space = target ? null : (await writableSpace(user, workspaceId, z.uuid().parse(input.target.spaceId)));
   const result = await transaction(async () => {
@@ -475,7 +475,7 @@ export async function saveClip(user: Identity, raw: unknown) {
       // A resolved database passes the same check as a chosen one: not
       // locked and not behind a journal PIN the person has not entered.
       const dbPage = await requirePage(user, db, true);
-      if (!(await writable(user, dbPage))) throw new HttpError(403, "In diese Seite kann nicht gespeichert werden.");
+      if (!(await writableCapturePage(user, dbPage))) throw new HttpError(403, "In diese Seite kann nicht gespeichert werden.");
       const saved = await addBookmarks(db, user.id, [{ title, url: url, note: input.description?.slice(0, 2000) }], await hiddenRowIds(user, dbPage));
       if (!saved.added) throw new HttpError(409, "Dieser Link ist schon unter den Lesezeichen.");
       const rowId = saved.ids[0];
@@ -500,7 +500,7 @@ export async function saveClip(user: Identity, raw: unknown) {
       const picked = input.html ? clipContent(input.html, url) : { html: "", truncated: false };
       const text = input.text?.trim() || "";
       if (!picked.html && !text) throw new HttpError(400, "Kein Text markiert.");
-      const quote = picked.html || `<p>${esc(text).replace(/\n/g, "<br>")}</p>`;
+      const quote = picked.html || `<p>${escaped(text).replace(/\n/g, "<br>")}</p>`;
       const body = `<blockquote>${quote}<p>— ${link(url, title)}</p></blockquote>`;
       if (target?.kind === "database") {
         // The same passage of the same source is not recorded twice (#913).
@@ -534,14 +534,14 @@ export async function saveClip(user: Identity, raw: unknown) {
     const picked = input.html ? clipContent(input.html, url) : { html: "", truncated: false };
     // The number is MAX_CLIP_HTML.
     const shortenedNote = picked.truncated
-      ? `<p><em>${esc(
+      ? `<p><em>${escaped(
           ct(
             "Gekürzt: Flowplan speichert höchstens 500.000 Zeichen einer Seite. Den vollständigen Text findest du unter dem Link oben.",
             "Shortened: Flowplan keeps at most 500,000 characters of a page. The full text is at the link above.",
           ),
         )}</em></p>`
       : "";
-    const content = picked.html ? picked.html + shortenedNote : input.text ? `<p>${esc(input.text).replace(/\n/g, "<br>")}</p>` : "";
+    const content = picked.html ? picked.html + shortenedNote : input.text ? `<p>${escaped(input.text).replace(/\n/g, "<br>")}</p>` : "";
     if (!content) throw new HttpError(400, "Kein Inhalt zum Speichern.");
     if (target?.kind === "database") {
       const saved = await captureRecord(user, { pageId: target.id, title, url: url, article: content });
@@ -597,8 +597,7 @@ function highlighted(html: string, url: string, quote: string) {
 // Records of a database the person sees that already quote this passage of
 // this source (private records of others neither count nor tell).
 async function highlightedInRecords(user: Identity, page: Page, url: string, quote: string) {
-  const parsed = new URL(url);
-  const pattern = `%${(parsed.host.replace(/^www\./, "") + parsed.pathname.replace(/\/+$/, "")).replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const pattern = sourceUrlPattern(url);
   const hidden = await hiddenRowIds(user, page);
   const rows = await orm
     .select({ id: rowsTable.id, html: rowDocumentsTable.html })

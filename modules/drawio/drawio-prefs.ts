@@ -1,18 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { DRAWIO_THEMES, DRAWIO_UIS, resolveDrawioConfig, type DrawioConfig, type DrawioTheme, type DrawioUi } from "../document-model/drawio";
-
-// The draw.io editor in the browser (#110): which draw.io the instance uses
-// (from the start data, modules/app-shell/ui/workspace-app.tsx) and how this person
-// wants it on this device (Settings → Appearance → Editor, like the code
-// blocks' line numbers): its theme – automatic follows Flowplan's light or
-// dark mode – and its interface. Kept in the browser; other tabs follow.
-
-let instance: DrawioConfig | null = null;
-// The shipped copy (#454) is served by this origin: its path is completed here.
-export const setDrawioEditor = (config: DrawioConfig | null | undefined) => {
-  instance = resolveDrawioConfig(config, typeof location !== "undefined" ? location.origin : "");
-};
-export const drawioEditor = () => instance;
+import { DRAWIO_THEMES, DRAWIO_UIS, type DrawioTheme, type DrawioUi } from "../document-model/drawio";
 
 const KEYS = { theme: "flowplan.drawio-theme", ui: "flowplan.drawio-ui" } as const;
 type Prefs = { theme: DrawioTheme; ui: DrawioUi };
@@ -27,7 +14,7 @@ function read(key: string) {
     return null;
   }
 }
-export function drawioPrefs(): Prefs {
+function drawioPrefs(): Prefs {
   if (cached) return cached;
   const theme = read(KEYS.theme),
     ui = read(KEYS.ui);
@@ -72,11 +59,3 @@ export function setDrawioMaximized(value: boolean) {
     else localStorage.removeItem(MAXIMIZED);
   } catch {}
 }
-
-// A page just created from a template that opens its diagram right away
-// (modules/templates/template-catalog.ts, openDiagram): the editor opens draw.io for the
-// page's empty diagram once the page shows (modules/screens/ui/editor.tsx).
-const openOnCreate = new Set<string>();
-export const queueDrawioOpen = (pageId: string) => void openOnCreate.add(pageId);
-export const drawioOpenQueued = (pageId: string) => openOnCreate.has(pageId);
-export const takeDrawioOpen = (pageId: string) => openOnCreate.delete(pageId);

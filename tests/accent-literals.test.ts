@@ -14,12 +14,11 @@ const BRAND = /#(?:3b3fd8|959bff|2c2fb5|b9bcff|ecebfc|2a2a55|2468cf|4146e6|6a3fe
 
 // Custom properties that define the default palette (modules/appearance/workspace-theme.ts
 // overrides them) or are palettes of their own.
-const TOKENS = new Set(["--blue", "--blue-light", "--accent-strong", "--focus-ring", "--cell-selection", "--cell-selection-strong", "--primary-hover", "--chart-1", "--auth-panel"]);
+const TOKENS = new Set(["--blue", "--blue-light", "--accent-strong", "--focus-ring", "--cell-selection", "--cell-selection-strong", "--primary-hover", "--chart-1", "--auth-panel", "--color-wb-player-focus"]);
 // Rules that keep Flowplan's colours on purpose.
 const SELECTORS: [RegExp, string][] = [
   [/\.look-swatch-default/, "the swatch for Flowplan's own accent in the settings"],
   [/\.wb-cover-card/, "covered whiteboard cards: drawn content, matches the cover pattern"],
-  [/\.wb-player-bar/, "the presenter's bar is always dark"],
 ];
 
 // app/*.css and the component style sheets next to their components (modules/**/*.css).

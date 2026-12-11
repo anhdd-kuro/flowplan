@@ -2,6 +2,14 @@
   "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`. `packages`: npm packages the fork replaced by a file of its own that keeps their API (`from` the package, `to` the fork file, `note` why); redirect-imports.mjs points every import of the package at that file.",
   "redirects": [
     {
+      "from": "modules/notifications/notification-sound-client.ts",
+      "to": "modules/ui/own-action.ts",
+      "names": [
+        "noteOwnAction",
+        "ownActionAgo"
+      ]
+    },
+    {
       "from": "modules/journal/journal-extras.ts",
       "to": "modules/page-locks/page-locks.ts",
       "names": [
@@ -109,6 +117,16 @@
         "meetingSegmentIndex",
         "citeScope",
         "labelMeetingCites"
+      ]
+    },
+    {
+      "from": "modules/capture/inbound-mail.ts",
+      "to": "modules/capture/inbound-payload.ts",
+      "names": [
+        "InboundMail",
+        "SignatureFields",
+        "InboundPayload",
+        "parseInboundPayload"
       ]
     },
     {
@@ -1264,10 +1282,148 @@
       ]
     },
     {
+      "from": "modules/transcription/transcribe.ts",
+      "to": "modules/transcription/transcription-upload.ts",
+      "names": [
+        "TRANSCRIBE_CHUNK_BYTES",
+        "storeTranscribeChunk",
+        "finishTranscribeUpload"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcribe.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "TRANSCRIBE_MAX_SECONDS",
+        "Transcript",
+        "TranscriptSegment"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcription-quota.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "TranscriptionQuotaView"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcription-quota-text.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "MAX_RECORDING_MINUTES"
+      ]
+    },
+    {
+      "from": "modules/admin/user-limits.ts",
+      "to": "modules/shared/transcription.ts",
+      "names": [
+        "MAX_RECORDING_MINUTES"
+      ]
+    },
+    {
+      "from": "modules/drawio/drawio-prefs.ts",
+      "to": "modules/drawio/editor-session.ts",
+      "names": [
+        "drawioEditor",
+        "setDrawioEditor",
+        "queueDrawioOpen",
+        "drawioOpenQueued",
+        "takeDrawioOpen"
+      ]
+    },
+    {
+      "from": "modules/drawio/drawio-offline.ts",
+      "to": "modules/document-model/drawio.ts",
+      "names": [
+        "DRAWIO_OFFLINE_LIST"
+      ]
+    },
+    {
+      "from": "modules/marketplace/marketplace-package.ts",
+      "to": "modules/shared/marketplace-format.ts",
+      "names": [
+        "MARKETPLACE_FORMAT",
+        "MARKETPLACE_KINDS",
+        "MarketplaceKind",
+        "LOOK_FORMAT",
+        "LINK_RULES_FORMAT",
+        "PACKAGE_LIMITS"
+      ]
+    },
+    {
+      "from": "modules/editor-kit/ui/marketplace.tsx",
+      "to": "modules/shared/marketplace-format.ts",
+      "names": [
+        "MarketplaceKind"
+      ]
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "to": "modules/journal/journal-document.ts",
+      "names": [
+        "openTasks",
+        "withoutOpenTasks",
+        "withContinuedTasks",
+        "carryTasks",
+        "dayDocument",
+        "carryMode",
+        "carriedPlace",
+        "dayDoc"
+      ]
+    },
+    {
+      "from": "modules/journal/journal.ts",
+      "to": "modules/journal/journal-extras.ts",
+      "names": [
+        "hasOwnEntry"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "to": "modules/journal/journal-day-state.ts",
+      "names": [
+        "ensureDraft",
+        "draftId",
+        "seededDayState",
+        "rememberTemplate",
+        "rememberDay",
+        "dayTemplateHtml",
+        "dayOrDraft"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-days.ts",
+      "to": "modules/journal/journal-empty-day.ts",
+      "names": [
+        "emptyJournalDay"
+      ]
+    },
+    {
+      "to": "modules/journal/ui/journal-day-bar.tsx",
+      "names": [
+        "JournalDayBar"
+      ],
+      "from": "modules/journal/ui/journal-parts.tsx"
+    },
+    {
+      "to": "modules/journal/journal-trackers.ts",
+      "names": [
+        "moodFaces"
+      ],
+      "from": "modules/journal/ui/journal-parts.tsx"
+    },
+    {
       "from": "modules/settings/ui/admin/monitoring-parts.tsx",
       "to": "modules/settings/ui/admin/monitoring-event-list.tsx",
       "names": [
         "EventList"
+      ]
+    },
+    {
+      "from": "modules/onboarding/getting-started.ts",
+      "to": "modules/onboarding/getting-started-events.ts",
+      "names": [
+        "gettingStartedAfterCommand"
       ]
     }
   ],

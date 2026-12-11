@@ -1,16 +1,11 @@
 "use client";
-// Journal building blocks: settings (template, trackers, calendar, PIN),
-// the review of a week or month, the bar above a day page (trackers, place,
-// appointments) and the lock screen.
-import { MeetingNoteButton } from "./meeting-note-button";
 import { JournalDaysPanel } from "./journal-days-settings";
 import { useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
-import { formatTimeOfDay } from "@/modules/ui/clock";
 import { LOCALE_TAG, PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarBlank,
   CaretLeft,
@@ -19,7 +14,6 @@ import {
   CaretRight,
   Check,
   Copy,
-  Crosshair,
   ArrowSquareOut,
   FileText,
   LockKey,
@@ -32,21 +26,17 @@ import { api, Modal, showNotice } from "@/modules/ui/ui/ui";
 import { ChoiceCards, SettingsBlock, SettingsDialog, SettingsFooter, SettingsGroup, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { post, StepUpDialog, type Pending } from "@/modules/auth/ui/sign-in-methods";
 import type { StepUpMethods } from "@/modules/auth/step-up";
-import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, type SidebarMode } from "@/modules/shared/journal-nav";
+import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, shiftDate as shiftDay, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, dayTitle, validDayTitlePattern, type DayTitleFormat } from "@/modules/journal/journal-title";
+import type { EventSource, Tracker } from "../journal-extras";
+import { moodFaces } from "../journal-trackers";
 import dynamic from "next/dynamic";
 
 // The AI summary of a review (Markdown rendering): loaded when asked for.
 const JournalAiSummary = dynamic(() => import("./journal-ai-summary").then((m) => m.JournalAiSummary), { ssr: false });
 
-export const moodFaces = ["😞", "🙁", "😐", "🙂", "😄"];
-const moodNames = [tr("Schlecht", "Bad"), tr("Mäßig", "Poor"), "Okay", tr("Gut", "Good"), tr("Großartig", "Great")];
-export type Tracker = {
-  id: string;
-  name: string;
-  kind: "mood" | "scale" | "number" | "check";
-  unit?: string;
-};
+export type { Tracker, EntryData as DayEntry } from "../journal-extras";
+
 export type JournalSettings = {
   template: string;
   trackers: Tracker[];
@@ -76,7 +66,6 @@ export type JournalSettings = {
   };
 };
 // A database that can give appointments (GET /api/journals/{id}/event-sources).
-type EventSource = { id: string; title: string; icon: string; space: string; dateFields: { id: string; name: string }[]; dateField: string };
 // The journal's iCal calendar among the left-out sources (modules/journal/journal-extras.ts EVENTS_ICS).
 const EVENTS_ICS = "ics";
 type CarriedMode = "top" | "end" | "heading";
@@ -98,12 +87,6 @@ function templateHeadings(html: string) {
     }
   return texts;
 }
-export type DayEntry = {
-  values: Record<string, number | boolean>;
-  place: string;
-  lat: number | null;
-  lon: number | null;
-};
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const longDate = new Intl.DateTimeFormat(LOCALE_TAG, {
   weekday: "short",
@@ -116,12 +99,6 @@ const monthName = new Intl.DateTimeFormat(LOCALE_TAG, {
   year: "numeric",
   timeZone: "UTC",
 });
-const shiftDay = (day: string, days: number) => {
-  const d = utc(day);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-};
-// The host of an iCal link, to name the calendar without its secret path.
 const hostOf = (url: string) => {
   try {
     return new URL(url).host;
@@ -1273,239 +1250,6 @@ export function JournalReview({
     </Modal>
   );
 }
-
-// ---- Day bar ----
-
-type DayEvent = {
-  title: string;
-  start: string;
-  end: string;
-  timed: boolean;
-  source: string;
-  pageId?: string;
-  rowId?: string;
-  uid?: string;
-  attendees?: { email: string; name: string }[];
-  noteId?: string;
-};
-export function JournalDayBar({
-  pageId,
-  trackers,
-  entry,
-  editable,
-  onError,
-  options = { place: true, events: true },
-  ensure,
-}: {
-  // Which parts the journal shows (set up in the journal's settings).
-  options?: { place: boolean; events: boolean };
-  // A draft day: a tracker value or place creates it first (false: the
-  // day opens elsewhere and the value is not stored here).
-  ensure?: () => Promise<boolean>;
-  pageId: string;
-  trackers: Tracker[];
-  entry: DayEntry;
-  editable: boolean;
-  onError: (message: string) => void;
-}) {
-  const t = useT();
-  const [values, setValues] = useState(entry.values);
-  const [place, setPlace] = useState(entry.place);
-  const [coords, setCoords] = useState(
-    entry.lat !== null && entry.lon !== null ? { lat: entry.lat, lon: entry.lon } : null,
-  );
-  const [events, setEvents] = useState<DayEvent[] | null>(null);
-  const [calendarError, setCalendarError] = useState("");
-  useEffect(() => {
-    setValues(entry.values);
-    setPlace(entry.place);
-    setCoords(entry.lat !== null && entry.lon !== null ? { lat: entry.lat, lon: entry.lon } : null);
-  }, [entry]);
-  useEffect(() => {
-    if (!options.events) return setEvents([]);
-    let live = true;
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    api<{ events: DayEvent[]; calendarError: string }>(
-      `/api/journals/${pageId}/events?zone=${encodeURIComponent(zone)}`,
-    )
-      .then((r) => {
-        if (!live) return;
-        setEvents(r.events);
-        setCalendarError(r.calendarError);
-      })
-      .catch(() => live && setEvents([]));
-    return () => {
-      live = false;
-    };
-  }, [pageId, options.events]);
-  const save = useCallback(
-    async (patch: Partial<Omit<DayEntry, "values">> & { values?: Record<string, number | boolean | null> }) => {
-      try {
-        if (ensure && !(await ensure())) return;
-        await api("/api/command", { action: "journal.entry", pageId, entry: patch });
-      } catch (e) {
-        onError(message(e));
-      }
-    },
-    [pageId, onError, ensure],
-  );
-  const setValue = (id: string, value: number | boolean | null) => {
-    const next = { ...values };
-    if (value === null) delete next[id];
-    else next[id] = value;
-    setValues(next);
-    void save({ values: { [id]: value } });
-  };
-  const locate = () => {
-    if (!navigator.geolocation) return onError(t("Standort wird nicht unterstützt.", "Location is not supported."));
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const next = {
-          lat: Math.round(position.coords.latitude * 1e5) / 1e5,
-          lon: Math.round(position.coords.longitude * 1e5) / 1e5,
-        };
-        setCoords(next);
-        void save(next);
-      },
-      () => onError(t("Standort nicht verfügbar.", "Location not available.")),
-      { timeout: 10_000, maximumAge: 300_000 },
-    );
-  };
-  const eventTime = (event: DayEvent) =>
-    event.timed ? formatTimeOfDay(new Date(event.start), LOCALE_TAG) : t("Ganztägig", "All day");
-  // Nothing switched on and no appointments: no bar at all.
-  if (!trackers.length && !options.place && !(events?.length || calendarError)) return null;
-  return (
-    <div className="journal-daybar">
-      {trackers.length > 0 && (
-        <div className="journal-daybar-trackers">
-          {trackers.map((tracker) => {
-            const value = values[tracker.id];
-            if (tracker.kind === "mood" || tracker.kind === "scale")
-              return (
-                <div className="journal-daybar-tracker" key={tracker.id} role="group" aria-label={tracker.name}>
-                  <span>{tracker.name}</span>
-                  <div className={`journal-scale ${tracker.kind}`}>
-                    {[1, 2, 3, 4, 5].map((n) => (
-                      <button
-                        key={n}
-                        type="button"
-                        disabled={!editable}
-                        aria-pressed={value === n}
-                        aria-label={tracker.kind === "mood" ? moodNames[n - 1] : `${n}`}
-                        title={tracker.kind === "mood" ? moodNames[n - 1] : `${n}`}
-                        onClick={() => setValue(tracker.id, value === n ? null : n)}
-                      >
-                        {tracker.kind === "mood" ? moodFaces[n - 1] : n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            if (tracker.kind === "check")
-              return (
-                <label className="journal-daybar-tracker check" key={tracker.id}>
-                  <input
-                    type="checkbox"
-                    disabled={!editable}
-                    checked={value === true}
-                    onChange={(e) => setValue(tracker.id, e.target.checked ? true : null)}
-                  />
-                  <span>{tracker.name}</span>
-                </label>
-              );
-            return (
-              <label className="journal-daybar-tracker number" key={tracker.id}>
-                <span>{tracker.name}</span>
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  step="any"
-                  disabled={!editable}
-                  defaultValue={typeof value === "number" ? value : ""}
-                  key={`${tracker.id}-${String(value)}`}
-                  onBlur={(e) => {
-                    const raw = e.target.value.trim();
-                    const next = raw === "" ? null : Number(raw.replace(",", "."));
-                    if (next !== null && !Number.isFinite(next)) return;
-                    if (next === (typeof value === "number" ? value : null)) return;
-                    setValue(tracker.id, next);
-                  }}
-                />
-                {tracker.unit && <small>{tracker.unit}</small>}
-              </label>
-            );
-          })}
-        </div>
-      )}
-      {options.place && (
-      <div className="journal-daybar-place">
-        <MapPin size={15} />
-        <input
-          placeholder={t("Ort", "Place")}
-          aria-label={t("Ort", "Place")}
-          value={place}
-          maxLength={120}
-          disabled={!editable}
-          onChange={(e) => setPlace(e.target.value)}
-          onBlur={() => place !== entry.place && void save({ place })}
-        />
-        {coords ? (
-          <>
-            <a
-              href={`https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=15/${coords.lat}/${coords.lon}`}
-              target="_blank"
-              rel="noreferrer noopener"
-            >
-              {t("Karte", "Map")}
-            </a>
-            {editable && (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setCoords(null);
-                  void save({ lat: null, lon: null });
-                }}
-              >
-                {t("Standort entfernen", "Remove location")}
-              </button>
-            )}
-          </>
-        ) : (
-          editable && (
-            <button type="button" className="text-button" onClick={locate}>
-              <Crosshair size={14} /> {t("Standort", "Location")}
-            </button>
-          )
-        )}
-      </div>
-      )}
-      {(events?.length || calendarError) ? (
-        <div className="journal-daybar-events">
-          <CalendarBlank size={15} aria-hidden="true" />
-          <ul aria-label={t("Termine", "Events")}>
-            {events?.map((event, i) => (
-              <li key={`${event.rowId || event.title}-${i}`}>
-                <time>{eventTime(event)}</time>
-                {event.pageId && event.rowId ? (
-                  <a href={`/#page=${event.pageId}&row=${event.rowId}`}>{event.title}</a>
-                ) : (
-                  <span>{event.title}</span>
-                )}
-                <small>{event.source}</small>
-                {!ensure && <MeetingNoteButton dayId={pageId} event={event} editable={editable} onError={onError} />}
-              </li>
-            ))}
-            {calendarError && <li className="muted">{calendarError}</li>}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-// ---- Lock screen ----
 
 export function JournalLockScreen({
   journalId,

@@ -31,8 +31,7 @@ const offlineAssets = {
   },
 };
 /* The shipped draw.io (#454): its files of /drawio/<version>/ in a cache of
-   that version, older versions removed once a newer one is stored. Mirrors
-   lib/drawio-offline.ts (tests/drawio-offline.test.ts compares them). */
+   that version, older versions removed once a newer one is stored. */
 const DRAWIO_PREFIX = "flowplan-drawio-",
   DRAWIO_OFFLINE_LIST = "flowplan-offline.json",
   DRAWIO_FILE = /^\/drawio\/(\d{1,4}\.\d{1,4}\.\d{1,4})\/(.*)$/;

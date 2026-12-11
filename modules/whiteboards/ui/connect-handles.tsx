@@ -12,7 +12,7 @@ import { anchorPoint, anchorSides, endAnchor, type AnchorSide, type ConnectorEnd
 import { shapePath, sideVector } from "@/modules/whiteboards/whiteboard-geometry";
 import { libraryShapes } from "@/modules/whiteboards/whiteboard-shapes-library";
 import { sideMidpoint, type ConnectChoice } from "@/modules/whiteboards/whiteboard-connect";
-import { LibraryPreview } from "./library-shape";
+import { LIB_PREVIEW, LibraryPreview } from "./library-shape";
 
 // How far out of the shape the handles sit, and the radius of their hit
 // area (screen pixels: at least 32 px across for fingers).
@@ -31,7 +31,7 @@ export function ConnectHandles({
 }) {
   const t = useT();
   return (
-    <g data-ui className="wb-connect-handles">
+    <g data-ui>
       {anchorSides.map((side) => {
         const v = sideVector(side);
         const x = item.x + item.w / 2 + v.x * (item.w / 2 + HANDLE_OUT / zoom),
@@ -39,7 +39,7 @@ export function ConnectHandles({
         return (
           <g
             key={side}
-            className="wb-connect-handle"
+            className="wb-connect-handle group cursor-pointer"
             data-connect-handle={side}
             transform={`translate(${x} ${y}) scale(${1 / zoom}) rotate(${ANGLE[side]})`}
             onPointerDown={(e) => onDown(e, side)}
@@ -50,8 +50,8 @@ export function ConnectHandles({
                 "Add a connected shape (click) or drag a connector – also with ⌥ + arrow key",
               )}
             </title>
-            <circle className="wb-connect-hit" r={HANDLE_HIT} />
-            <path className="wb-connect-arrow" d="M -4 -7 L 6 0 L -4 7 Z" />
+            <circle className="wb-connect-hit fill-transparent" r={HANDLE_HIT} />
+            <path className="fill-primary [fill-opacity:0.55] pointer-coarse:[fill-opacity:0.8] group-hover-any:[fill-opacity:1] [transition:fill-opacity_0.12s]" d="M -4 -7 L 6 0 L -4 7 Z" />
           </g>
         );
       })}
@@ -63,9 +63,9 @@ export function ConnectHandles({
 // will attach to.
 export function ConnectPreview({ from, to, zoom }: { from: Point; to: Point; zoom: number }) {
   return (
-    <g data-ui className="wb-connect-preview" pointerEvents="none">
-      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} strokeWidth={2 / zoom} />
-      <circle cx={to.x} cy={to.y} r={4 / zoom} />
+    <g data-ui pointerEvents="none">
+      <line className="stroke-primary [stroke-dasharray:6_4]" x1={from.x} y1={from.y} x2={to.x} y2={to.y} strokeWidth={2 / zoom} />
+      <circle className="fill-primary" cx={to.x} cy={to.y} r={4 / zoom} />
     </g>
   );
 }
@@ -108,7 +108,7 @@ export function ConnectTarget({
       {!end?.port &&
         anchorSides.map((side) => {
           const m = anchorPoint(target, sideMidpoint(side));
-          return <circle key={side} className="wb-connect-mid" cx={m.x} cy={m.y} r={3 / zoom} />;
+          return <circle key={side} className="fill-primary [fill-opacity:0.45]" cx={m.x} cy={m.y} r={3 / zoom} />;
         })}
       <circle className={`wb-connect-anchor${fixed ? " fixed" : ""}`} cx={at.x} cy={at.y} r={5 / zoom} strokeWidth={2 / zoom} />
     </g>
@@ -122,7 +122,7 @@ function ChoicePreview({ choice }: { choice: ConnectChoice }) {
     return info ? <LibraryPreview id={info.id} w={info.w} h={info.h} size={32} /> : null;
   }
   return (
-    <svg width={32} height={32} viewBox="-2 -2 36 28" aria-hidden="true" className="wb-lib-preview">
+    <svg width={32} height={32} viewBox="-2 -2 36 28" aria-hidden="true" className={LIB_PREVIEW}>
       <path d={shapePath(choice.slice(6) as ShapeKind, 32, 24)} fill="none" stroke="currentColor" strokeWidth={1.6} />
     </svg>
   );
@@ -161,14 +161,23 @@ export function ConnectPicker({
   return (
     <div
       ref={menu.ref}
-      className="wb-connect-picker"
+      className="absolute left-[var(--wb-connect-left,0.5rem)] top-[var(--wb-connect-top,0.5rem)] z-6 flex gap-0.5 p-1 rounded-md bg-background bg-position-[initial] border border-border shadow-raised"
       role="menu"
       aria-label={t("Verbundene Form wählen", "Choose a connected shape")}
       onKeyDown={menu.onKeyDown}
       onPointerDown={(e) => e.stopPropagation()}
     >
       {choices.map((choice) => (
-        <button key={choice} type="button" role="menuitem" data-choice={choice} title={label(choice)} aria-label={label(choice)} onClick={() => onPick(choice)}>
+        <button
+          key={choice}
+          type="button"
+          role="menuitem"
+          className="display-grid place-items-center size-11 rounded-[0.5rem] text-foreground hover-any:bg-hover hover-any:bg-position-[initial] focus-visible:bg-hover focus-visible:bg-position-[initial]"
+          data-choice={choice}
+          title={label(choice)}
+          aria-label={label(choice)}
+          onClick={() => onPick(choice)}
+        >
           <ChoicePreview choice={choice} />
         </button>
       ))}

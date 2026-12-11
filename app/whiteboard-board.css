@@ -104,44 +104,8 @@ a.wb-mention:hover {
   margin-top: 4px;
 }
 
-/* Large page cards with the whole document (#549): the title on top, the
-   document below it, read-only and scrollable. A finger scrolls it only
-   while the card is selected; otherwise it moves the board. */
-.wb-card-body.wb-pagecard {
-  justify-content: flex-start;
-  gap: 6px;
-  padding-top: 10px;
-}
-.wb-pagecard-head {
-  display: grid;
-  flex: none;
-  min-width: 0;
-  padding-right: 6px;
-}
-.wb-pagecard-head strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-pagecard-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  touch-action: none;
-  border-top: 1px solid #e9ecef;
-  padding: 8px 8px 12px 0;
-  scrollbar-width: thin;
-}
-.wb-item.selected .wb-pagecard-scroll {
-  touch-action: pan-y;
-}
-.document-editor.wb-pagecard-doc {
-  min-height: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  user-select: none;
-}
+/* Page card content comes from the document renderer. Keep these rules in
+   the editor's cascade so scoped media and block styles keep their precedence. */
 .wb-pagecard-doc > :first-child {
   margin-top: 0;
 }
@@ -155,32 +119,6 @@ a.wb-mention:hover {
 .wb-pagecard-doc .math-block {
   overflow-x: auto;
 }
-.wb-pagecard-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #868e96;
-}
-/* The card stays white on the light canvas in dark mode: its document
-   keeps the light colours. */
-[data-theme="dark"] .whiteboard:not(.wb-dark-canvas) .wb-pagecard-doc {
-  --bg: #fcfbf8;
-  --surface: #f6f4ef;
-  --hover: #ebe8e0;
-  --border: #e4e0d6;
-  --text: #1d1c22;
-  --muted: #6f6b78;
-  --secondary: #5e5a66;
-  color: #212529;
-  color-scheme: light;
-}
-.wb-dark-canvas .wb-pagecard-scroll {
-  border-top-color: var(--border);
-}
-.wb-dark-canvas .wb-pagecard-note {
-  color: var(--muted);
-}
 
 /* ---------- Embeds and PDFs ---------- */
 .wb-embed {
@@ -192,46 +130,6 @@ a.wb-mention:hover {
   overflow: hidden;
   color: #ffffff;
   font-size: 13px;
-}
-.wb-embed-preview {
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 14px;
-  text-align: center;
-  background: radial-gradient(circle at 50% 35%, #374151, #1f2937 70%);
-}
-.wb-embed-preview small {
-  color: #ced4da;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 11px;
-}
-.wb-embed-preview strong {
-  font-size: 15px;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wb-embed-load {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #1f2937;
-  font-weight: 600;
-  cursor: pointer;
-}
-.wb-embed-load:hover {
-  background: #e7f5ff;
-}
-.wb-embed-note {
-  font-size: 11px;
-  color: #adb5bd;
-  max-width: 320px;
 }
 .wb-embed-bar {
   display: flex;
@@ -250,9 +148,6 @@ a.wb-mention:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.wb-embed-live .wb-embed-bar {
-  background: #111827;
-}
 .wb-embed-bar button {
   display: inline-flex;
   padding: 3px;
@@ -262,12 +157,6 @@ a.wb-mention:hover {
 }
 .wb-embed-bar button:hover:not(:disabled) {
   background: #ffffff22;
-}
-.wb-embed iframe {
-  flex: 1;
-  width: 100%;
-  border: 0;
-  background: #000000;
 }
 .wb-pdf {
   display: flex;
@@ -350,45 +239,6 @@ a.wb-mention:hover {
   .wb-item.wb-offstage {
     transition: none;
   }
-}
-
-/* ---------- Minimap ---------- */
-.wb-minimap {
-  --wb-mini-frame: #ffffff;
-  --wb-mini-item: #adb5bd;
-  --wb-mini-line: #868e96;
-  position: absolute;
-  right: calc(12px + var(--wb-inset-right, 0px));
-  bottom: calc(12px + var(--wb-inset-bottom, 0px));
-  z-index: 3;
-  padding: 4px;
-  border-radius: 10px;
-  background: #f8f9fa;
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  touch-action: none;
-}
-.wb-minimap svg {
-  display: block;
-  cursor: pointer;
-  border-radius: 6px;
-}
-.wb-minimap svg:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-.wb-minimap-view {
-  fill: color-mix(in srgb, var(--blue) 10.196%, transparent);
-  stroke: var(--blue);
-  stroke-width: 1.5;
-}
-/* Next to the frames panel instead of under it. */
-.whiteboard:not(.wb-layout-dock):has(> .wb-side-panel) .wb-minimap {
-  right: calc(324px + var(--wb-inset-right, 0px));
-}
-.whiteboard.wb-layout-dock .wb-minimap {
-  bottom: calc(74px + var(--wb-inset-bottom, 0px));
-  right: calc(8px + var(--wb-inset-right, 0px));
 }
 
 /* ---------- Side panel (frames) ---------- */
@@ -1136,12 +986,6 @@ p.wb-frame-notes {
   color: var(--text);
   box-shadow: 0 0 0 1px var(--border);
 }
-.wb-dark-canvas .wb-minimap {
-  --wb-mini-frame: var(--surface);
-  --wb-mini-item: #5c5a66;
-  --wb-mini-line: var(--muted);
-  background: var(--bg);
-}
 
 /* ---------- Tables: colours and links (#455) ---------- */
 .wb-cell.filled,
@@ -1294,20 +1138,6 @@ p.wb-frame-notes {
 }
 .wb-dark-canvas .wb-linkcard-text {
   color: var(--secondary);
-}
-
-/* A player from a table cell. */
-.wb-player {
-  aspect-ratio: 16 / 9;
-  width: 100%;
-  border-radius: 10px;
-  overflow: hidden;
-  background: #000000;
-}
-.wb-player iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 
 /* The table's colour popover in the style bar. */

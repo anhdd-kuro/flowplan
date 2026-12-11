@@ -11,9 +11,8 @@ import { Modal } from "@/modules/ui/ui/ui";
 import type { AiAvailability } from "@/modules/ai/ui/ai-context";
 import { transcriptionQuota } from "@/modules/transcription/transcribe-client";
 import { minutesLeftText, minutesUsedUp, type TranscriptionQuotaInfo } from "@/modules/transcription/transcription-quota-text";
+import { TRANSCRIBE_MAX_SECONDS } from "@/modules/shared/transcription";
 
-// Meetings up to two hours; long recordings are uploaded in chunks.
-const MAX_SECONDS = 2 * 60 * 60;
 function pickType() {
   if (typeof MediaRecorder === "undefined") return "";
   return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) =>
@@ -52,7 +51,6 @@ export function VoiceRecorder({
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  // The person's transcription minutes and longest recording (#817).
   const [quota, setQuota] = useState<TranscriptionQuotaInfo | null>(null);
   useEffect(() => {
     if (!open || !transcription) return;
@@ -63,8 +61,7 @@ export function VoiceRecorder({
     };
   }, [open, transcription]);
   const usedUp = transcription && minutesUsedUp(quota);
-  // The recording stops at the longest recording the person may make.
-  const maxSeconds = transcription && quota ? Math.max(1, Math.min(MAX_SECONDS, quota.recordingMaxSeconds || MAX_SECONDS)) : MAX_SECONDS;
+  const maxSeconds = transcription && quota ? Math.max(1, Math.min(TRANSCRIBE_MAX_SECONDS, quota.recordingMaxSeconds || TRANSCRIBE_MAX_SECONDS)) : TRANSCRIBE_MAX_SECONDS;
   const maxRef = useRef(maxSeconds);
   maxRef.current = maxSeconds;
   const leftText = transcription && quota ? minutesLeftText(quota, t) : null;

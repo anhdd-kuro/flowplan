@@ -31,5 +31,4 @@ export function mountDrawioPreview(element: HTMLElement, svg: string, hasDiagram
     element.dataset.drawioState = "empty";
   }
   element.replaceChildren(stage);
-  return stage;
 }
