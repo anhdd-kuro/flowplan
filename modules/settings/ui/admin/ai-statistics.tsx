@@ -5,6 +5,7 @@
 // response times. Counts only, never a prompt or an answer; the
 // per-person table is part of the administration only
 // (/api/admin/monitoring?view=ai).
+import { monitoringSubhead } from "./monitoring-subhead";
 import { monitoringRange } from "./monitoring-toolbar";
 import { useState, type ReactNode } from "react";
 import { Sparkle } from "@phosphor-icons/react";
@@ -104,7 +105,7 @@ export function AiStatisticsSection() {
                 : null
             }
           />
-          <h3 className="mon-subhead">{t("Nach Modell", "By model")}</h3>
+          <h3 className={monitoringSubhead}>{t("Nach Modell", "By model")}</h3>
           <AdminTableFrame>
             <ResponsiveTable
               label={t("Nach Modell", "By model")}
@@ -122,11 +123,11 @@ export function AiStatisticsSection() {
               })}
             />
           </AdminTableFrame>
-          <h3 className="mon-subhead">{t("Nach Funktion", "By feature")}</h3>
+          <h3 className={monitoringSubhead}>{t("Nach Funktion", "By feature")}</h3>
           <AdminTableFrame>
             <ResponsiveTable label={t("Nach Funktion", "By feature")} rows={s.features.map((f) => ({ ...f, key: f.feature }))} rowKey={(r) => r.key} columns={common((r) => featureName(r.key, t))} />
           </AdminTableFrame>
-          <h3 className="mon-subhead">{t("Nach Arbeitsbereich", "By workspace")}</h3>
+          <h3 className={monitoringSubhead}>{t("Nach Arbeitsbereich", "By workspace")}</h3>
           <AdminTableFrame>
             <ResponsiveTable
               label={t("Nach Arbeitsbereich", "By workspace")}
@@ -152,7 +153,7 @@ export function AiStatisticsSection() {
           <QuotaLines quota={s.limits.quota} money={money} />
           {s.people && (
             <>
-              <h3 className="mon-subhead">{t("Nach Person (nur für Administratoren)", "By person (administrators only)")}</h3>
+              <h3 className={monitoringSubhead}>{t("Nach Person (nur für Administratoren)", "By person (administrators only)")}</h3>
               <AdminTableFrame>
                 <ResponsiveTable
                   label={t("Nach Person", "By person")}

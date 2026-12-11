@@ -1530,7 +1530,7 @@
     {
       "files": ["modules/settings/ui/admin/error-issue-dialog.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "error", "modal-actions", "mon-subhead", "muted", "primary", "ws-field", "ws-form", "ws-form-actions"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "error", "modal-actions", "muted", "primary", "ws-field", "ws-form", "ws-form-actions"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": "error",
         "shadcn/require-static-classes": "error",
@@ -1560,7 +1560,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-errors.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "danger", "icon-button", "mon-card", "mon-errors-card", "mon-subhead", "muted", "primary", "setting-group", "setting-group-actions"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "danger", "icon-button", "mon-card", "mon-errors-card", "muted", "primary", "setting-group", "setting-group-actions"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.75rem]", "text-[0.8125rem]", "text-[1.0625rem]"] }],
         "shadcn/require-static-classes": "error",
@@ -1590,7 +1590,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-restarts.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "mon-card", "mon-errors-card", "mon-subhead", "muted", "security-filters", "security-incident-count", "security-more", "security-segment-count", "segmented", "setting-group", "setting-group-actions"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["button", "compact", "mon-card", "mon-errors-card", "muted", "security-filters", "security-incident-count", "security-more", "security-segment-count", "segmented", "setting-group", "setting-group-actions"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": ["error", { "allow": ["text-[0.75rem]", "[&>[class^=status-]]:[justify-self:start]"] }],
         "shadcn/require-static-classes": "error",
@@ -1618,7 +1618,7 @@
       }
     },
     {
-      "files": ["modules/settings/ui/admin/admin-table-frame.tsx", "modules/settings/ui/admin/monitoring-card-body.ts", "modules/settings/ui/admin/monitoring-event-list.tsx", "modules/settings/ui/admin/monitoring-icon-colors.ts", "modules/settings/ui/admin/monitoring-disclosure.ts"],
+      "files": ["modules/settings/ui/admin/admin-table-frame.tsx", "modules/settings/ui/admin/monitoring-card-body.ts", "modules/settings/ui/admin/monitoring-event-list.tsx", "modules/settings/ui/admin/monitoring-icon-colors.ts", "modules/settings/ui/admin/monitoring-disclosure.ts", "modules/settings/ui/admin/monitoring-subhead.ts"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["mon-events", "sr-only"] }],
         "shadcn/no-raw-colors": "error",
@@ -1640,7 +1640,7 @@
     {
       "files": ["modules/settings/ui/admin/ai-statistics.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats", "ai-stats-totals", "mon-subhead", "muted", "settings-loading"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats", "ai-stats-totals", "muted", "settings-loading"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": "error",
         "shadcn/require-static-classes": "error",
@@ -1650,7 +1650,7 @@
     {
       "files": ["modules/settings/ui/admin/monitoring-comms.tsx"],
       "rules": {
-        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats-totals", "button", "mon-card", "mon-comms-charts", "mon-subhead", "muted", "setting-group", "setting-group-actions", "settings-loading"] }],
+        "shadcn/no-unknown-classes": ["error", { "allow": ["ai-stats-totals", "button", "mon-card", "mon-comms-charts", "muted", "setting-group", "setting-group-actions", "settings-loading"] }],
         "shadcn/no-raw-colors": "error",
         "shadcn/no-arbitrary-values": "error",
         "shadcn/require-static-classes": "error",

@@ -20,6 +20,7 @@
 // linked site, image search, calendar server …) – counted apart from the
 // server errors, per place, service and host with count and last time.
 // Data: /api/admin/monitoring?view=upstream.
+import { detailSubhead } from "./monitoring-subhead";
 import { monitoringCardBody } from "./monitoring-card-body";
 import { monitoringRange } from "./monitoring-toolbar";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -295,7 +296,7 @@ function ErrorGroup({
           </span>
         </summary>
         <div className={disclosure.body}>
-          <h3 className="mon-subhead">{t("Stelle im Code", "Place in the code")}</h3>
+          <h3 className={detailSubhead}>{t("Stelle im Code", "Place in the code")}</h3>
           {g.frames.length ? (
             <>
               <pre className={`${disclosure.stack} overflow-x-auto whitespace-pre`} tabIndex={0} aria-label={t("Stack-Frames", "Stack frames")}>
@@ -310,7 +311,7 @@ function ErrorGroup({
           ) : (
             <p className="muted">{t("Keine Ausnahme bekannt – die Antwort selbst hatte diesen Status.", "No exception known – the answer itself had this status.")}</p>
           )}
-          <h3 className="mon-subhead">{t("Vorkommen", "Occurrences")}</h3>
+          <h3 className={detailSubhead}>{t("Vorkommen", "Occurrences")}</h3>
           <ResponsiveTable
             label={t("Vorkommen", "Occurrences")}
             rows={g.occurrences}
@@ -324,7 +325,7 @@ function ErrorGroup({
               { key: "role", header: t("Rolle", "Role"), render: (o) => roleName(o.role, t) },
             ]}
           />
-          <h3 className="mon-subhead">{t("Melden", "Report||verb")}</h3>
+          <h3 className={detailSubhead}>{t("Melden", "Report||verb")}</h3>
           <p className={disclosure.hint}>
             {t("Signatur – gleich in jedem Build, damit ein Issue zu finden ist:", "Signature – the same in every build, so an issue can be found:")} <code>{g.signature}</code>
             {reported && g.mark?.issueUrl && (

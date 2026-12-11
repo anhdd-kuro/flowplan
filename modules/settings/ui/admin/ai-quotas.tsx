@@ -5,6 +5,7 @@
 // default per person, roles, workspace groups, single accounts – each per
 // day, week, month and year, or exempt); and the usage of a period per
 // person, group and model with each person's limit.
+import { subheadType } from "./monitoring-subhead";
 import { monitoringRange, quotaSortRange } from "./monitoring-toolbar";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Info, Trash } from "@phosphor-icons/react";
@@ -125,7 +126,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
           )}
         </p>
         <PeopleTable view={view} amount={amount} />
-        <h3 className="mon-subhead ai-quota-sub">{t("Nach Gruppe", "By group")}</h3>
+        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Gruppe", "By group")}</h3>
         <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Gruppe", "By group")}
@@ -153,7 +154,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
             ]}
           />
         </AdminTableFrame>
-        <h3 className="mon-subhead ai-quota-sub">{t("Nach Modell", "By model")}</h3>
+        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Modell", "By model")}</h3>
         <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Modell", "By model")}
@@ -470,7 +471,7 @@ function PeopleTable({ view, amount }: { view: AdminQuotaView; amount: (n: numbe
   return (
     <>
       <div className="ai-quota-people-head">
-        <h3 className="mon-subhead ai-quota-sub">{t("Nach Person", "By person")}</h3>
+        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Person", "By person")}</h3>
         <label className={quotaSortRange} htmlFor={sortId}>
           <span>{t("Sortieren nach", "Sort by")}</span>
           <Select id={sortId} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>

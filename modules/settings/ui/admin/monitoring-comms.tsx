@@ -7,6 +7,7 @@
 // name or content (modules/admin/comms-stats.ts, /api/admin/monitoring?view=comms,
 // every 30 s while visible). Loaded once the card is near the screen
 // (monitoring.tsx): the dashboard's JavaScript budget is tight.
+import { monitoringSubhead, subheadType } from "./monitoring-subhead";
 import { monitoringCardBody } from "./monitoring-card-body";
 import { commsNote } from "./monitoring-note";
 import { monitoringRange } from "./monitoring-toolbar";
@@ -65,10 +66,10 @@ export function CommsCard() {
         ) : (
           <>
             <CommsHealth s={s} />
-            <h3 className="mon-subhead">{t("Jetzt", "Now")}</h3>
+            <h3 className={monitoringSubhead}>{t("Jetzt", "Now")}</h3>
             <LiveNumbers s={s} />
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <h3 className="mon-subhead m-0">{t("Verlauf", "History")}</h3>
+              <h3 className={`${subheadType} m-0`}>{t("Verlauf", "History")}</h3>
               <label className={monitoringRange}>
                 <span>{t("Ansicht", "View")}</span>
                 <Select value={range} onChange={(e) => setRange(e.target.value as CommsRange)}>

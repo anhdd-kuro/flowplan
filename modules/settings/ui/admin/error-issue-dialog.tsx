@@ -6,6 +6,7 @@
 // new issue in a new tab. The address is built here in the browser; the
 // server never talks to GitHub. "Als gemeldet markieren" stores the fact
 // (and the issue's address, if pasted) for the weekly digest.
+import { detailSubhead } from "./monitoring-subhead";
 import { useState } from "react";
 import { ArrowSquareOut, Copy } from "@phosphor-icons/react";
 import { githubIssue, publicReportText, type PublicErrorReport } from "@/modules/platform/error-report";
@@ -33,13 +34,13 @@ export function ErrorIssueDialog({ report, onClose }: { report: PublicErrorRepor
             "Exactly this goes into the new issue that GitHub opens in a new tab – only your click on “Create” there sends it. No error IDs, no instance or host names, no roles.",
           )}
         </p>
-        <h3 className="mon-subhead m-0 mt-1.5">{t("Titel", "Title")}</h3>
+        <h3 className={detailSubhead}>{t("Titel", "Title")}</h3>
         <pre className={issuePreviewStack} tabIndex={0}>
           {issue.title}
         </pre>
         {fields.map(([label, text]) => (
           <section key={label} aria-label={label}>
-            <h3 className="mon-subhead m-0 mt-1.5">{label}</h3>
+            <h3 className={detailSubhead}>{label}</h3>
             <pre className={issuePreviewStack} tabIndex={0}>
               {text}
             </pre>

@@ -6,6 +6,7 @@
 // → Kontingente). The server decides where a membership is stored and
 // what may be removed; this shows it. A membership from LDAP or the SSO
 // sign-in is read-only here: the next sync or sign-in would bring it back.
+import { monitoringSubhead } from "./monitoring-subhead";
 import { useCallback, useEffect, useId, useState } from "react";
 import { MagnifyingGlass, Plus, Trash, Users } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -251,7 +252,7 @@ export function DirectoryMembersDialog({ name, onClose }: { name: string; onClos
           ))}
         </ul>
       )}
-      <h3 className="mon-subhead">{t("Person hinzufügen", "Add a person")}</h3>
+      <h3 className={monitoringSubhead}>{t("Person hinzufügen", "Add a person")}</h3>
       <span className="admin-search dir-members-search">
         <MagnifyingGlass size={16} aria-hidden />
         <input type="search" aria-label={t("Person suchen", "Search a person")} placeholder={t("Name oder E-Mail suchen …", "Search name or email …")} value={query} onChange={(e) => setQuery(e.target.value)} />

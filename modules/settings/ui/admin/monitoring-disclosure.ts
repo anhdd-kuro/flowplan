@@ -6,7 +6,7 @@ export const disclosure = {
   main: "display-grid min-w-0 gap-0.5",
   where: "mon-error-where truncate [font:0.75rem/1.4_var(--font-mono)] text-secondary-text",
   what: "mon-error-what truncate text-[0.84375rem] monitoring-narrow:whitespace-normal",
-  body: "display-grid min-w-0 grid-cols-1 gap-2 px-0.5 pt-0.5 pb-3.5 [&_.mon-subhead]:m-0 [&_.mon-subhead]:mt-1.5 [&_code]:[font:0.75rem_var(--font-mono)] [&_code]:select-all",
+  body: "display-grid min-w-0 grid-cols-1 gap-2 px-0.5 pt-0.5 pb-3.5 [&_code]:[font:0.75rem_var(--font-mono)] [&_code]:select-all",
   stack: "mon-error-stack m-0 max-w-full select-text rounded-[0.5rem] border border-solid border-border bg-monitoring-stack px-3 py-2.5 [font:0.75rem/1.55_var(--font-mono)]",
   hint: "muted m-0 text-[0.75rem]",
   actions: "no-select flex flex-wrap gap-2",

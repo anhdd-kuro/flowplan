@@ -1694,6 +1694,8 @@
   --text-monitoring-small: 12.5px;
   --text-monitoring-value: 13.5px;
   --spacing-monitoring-note: 8px;
+  --spacing-monitoring-subhead: 14px;
+  --spacing-monitoring-subhead-end: 4px;
 }
 @source "../../settings/ui/admin/monitoring-parts.tsx";
 @source "../../settings/ui/admin/monitoring-card-body.ts";
@@ -1705,6 +1707,7 @@
 @source "../../settings/ui/admin/monitoring-errors.tsx";
 @source "../../settings/ui/admin/error-issue-dialog.tsx";
 @source "../../settings/ui/admin/monitoring-security.tsx";
+@source "../../settings/ui/admin/monitoring-subhead.ts";
 @source "../../settings/ui/admin/monitoring-disclosure.ts";
 @theme inline reference {
   --color-verdict-note: rgba(255, 255, 255, 0.65);
