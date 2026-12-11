@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { ArrowSquareOut, Copy } from "@phosphor-icons/react";
 import { githubIssue, publicReportText, type PublicErrorReport } from "@/modules/platform/error-report";
+import { issuePreviewStack } from "./monitoring-disclosure";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 
@@ -33,13 +34,13 @@ export function ErrorIssueDialog({ report, onClose }: { report: PublicErrorRepor
           )}
         </p>
         <h3 className="mon-subhead">{t("Titel", "Title")}</h3>
-        <pre className="mon-error-stack error-issue-text" tabIndex={0}>
+        <pre className={issuePreviewStack} tabIndex={0}>
           {issue.title}
         </pre>
         {fields.map(([label, text]) => (
           <section key={label} aria-label={label}>
             <h3 className="mon-subhead">{label}</h3>
-            <pre className="mon-error-stack error-issue-text" tabIndex={0}>
+            <pre className={issuePreviewStack} tabIndex={0}>
               {text}
             </pre>
           </section>

@@ -1691,6 +1691,12 @@
 @source "../../settings/ui/admin/monitoring-event-list.tsx";
 @source "../../settings/ui/admin/monitoring-restarts.tsx";
 @source "../../settings/ui/admin/monitoring-errors.tsx";
+@source "../../settings/ui/admin/monitoring-disclosure.ts";
+@theme inline reference {
+  --color-monitoring-stack: color-mix(in srgb, var(--text) 4%, var(--bg));
+  --color-monitoring-error: #b23b37;
+  --color-monitoring-error-dark: #f19a96;
+}
 @custom-variant monitoring-narrow (@container main (width <= 40rem));
 @source "../../settings/ui/admin/monitoring-operations.tsx";
 @source "../../settings/ui/admin/monitoring-advice.tsx";

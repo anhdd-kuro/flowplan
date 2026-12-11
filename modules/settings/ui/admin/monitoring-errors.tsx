@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, CheckCircle, Copy, GithubLogo, MagnifyingGlass, Trash, X } from "@phosphor-icons/react";
 import type { ErrorDetails, UpstreamFailures } from "@/modules/platform/error-details";
 import { frameText, githubSearchUrl, issueReport, publicReport, type BuildVersion, type ErrorGroupView, type ErrorOccurrence, type UpstreamFailureView } from "@/modules/platform/error-report";
+import { disclosure } from "./monitoring-disclosure";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
@@ -163,7 +164,7 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
             {!groups.length ? (
               <p className="muted">{t("In diesem Zeitraum keine Fehler mit Details.", "No errors with details in this time slot.")}</p>
             ) : (
-              <ul className="mon-errors" aria-label={t("Fehlerarten", "Kinds of errors")}>
+              <ul className={disclosure.list} aria-label={t("Fehlerarten", "Kinds of errors")}>
                 {groups.map(({ g, n }) => (
                   <ErrorGroup key={g.fingerprint} g={g} n={n} values={trend(g, data.since, now)} t={t} now={now} build={data.build} range={data.range} onData={setData} />
                 ))}
@@ -263,13 +264,13 @@ function ErrorGroup({
   const kind = kindName(g, t);
   const stack = g.frames.map((f) => `at ${frameText(f)}`).join("\n");
   return (
-    <li className="mon-errgroup">
-      <details>
-        <summary>
-          <span className="mon-error-main">
-            <code className="mon-error-where">{where}</code>
-            <span className="mon-error-what">
-              <strong>{g.name}</strong>
+    <li className={disclosure.row}>
+      <details className="min-w-0">
+        <summary className={disclosure.summary}>
+          <span className={disclosure.main}>
+            <code className={disclosure.where}>{where}</code>
+            <span className={disclosure.what}>
+              <strong className="font-semibold text-monitoring-error dark:text-monitoring-error-dark">{g.name}</strong>
               {g.message && <span> {g.message}</span>}
             </span>
             {(reported || muted) && (
@@ -278,7 +279,7 @@ function ErrorGroup({
                 {muted && <StatusBadge tone="off">{t(`Stumm bis ${dateTime(muted)}`, `Muted until ${dateTime(muted)}`)}</StatusBadge>}
               </span>
             )}
-            <small className="muted">
+            <small className="muted text-[0.75rem]">
               {kind ? `${kind} · ` : ""}
               {t(`Status ${g.status} · zuletzt ${ago(g.lastSeen, t, now)} · insgesamt ${num(g.count)}`, `status ${g.status} · last ${ago(g.lastSeen, t, now)} · ${num(g.count)} in total`)}
               {g.dbCode ? ` · ${g.dbCode}` : ""}
@@ -291,15 +292,15 @@ function ErrorGroup({
             </span>
           </span>
         </summary>
-        <div className="mon-error-body">
+        <div className={disclosure.body}>
           <h3 className="mon-subhead">{t("Stelle im Code", "Place in the code")}</h3>
           {g.frames.length ? (
             <>
-              <pre className="mon-error-stack" tabIndex={0} aria-label={t("Stack-Frames", "Stack frames")}>
+              <pre className={`${disclosure.stack} overflow-x-auto whitespace-pre`} tabIndex={0} aria-label={t("Stack-Frames", "Stack frames")}>
                 {stack}
               </pre>
               {!g.frames.some((f) => f.mapped) && (
-                <p className="muted mon-error-hint">
+                <p className={disclosure.hint}>
                   {t("Kompilierte Dateien: die Quellen stehen nur mit den Source-Maps des Builds daneben (nicht im Docker-Image).", "Compiled files: the sources show only with the build's source maps next to them (not in the Docker image).")}
                 </p>
               )}
@@ -322,7 +323,7 @@ function ErrorGroup({
             ]}
           />
           <h3 className="mon-subhead">{t("Melden", "Report||verb")}</h3>
-          <p className="muted mon-error-hint">
+          <p className={disclosure.hint}>
             {t("Signatur – gleich in jedem Build, damit ein Issue zu finden ist:", "Signature – the same in every build, so an issue can be found:")} <code>{g.signature}</code>
             {reported && g.mark?.issueUrl && (
               <>
@@ -333,7 +334,7 @@ function ErrorGroup({
               </>
             )}
           </p>
-          <div className="mon-error-actions">
+          <div className={disclosure.actions}>
             <button type="button" className="button compact primary" onClick={() => setDialog("issue")}>
               <GithubLogo size={15} aria-hidden /> {t("GitHub-Issue öffnen", "Open GitHub issue")}
             </button>
@@ -366,7 +367,7 @@ function ErrorGroup({
               </label>
             )}
           </div>
-          <div className="mon-error-actions">
+          <div className={disclosure.actions}>
             <button
               type="button"
               className="button compact"

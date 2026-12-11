@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CheckCircle, DownloadSimple } from "@phosphor-icons/react";
 import type { RestartDetail, RestartFilter, RestartHistory, RestartRow } from "@/modules/admin/restarts/history";
+import { disclosure } from "./monitoring-disclosure";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, downloadBlob } from "@/modules/ui/ui/ui";
 import { EmptyState, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
@@ -119,7 +120,7 @@ export function RestartsCard() {
                 {t("Alle Neustarts dieser Zeit waren sauber beendet: Updates, Neustarts oder docker stop.", "Every restart of this time ended cleanly: updates, restarts or docker stop.")}
               </EmptyState>
             ) : (
-              <ul className="mon-errors" aria-label={t("Neustarts", "Restarts")}>
+              <ul className={disclosure.list} aria-label={t("Neustarts", "Restarts")}>
                 {rows.map((r) => (
                   <Restart key={r.id} r={r} t={t} />
                 ))}
@@ -164,24 +165,24 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
     downloadBlob(`flowplan-restart-${stamp}.txt`, new Blob([[...head, ...detail.logLines].join("\n") + "\n"], { type: "text/plain;charset=utf-8" }));
   };
   return (
-    <li className="mon-errgroup" data-testid="restart-row">
-      <details onToggle={(e) => (e.currentTarget.open ? void open() : undefined)}>
-        <summary className="[&>[class^=status-]]:[justify-self:start]">
-          <span className="mon-error-main">
-            <span className="mon-error-what">
-              <strong className="text-inherit">{dateTime(r.at)}</strong>
+    <li className={disclosure.row} data-testid="restart-row">
+      <details className="min-w-0" onToggle={(e) => (e.currentTarget.open ? void open() : undefined)}>
+        <summary className={`${disclosure.summary} [&>[class^=status-]]:[justify-self:start]`}>
+          <span className={disclosure.main}>
+            <span className={disclosure.what}>
+              <strong className="font-semibold text-inherit">{dateTime(r.at)}</strong>
               <span> · {t(`lief ${uptime(r.uptimeMs / 1000, t)}`, `up ${uptime(r.uptimeMs / 1000, t)}`)}</span>
             </span>
-            <small className="muted">
+            <small className="muted text-[0.75rem]">
               {t("Speicher zuletzt", "Memory last")}: {memoryText(r, t)}
               {r.instance ? ` · ${r.instance}` : ""}
               {r.signal ? ` · ${r.signal}` : r.code !== null && r.reason !== "clean" ? ` · ${t(`Exit-Code ${r.code}`, `exit code ${r.code}`)}` : ""}
             </small>
-            {r.error && <code className="mon-error-where">{r.error}</code>}
+            {r.error && <code className={disclosure.where}>{r.error}</code>}
           </span>
           <StatusBadge tone={reasonTone(r.reason)}>{reasonLabel(r.reason, t)}</StatusBadge>
         </summary>
-        <div className="mon-error-body">
+        <div className={disclosure.body}>
           {failed ? (
             <p className="muted">{failed}</p>
           ) : !detail ? (
@@ -189,7 +190,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
           ) : (
             <>
               {r.reason === "oom" && (
-                <p className="muted mon-error-hint">
+                <p className={disclosure.hint}>
                   {t(
                     "Vermutet: beim letzten Lebenszeichen war der Speicher fast an seiner Grenze, oder der Container meldet einen OOM-Kill. Sicher sagt es docker inspect (OOMKilled) bzw. kubectl describe pod.",
                     "A guess: at the last heartbeat memory was close to its limit, or the container reports an OOM kill. docker inspect (OOMKilled) or kubectl describe pod tells for sure.",
@@ -197,7 +198,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
                 </p>
               )}
               {r.reason === "killed" && (
-                <p className="muted mon-error-hint">
+                <p className={disclosure.hint}>
                   {t(
                     "Der Prozess endete ohne Signal an Flowplan und ohne Fehler: etwa SIGKILL nach einem fehlgeschlagenen Healthcheck, durch den Host oder kill -9, oder ein OOM-Kill ohne Spur.",
                     "The process ended without a signal to Flowplan and without an error: e.g. SIGKILL after a failed healthcheck, by the host or kill -9, or an OOM kill that left no trace.",
@@ -207,7 +208,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
               {detail.errorText && (
                 <>
                   <h3 className="mon-subhead">{t("Fehler", "Error")}</h3>
-                  <pre className="mon-error-stack" tabIndex={0} aria-label={t("Fehler", "Error")}>
+                  <pre className={`${disclosure.stack} overflow-x-auto whitespace-pre`} tabIndex={0} aria-label={t("Fehler", "Error")}>
                     {detail.errorText}
                   </pre>
                 </>
@@ -216,10 +217,10 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
                 (detail.logLines.length ? (
                   <>
                     <h3 className="mon-subhead">{t(`Letzte ${detail.logLines.length} Zeilen des Logs`, `Last ${detail.logLines.length} lines of the log`)}</h3>
-                    <pre className="mon-error-stack max-h-105 overflow-auto" tabIndex={0} aria-label={t("Log-Zeilen", "Log lines")} data-testid="restart-log">
+                    <pre className={`${disclosure.stack} max-h-105 overflow-auto whitespace-pre`} tabIndex={0} aria-label={t("Log-Zeilen", "Log lines")} data-testid="restart-log">
                       {detail.logLines.join("\n")}
                     </pre>
-                    <div className="mon-error-actions">
+                    <div className={disclosure.actions}>
                       <button type="button" className="button compact" onClick={download}>
                         <DownloadSimple size={15} aria-hidden /> {t("Als .txt herunterladen", "Download as .txt")}
                       </button>
