@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, isNotNull, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, or, sql, type Placeholder } from "drizzle-orm";
 import { all, inTransaction, one } from "@/modules/platform/db";
 import { orm, prepared } from "@/modules/platform/orm";
 import { callMembersTable } from "@/modules/platform/db-schema/call-members";
@@ -17,7 +17,10 @@ import { inReadMemo, memoized, peekMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 // The groups a person is in (`group_id IN (SELECT group_id FROM group_members WHERE user_id=?)`).
-const groupsOf = (userId: string) => orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId));
+export const groupsOf = (userId: string | Placeholder) =>
+  orm.select({ group_id: groupMembersTable.group_id })
+    .from(groupMembersTable)
+    .where(eq(groupMembersTable.user_id, userId));
 // The lookups below are remembered within a request or command until the
 // next write (modules/platform/read-memo.ts): checking many pages asks once per
 // workspace, space, grant target and parent page.
@@ -79,7 +82,7 @@ const grantRoles = prepared(() => {
         eq(g.resource_id, sql.placeholder("resource")),
         eq(g.resource_kind, sql.placeholder("kind")),
         eq(g.workspace_id, sql.placeholder("workspace")),
-        or(eq(g.user_id, userId), inArray(g.group_id, orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId)))),
+        or(eq(g.user_id, userId), inArray(g.group_id, groupsOf(userId))),
       ),
     )
     .prepare("grant_roles");
