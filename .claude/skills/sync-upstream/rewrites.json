@@ -18368,6 +18368,52 @@
     {
       "from": "app/admin-monitoring.css",
       "names": [
+        ".mon-errors",
+        ".mon-errgroup",
+        ".mon-errgroup details",
+        ".mon-errgroup:first-child",
+        ".mon-errgroup summary",
+        ".mon-errgroup summary::-webkit-details-marker",
+        ".mon-errgroup summary:focus-visible",
+        ".mon-error-main",
+        ".mon-error-where",
+        ".mon-error-what",
+        ".mon-error-what strong",
+        "[data-theme=\"dark\"] .mon-error-what strong",
+        ".mon-error-main small",
+        ".mon-error-body",
+        ".mon-error-body .mon-subhead",
+        ".mon-error-stack",
+        ".mon-error-hint",
+        ".mon-error-actions",
+        ".mon-error-body code",
+        "@container main (max-width: 640px) › .mon-errgroup summary",
+        "@container main (max-width: 640px) › .mon-error-what",
+        ".error-issue .mon-error-stack.error-issue-text"
+      ],
+      "classes": [
+        "mon-errors",
+        "mon-errgroup",
+        "mon-error-main",
+        "mon-error-where",
+        "mon-error-what",
+        "mon-error-body",
+        "mon-error-stack",
+        "mon-error-hint",
+        "mon-error-actions",
+        "error-issue-text"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-disclosure.ts",
+        "modules/settings/ui/admin/monitoring-errors.tsx",
+        "modules/settings/ui/admin/monitoring-restarts.tsx",
+        "modules/ui/ui/tailwind.css"
+      ],
+      "note": "Tailwind: shared native disclosures for error details and restart history, including the stack styling used by the issue preview. Gallery and browser-test hooks stay on their elements."
+    },
+    {
+      "from": "app/admin-monitoring.css",
+      "names": [
         ".mon-errors-tools",
         ".mon-errors-slot",
         ".mon-error-marks",
