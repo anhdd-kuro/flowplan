@@ -33,7 +33,7 @@ import { hasOffset, instantOf, isTimed, validDateValue } from "@/modules/shared/
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { readingNow } from "@/modules/document-model/library";
-import { libraryPages } from "@/modules/documents/library-server";
+import { libraryPages } from "@/modules/documents/library-pages";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";

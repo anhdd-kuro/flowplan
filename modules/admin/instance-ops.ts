@@ -20,7 +20,7 @@ import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
 import { templateFilesTable } from "@/modules/platform/db-schema/template-files";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
-import { retentionDays } from "@/modules/documents/version-history";
+import { retentionDays } from "@/modules/instance/snapshot-retention";
 import { defaultQuotaMb, figure, workspaceBytes } from "@/modules/instance/workspace-quota";
 import { demoCounts } from "@/modules/auth/demo";
 import { securityCounters } from "@/modules/auth/security-events";

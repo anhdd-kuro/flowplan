@@ -8,7 +8,7 @@ import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
-import { instanceSettings } from "@/modules/instance/instance-settings";
+import { retentionDays } from "@/modules/instance/snapshot-retention";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -195,14 +195,8 @@ export async function rowSnapshotChanges(
 
 // Retention: manual versions stay. Automatic versions are thinned to one per
 // page and day after a week and removed after the retention period
-// (FLOWPLAN_SNAPSHOT_RETENTION_DAYS, default 180, 0 keeps everything).
-export async function retentionDays() {
-  const stored = (await instanceSettings()).retentionDays;
-  if (stored !== null) return stored;
-  const raw = process.env.FLOWPLAN_SNAPSHOT_RETENTION_DAYS;
-  const value = raw === undefined || raw === "" ? 180 : Number(raw);
-  return Number.isFinite(value) && value >= 0 ? Math.floor(value) : 180;
-}
+// (modules/instance/snapshot-retention.ts).
+export { retentionDays };
 export async function pruneSnapshots(days?: number) {
   if (days === undefined) days = await retentionDays();
   let removed = 0;
