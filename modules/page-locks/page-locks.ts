@@ -9,18 +9,22 @@ import { orm } from "@/modules/platform/orm";
 import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
 import { journalUnlocksTable } from "@/modules/platform/db-schema/journal-unlocks";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import { encryptedPageIds } from "@/modules/auth/e2ee-server";
+import { encryptedPageIds } from "@/modules/auth/e2ee-encrypted";
 import type { Identity, Page } from "@/modules/shared/types";
 import { someAsync } from "@/modules/shared/each-async";
 import { JOURNAL_TREE } from "./lock-descendants";
 import { enclosingLocks } from "./lock-ancestors";
 import { journalLocked, requireUnlocked, settingsRow, type PageLock, journalUnlock, lockingJournal, pageLock } from "./page-lock-check";
-import { anyProtected, lockedProtectedRoots, protectedTreeIds } from "./protected-pages";
+import { anyProtected, lockedProtectedRoots, protectedTreeIds } from "./protected-tree";
 
 // The lock checks themselves (a page's lock, a journal PIN's unlock) live in
 // modules/page-locks/page-lock-check.ts, which the record and comment
 // readers import without loading this module's protected-pages machinery;
-// this module re-exports them for its other callers.
+// this module re-exports them for its other callers. The protected pages
+// themselves (./protected-tree.ts) and the encrypted pages
+// (modules/auth/e2ee-encrypted.ts) are leaves for the same reason: asking
+// here for the locked pages loads neither protected-pages.ts (the password
+// and marking machinery) nor e2ee-server.ts (the keys and commands).
 export { settingsRow, journalLocked, requireUnlocked, journalUnlock, lockingJournal, pageLock, type PageLock };
 
 // Whether the page is a journal with a PIN, one of its days or a page

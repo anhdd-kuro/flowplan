@@ -1631,6 +1631,24 @@
         "spaceUnlocked",
         "unlockedUntil"
       ]
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "to": "modules/page-locks/protected-tree.ts",
+      "names": [
+        "anyProtected",
+        "protectedRoots",
+        "withDescendants",
+        "protectedTreeIds",
+        "lockedProtectedRoots"
+      ]
+    },
+    {
+      "from": "modules/auth/e2ee-server.ts",
+      "to": "modules/auth/e2ee-encrypted.ts",
+      "names": [
+        "encryptedPageIds"
+      ]
     }
   ],
   "packages": [

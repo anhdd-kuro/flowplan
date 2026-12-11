@@ -32,6 +32,7 @@ import { spaceUnlocksTable } from "@/modules/platform/db-schema/space-unlocks";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { JOURNAL_TREE as TREE } from "./lock-descendants";
 import { protectingRoot, underProtection } from "./lock-ancestors";
+import { anyProtected, lockedProtectedRoots, protectedRoots, protectedTreeIds, withDescendants } from "./protected-tree";
 import { protectedPages } from "./page-locks-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -48,6 +49,10 @@ import { pagesChanged } from "@/modules/workspaces/workspace-live";
 // which the lock checks import without loading this module; re-exported
 // here for this module's callers.
 export { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil };
+// The protected pages of a workspace and their trees live in
+// ./protected-tree.ts, which ./page-locks.ts imports without loading this
+// module; re-exported here for this module's callers.
+export { anyProtected, lockedProtectedRoots, protectedRoots, protectedTreeIds, withDescendants };
 
 export const PROTECT_UNLOCK_MS = 15 * 60_000;
 // Renewed at most once a minute while the person keeps opening the pages.
@@ -73,12 +78,6 @@ export async function spaceProtection(spaceId: string | null | undefined) {
   const [row]: (ProtectionRow | undefined)[] = await orm.select().from(spaceProtectionTable).where(eq(spaceProtectionTable.space_id, spaceId)).limit(1);
   return row;
 }
-// Whether any page of the instance is protected: without one nothing is
-// looked up.
-export async function anyProtected() {
-  return (await orm.select({ one: sql`1` }).from(pagesTable).where(protectedPages()).limit(1)).length > 0;
-}
-
 function passwordHash(password: string, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password.normalize("NFC"), salt, 32).toString("hex")}`;
 }
@@ -403,50 +402,6 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
   await markTreeDirty(page.id);
   return { protected: false, revoked: 0 };
 }
-// The protected pages of a workspace (the marked ones) with their space.
-export async function protectedRoots(workspaceId: string) {
-  // The old row type: a protected page always has a space (setPageProtected).
-  return (await orm
-    .select({ id: pagesTable.id, space_id: pagesTable.space_id })
-    .from(pagesTable)
-    .where(and(eq(pagesTable.workspace_id, workspaceId), protectedPages()))) as { id: string; space_id: string }[];
-}
-// Every page of the workspace that is protected or lies below a protected
-// page – whether or not the person unlocked it (search: titles only).
-export async function protectedTreeIds(workspaceId: string) {
-  const roots = (await protectedRoots(workspaceId)).map((r) => r.id);
-  return await withDescendants(roots);
-}
-// The pages and every page below them.
-export async function withDescendants(roots: string[]) {
-  const ids = new Set(roots);
-  let level = roots;
-  for (let depth = 0; level.length && depth < 64; depth++) {
-    const next: string[] = [];
-    for (let i = 0; i < level.length; i += 500) {
-      const part = level.slice(i, i + 500);
-      for (const r of await orm.select({ id: pagesTable.id }).from(pagesTable).where(inArray(pagesTable.parent_id, part)))
-        if (!ids.has(r.id)) next.push(r.id);
-    }
-    for (const page of next) ids.add(page);
-    level = next;
-  }
-  return ids;
-}
-// The marked pages of the workspace whose space this person has not
-// unlocked in this session.
-export async function lockedProtectedRoots(user: Identity, workspaceId: string) {
-  const roots = await protectedRoots(workspaceId);
-  if (!roots.length) return [];
-  const open = new Map<string, boolean>();
-  const out: string[] = [];
-  for (const root of roots) {
-    if (!open.has(root.space_id)) open.set(root.space_id, await spaceUnlocked(user, root.space_id));
-    if (!open.get(root.space_id)) out.push(root.id);
-  }
-  return out;
-}
-
 // ---- Moving and copying ----
 
 // Pages going into another space: a protected one among them needs a

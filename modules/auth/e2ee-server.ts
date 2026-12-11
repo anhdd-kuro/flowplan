@@ -32,6 +32,10 @@ import { ENCRYPTED_TITLE } from "./e2ee";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
 export { ENCRYPTED_TITLE };
+// The pages of an encrypted space live in ./e2ee-encrypted.ts, which the
+// lock checks (modules/page-locks/page-locks.ts) import without loading
+// this module; re-exported here for this module's callers.
+export { encryptedPageIds } from "./e2ee-encrypted";
 export const PLAINTEXT_REFUSED = "Für verschlüsselte Seiten nicht verfügbar.";
 export const E2EE_GENERATION = "e2ee";
 const MAX_UPDATE = 8_000_000;
@@ -96,17 +100,6 @@ export async function requirePlaintext(page: Pick<Page, "space_id"> | null | und
 }
 export async function requirePlaintextSpace(space: Pick<Space, "id"> | null | undefined) {
   if (space && await encryptedSpace(space.id)) throw new HttpError(409, PLAINTEXT_REFUSED);
-}
-export async function encryptedPageIds(workspaceId: string) {
-  return new Set(
-    (
-      await orm
-        .select({ id: pagesTable.id })
-        .from(pagesTable)
-        .innerJoin(spacesTable, eq(spacesTable.id, pagesTable.space_id))
-        .where(and(eq(pagesTable.workspace_id, workspaceId), eq(spacesTable.encrypted, 1)))
-    ).map((r) => r.id),
-  );
 }
 // Webhook payloads name an encrypted page, never its content.
 export async function metadataOnly<T extends Record<string, unknown> & { pageId?: string }>(data: T): Promise<T | Record<string, unknown>> {

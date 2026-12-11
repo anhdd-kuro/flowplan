@@ -152,8 +152,19 @@ test("redirects.json records the page-lock checks at their upstream origins, not
   assert.equal(
     prot.text,
     [
-      'import { anyProtected } from "@/modules/page-locks/protected-pages";',
+      'import { anyProtected } from "@/modules/page-locks/protected-tree";',
       'import { spaceUnlocked, PROTECTED_LOCKED } from "@/modules/page-locks/page-lock-check";',
+      "",
+    ].join("\n"),
+  );
+  // encryptedPageIds (upstream lib/e2ee-server.ts) lives in e2ee-encrypted.ts;
+  // the names that stayed keep importing e2ee-server.ts.
+  const e2ee = redirect("modules/x/caller.ts", 'import { encryptedPageIds, identityOf } from "@/modules/auth/e2ee-server";\n', redirects);
+  assert.equal(
+    e2ee.text,
+    [
+      'import { identityOf } from "@/modules/auth/e2ee-server";',
+      'import { encryptedPageIds } from "@/modules/auth/e2ee-encrypted";',
       "",
     ].join("\n"),
   );
