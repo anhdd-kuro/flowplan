@@ -29,11 +29,6 @@ const fieldsOf = async (pageId: string) => {
   const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return JSON.parse(db?.fields || "[]") as Field[];
 };
-async function timeField(pageId: string, fieldId: string) {
-  const field = (await fieldsOf(pageId)).find((f) => f.id === fieldId && f.type === "time");
-  if (!field) throw new HttpError(400, "Keine Eigenschaft für Zeiterfassung.");
-  return field;
-}
 // Where time added by hand goes (#1044): on the chosen day in the person's
 // time zone (the server's when none is given), from 9:00 – earlier when it
 // would run past midnight, so the whole duration stays on that day (and in
@@ -93,12 +88,17 @@ async function assertTimeWritable(user: Identity, page: Page, fieldId: string) {
   await assertFieldsWritable(user, page, await fieldsOf(page.id), [fieldId]);
 }
 
+async function requireTrackingTarget(user: Identity, page: Page, rowId: string, fieldId: string) {
+  await requireRow(user, page.id, rowId, true);
+  const fields = await fieldsOf(page.id);
+  if (!fields.some((f) => f.id === fieldId && f.type === "time")) throw new HttpError(400, "Keine Eigenschaft für Zeiterfassung.");
+  await assertTimeWritable(user, page, fieldId);
+}
+
 export async function timeCommand(user: Identity, page: Page, action: string, input: Record<string, unknown>) {
   if (action === "time.start") {
     const { rowId, fieldId } = target.parse(input);
-    await requireRow(user, page.id, rowId, true);
-    await timeField(page.id, fieldId);
-    await assertTimeWritable(user, page, fieldId);
+    await requireTrackingTarget(user, page, rowId, fieldId);
     // The timer it stops ends exactly when the new one starts: that is how
     // time.undoStart finds it again (#1030).
     const now = Date.now();
@@ -125,9 +125,7 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
         zone: z.string().max(100).optional(),
       })
       .parse(input);
-    await requireRow(user, page.id, b.rowId, true);
-    await timeField(page.id, b.fieldId);
-    await assertTimeWritable(user, page, b.fieldId);
+    await requireTrackingTarget(user, page, b.rowId, b.fieldId);
     const start = manualEntryStart(b.date, b.minutes, b.zone);
     if (start === null) throw new HttpError(400, "Ungültiges Datum.");
     await orm
@@ -199,9 +197,7 @@ async function undoStart(user: Identity, page: Page, entryId: string, now = Date
 }
 async function canTrack(user: Identity, page: Page, entry: Pick<typeof timeEntriesTable.$inferSelect, "row_id" | "field_id">) {
   try {
-    await requireRow(user, page.id, entry.row_id, true);
-    await timeField(page.id, entry.field_id);
-    await assertTimeWritable(user, page, entry.field_id);
+    await requireTrackingTarget(user, page, entry.row_id, entry.field_id);
     return true;
   } catch {
     return false;

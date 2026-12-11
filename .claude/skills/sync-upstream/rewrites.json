@@ -2662,12 +2662,13 @@
       "from": "modules/timetracking/time-tracking.ts",
       "names": [
         "Entry",
+        "timeField",
         "canTrack"
       ],
       "to": [
         "modules/timetracking/time-tracking.ts"
       ],
-      "note": "canTrack accepts only the two columns it reads from a stored entry."
+      "note": "Starting, adding and resuming call requireTrackingTarget for the ordered row, time-field and write checks. canTrack accepts the two stored columns it reads and turns a failed resume check into false."
     },
     {
       "from": "modules/timetracking/time-tracking.ts",
