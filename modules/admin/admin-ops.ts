@@ -10,7 +10,7 @@ import { z } from "zod";
 import { and, count as countRows, desc, eq, gt, gte, isNotNull, isNull, lt, lte, sql, type SQL } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import { audit } from "@/modules/platform/db";
-import { changes, orm } from "@/modules/platform/orm";
+import { orm } from "@/modules/platform/orm";
 import { auditTable } from "@/modules/platform/db-schema/audit";
 import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
@@ -35,16 +35,14 @@ import { ldapStatus } from "@/modules/auth/ldap-auth";
 import { instanceAiSettings } from "@/modules/ai/settings";
 import { anonymousBytesToday } from "@/modules/platform/anonymous-budget";
 import { sealSecret } from "@/modules/platform/secret-box";
-import { requireAdmin } from "@/modules/workspaces/permissions";
-import type { Identity } from "@/modules/shared/types";
 import { sweepSecurityEvents } from "@/modules/auth/security-events";
 import { sweepPendingDomains } from "@/modules/publishing/custom-domains";
-import { opsMessengerAdmins, queueOpsAlert } from "@/modules/notifications/messengers";
 import { openWebhookUrl } from "@/modules/platform/sealed-values";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
 import { ALERTS_KEY, alertEvents, allowPrivate, deliver, readSetting, sendSecurityAlert, storedAlerts, writeSetting, type AlertEvent, type StoredAlerts } from "./ops-alerts";
+import { alertResult, claimAlert, hasOpsMessengerAdmins, queueOpsAlertForEvent } from "./incident-alert";
+import { maintenanceNotice, maintenanceSchema, saveMaintenance, storedMaintenance, type MaintenanceNotice } from "./maintenance-notice";
 
 // The alert webhook settings, the delivery and the security-incident
 // alert (modules/admin/ops-alerts.ts): cut out so the security
@@ -52,15 +50,18 @@ import { ALERTS_KEY, alertEvents, allowPrivate, deliver, readSetting, sendSecuri
 // file; imported back here and re-exported for the remaining callers.
 export { alertEvents, sendSecurityAlert, type AlertEvent };
 
+// The browser-admin check (modules/admin/ops-admin.ts), the incident
+// alert (modules/admin/incident-alert.ts) and the maintenance notice
+// (modules/admin/maintenance-notice.ts): cut verbatim out of this file
+// so comms-stats.ts, litestream-health.ts, restarts/history.ts and
+// settings-file.ts need not load all of it; re-exported here for the
+// remaining callers.
+export { requireOpsAdmin } from "./ops-admin";
+export { sendIncidentAlert } from "./incident-alert";
+export { maintenanceNotice, maintenanceSchema, saveMaintenance, storedMaintenance, type MaintenanceNotice };
+
 const DAY = 86_400_000;
 
-// Administrators in the browser only: API tokens never administer, not even
-// those of administrators.
-export function requireOpsAdmin(user: Identity) {
-  if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
-  requireAdmin(user);
-  return user;
-}
 // Refusal counters are kept this long (the dashboard shows two weeks).
 const KEEP_EVENTS_DAYS = 35;
 // Failed sign-ins within an hour that raise the alert.
@@ -363,30 +364,13 @@ export async function activeAlerts(now = Date.now()): Promise<{ event: AlertEven
   return result;
 }
 
-// The title of an alert in a given language (chat apps of administrators).
-const alertTitleIn = (event: AlertEvent) => (say: (de: string, en: string) => string) =>
-  ({
-    backup_failed: say("Backup fehlgeschlagen", "Backup failed"),
-    storage_high: say("Speicher > 90 %", "Storage > 90 %"),
-    worker_error: say("Worker-Fehler", "Worker error"),
-    login_failures: say("Viele fehlgeschlagene Anmeldungen", "Many failed sign-ins"),
-    security: say("Sicherheitsvorfall", "Security incident"),
-    litestream_stuck: say("Litestream-Replik hängt", "Litestream replica stuck"),
-    unexpected_restart: say("Unerwartete Neustarts", "Unexpected restarts"),
-  })[event];
-
-// Claims an alert of an event for a day (or incident): false when it was claimed before.
-const claimAlert = async (event: AlertEvent, day: string, now: number) => (await changes(orm.insert(alerts).values({ event, day, sent_at: now }).onConflictDoNothing())) > 0;
-const alertResult = async (event: AlertEvent, day: string, result: { status: number | null; error: string | null }) =>
-  await orm.update(alerts).set({ status: result.status, error: result.error }).where(and(eq(alerts.event, event), eq(alerts.day, day)));
-
 // Sends each configured alert that holds now, once per event and day: to
 // the operator's webhook (its chosen events) and to the chat apps of
 // administrators who want operations alerts there (modules/notifications/messengers.ts).
 export async function checkHealthAlerts(now = Date.now()) {
   const config = await storedAlerts();
   const webhook = config?.plainSecret ? config : null;
-  const admins = (await opsMessengerAdmins()).length > 0;
+  const admins = await hasOpsMessengerAdmins();
   if (!webhook && !admins) return [];
   const day = localDay(now);
   const sent: { event: AlertEvent; status: number | null; error: string | null }[] = [];
@@ -397,7 +381,7 @@ export async function checkHealthAlerts(now = Date.now()) {
     if (!toWebhook && !admins) continue;
     // Claimed before sending, so two runs at once do not both send.
     if (!(await claimAlert(alert.event, day, now))) continue;
-    if (admins) await queueOpsAlert(alertTitleIn(alert.event), alert.detail, now);
+    if (admins) await queueOpsAlertForEvent(alert.event, alert.detail, now);
     if (!toWebhook) continue;
     const result = await deliver(webhook, alert.event, alert.detail, now);
     await alertResult(alert.event, day, result);
@@ -406,62 +390,12 @@ export async function checkHealthAlerts(now = Date.now()) {
   return sent;
 }
 
-// An alert once per incident, right away (`key` names the incident; the
-// stuck Litestream replica, modules/admin/litestream-health.ts; unexpected restarts,
-// modules/admin/restarts/history.ts): to the operator's
-// webhook when it chose the event, and to the administrators' chat apps.
-export async function sendIncidentAlert(event: AlertEvent, key: string, detail: string, now = Date.now()) {
-  const config = await storedAlerts();
-  const webhook = config?.plainSecret && config.events.includes(event) ? config : null;
-  const admins = (await opsMessengerAdmins()).length > 0;
-  if (!webhook && !admins) return null;
-  if (!(await claimAlert(event, key.slice(0, 80), now))) return null;
-  if (admins) await queueOpsAlert(alertTitleIn(event), detail, now);
-  if (!webhook) return { status: null, error: null };
-  const result = await deliver(webhook, event, detail, now);
-  await alertResult(event, key.slice(0, 80), result);
-  return result;
-}
-
 export async function sendTestAlert(actorId: string) {
   const config = await storedAlerts();
   if (!config?.plainSecret) throw new HttpError(400, "Zuerst eine Webhook-Adresse speichern.");
   const result = await deliver(config, "test", ct("Die Benachrichtigungen kommen an.", "Notifications arrive."), Date.now());
   await audit(actorId, "admin.ops.alerts.test", "instance", result.error || String(result.status));
   return result;
-}
-
-/* ---------- Maintenance notice ---------- */
-
-export type MaintenanceNotice = { message: string; start: number; end: number };
-const MAINTENANCE_KEY = "maintenance";
-export const maintenanceSchema = z
-  .object({
-    message: z.string().trim().min(1).max(300),
-    start: z.number().int().positive(),
-    end: z.number().int().positive(),
-  })
-  .nullable();
-
-export async function storedMaintenance(): Promise<MaintenanceNotice | null> {
-  return await readSetting<MaintenanceNotice>(MAINTENANCE_KEY);
-}
-// Shown to everyone from when it is saved until its end.
-export async function maintenanceNotice(now = Date.now()): Promise<MaintenanceNotice | null> {
-  const notice = await storedMaintenance();
-  return notice && notice.end > now ? notice : null;
-}
-export async function saveMaintenance(actorId: string, input: unknown, now = Date.now()) {
-  const notice = maintenanceSchema.parse(input);
-  if (notice) {
-    if (notice.end <= notice.start) throw new HttpError(400, "Das Ende der Wartung muss nach dem Beginn liegen.");
-    if (notice.end <= now) throw new HttpError(400, "Das Ende der Wartung liegt in der Vergangenheit.");
-  }
-  await writeSetting(MAINTENANCE_KEY, notice);
-  // Open tabs show or hide the banner now (#515).
-  instanceNoticesChanged();
-  await audit(actorId, "admin.ops.maintenance", "instance", notice ? `${new Date(notice.start).toISOString()} – ${new Date(notice.end).toISOString()}` : "off");
-  return await storedMaintenance();
 }
 
 /* ---------- Worker ---------- */

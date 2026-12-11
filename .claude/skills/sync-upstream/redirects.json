@@ -2207,6 +2207,43 @@
       ]
     },
     {
+      "from": "modules/admin/admin-ops.ts",
+      "to": "modules/admin/ops-admin.ts",
+      "names": [
+        "requireOpsAdmin"
+      ],
+      "importers": [
+        "modules/admin/comms-stats.ts",
+        "modules/admin/litestream-health.ts",
+        "modules/admin/restarts/history.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "to": "modules/admin/incident-alert.ts",
+      "names": [
+        "sendIncidentAlert"
+      ],
+      "importers": [
+        "modules/admin/litestream-health.ts",
+        "modules/admin/restarts/history.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "to": "modules/admin/maintenance-notice.ts",
+      "names": [
+        "MaintenanceNotice",
+        "maintenanceSchema",
+        "storedMaintenance",
+        "maintenanceNotice",
+        "saveMaintenance"
+      ],
+      "importers": [
+        "modules/admin/settings-file.ts"
+      ]
+    },
+    {
       "from": "modules/notifications/push.ts",
       "to": "modules/notifications/push-endpoints.ts",
       "names": [

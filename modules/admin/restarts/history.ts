@@ -20,7 +20,7 @@ import { changes, orm } from "@/modules/platform/orm";
 import { restartEventsTable } from "@/modules/admin/db-schema/restart-events";
 import { ct } from "@/modules/platform/content-locale";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { requireOpsAdmin } from "@/modules/admin/ops-admin";
 import type { Identity } from "@/modules/shared/types";
 import { claimPreviousRuns, classifyRun, memoryShare, sweepLogFiles, takePreviousRuns, type Heartbeat, type PreviousRun, type RestartReason } from "@/modules/platform/restarts/tracker";
 
@@ -212,7 +212,7 @@ export async function checkRestartIncident(now = Date.now()) {
     .join(" · ");
   await audit("", "instance.restart.incident", "instance", JSON.stringify({ restarts: chain.length, reasons: chain.map((r) => r.reason), instances }));
   console.error(`Restart: ${detail} (Settings → Instance → Monitoring → Restarts).`);
-  const { sendIncidentAlert } = await import("@/modules/admin/admin-ops");
+  const { sendIncidentAlert } = await import("@/modules/admin/incident-alert");
   await sendIncidentAlert("unexpected_restart", key, detail, now).catch((error) => console.error("Restart alert failed", (error as Error)?.message));
   return key;
 }
