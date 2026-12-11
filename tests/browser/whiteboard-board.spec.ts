@@ -223,6 +223,48 @@ test("touch: the handles of a selected group resize it (#985)", async ({ page },
   expect(errors).toEqual([]);
 });
 
+test("frames panel: preview focus and drag markers follow the grip", async ({ page }, info) => {
+  const { board } = await setup(page, "Frame order", [
+    frame("one", 0, 0, "Overview", { notes: "Only the presenter sees this." }),
+    frame("two", 700, 0, "Hidden", { presentHidden: true }),
+    frame("three", 0, 500, "Close"),
+    note("a", 40, 60, "First"),
+    note("b", 740, 60, "Second"),
+  ]);
+  await page.goto(`/#page=${board.id}`);
+  await viewAction(page, "Rahmenübersicht");
+  const panel = page.getByRole("complementary", { name: "Rahmen" });
+  const rows = panel.locator(".wb-frame-row");
+  const capture = async (state: string) => {
+    if (shots) await panel.screenshot({ path: `${shots}/frames-${info.project.name}-${state}.png`, animations: "disabled" });
+  };
+  await expect(rows.nth(1).locator(".wb-frame-thumb")).toHaveCSS("opacity", "0.4");
+  await rows.first().getByRole("button", { name: "Sprechernotizen" }).click();
+  await expect(panel.locator("textarea")).toHaveValue("Only the presenter sees this.");
+  await page.mouse.move(1, 1);
+  await capture("notes-hidden");
+  const preview = rows.first().getByRole("button", { name: /^Zu / });
+  await rows.first().getByRole("button", { name: /verschieben/ }).focus();
+  await page.keyboard.press("Tab");
+  await expect(preview).toBeFocused();
+  await expect(preview).toHaveCSS("outline-style", "solid");
+  await capture("focus");
+
+  for (const [from, to, offset, state] of [[0, 2, "-3px", "after"], [2, 0, "3px", "before"]] as const) {
+    const grip = await rows.nth(from).getByRole("button", { name: /verschieben/ }).boundingBox();
+    const target = await rows.nth(to).boundingBox();
+    if (!grip || !target) throw new Error("Expected visible frame rows");
+    await page.mouse.move(grip.x + 5, grip.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(target.x + 15, target.y + 3, { steps: 5 });
+    await expect(rows.nth(from)).toHaveCSS("opacity", "0.5");
+    await expect(rows.nth(to)).toHaveCSS("box-shadow", new RegExp(` 0px ${offset} .*inset`));
+    await capture(state);
+    await page.mouse.up();
+    await expect(rows.nth(to).locator("input.wb-frame-name")).toHaveValue("Overview");
+  }
+});
+
 test("frames panel: order, hidden frame, notes; presenting shows only the frame; minimap", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

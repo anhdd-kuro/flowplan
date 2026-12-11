@@ -2029,6 +2029,10 @@
       "upstream": "b849598fa86aa993d94485e52c5748111f2182b7",
       "fork": "81379e59c47b3a2c177c6825c59699992667d4a7"
     },
+    "tests/browser/whiteboard-board.spec.ts": {
+      "upstream": "246e474374bf7c28a7a341f30945474d78dd3bf0",
+      "fork": "aa51589358339468cadb496d6b62e67a0b5d423b"
+    },
     "tests/build-info.test.ts": {
       "upstream": "4dd5997da06a914c964da6edaf0657ea7f5e367f",
       "fork": "32973f4cbacdc13fc38179d00b27b367daf80556"
