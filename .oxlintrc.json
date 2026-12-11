@@ -1179,6 +1179,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/zoom-styles.ts"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["wb-zoom", "wb-sep", "wb-status"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[calc(*rem*)]", "*:rounded-[*rem]", "bg-position-[initial]", "*:bg-position-[initial]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/arrange-styles.ts", "modules/whiteboards/ui/player-styles.ts", "modules/whiteboards/ui/prototype-player.tsx", "modules/whiteboards/ui/player-dialog.tsx", "modules/whiteboards/ui/shape-library.tsx", "modules/whiteboards/ui/diagram-panels.tsx", "modules/whiteboards/ui/timeline-item.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": [

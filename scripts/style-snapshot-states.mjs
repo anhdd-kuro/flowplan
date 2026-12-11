@@ -1567,6 +1567,51 @@ const playerPrepare = async (command, ids, admin) => {
   inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
   ids.playerBoardId = board.id;
 };
+const zoomDockState = async (page, ctx, mode) => {
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  if (mode === "narrow") {
+    await board.evaluate((el) => {
+      el.style.width = "440px";
+      el.style.setProperty("--wb-inset-left", "28px");
+      el.style.setProperty("--wb-inset-right", "80px");
+      el.dir = "rtl";
+    });
+    await visible(page.locator(".wb-layout-menu > .wb-zoom"));
+  }
+  const toggle = board.locator(".wb-actions-toggle");
+  if (mode === "phone" || mode === "open") {
+    await toggle.focus();
+    await page.keyboard.press("Enter");
+    await visible(board.locator('.wb-actions-toggle[aria-expanded="true"]'));
+    await visible(board.locator(".wb-actions"));
+  }
+  const controls = board.locator(mode === "phone" ? ".wb-actions-zoom" : ".wb-zoom");
+  const reset = controls.getByRole("button", { name: "Reset zoom", exact: true });
+  await visible(reset);
+  if (mode === "focus") {
+    await reset.focus();
+    await page.keyboard.press("Tab");
+    await visible(controls.getByRole("button", { name: "Zoom in", exact: true }).and(page.locator(":focus-visible")));
+  }
+  if (mode === "narrow") {
+    if (await controls.locator("button span").isVisible()) throw new Error("Present label should collapse");
+    if (!(await controls.evaluate((el) => el.scrollWidth > el.clientWidth && ["auto", "scroll"].includes(getComputedStyle(el).overflowX)))) {
+      throw new Error("Expected a horizontally scrollable zoom toolbar");
+    }
+    await controls.getByRole("button", { name: "Present", exact: true }).focus();
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => {
+      const button = document.querySelector(".wb-zoom .wb-actions-toggle:focus-visible");
+      if (!button) return false;
+      const toolbar = button.closest('[role="toolbar"]');
+      const left = toolbar.getBoundingClientRect().left + toolbar.clientLeft;
+      const bounds = button.getBoundingClientRect();
+      return bounds.left >= left - 1 && bounds.right <= left + toolbar.clientWidth + 1;
+    }, null, { timeout: 3000 });
+  }
+  await settle(page);
+};
 const playerState = async (page, ctx, mode) => {
   await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
   const board = page.locator(".whiteboard");
@@ -7237,6 +7282,10 @@ export const STATES = [
   // import with a preview and a skipped line, the timeline editor with its own
   // bars or bound to a database, the style bar's "On click"; dark, and on
   // phones (sheets; the editor's narrow rows).
+  { name: "wb-zoom-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "focus") },
+  { name: "wb-zoom-open-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "open") },
+  { name: "wb-zoom-narrow-rtl", locale: "en-US", prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "narrow") },
+  { name: "phone-wb-zoom", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => zoomDockState(p, c, "phone") },
   { name: "wb-connect-handle-hover", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "hover") },
   { name: "wb-connect-target", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "target") },
   { name: "wb-connect-picker-keyboard", prepare: connectedTablePrepare, open: (p, c) => connectState(p, c, "picker") },
