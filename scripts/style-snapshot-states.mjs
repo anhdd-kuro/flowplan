@@ -1847,6 +1847,28 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+const monitoringQueues = (empty = false) => async (page, ctx) => {
+  const queues = empty
+    ? { search: 0, mail: 0, push: 0, aiFields: 0, aiIndex: 0, s3: 0, webhooksRetrying: 0, webhooksGivenUp: 0 }
+    : { search: 12, mail: null, push: 0, aiFields: 3, aiIndex: 0, s3: null, webhooksRetrying: 2, webhooksGivenUp: 1 };
+  const url = `${ctx.origin}/api/admin/monitoring?view=operations&range=24h`;
+  const response = await page.request.get(url);
+  if (!response.ok()) throw new Error(`Operations fixture: HTTP ${response.status()}`);
+  const operations = { ...await response.json(), queues };
+  await page.route(url, (route) => route.fulfill({ json: operations }));
+  await settingsSection(page, ctx, "#settings/instance/monitoring/operations", "#queues li");
+  const rows = page.locator("#queues li");
+  const tones = empty ? Array(7).fill("ok") : ["info", "off", "ok", "info", "ok", "off", "warn"];
+  if (await rows.count() !== tones.length) throw new Error("Unexpected queue count");
+  for (const [i, tone] of tones.entries()) {
+    if (!await rows.nth(i).evaluate((row, tone) => row.classList.contains(tone), tone))
+      throw new Error(`Unexpected status for queue ${i}`);
+  }
+  const values = await rows.locator("strong").allTextContents();
+  const counts = empty ? ["", "0", "0", "0", "0", "0", "0,0"] : ["12", "", "0", "3", "0", "", "2,1"];
+  if (values.some((value, i) => (value.match(/\d+/g) ?? []).join(",") !== counts[i]))
+    throw new Error("Unexpected queue counts");
+};
 const monitoringRestarts = (mode = "list") => async (page, ctx) => {
   const logLines = Array.from({ length: 40 }, (_, i) => `worker: retry ${i + 1}`);
   const rows = ["crash", "clean"].map((reason, i) => {
@@ -4282,6 +4304,10 @@ export const STATES = [
       await p.locator(".sv-start-setup a").nth(1).hover();
     },
   },
+  { name: "monitoring-queues", open: monitoringQueues() },
+  { name: "monitoring-queues-empty", open: monitoringQueues(true) },
+  { name: "monitoring-queues-dark", dark: true, open: monitoringQueues() },
+  { name: "phone-monitoring-queues", phone: true, open: monitoringQueues() },
   { name: "monitoring-restarts", open: monitoringRestarts() },
   { name: "monitoring-restarts-expanded", open: monitoringRestarts("expanded") },
   { name: "monitoring-restarts-filtered", open: monitoringRestarts("filtered") },
