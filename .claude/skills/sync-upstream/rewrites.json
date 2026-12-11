@@ -9468,7 +9468,7 @@
       "to": [
         "modules/api/my-task-move.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the whole-row reads SELECT * FROM pages / spaces in checkTarget and taskMoveTargets (rows go to the permission checks and moveTargets). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the whole-row reads SELECT * FROM pages / spaces in checkTarget and taskMoveTargets (rows go to the permission checks and moveTargets). Port an upstream SQL change into the query; the column names are the SQL's. The API dispatcher passes its command function directly to nested task actions so they run in the same transaction without importing the dispatcher."
     },
     {
       "from": "modules/api/my-tasks-batch.ts",
@@ -21315,6 +21315,30 @@
         "tests/workflows-queue-yield.test.ts"
       ],
       "note": "Local main keeps its test imports after module splits (modules/platform/db, modules/platform/db-write-notes). Only import paths and grouping differ."
+    },
+    {
+      "from": "modules/api/my-task-move.ts",
+      "names": [
+        "api",
+        "checkTarget",
+        "journalToday"
+      ],
+      "to": [
+        "modules/api/my-task-move.ts"
+      ],
+      "note": "The API dispatcher passes its command function directly to nested task actions so they run in the same transaction without importing the dispatcher."
+    },
+    {
+      "from": "modules/api/my-tasks-batch.ts",
+      "names": [
+        "api",
+        "runTasksBatch",
+        "undoTasksBatch"
+      ],
+      "to": [
+        "modules/api/my-tasks-batch.ts"
+      ],
+      "note": "The API dispatcher passes its command function directly to nested task actions so they run in the same transaction without importing the dispatcher."
     }
   ]
 }

@@ -65,11 +65,10 @@ import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import { journalTargetProblem } from "@/modules/tasks/my-task-target";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import { validZone } from "@/modules/shared/date-values";
+import type { CommandRunner } from "@/modules/platform/command-runner";
 import type { Field, Identity, Page, Space as BareSpace } from "@/modules/shared/types";
 
 type Space = BareSpace & { encrypted?: number };
-// modules/api/api.ts lazily (it imports this module).
-const api = () => import("./api");
 
 const uuid = z.uuid();
 const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -122,10 +121,10 @@ const holdsTasks = (db: Database) => !!doneRule(db.fields, db.settings as never)
 
 // The destination, checked: a document or a task database the person may
 // write to, unlocked, not encrypted, in the source's workspace.
-async function checkTarget(user: Identity, targetId: string, workspaceId: string, day?: { today?: string; zone?: string }): Promise<Page> {
+async function checkTarget(user: Identity, targetId: string, workspaceId: string, command: CommandRunner, day?: { today?: string; zone?: string }): Promise<Page> {
   // Whole page rows go to the permission checks: raw, so no column is left out.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", targetId);
-  if (page?.kind === "journal" && day) return await checkTarget(user, await journalToday(user, page, workspaceId, day), workspaceId);
+  if (page?.kind === "journal" && day) return await checkTarget(user, await journalToday(user, page, workspaceId, day, command), workspaceId, command);
   if (!page || page.workspace_id !== workspaceId || page.synced) throw refusedTarget();
   if (await isEncryptedPage(page)) throw encryptedRefused();
   await requirePage(user, page.id, true);
@@ -149,14 +148,13 @@ export function todayIn(zone: string | undefined, today: string | undefined) {
 // locked, no PIN pending, not encrypted) and switched on, then the day made
 // the way opening the journal makes it – also when today's day is in the
 // trash (a fresh one, as addToJournal). Returns the day's id.
-async function journalToday(user: Identity, journal: Page, workspaceId: string, day: { today?: string; zone?: string }): Promise<string> {
+async function journalToday(user: Identity, journal: Page, workspaceId: string, day: { today?: string; zone?: string }, command: CommandRunner): Promise<string> {
   const problem = await journalTargetProblem(user, journal, workspaceId);
   if (problem === "encrypted") throw encryptedRefused();
   if (problem === "locked") throw new HttpError(409, "Dieses Ziel ist gesperrt.");
   if (problem || (await moduleOffIn("journal", workspaceId))) throw refusedTarget();
   const zone = day.zone && validZone(day.zone) ? day.zone : undefined;
   const today = todayIn(zone, day.today);
-  const { command } = await api();
   type Rolled = { dayId: string; trashed?: boolean };
   const roll = (recreate: boolean) =>
     command(user, { action: "journal.roll", pageId: journal.id, date: today, write: true, recreate, ...(zone ? { zone } : {}) }, true) as Promise<Rolled>;
@@ -259,15 +257,14 @@ async function rewrite(user: Identity, page: Page, rowId: string | null, change:
   afterCommit.push(result.publish);
 }
 
-export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() => unknown)[]) {
+export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() => unknown)[], command: CommandRunner) {
   const { source, targetId, today, zone } = taskMoveInput.parse(raw);
   const day = { today, zone };
-  const { command } = await api();
   if (source.kind === "task") {
     const rowId = source.rowId || null;
     const page = await writableTaskDocument(user, source.pageId, rowId);
     if (await isEncryptedPage(page)) throw encryptedRefused();
-    const target = await checkTarget(user, targetId, page.workspace_id, day);
+    const target = await checkTarget(user, targetId, page.workspace_id, command, day);
     if (target.id === page.id && !rowId) throw refusedTarget();
     // Out of its document; the item as it was, with a block id to find it by.
     let item: PMNode | null = null;
@@ -323,7 +320,7 @@ export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() 
   // A record into a document.
   const { page: db, row } = await requireRow(user, source.pageId, source.rowId, true);
   if (await isEncryptedPage(db)) throw encryptedRefused();
-  const target = await checkTarget(user, targetId, db.workspace_id, day);
+  const target = await checkTarget(user, targetId, db.workspace_id, command, day);
   if (target.kind !== "document") throw refusedTarget();
   const { fields, settings } = await databaseOf(db.id);
   const hidden = await hiddenFieldsFor(user, db, fields);
@@ -359,9 +356,8 @@ export async function moveMyTask(user: Identity, raw: unknown, afterCommit: (() 
 }
 
 // "Rückgängig": out of the destination, the original back.
-export async function undoMoveMyTask(user: Identity, raw: unknown, afterCommit: (() => unknown)[]) {
+export async function undoMoveMyTask(user: Identity, raw: unknown, afterCommit: (() => unknown)[], command: CommandRunner) {
   const { from, to } = taskMoveUndoInput.parse(raw);
-  const { command } = await api();
   if (to.kind === "task") {
     const page = await writableTaskDocument(user, to.pageId, null);
     await rewrite(

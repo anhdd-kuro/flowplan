@@ -2214,17 +2214,17 @@ async function runCommand(
       }
       // "In Seite verschieben …" in My tasks (#969, modules/api/my-task-move.ts).
       case "task.move":
-        result = await moveMyTask(user, b, afterCommit);
+        result = await moveMyTask(user, b, afterCommit, command);
         break;
       case "task.move.undo":
-        result = await undoMoveMyTask(user, b, afterCommit);
+        result = await undoMoveMyTask(user, b, afterCommit, command);
         break;
       // Several tasks at once in My tasks (#971, modules/api/my-tasks-batch.ts).
       case "tasks.batch":
-        result = await runTasksBatch(user, b);
+        result = await runTasksBatch(user, b, command);
         break;
       case "tasks.batch.undo":
-        result = await undoTasksBatch(user, b);
+        result = await undoTasksBatch(user, b, command);
         break;
       case "task.moveTargets":
         result = {

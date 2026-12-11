@@ -25,10 +25,9 @@ import { doneRule, dueField } from "@/modules/database-model/database-settings-s
 import { isClosedStatus, TASK_STATUSES, type TaskStatus } from "@/modules/document-model/task-status";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import { ISO_DAY } from "@/modules/shared/due-range";
+import type { CommandRunner } from "@/modules/platform/command-runner";
 import type { Field, Identity } from "@/modules/shared/types";
 
-// modules/api/api.ts lazily (it imports this module).
-const api = () => import("./api");
 const uuid = z.uuid();
 const day = z.string().regex(ISO_DAY);
 const dateValue = z.string().regex(/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?)?$/);
@@ -91,9 +90,8 @@ async function stored(task: Extract<Item, { kind: "task" }>) {
   return row;
 }
 
-export async function runTasksBatch(user: Identity, raw: unknown) {
+export async function runTasksBatch(user: Identity, raw: unknown, command: CommandRunner) {
   const { items, op } = tasksBatchInput.parse(raw);
-  const { command } = await api();
   const run = (body: Record<string, unknown>) => command(user, body, true);
   // Records first (they shift nothing), then the tasks of each document from the last to the first.
   const ordered = [...items].sort((a, b) => {
@@ -196,9 +194,8 @@ async function recordStep(user: Identity, record: Extract<Item, { kind: "record"
 }
 
 // "Rückgängig" for a whole batch: every step, in order.
-export async function undoTasksBatch(user: Identity, raw: unknown) {
+export async function undoTasksBatch(user: Identity, raw: unknown, command: CommandRunner) {
   const { undo } = tasksBatchUndoInput.parse(raw);
-  const { command } = await api();
   const run = (body: Record<string, unknown>) => command(user, body, true);
   for (const step of undo) {
     if (step.kind === "task.update") {
