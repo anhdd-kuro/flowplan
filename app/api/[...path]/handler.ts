@@ -1,4 +1,6 @@
 import { currentRequestId, serverError } from "@/modules/platform/request-context";
+// The hooks the notification channels ask the features through (modules/notifications/notification-hooks.ts).
+import "@/modules/api/notification-hooks";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { e2eBuild } from "@/modules/platform/e2e-build";
 import { e2eFailure, failForE2e } from "@/modules/platform/e2e-failure";
@@ -115,7 +117,7 @@ import {
 import { one, all, run, id, audit, sql, isUnstorableText } from "@/modules/platform/db";
 import type { Identity, Page } from "@/modules/shared/types";
 import { noOfflineCopy, requireOpenProtected, streamProtection } from "@/modules/page-locks/protected-pages";
-import { guardUnlockedStream } from "@/modules/page-locks/unlock-streams";
+import { guardUnlockedStream } from "@/modules/workspaces/unlock-streams";
 import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/modules/search/search-index";
 import { listContent } from "@/modules/documents/content-manager";
 import { offThread } from "@/modules/platform/worker-pool";

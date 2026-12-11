@@ -54,6 +54,9 @@ import { registerCommandRunner } from "@/modules/workflows/command-runner";
 import "./auth-hooks";
 
 registerCommandRunner(command);
+// The notification hooks (modules/notifications/notification-hooks.ts): the channels
+// ask the chat, the app widgets and the record access through them.
+import "./notification-hooks";
 
 // What a record's write paths hand to the features above databases
 // (modules/databases/record-hooks.ts): registered here for the same

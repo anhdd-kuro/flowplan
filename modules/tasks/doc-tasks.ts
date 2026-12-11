@@ -32,7 +32,7 @@ import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { notificationOn } from "@/modules/platform/notification-kinds";
-import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
+import { rememberTaskTarget, taskKey } from "@/modules/notifications/notification-targets";
 import { asRecipient, mayHear } from "@/modules/document-model/comment-recipients";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
@@ -95,10 +95,8 @@ function lineOf(item: JsonNode) {
   }
   return { text: cleanTaskText(parts.join("")), assignees };
 }
-// A task's identity for clients that only show it shortened (the widgets of
-// the mobile apps): a hash of its stored text, checked together with its
-// position like the text itself.
-export const taskKey = (text: string) => createHash("sha256").update(text.slice(0, TASK_TEXT_MAX)).digest("base64url").slice(0, 22);
+// taskKey (a task's identity for clients that only show it shortened) is in modules/notifications/notification-targets.ts.
+export { taskKey };
 // Is this still the task the client saw? Its key, or its text: whole, or (app
 // builds before the key) as the widget showed it – cut and ending in "…".
 function sameTask(line: string, change: { text?: string; key?: string }) {

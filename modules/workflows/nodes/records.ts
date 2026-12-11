@@ -14,7 +14,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, visibleRows } from "@/modules/record-access/row-access";
 import { assertFieldsWritable, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
+import { behindJournalPin } from "@/modules/workspaces/lock-ancestors";
 import { computedCells } from "@/modules/database-model/database";
 import { matches } from "@/modules/database-model/database-filters";
 import { isFormattedText } from "@/modules/shared/inline-markdown";

@@ -50,7 +50,7 @@ import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { sortTasks } from "@/modules/database-model/task-order";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push-endpoints";
+import { EXPO_ENDPOINT, RELAY_ENDPOINT, mobilePushEnabled } from "@/modules/notifications/push-endpoints";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { liveTokenAad, relayConfig, relayTokenAad, relayTokenSchema, strictOrigin, validDeviceKey } from "@/modules/notifications/push-relay";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -67,9 +67,8 @@ const devices = mobileDevicesTable,
   widgets = mobileWidgetPushTable,
   lives = mobileLiveActivitiesTable;
 
-// Push to the apps goes through Expo's push service (exp.host), which hands
-// it to Apple and Google. MOBILE_PUSH=off switches it off for an instance.
-export const mobilePushEnabled = () => !/^(0|off|false|no)$/i.test(process.env.MOBILE_PUSH || "");
+// mobilePushEnabled (MOBILE_PUSH=off switches the push to the apps off) is in modules/notifications/push-endpoints.ts.
+export { mobilePushEnabled };
 const expoToken = z.string().regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,200}\]$/);
 
 // The Live Activities whose state the instance changes itself and pushes

@@ -20,7 +20,7 @@ import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { userLocale } from "@/modules/platform/user-locale";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { notificationUrl } from "@/modules/ui/page-location";
-import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
+import { LOCKED_NOTICE, lockedNotification } from "./locked-notification";
 import { notifyHtml } from "./notify-text";
 import { registerShareMail } from "@/modules/workspaces/share-mail";
 import { mapAsync } from "@/modules/shared/each-async";

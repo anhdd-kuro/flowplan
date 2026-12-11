@@ -11,7 +11,7 @@
 // API handler, the instrumentation worker) loads webhooks.ts, so both are
 // in place there. A process that never loads it queues the deliveries in
 // the database (the worker sends them) and skips the workflow mention.
-import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
+import { publicHiddenFieldIds, stripCells } from "@/modules/shared/field-visibility";
 import { metadataOnly } from "@/modules/workspaces/encrypted-space";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { id, one } from "@/modules/platform/db";
@@ -25,8 +25,8 @@ import { webhooksTable } from "@/modules/platform/db-schema/webhooks";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/record-access/row-access";
-import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
+import { rowRoleResolver } from "@/modules/workspaces/permissions";
+import { journalLocked, requireUnlocked } from "@/modules/workspaces/page-lock-check";
 import { hookConfigSchema, type HookConfig, type Notice } from "./notification-templates";
 import { buildNotice } from "./notification-events";
 import type { WebhookEvent } from "./webhooks";

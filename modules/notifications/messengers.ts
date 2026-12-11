@@ -56,7 +56,7 @@ import { privateAddress } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/platform/security-recorder";
 import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { lockedNotification } from "@/modules/page-locks/page-locks";
+import { lockedNotification } from "./locked-notification";
 import { isEncryptedPage } from "@/modules/workspaces/encrypted-space";
 // Registers the live nudge of a new notification (flowplanNotificationHook, which
 // disableTarget's insert triggers): the route app/api/messengers loaded it through

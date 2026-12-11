@@ -1,6 +1,5 @@
 import { notificationUrl } from "@/modules/ui/page-location";
 import { silencedNow } from "@/modules/notifications/do-not-disturb";
-import { RING_TTL_S } from "@/modules/chat/chat-calls";
 import webpush from "web-push";
 import { createECDH } from "node:crypto";
 import { request as httpsRequest } from "node:https";
@@ -37,7 +36,7 @@ import { userLocale } from "@/modules/platform/user-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { translate } from "@/modules/i18n/i18n";
 import { focusSilences } from "./mobile-focus";
-import { lockedNotification } from "@/modules/page-locks/page-locks";
+import { lockedNotification } from "./locked-notification";
 import { openSecret } from "@/modules/platform/secret-box";
 import { notePushResult, type PushResult } from "@/modules/platform/metrics";
 import { NOTIFICATION_CATEGORIES, notificationCategory, openApprovalOf, type NotificationCategory } from "./notification-targets";
@@ -154,7 +153,8 @@ type Sender = (
   payload: string,
   options: webpush.RequestOptions,
 ) => Promise<unknown>;
-import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "./push-endpoints";
+import { EXPO_ENDPOINT, RELAY_ENDPOINT, RING_TTL_S } from "./push-endpoints";
+import { notificationHooks } from "./notification-hooks";
 export { EXPO_ENDPOINT, RELAY_ENDPOINT };
 const isMobile = (endpoint: string) => endpoint.startsWith(EXPO_ENDPOINT) || endpoint.startsWith(RELAY_ENDPOINT);
 const RELAY_CATEGORY: Record<NotificationCategory, RelayCategory> = {
@@ -362,10 +362,10 @@ export async function flushPushQueue(
   // Live Activities (modules/mobile/live-activity-push.ts) – loaded only when some exist.
   const live = relay.enabled && (await orm.select({ one: q`1` }).from(pushLiveQueueTable).where(lte(pushLiveQueueTable.available_at, now)).limit(1)).length > 0;
   // Widget pushes (modules/mobile/widget-push-flush.ts) – likewise.
-  const widgets = relay.enabled && (await (await import("@/modules/mobile/widget-push-flush")).widgetPushWaiting(now));
+  const widgets = relay.enabled && (await notificationHooks().mobile.widgetPushWaiting(now));
   if (!jobs.length) {
-    if (live) await (await import("@/modules/mobile/live-activity-push")).flushLiveActivities(sendRelay, now);
-    if (widgets) await (await import("@/modules/mobile/widget-push-flush")).flushWidgetPushes(sendRelay, now);
+    if (live) await notificationHooks().mobile.flushLiveActivities(sendRelay, now);
+    if (widgets) await notificationHooks().mobile.flushWidgetPushes(sendRelay, now);
     return;
   }
   const keys = pushKeys();
@@ -417,8 +417,8 @@ export async function flushPushQueue(
         !job.page_id &&
         job.link?.startsWith("#chat/") &&
         !(job.subtype === "call_ring"
-          ? await (await import("@/modules/chat/chat-calls")).ringStillOn(job.user_id, job.link)
-          : await (await import("@/modules/chat/chat-access")).chatLinkReadable(job.user_id, job.link))
+          ? await notificationHooks().chat.ringStillOn(job.user_id, job.link)
+          : await notificationHooks().chat.linkReadable(job.user_id, job.link))
       ) {
         await deleteDelivery(job.id);
         return;
@@ -522,8 +522,8 @@ export async function flushPushQueue(
     );
     await forEachAsync(viaRelay, async ({ job }, i) => await relayOutcome(job, results[i]));
   }
-  if (live) await (await import("@/modules/mobile/live-activity-push")).flushLiveActivities(sendRelay, Date.now());
-  if (widgets) await (await import("@/modules/mobile/widget-push-flush")).flushWidgetPushes(sendRelay, Date.now());
+  if (live) await notificationHooks().mobile.flushLiveActivities(sendRelay, Date.now());
+  if (widgets) await notificationHooks().mobile.flushWidgetPushes(sendRelay, Date.now());
 }
 type RelayJob = {
   id: number;
@@ -567,7 +567,7 @@ async function relayAlert(job: RelayJob, instance: string): Promise<RelayMessage
     // screen without the web view's session.
     data:
       ring
-        ? { ...(job.kind ? { kind: job.kind } : {}), ...ring, ticket: await (await import("@/modules/calls/app-tokens")).createAnswerTicket(job.user_id, job.device_id!, ring.call) }
+        ? { ...(job.kind ? { kind: job.kind } : {}), ...ring, ticket: await notificationHooks().calls.createAnswerTicket(job.user_id, job.device_id!, ring.call) }
         : job.kind || approvalId
           ? { ...(job.kind ? { kind: job.kind } : {}), ...(approvalId ? { approvalId } : {}) }
           : null,
@@ -598,7 +598,7 @@ async function ringData(job: { subtype?: string | null; link: string | null; not
     const params = row?.params ? (JSON.parse(row.params) as { actor?: unknown }) : null;
     actor = typeof params?.actor === "string" ? params.actor : null;
   } catch {}
-  return await (await import("@/modules/chat/chat-calls")).ringPushData(job.link, actor);
+  return await notificationHooks().chat.ringPushData(job.link, actor);
 }
 
 // The relay refused the device (forbidden, invalid) or its token cannot be

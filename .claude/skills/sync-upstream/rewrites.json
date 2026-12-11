@@ -4242,13 +4242,22 @@
       "from": "modules/workspaces/page-locks.ts",
       "names": [
         "pinJournalPageIds",
-        "lockedNotification",
         "lockedPageIds"
       ],
       "to": [
         "modules/workspaces/page-locks.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE, lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the NOT EXISTS of lockedPageIds is notExists(). Raw: JOURNAL_TREE (WITH RECURSIVE), pinJournalPageIds' tree walk over JOURNAL_TREE. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notifications/locked-notification.ts",
+      "names": [
+        "lockedNotification"
+      ],
+      "to": [
+        "modules/notifications/locked-notification.ts"
+      ],
+      "note": "Drizzle: the SQL of lockedNotification is the query builder (modules/platform/orm.ts). Raw: lockedNotification's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's. Cut out of modules/workspaces/page-locks.ts (the notification text depends on the page lock checks, not the other way round); modules/page-locks/page-locks.ts re-exports it because upstream tests import that path."
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
@@ -20475,6 +20484,39 @@
         "modules/notebooks/notebook-images.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Cut verbatim out of modules/notebooks/notebook-library.ts into modules/notebooks/notebook-images.ts (redirects.json), with the private readUpload; notebook-library.ts re-exports pageFileIds and imageDataUrls for its remaining callers, and modules/notebooks/ink-pictures.ts imports them from the leaf."
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "names": [
+        "digestSummary"
+      ],
+      "to": [
+        "modules/notifications/weekly-digest.ts",
+        "modules/ai/digest-summary.ts"
+      ],
+      "note": "The AI summary of the weekly digest moved verbatim into modules/ai/digest-summary.ts (weeklyDigestSummary, with DIGEST_SYSTEM); digestSummary stays in weekly-digest.ts and asks it through the notification hooks (modules/notifications/notification-hooks.ts, filled by modules/api/notification-hooks.ts). buildWeeklyDigest asks the hooks for the open tasks instead of importing doc-tasks. Port an upstream change of the summary into digest-summary.ts."
+    },
+    {
+      "from": "modules/tasks/task-text-max.ts",
+      "names": [
+        "TASK_TEXT_MAX"
+      ],
+      "to": [
+        "modules/shared/task-text-max.ts"
+      ],
+      "note": "The constant moved into shared so that notifications need no import of tasks (the key of a task in a notification's buttons); tasks/task-text-max.ts re-exports it."
+    },
+    {
+      "from": "modules/workspaces/unlock-streams.ts",
+      "names": [
+        "closeUnlockedStreams",
+        "guardUnlockedStream",
+        "(module scope)"
+      ],
+      "to": [
+        "modules/workspaces/unlock-streams.ts"
+      ],
+      "note": "Cut verbatim into modules/workspaces/unlock-streams.ts (the lock checks that notifications ask load it); modules/page-locks/unlock-streams.ts re-exports it because upstream tests import that path. The module scope registers the cross-process lock listener (the top-level `if (!hub.flowplanUnlockBus) { onBus(...) }`): an upstream edit of that block is ported into this file, not the re-export."
     },
     {
       "from": "tests/workflows-journal-node.test.ts",

@@ -103,6 +103,14 @@
     },
     {
       "from": "modules/journal/journal-extras.ts",
+      "to": "modules/notifications/locked-notification.ts",
+      "names": [
+        "LOCKED_NOTICE",
+        "lockedNotification"
+      ]
+    },
+    {
+      "from": "modules/journal/journal-extras.ts",
       "to": "modules/workspaces/lock-descendants.ts",
       "names": [
         "JOURNAL_TREE"
@@ -118,8 +126,6 @@
         "shieldsCover",
         "pageShielded",
         "SHIELDED_FILE",
-        "LOCKED_NOTICE",
-        "lockedNotification",
         "lockedPageIds"
       ]
     },
@@ -2894,6 +2900,81 @@
       ],
       "importers": [
         "modules/databases/linked-databases.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-settings-schema.ts",
+      "to": "modules/shared/done-rule.ts",
+      "names": [
+        "doneSchema",
+        "dueSchema",
+        "plainName",
+        "doneRule",
+        "guessDueField",
+        "dueSetting",
+        "dueField",
+        "writableDueField",
+        "isDone"
+      ],
+      "importers": [
+        "modules/notifications/notification-events.ts",
+        "modules/notifications/notification-targets.ts",
+        "modules/notifications/page-reminders.ts"
+      ]
+    },
+    {
+      "from": "modules/record-access/field-access.ts",
+      "to": "modules/shared/field-visibility.ts",
+      "names": [
+        "canWriteField",
+        "hasFieldAccess",
+        "hiddenFieldIds",
+        "publicHiddenFieldIds",
+        "publicViewer",
+        "readableFieldIds",
+        "readRestricted",
+        "ruleAllows",
+        "stripCells",
+        "writeRestricted",
+        "FieldViewer"
+      ],
+      "importers": [
+        "modules/notifications/webhook-emit.ts"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "to": "modules/notifications/push-endpoints.ts",
+      "names": [
+        "mobilePushEnabled"
+      ],
+      "importers": [
+        "modules/notifications/push-status.ts",
+        "modules/notifications/push-test.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat-calls.ts",
+      "to": "modules/notifications/push-endpoints.ts",
+      "names": [
+        "RING_TTL_S"
+      ]
+    },
+    {
+      "from": "modules/tasks/doc-tasks.ts",
+      "to": "modules/notifications/notification-targets.ts",
+      "names": [
+        "taskKey"
+      ],
+      "importers": [
+        "modules/notifications/notification-actions.ts"
+      ]
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "to": "modules/ai/digest-summary.ts",
+      "names": [
+        "DIGEST_SYSTEM"
       ]
     },
     {

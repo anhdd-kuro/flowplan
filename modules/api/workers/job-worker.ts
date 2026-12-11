@@ -35,6 +35,8 @@ registerCommandRunner(command);
 // a job's record write calls in this thread; registered by the data steps
 // in the serving process, which this thread never loads.
 import "../record-hooks-register";
+// The hooks the notification channels ask the features through (modules/notifications/notification-hooks.ts).
+import "../notification-hooks";
 
 const port = parentPort!;
 // A rejection nobody awaits must not end the thread (and every job with it).

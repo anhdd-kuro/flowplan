@@ -54,7 +54,7 @@ import { dueItems, localClock, recordUrl } from "./notification-events";
 import { hookReader, parseConfig, queueDelivery, registerMentionEvent, registerWebhookDispatch, requireHookPage, requireOwner, runtime } from "./webhook-emit";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { mentionEvent } from "@/modules/workflows/hooks";
+import { notificationHooks } from "./notification-hooks";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
@@ -64,7 +64,7 @@ import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 registerWebhookDispatch(dispatchWebhooks);
 // Wrapped: hooks.ts may not have evaluated yet when this module loads in a
 // cycle (its triggers reach this leaf first); the binding reads at call time.
-registerMentionEvent((pageId, rowId, userId, actorId) => mentionEvent(pageId, rowId, userId, actorId));
+registerMentionEvent((pageId, rowId, userId, actorId) => notificationHooks().workflows.mentionEvent(pageId, rowId, userId, actorId));
 export { emitWebhook, mentionWebhook, queueWorkflowMessage, quietly } from "./webhook-emit";
 
 export const webhookEvents = {

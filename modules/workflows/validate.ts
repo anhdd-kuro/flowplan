@@ -20,7 +20,7 @@ import { checkGraph, type GraphIssue, type WorkflowGraph } from "./graph";
 import { conditionField } from "./legacy";
 import { hasPlaceholders } from "./placeholders";
 import { databaseFields } from "./nodes/data";
-import { behindJournalPin } from "@/modules/page-locks/lock-ancestors";
+import { behindJournalPin } from "@/modules/workspaces/lock-ancestors";
 import { AI_TYPES, fixedHost } from "./catalog";
 import { dynamicMailEntry, untrustedOrigin, untrustedTargetIssues } from "./provenance";
 import { workflowLimits } from "@/modules/platform/limits";

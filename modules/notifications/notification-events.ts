@@ -10,12 +10,11 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { cellText } from "@/modules/shared/cell-text";
-import { databaseSettings } from "@/modules/databases/database-settings-store";
-import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
+import { notificationHooks } from "./notification-hooks";
+import { doneRule, dueField, isDone } from "@/modules/shared/done-rule";
 import type { Notice, NoticeEvent, NoticeItem } from "./notification-templates";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/page-locks/page-locks";
-import { visibleRows } from "@/modules/record-access/row-access";
+import { journalLocked } from "@/modules/workspaces/page-lock-check";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 
@@ -47,7 +46,7 @@ async function relatedTitles(field: Field, ids: string[], reader: Identity | nul
       .where(and(eq(r.id, rid), eq(r.page_id, page.id), ne(r.access, "private")))
       .limit(1))[0])).filter((row): row is NonNullable<typeof row> => !!row);
   const target = await fieldsOf(page.id);
-  return (await visibleRows(reader, page, stored)).map((r) => titleOf(target, JSON.parse(r.cells)));
+  return (await notificationHooks().recordAccess.visibleRows(reader, page, stored)).map((r) => titleOf(target, JSON.parse(r.cells)));
 }
 
 // A cell as people read it: names instead of user IDs, ✓ for checkboxes.
@@ -121,7 +120,7 @@ export async function dueItems(workspaceId: string, pageId: string | null, day: 
   for (const page of pages) {
     if (reader && !(await pageRole(reader, page))) continue;
     const fields = await fieldsOf(page.id);
-    const settings = await databaseSettings(page.id);
+    const settings = await notificationHooks().databases.settings(page.id);
     // The database's due date (setting or name guess); "no due date": skipped.
     const due = dueField(fields, settings);
     if (!due) continue;
@@ -131,7 +130,7 @@ export async function dueItems(workspaceId: string, pageId: string | null, day: 
       .select({ id: r.id, cells: r.cells, access: r.access, created_by: r.created_by })
       .from(r)
       .where(and(eq(r.page_id, page.id), ne(r.access, "private")));
-    for (const row of reader ? (await visibleRows(reader, page, stored)) : stored) {
+    for (const row of reader ? (await notificationHooks().recordAccess.visibleRows(reader, page, stored)) : stored) {
       const cells = JSON.parse(row.cells) as Cells;
       const value = cells[due.id];
       if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(value)) continue;

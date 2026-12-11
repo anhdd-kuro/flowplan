@@ -41,13 +41,12 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRemindersTable } from "./db-schema/page-reminders";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/record-access/require-row";
-import { mayHear } from "@/modules/document-model/comment-recipients";
+import { notificationHooks } from "./notification-hooks";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/workspaces/encrypted-space";
 import { validZone } from "@/modules/shared/date-values";
 import { PAGE_REMINDER_NOTE_MAX, STORED, asNote, moveRecordReminders, shiftTaskReminders } from "./page-reminder-shift";
-import { doneRule, isDone, settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
+import { doneRule, isDone, type DoneDueSettings } from "@/modules/shared/done-rule";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { notificationFields } from "@/modules/platform/notification-fields";
@@ -129,7 +128,7 @@ export async function setPageReminder(user: Identity, input: unknown, now = Date
   const b = pageReminderInput.parse(input);
   const page = await requirePage(user, b.pageId);
   const rowId = b.rowId || null;
-  if (rowId) await requireRow(user, page.id, rowId);
+  if (rowId) await notificationHooks().recordAccess.requireRow(user, page.id, rowId);
   if (b.timeZone && !validZone(b.timeZone)) throw new HttpError(400, "Ungültige Zeitzone.");
   const zone = b.timeZone || "UTC";
   const at = Math.floor((typeof b.at === "number" ? b.at : Date.parse(b.at)) / MINUTE) * MINUTE;
@@ -193,7 +192,7 @@ export async function listPageReminders(user: Identity, input: unknown) {
       readable.set(r.page_id, page && (await pageRole(user, page)) ? page : null);
     }
     const page = readable.get(r.page_id);
-    if (!page || (r.row_id && !(await mayHear(user.id, page, r.row_id)))) continue;
+    if (!page || (r.row_id && !(await notificationHooks().recordAccess.mayHear(user.id, page, r.row_id)))) continue;
     reminders.push(shape(r, await titleOf(page, r.row_id || null), r.icon || "", await reminderPaused(r, done)));
   }
   return { reminders };
@@ -227,11 +226,8 @@ export async function reminderPaused(reminder: Pick<Stored, "page_id" | "row_id"
   }
   if (!rowId) return false;
   if (!cache.rules.has(reminder.page_id)) {
-    const [db] = await orm.select({ fields: databasesTable.fields, settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, reminder.page_id)).limit(1);
-    let settings: DatabaseSettings = {};
-    try {
-      settings = settingsSchema.parse(JSON.parse(db?.settings || "{}"));
-    } catch {}
+    const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, reminder.page_id)).limit(1);
+    const settings: DoneDueSettings = db ? await notificationHooks().databases.settings(reminder.page_id) : {};
     cache.rules.set(reminder.page_id, db ? doneRule(JSON.parse(db.fields || "[]") as Field[], settings) : null);
   }
   const rule = cache.rules.get(reminder.page_id);
@@ -263,7 +259,7 @@ export async function processPageReminders(now = Date.now()) {
     // Still readable for the person (an active account, the page and the
     // record), and the page not in the trash: else it lapses unseen.
     const deliver =
-      !!page && !page.deleted_at && (!rowId || (await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id))).limit(1)).length > 0) && (await mayHear(reminder.user_id, page, rowId));
+      !!page && !page.deleted_at && (!rowId || (await orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id))).limit(1)).length > 0) && (await notificationHooks().recordAccess.mayHear(reminder.user_id, page, rowId));
     // Its task is done (#1025): kept, but not sent – checked when it is
     // due, so a task ticked off after the reminder was set counts too.
     if (deliver && (await reminderPaused(reminder, cache))) {
@@ -303,9 +299,9 @@ export async function pageReminderRound(onFired: () => void = () => {}, now = Da
     if (await workersPaused()) return true;
     if (await processPageReminders(now)) onFired();
     // The chat's messages sent later and its reminders (#951, modules/chat/chat-extras.ts).
-    if (await (await import("@/modules/chat/chat-extras")).chatDueRound(now)) onFired();
+    if (await notificationHooks().chat.dueRound(now)) onFired();
     // Scheduled meetings (#953): reminders, minutes pages of a series.
-    if (await (await import("@/modules/scheduling/reminders")).schedulingDueRound(now)) onFired();
+    if (await notificationHooks().scheduling.dueRound(now)) onFired();
   } catch (error) {
     console.error("Page reminders failed", error);
   } finally {

@@ -31,17 +31,17 @@ import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protect
 import { spaceUnlocksTable } from "@/modules/platform/db-schema/space-unlocks";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { JOURNAL_TREE as TREE } from "./lock-descendants";
-import { protectingRoot, underProtection } from "./lock-ancestors";
-import { anyProtected, lockedProtectedRoots, protectedRoots, protectedTreeIds, withDescendants } from "./protected-tree";
-import { protectedPages } from "./page-locks-indexes";
+import { protectingRoot, underProtection } from "@/modules/workspaces/lock-ancestors";
+import { anyProtected, lockedProtectedRoots, protectedRoots, protectedTreeIds, withDescendants } from "@/modules/workspaces/protected-tree";
+import { protectedPages } from "@/modules/workspaces/page-locks-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
 import { isGuest, memberRole, pageRole, spaceRole } from "@/modules/workspaces/permissions";
 import type { Identity, Page, Space } from "@/modules/shared/types";
-import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil } from "./page-lock-check";
+import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil } from "@/modules/workspaces/page-lock-check";
 import { PROTECTABLE_KINDS } from "./protected-kinds";
-import { closeUnlockedStreams } from "./unlock-streams";
+import { closeUnlockedStreams } from "@/modules/workspaces/unlock-streams";
 import { pagesChanged } from "@/modules/workspaces/workspace-live";
 
 // Whether a protected space is unlocked in this session (and the wording

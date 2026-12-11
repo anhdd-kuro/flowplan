@@ -146,7 +146,6 @@ registerCallRingHook(async (ring) => {
 // context and who rings – so the app can show the incoming call screen
 // (CallKit, Android's call notification) and join the right call without
 // opening the conversation first. null when the call is over.
-export const RING_TTL_S = 60;
 // The conversation a ring's link (#chat/<conversation>, never a message) names.
 const ringChannel = (link: string) => {
   const place = link.startsWith("#") ? parseChatHash(link) : null;

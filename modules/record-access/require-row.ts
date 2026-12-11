@@ -2,7 +2,7 @@ import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "./row-access";
-import { requireUnlocked } from "@/modules/page-locks/page-lock-check";
+import { requireUnlocked } from "@/modules/workspaces/page-lock-check";
 import type { Identity, Row } from "@/modules/shared/types";
 export async function requireRow(
   user: Identity,

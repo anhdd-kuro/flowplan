@@ -79,29 +79,6 @@ export async function pageShielded(pageId: string) {
   return (await pageShields(pageId)).size > 0;
 }
 export const SHIELDED_FILE ="Diese Datei liegt auf einer geschützten Seite oder in einem Journal mit PIN und lässt sich nur dort verwenden.";
-// A notification about a page behind a PIN its recipient has not entered
-// shows only this instead of its text (inbox, desktop feed, push, e-mail,
-// chat apps): its text may quote a record or a task from there. Security
-// notices (wrong PINs, a reset PIN) keep their text.
-export const LOCKED_NOTICE = "Dieses Journal ist gesperrt.";
-export async function lockedNotification() {
-  // Without any PIN or protected page on the instance nothing is checked.
-  // A notification never comes with a session: those about protected
-  // pages (#950) always show only this notice.
-  const [pin] = await orm.select({ one: sql<number>`1` }).from(journalSettingsTable).where(isNotNull(journalSettingsTable.lock_hash)).limit(1);
-  if (!pin && !(await anyProtected())) return async () => false;
-  const known = new Map<string, boolean>();
-  return async (n: { user_id?: string; page_id: string | null; kind: string | null }, userId = n.user_id || "") => {
-    if (!n.page_id || n.kind === "security" || n.kind === "incident") return false;
-    const key = `${userId}:${n.page_id}`;
-    if (!known.has(key)) {
-      // Raw: read as a Page.
-      const page = await one<Page>("SELECT * FROM pages WHERE id=?", n.page_id);
-      known.set(key, !!page && await journalLocked({ id: userId } as Identity, page));
-    }
-    return known.get(key)!;
-  };
-}
 // Ids of all pages behind a PIN the person has not entered, or below a
 // protected page of a space this session has not unlocked (#950).
 // `titles`: protected pages stay in (search, whose index holds only their

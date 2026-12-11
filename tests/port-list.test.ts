@@ -491,7 +491,7 @@ test("noteWorkerRun is recorded in modules/platform/worker-run-notes.ts at its u
 
 // The lock checks moved out of modules/page-locks/page-locks.ts and
 // modules/page-locks/protected-pages.ts into the leaf
-// modules/page-locks/page-lock-check.ts, which both re-exporting files
+// modules/workspaces/page-lock-check.ts, which both re-exporting files
 // re-export them from. Their upstream origins are lib/journal-extras.ts
 // (the page-locks split's source file) and lib/protected-pages.ts: an
 // upstream edit to a moved name is moved/rewritten in page-lock-check.ts,
@@ -502,7 +502,7 @@ test("noteWorkerRun is recorded in modules/platform/worker-run-notes.ts at its u
 // encryptedPageIds left e2ee-server.ts for e2ee-encrypted.ts at its origin
 // lib/e2ee-server.ts. journalSettings left journal-extras.ts for
 // journal-options.ts (the settings cut), at the same origin.
-test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts at their upstream origins", async () => {
+test("the page-lock checks are recorded in modules/workspaces/page-lock-check.ts at their upstream origins", async () => {
   const { readFileSync } = await import("node:fs");
   const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
   const assigned = conf("modules.json");
@@ -515,7 +515,8 @@ test("the page-lock checks are recorded in modules/page-locks/page-lock-check.ts
   const ENCRYPTED = "modules/workspaces/e2ee-encrypted.ts";
   const forkSets: Record<string, string[]> = {
     "modules/document-model/journal-options.ts": ["journalSettings"],
-    [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "LOCKED_NOTICE", "lockedNotification", "lockedPageIds"],
+    [LOCK]: ["inPinJournal", "pinJournalPageIds", "PIN_JOURNAL_NOT_SHARED", "shieldsCover", "pageShielded", "SHIELDED_FILE", "lockedPageIds"],
+    "modules/notifications/locked-notification.ts": ["LOCKED_NOTICE", "lockedNotification"],
     [CHECK]: ["PROTECTED_LOCKED", "PROTECTED_TOKEN", "spaceUnlocked", "unlockedUntil", "settingsRow", "journalUnlockRow", "PageLock", "pageLock", "journalUnlock", "lockingJournal", "journalLocked", "requireUnlocked"],
     "modules/page-locks/protected-pages.ts": ["spaceProtection", "unlockFor", "unlockSpace"],
     [TREE]: ["anyProtected", "protectedRoots", "withDescendants", "protectedTreeIds", "lockedProtectedRoots"],

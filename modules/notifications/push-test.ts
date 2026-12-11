@@ -27,7 +27,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { ct } from "@/modules/platform/content-locale";
 import { deviceName } from "@/modules/shared/device-name";
 import { focusActive } from "./mobile-focus";
-import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
+import { mobilePushEnabled } from "./push-endpoints";
 import { relayConfig } from "./push-relay";
 import { relaySetup } from "./push-status";
 import { dispatchPush, EXPO_ENDPOINT, RELAY_ENDPOINT } from "./push";
