@@ -327,6 +327,26 @@ type Item = CollectionItem & {
   cells?: Record<string, unknown>;
   fields?: Field[];
 };
+
+function recordProperty(item: Item, foldedName: string) {
+  const field = item.fields?.find((f) => foldName(f.name) === foldedName);
+  if (!field || !item.cells) return null;
+
+  const { type } = field;
+  switch (type) {
+    case "created_at":
+      return { type, value: item.createdAt };
+    case "updated_at":
+      return { type, value: item.updatedAt };
+    case "created_by":
+      return { type, value: item.createdBy };
+    case "updated_by":
+      return { type, value: item.updatedBy };
+    default:
+      return { type, value: item.cells[field.id] };
+  }
+}
+
 export type EvalOptions = {
   timeZone?: string;
   now?: Date;
@@ -581,13 +601,8 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
   const propMatches = async (item: Item, c: Cond): Promise<boolean | null> => {
     const name = foldName(c.name ?? "");
     // A record's own property of that name first.
-    const field = item.fields?.find((f) => foldName(f.name) === name);
-    if (field && item.cells) {
-      const type = field.type as string;
-      const value =
-        type === "created_at" ? item.createdAt : type === "updated_at" ? item.updatedAt : type === "created_by" ? item.createdBy : type === "updated_by" ? item.updatedBy : item.cells[field.id];
-      return valueMatches({ type: (type as PagePropertyType) ?? "text" }, value, c);
-    }
+    const record = recordProperty(item, name);
+    if (record) return valueMatches({ type: (record.type as PagePropertyType) ?? "text" }, record.value, c);
     const def = defIn((item.page as Page).space_id, name);
     if (!def) return defByName.has(name) ? false : null;
     let value: unknown;
@@ -689,12 +704,9 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
       const out: Record<string, string> = {};
       for (const wanted of options.values.slice(0, 20)) {
         const name = foldName(wanted);
-        const field = item.fields?.find((f) => foldName(f.name) === name);
-        if (field && item.cells) {
-          const type = field.type as string;
-          const value =
-            type === "created_at" ? item.createdAt : type === "updated_at" ? item.updatedAt : type === "created_by" ? item.createdBy : type === "updated_by" ? item.updatedBy : item.cells[field.id];
-          out[wanted] = text(type, value);
+        const record = recordProperty(item, name);
+        if (record) {
+          out[wanted] = text(record.type, record.value);
           continue;
         }
         const def = defIn(item.spaceId, name);

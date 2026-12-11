@@ -1868,7 +1868,7 @@
       "to": [
         "tests/query-block.test.ts"
       ],
-      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts."
+      "note": "Japanese default (3c60a0169): the test pins German (enterContentLocale(\"de\"), users.locale 'de' or <html lang=\"de\">), the language of upstream's expected texts. Also keep the fork compatibility case for filtering and displaying visible record cells and creator metadata."
     },
     {
       "from": "tests/row-patch.test.ts",
@@ -4113,7 +4113,7 @@
       "to": [
         "modules/search/collections.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setPosition (new) is the collection_order upsert of append and reorderCollections; evaluateQuery keeps the old row type of rows by assertion. collections and collection_order stay in platform: auth (account deletion, merge, demo) uses them too. Raw: saveSearchAsCollection's and evaluateQuery's SELECT * FROM spaces (read as a Space), evaluateQuery's SELECT p.*,… FROM pages (read as a Page), textMatches (search_index: FTS and the dialect helpers sql.ilike and textMatch). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setPosition (new) is the collection_order upsert of append and reorderCollections; evaluateQuery keeps the old row type of rows by assertion. collections and collection_order stay in platform: auth (account deletion, merge, demo) uses them too. Raw: saveSearchAsCollection's and evaluateQuery's SELECT * FROM spaces (read as a Space), evaluateQuery's SELECT p.*,… FROM pages (read as a Page), textMatches (search_index: FTS and the dialect helpers sql.ilike and textMatch). Port an upstream SQL change into the query; the column names are the SQL's. evaluateQuery shares its reader-visible record-field lookup and metadata values between property filters and result columns in recordProperty."
     },
     {
       "from": "modules/search/search-index.ts",

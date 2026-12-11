@@ -80,6 +80,7 @@ await act({
     { id: "status", name: "Status", type: "select", options: ["Open", "Done"] },
     { id: "who", name: "Assignee", type: "person" },
     { id: "due", name: "Due", type: "date" },
+    { id: "author", name: "Author", type: "created_by" },
     { id: "prio", name: "Priority", type: "select", options: ["High", "Medium", "Low"] },
   ],
   views: (await schemaOf(tasksDb)).views,
@@ -177,6 +178,13 @@ test("pages and records of a filter, as each reader may read them; archived page
   // A reader who may not read the page with the block gets nothing at all.
   const hidden = await page("Leitung intern", secret);
   await assert.rejects(async () => await runQueryBlock(vera, hidden, JSON.stringify({ query: "#Kunde" })), /nicht gefunden|Berechtigung|Kein Zugriff/i);
+});
+
+test("record filters and columns read the same visible cell and creator", async () => {
+  const table = await items({ query: "type:record Priority:High Author:Anna", columns: ["prop:Priority", "prop:Author"] }, vera);
+  assert.deepEqual(table.items.map((item) => [item.title, item.values.Priority, item.values.Author]), [
+    ["Kunde anrufen", "High", "Anna"],
+  ]);
 });
 
 test("columns, sorting, grouping and the limit with “more”", async () => {

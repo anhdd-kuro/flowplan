@@ -2815,7 +2815,7 @@
     },
     "tests/query-block.test.ts": {
       "upstream": "b866b2672544c20d5a53ba3140d9e72af2fd079c",
-      "fork": "3a8f78852e5d89d9e2369a400c534bd4ad75acf5"
+      "fork": "833186025fe1dca48ed20d5a071596905d58414b"
     },
     "tests/record-placeholders.test.ts": {
       "upstream": "429b9d5313d7b7a4a827864b31417b6ea28ababd",
