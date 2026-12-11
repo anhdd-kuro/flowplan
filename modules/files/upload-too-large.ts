@@ -1,5 +1,5 @@
 // The refusal for a file over the upload limit, naming the limit and who
-// can raise it. Cut verbatim out of modules/files/upload-request.ts so a
+// can raise it. Cut verbatim out of modules/databases/upload-request.ts so a
 // caller that only needs the refusal (modules/chat/chat-files.ts) does not
 // load the whole upload request; upload-request re-exports the name.
 import { HttpError } from "@/modules/platform/http-error";

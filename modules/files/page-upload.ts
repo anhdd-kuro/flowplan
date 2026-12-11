@@ -19,7 +19,7 @@ import { sha256Buffer, sha256File } from "./file-hashes";
 
 // The page a file belongs to: an existing one, or one made for it in the
 // same transaction, after the quota checks (a page made from a file,
-// modules/files/file-pages.ts) – a refusal leaves neither page nor file.
+// modules/databases/file-pages.ts) – a refusal leaves neither page nor file.
 export type UploadOwner = Pick<Page, "id" | "workspace_id"> | { workspace_id: string; create: () => Promise<string> };
 
 export async function storeUpload(
@@ -87,7 +87,7 @@ async function store(
           unlinkSync(path);
         } catch {}
         // Cluster mode: out of the bucket again (published below), e.g. when
-        // a later file of the same share is refused (modules/files/file-pages.ts).
+        // a later file of the same share is refused (modules/databases/file-pages.ts).
         void unpublishUpload(file.id).catch(() => {});
       });
       // Cluster mode: into the bucket before the answer (modules/platform/storage.ts).

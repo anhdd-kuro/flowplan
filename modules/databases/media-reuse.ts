@@ -1,6 +1,6 @@
 // The media library's file actions (#947): "Als Eintrag in Datenbank" – a
 // record for the file in a database, as files dropped onto a database view
-// (#905, modules/files/file-records.ts) but with the existing file instead of a new
+// (#905, modules/databases/file-records.ts) but with the existing file instead of a new
 // upload – and "In Seite einfügen" – the file's block (an image, a PDF or
 // a file card, modules/files/file-blocks.ts) at the end of a page or record document.
 // The file stays where it is and is linked to the target (modules/files/file-links.ts).
@@ -9,8 +9,8 @@ import { z } from "zod";
 import { transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { createFileRecord, fileFieldChoiceSchema } from "./file-records";
-import { fileAnswer, linkReadableFile, linkTarget } from "./file-links";
-import { fileBlock } from "./file-blocks";
+import { fileAnswer, linkReadableFile, linkTarget } from "@/modules/files/file-links";
+import { fileBlock } from "@/modules/files/file-blocks";
 import { requireRow } from "@/modules/record-access/require-row";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";

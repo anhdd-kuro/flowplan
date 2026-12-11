@@ -16,24 +16,24 @@ import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { createFilePage, filePagePlace } from "./file-pages";
-import { fileContainers } from "./file-containers";
+import { fileContainers } from "@/modules/files/file-containers";
 import { createFileRecord, fileFieldChoiceOf, resolveFileField } from "./file-records";
-import { placeholderForUpload, storePlaceholder } from "./image-placeholders";
+import { placeholderForUpload, storePlaceholder } from "@/modules/files/image-placeholders";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { imageMimes } from "@/modules/ui/page-appearance";
-import { storeUploadFile } from "./page-upload";
+import { storeUploadFile } from "@/modules/files/page-upload";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { uploadPath } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
-import { sanitizeFileName, stripLocationFile, uploadMime } from "./upload-safety";
-import { reusableFile, sha256File } from "./file-hashes";
-import { fileAnswer, linkFile } from "./file-links";
+import { sanitizeFileName, stripLocationFile, uploadMime } from "@/modules/files/upload-safety";
+import { reusableFile, sha256File } from "@/modules/files/file-hashes";
+import { fileAnswer, linkFile } from "@/modules/files/file-links";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
-import { uploadTooLarge } from "./upload-too-large";
+import { uploadTooLarge } from "@/modules/files/upload-too-large";
 
-export { uploadTooLarge } from "./upload-too-large";
+export { uploadTooLarge } from "@/modules/files/upload-too-large";
 export type UploadFields = { get(name: string): string | undefined; has(name: string): boolean };
 export type UploadedFile = { name: string; type: string; path: string; size: number; head: Buffer };
 
@@ -73,7 +73,7 @@ async function recordTarget(user: Identity, fields: UploadFields) {
   return { p, choice };
 }
 
-// A new page for the file (#569, modules/files/file-pages.ts): where it goes, a
+// A new page for the file (#569, modules/databases/file-pages.ts): where it goes, a
 // space and maybe a page in it.
 export const uploadFilePlace = async (user: Identity, fields: UploadFields) =>
   await filePagePlace(user, { spaceId: fields.get("spaceId"), parentId: fields.get("parentId") || null });

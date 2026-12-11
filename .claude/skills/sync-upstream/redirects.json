@@ -1017,7 +1017,7 @@
     },
     {
       "from": "modules/offline/client-ids.ts",
-      "to": "modules/files/upload-request.ts",
+      "to": "modules/databases/upload-request.ts",
       "names": [
         "claimFileId"
       ]
@@ -1894,7 +1894,7 @@
       ]
     },
     {
-      "from": "modules/files/upload-request.ts",
+      "from": "modules/databases/upload-request.ts",
       "to": "modules/files/upload-too-large.ts",
       "names": [
         "uploadTooLarge"
@@ -3607,7 +3607,7 @@
       "importers": [
         "modules/ai/inbox-sort-read.ts",
         "modules/capture/inbox-sort.ts",
-        "modules/files/file-records.ts",
+        "modules/databases/file-records.ts",
         "modules/tasks/my-task-target.ts"
       ]
     },
@@ -3866,6 +3866,17 @@
         "MANIFEST_LIMIT",
         "MANIFEST_LIMIT_MB",
         "MANIFEST_TOO_LARGE"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/file-duplicates.ts",
+      "to": "modules/files/duplicate-types.ts",
+      "names": [
+        "DuplicateGroup",
+        "MergeBlocker"
+      ],
+      "importers": [
+        "modules/files/ui/media-duplicates.tsx"
       ]
     }
   ],

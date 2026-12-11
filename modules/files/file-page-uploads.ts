@@ -1,7 +1,7 @@
 // Files uploaded straight into a space from the web app (#569): a file
 // dropped on the sidebar's tree, "Datei hochladen …" in "Neue Seite" and
 // in a space's menu, the media view's upload. Each file becomes a page of
-// its own (POST /api/upload, purpose "page", modules/files/file-pages.ts). The files
+// its own (POST /api/upload, purpose "page", modules/databases/file-pages.ts). The files
 // go up one after the other, in the order they were chosen, each with its
 // progress and a cancel button (as in documents, #561); a refused file
 // does not stop the next. Kept apart from React (modules/files/ui/

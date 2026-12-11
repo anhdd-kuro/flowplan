@@ -1,7 +1,7 @@
 // Files through MCP (#924, modules/mcp/mcp.ts): upload_file takes a file as base64
 // or from a public https address and stores it the way an upload in the
 // browser does – the same function as POST /api/upload (acceptUpload,
-// modules/files/upload-request.ts): edit rights on the page, the person's largest
+// modules/databases/upload-request.ts): edit rights on the page, the person's largest
 // upload, the workspace's quota and the person's storage (checked again
 // with the insert), the type from the content (SVG, HTML and anything a
 // browser could run become a plain download, modules/files/upload-safety.ts), a
@@ -32,7 +32,7 @@ import { safeFetch } from "@/modules/platform/safe-fetch";
 import { uploadsDir } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
-import { acceptUpload, uploadTooLarge, type UploadFields } from "@/modules/files/upload-request";
+import { acceptUpload, uploadTooLarge, type UploadFields } from "@/modules/databases/upload-request";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
 
 // The body limit of the MCP endpoint (app/api/mcp/handler.ts).

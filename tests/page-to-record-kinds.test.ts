@@ -2,7 +2,7 @@
 // (#905): a file page's file goes into a Files property (chosen, the only
 // one, or a new one), a whiteboard becomes a record's sub-page, a database
 // is refused; dropped files become records with the default template
-// (modules/databases/page-to-record.ts, modules/files/file-records.ts, modules/files/upload-request.ts).
+// (modules/databases/page-to-record.ts, modules/databases/file-records.ts, modules/databases/upload-request.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -18,9 +18,9 @@ const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withContentLocale } = await import("../modules/platform/content-locale");
-const F = await import("../modules/files/file-pages");
+const F = await import("../modules/databases/file-pages");
 const { pageToRecordPlan, soleFileId } = await import("../modules/databases/page-to-record");
-const { acceptUpload, checkUploadFields } = await import("../modules/files/upload-request");
+const { acceptUpload, checkUploadFields } = await import("../modules/databases/upload-request");
 const { uploadPath } = await import("../modules/platform/storage");
 const { htmlState } = await import("../modules/document-model/document-server");
 

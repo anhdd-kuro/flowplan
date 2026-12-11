@@ -7,9 +7,9 @@
 // to the trash, so nothing is lost if the move was a mistake.
 //
 // Other kinds of pages (#905):
-// - a file page (a document that is only its file, modules/files/file-pages.ts) goes
+// - a file page (a document that is only its file, modules/databases/file-pages.ts) goes
 //   the same way, but its file goes into a Files property of the database
-//   (modules/files/file-records.ts: chosen, the only one, or a new one); the file
+//   (modules/databases/file-records.ts: chosen, the only one, or a new one); the file
 //   keeps its id and bytes. The block the page showed it with – a picture,
 //   a PDF, a player or another card – also opens the record's document
 //   (#930), the same node with the same file: two references to one stored
@@ -47,7 +47,7 @@ import { moveSurfaces } from "@/modules/document-model/page-ink-surfaces";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { htmlJson } from "@/modules/document-model/document-server";
 import { fileIdOf } from "@/modules/database-model/file-cells";
-import { createFileRecord, fileFieldOptions, type FileFieldChoice } from "@/modules/files/file-records";
+import { createFileRecord, fileFieldOptions, type FileFieldChoice } from "@/modules/databases/file-records";
 import type { FileBlock } from "@/modules/files/file-blocks";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import type { Page } from "@/modules/shared/types";

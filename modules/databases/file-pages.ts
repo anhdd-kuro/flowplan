@@ -22,11 +22,11 @@ import { HttpError } from "@/modules/platform/http-error";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, htmlState, jsonHtml } from "@/modules/document-model/document-server";
-import { fileBlock, filePageTitle } from "./file-blocks";
+import { fileBlock, filePageTitle } from "@/modules/files/file-blocks";
 import { kindModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { storeUpload, storeUploadFile } from "./page-upload";
+import { storeUpload, storeUploadFile } from "@/modules/files/page-upload";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import type { Identity, Space } from "@/modules/shared/types";
 

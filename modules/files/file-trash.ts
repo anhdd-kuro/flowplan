@@ -68,7 +68,7 @@ async function trash(user: Identity, file: Pick<FileRow, "id" | "page_id" | "nam
 }
 
 // Into the trash without further checks: merging duplicates (#947,
-// modules/files/file-duplicates.ts) checks the rights itself.
+// modules/whiteboards/file-duplicates.ts) checks the rights itself.
 export const moveFileToTrash = trash;
 
 // Refuses when any of the files is still used (modules/workspaces/file-usage.ts), the

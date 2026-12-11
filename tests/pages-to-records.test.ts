@@ -17,7 +17,7 @@ process.env.FLOWPLAN_OCR = "0";
 const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const F = await import("../modules/files/file-pages");
+const F = await import("../modules/databases/file-pages");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

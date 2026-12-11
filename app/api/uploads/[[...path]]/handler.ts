@@ -27,7 +27,7 @@ import { readJsonLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { uploadsDir } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
-import { acceptUpload, checkUploadStart, uploadTooLarge } from "@/modules/files/upload-request";
+import { acceptUpload, checkUploadStart, uploadTooLarge } from "@/modules/databases/upload-request";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 
 const noStore = { headers: { "Cache-Control": "private, no-store" } };

@@ -1,5 +1,5 @@
 // Files uploaded straight into a space (#569): one page per file, a normal
-// document with the file's block (modules/files/file-pages.ts, modules/files/file-blocks.ts),
+// document with the file's block (modules/databases/file-pages.ts, modules/files/file-blocks.ts),
 // from the web app's upload (purpose "page") and the phone's share sheet
 // (POST /api/mobile/capture/save, place "pages").
 import { test } from "node:test";
@@ -20,7 +20,7 @@ const { registerMobileDevice } = await import("../modules/mobile/mobile-devices"
 const { withContentLocale } = await import("../modules/platform/content-locale");
 const { widgetUser } = await import("../modules/mobile/mobile-widgets");
 const { fileBlock, filePageTitle } = await import("../modules/files/file-blocks");
-const F = await import("../modules/files/file-pages");
+const F = await import("../modules/databases/file-pages");
 const C = await import("../modules/mobile/mobile-capture");
 const { uploadPath } = await import("../modules/platform/storage");
 const route = await import("../app/api/mobile/capture/[action]/handler");

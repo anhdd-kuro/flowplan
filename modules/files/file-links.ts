@@ -2,7 +2,7 @@
 // ("Aus der Mediathek" in the image and file blocks, the cover dialog, @
 // mentions, "In Seite einfügen", "Als Eintrag in Datenbank"), reused on
 // upload instead of a second copy (modules/files/file-hashes.ts), or kept by merging
-// duplicates (modules/files/file-duplicates.ts). The file stays one file – same id,
+// duplicates (modules/whiteboards/file-duplicates.ts). The file stays one file – same id,
 // same owner page, stored once, counted once.
 //
 // Rights. A file is served (GET /api/files/<id>, modules/files/file-access.ts) to

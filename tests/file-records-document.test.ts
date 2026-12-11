@@ -19,10 +19,10 @@ process.env.FLOWPLAN_OCR = "0";
 const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { acceptUpload } = await import("../modules/files/upload-request");
+const { acceptUpload } = await import("../modules/databases/upload-request");
 const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const { workspaceBytes } = await import("../modules/instance/workspace-quota");
-const { shownBlockOf } = await import("../modules/files/file-records");
+const { shownBlockOf } = await import("../modules/databases/file-records");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

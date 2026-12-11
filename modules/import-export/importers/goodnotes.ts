@@ -202,7 +202,7 @@ export async function parseGoodNotes(files: Map<string, Buffer>, title = "GoodNo
 }
 
 // The import tree of file pages (#936): one page per PDF, as a PDF dropped
-// on the sidebar gives (modules/files/file-pages.ts) – titled by the file name
+// on the sidebar gives (modules/databases/file-pages.ts) – titled by the file name
 // (filePageTitle), the PDF's block (its viewer) and an empty line below it.
 // The writer stores the file with the import's checks (type from the
 // content, name sanitised, the workspace's quota and the person's storage).

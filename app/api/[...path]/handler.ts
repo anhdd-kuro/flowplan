@@ -90,7 +90,7 @@ import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/document
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { storeUpload } from "@/modules/files/page-upload";
-import { acceptUpload, checkUploadFields, uploadTooLarge } from "@/modules/files/upload-request";
+import { acceptUpload, checkUploadFields, uploadTooLarge } from "@/modules/databases/upload-request";
 import { createTemplate, libraryFile } from "@/modules/notebooks/notebook-library";
 import { FONT_LIMITS, fontResponse, uploadWorkspaceFont, workspaceFontFile } from "@/modules/appearance/workspace-fonts";
 import {
@@ -149,7 +149,7 @@ import { sessionSettings } from "@/modules/auth/session-policy";
 import { mySecurity, type MySecurity } from "@/modules/auth/my-security";
 import { htmlScriptsList } from "@/modules/viewers/html-scripts-trust";
 import { pageToRecordPlan } from "@/modules/databases/page-to-record";
-import { fileFieldOptions } from "@/modules/files/file-records";
+import { fileFieldOptions } from "@/modules/databases/file-records";
 import { tasksToDatabasePlan } from "@/modules/tasks/tasks-to-database";
 import { recordToPagePlan } from "@/modules/databases/record-to-page";
 import { importTracker } from "@/modules/import-export/tracker-import";
@@ -1363,9 +1363,9 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
     // modules/publishing/public-sharing.ts), for the share dialogs.
     if (path.length === 1 && path[0] === "public-sharing")
       return NextResponse.json(await publicSharingStatus(user), { headers: { "Cache-Control": "no-store" } });
-    // Duplicates in the media library (#947, modules/files/file-duplicates.ts).
+    // Duplicates in the media library (#947, modules/whiteboards/file-duplicates.ts).
     if (path.length === 2 && path[0] === "media" && path[1] === "duplicates") {
-      const { duplicateGroups } = await import("@/modules/files/file-duplicates");
+      const { duplicateGroups } = await import("@/modules/whiteboards/file-duplicates");
       return NextResponse.json(
         await duplicateGroups(user, z.uuid().parse(url.searchParams.get("workspace")), {
           kind: z
@@ -2690,7 +2690,7 @@ async function handlePOST(
       // Streamed (modules/files/multipart-stream.ts): the file goes to a temporary
       // file as it arrives, never into memory – uploads of up to 10 GB.
       // Larger files come in parts (/api/uploads, modules/files/chunked-upload.ts,
-      // #862); both end in acceptUpload (modules/files/upload-request.ts).
+      // #862); both end in acceptUpload (modules/databases/upload-request.ts).
       const maxUpload = await maxUploadMbFor(user);
       const tooLarge = () => uploadTooLarge(maxUpload, user);
       // Refused before the body is read (the form's fields add a little);

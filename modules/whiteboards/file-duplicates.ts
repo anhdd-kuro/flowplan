@@ -35,11 +35,12 @@ import { whiteboardPrivatePartsTable } from "@/modules/platform/db-schema/whiteb
 import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
-import { deleteBlockedFor, mediaEntries, type MediaItem, type MediaKind } from "./media-library";
+import { deleteBlockedFor, mediaEntries, type MediaItem, type MediaKind } from "@/modules/files/media-library";
+import type { DuplicateGroup, MergeBlocker } from "@/modules/files/duplicate-types";
 import { fileUses } from "@/modules/workspaces/file-usage";
-import { hashPendingFiles } from "./file-hashes";
-import { linkFile } from "./file-links";
-import { moveFileToTrash } from "./file-trash";
+import { hashPendingFiles } from "@/modules/files/file-hashes";
+import { linkFile } from "@/modules/files/file-links";
+import { moveFileToTrash } from "@/modules/files/file-trash";
 import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { inPinJournal, journalLocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
@@ -48,32 +49,6 @@ import type { Identity, Page } from "@/modules/shared/types";
 
 const uuid = z.string().uuid();
 export const MERGE_MAX = 100;
-
-export type MergeBlocker = {
-  // The page (absent when the person may not read it, or for the workspace's settings).
-  pageId?: string;
-  title?: string;
-  reason: "locked" | "read-only" | "unreadable" | "workspace";
-};
-export type DuplicateGroup = {
-  key: string;
-  // Oldest first.
-  files: MediaItem[];
-  // Exact groups only: whether this person may merge it, and what blocks it.
-  canMerge?: boolean;
-  blockers?: MergeBlocker[];
-  // Exact groups only: the files with annotations (ids), and the file that
-  // stays by default – the annotated one, else the oldest. With exactly one
-  // annotated file only it may stay.
-  annotated?: string[];
-  keepId?: string;
-  // Two or more files with annotations: never merged. The pages showing
-  // them (their own pages and those using them) that this person may read,
-  // the others only counted.
-  blocked?: "annotations";
-  annotationPages?: { pageId: string; title: string }[];
-  annotationPagesHidden?: number;
-};
 
 // Files with annotations: non-empty ink on the PDF (file_ink,
 // modules/pdf/ink-store.ts – also the PDFs attached to a notebook, annotated in the
@@ -268,7 +243,7 @@ async function rewriteBoard(page: Page, from: string, to: string) {
       });
     });
     if (Y.encodeStateAsUpdate(doc, vector).length <= 2) return;
-    const { whiteboardItems, whiteboardSummary, boardChanged } = await import("@/modules/whiteboards/whiteboard");
+    const { whiteboardItems, whiteboardSummary, boardChanged } = await import("./whiteboard");
     await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
     await orm.update(documentsTable).set({ html: whiteboardSummary(whiteboardItems(doc)) }).where(eq(documentsTable.page_id, page.id));
     boardChanged(page.id);
@@ -337,7 +312,7 @@ export async function mergeFiles(user: Identity, input: Record<string, unknown>)
     .where(inArray(f.id, ids))) as { id: string; page_id: string; name: string; sha256: string | null; deleted_at: string | null }[];
   if (files.length !== ids.length || files.some((f) => f.deleted_at)) throw new HttpError(404, "Datei fehlt.");
   // Each one readable by this person (as GET /api/files/<id>).
-  const { readableFile } = await import("./file-access");
+  const { readableFile } = await import("@/modules/files/file-access");
   for (const file of files) await readableFile(user, file.id);
   const owners = new Map<string, Page>();
   for (const file of files) {

@@ -1,7 +1,7 @@
 // Files as records of a database (#905): a file page moved into a database
 // ("In Datenbank verschieben …", modules/databases/page-to-record.ts) and files dropped
 // from the device onto a database view (POST /api/upload, purpose
-// "record", modules/files/upload-request.ts). Both put the file into a "Dateien &
+// "record", modules/databases/upload-request.ts). Both put the file into a "Dateien &
 // Medien" property of the database:
 //
 // - `fileField`: this one (it must be a Files property the person may change),
@@ -28,7 +28,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { writable } from "@/modules/record-access/page-writable";
-import { fileBlock, filePageTitle, type FileBlock } from "./file-blocks";
+import { fileBlock, filePageTitle, type FileBlock } from "@/modules/files/file-blocks";
 import { htmlJson, jsonHtml } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import type { Field, Identity, Page } from "@/modules/shared/types";
