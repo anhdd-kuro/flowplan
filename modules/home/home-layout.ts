@@ -57,23 +57,21 @@ export async function homeLayout(user: Pick<Identity, "id">, workspaceId: string
   const own = await stored(user.id, workspaceId);
   const personal = await stored(user.id, "");
   const team = await teamStored(workspaceId);
-  const below: { layout: HomeLayout; source: Exclude<HomeSource, "workspace">; at: number | null } = personal
-    ? { layout: parseLayout(personal.layout), source: "personal", at: personal.updated_at }
-    : team
-      ? { layout: parseLayout(team.layout), source: "team", at: team.updated_at }
-      : { layout: defaultLayout(), source: "builtin", at: null };
-  if (own)
-    return {
-      layout: parseLayout(own.layout),
-      source: "workspace",
-      fallback: below.layout,
-      fallbackSource: below.source,
-      teamDefault: !!team,
-      updatedAt: own.updated_at,
-    };
-  // Without an own layout, "Reset" goes one step further down.
-  const next = below.source === "personal" ? (team ? { layout: parseLayout(team.layout), source: "team" as const } : { layout: defaultLayout(), source: "builtin" as const }) : below.source === "team" ? { layout: defaultLayout(), source: "builtin" as const } : below;
-  return { layout: below.layout, source: below.source, fallback: next.layout, fallbackSource: next.source, teamDefault: !!team, updatedAt: below.at };
+  const defaults = [
+    personal && { source: "personal" as const, row: personal },
+    team && { source: "team" as const, row: team },
+  ].filter((entry) => !!entry);
+  const current = own ? { source: "workspace" as const, row: own } : defaults.shift();
+  const fallback = defaults[0];
+  const fallbackLayout = fallback ? parseLayout(fallback.row.layout) : defaultLayout();
+  return {
+    layout: current ? parseLayout(current.row.layout) : fallbackLayout,
+    source: current?.source ?? "builtin",
+    fallback: fallbackLayout,
+    fallbackSource: fallback?.source ?? "builtin",
+    teamDefault: !!team,
+    updatedAt: current?.row.updated_at ?? null,
+  };
 }
 
 function checkedJson(layout: HomeLayout) {
