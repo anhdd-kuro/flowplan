@@ -1,19 +1,18 @@
 // Pages going into another space along with something else – a record's
 // sub-pages (modules/databases/record-pages.ts), a sub-space's pages into
-// its parent (./subspace-empty.ts): a protected one among them only for a
-// session that has its space unlocked (as page.move, which checks every
-// page), and only where a protection password keeps it shut. Otherwise
-// whoever manages the target space could set a password of their own and
-// read it. The three declarations are verbatim copies of
-// modules/page-locks/protected-pages.ts (spaceProtection,
-// requireProtectionIn, requireProtectedMovable), whose module the
-// callers here must not load; the password machinery itself stays there.
+// its parent (modules/workspaces/subspace-empty.ts): a protected one among
+// them only for a session that has its space unlocked (as page.move, which
+// checks every page), and only where a protection password keeps it shut.
+// Otherwise whoever manages the target space could set a password of their
+// own and read it. Cut verbatim out of ./protected-pages.ts, which
+// re-exports the three, so that those callers need not load the password
+// machinery of that module; their own import closure does not reach it.
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protection";
-import { protectedPages } from "@/modules/page-locks/page-locks-indexes";
-import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked } from "@/modules/page-locks/page-lock-check";
+import { protectedPages } from "./page-locks-indexes";
+import { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked } from "./page-lock-check";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 
@@ -38,8 +37,8 @@ export async function requireProtectionIn(pageIds: string[], spaceId: string) {
 }
 // Pages that go into another space along with something else – a record's
 // sub-pages (modules/databases/record-pages.ts), a sub-space's pages into its parent
-// (modules/workspaces/subspaces.ts): a protected one among them only for a
-// session that has its space unlocked (as page.move, which checks every page), and only
+// (modules/workspaces/subspaces.ts): a protected one among them only for a session that
+// has its space unlocked (as page.move, which checks every page), and only
 // where a protection password keeps it shut. Otherwise whoever manages
 // the target space could set a password of their own and read it.
 export async function requireProtectedMovable(user: Identity, pageIds: string[], spaceId: string) {

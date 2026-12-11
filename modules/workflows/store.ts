@@ -35,8 +35,10 @@ import { instanceAiSettings } from "@/modules/ai/settings";
 import { issueMessage, outgoing, parseGraph, type GraphIssue, type WorkflowGraph } from "./graph";
 import { draftGraph, graphSummary, writeGraph } from "./draft";
 import { createWorkflowRecord, hashGraph } from "./workflow-record";
+import { hasWorkflowRecord } from "./workflow-exists";
 
 export { createWorkflowRecord, hashGraph } from "./workflow-record";
+export { hasWorkflowRecord } from "./workflow-exists";
 import { automationToGraph } from "./legacy";
 import { hasErrors, validateGraph } from "./validate";
 import { needsUntrustedSetting } from "./provenance";
@@ -72,8 +74,6 @@ export async function requireWorkflow(user: Identity, pageId: string, write = fa
   if (!(await hasWorkflowRecord(page.id))) await createWorkflowRecord(page.id, page.workspace_id, user.id);
   return page;
 }
-const hasWorkflowRecord = async (pageId: string) =>
-  (await orm.select({ one: sql`1` }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1)).length > 0;
 // raw: the whole workflow row (WorkflowRow) is handed on, last_events and settings included.
 const workflowRow = async (pageId: string) => (await one<WorkflowRow & { activated_at: number | null; paused_at: number | null; pause_reason: string; last_events: string; updated_at: number }>("SELECT * FROM workflows WHERE page_id=?", pageId))!;
 

@@ -11,7 +11,7 @@ import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { spaceRole } from "./permissions";
 import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documents/meta-scope-server";
-import { requireProtectedMovable } from "./protected-move";
+import { requireProtectedMovable } from "@/modules/page-locks/protected-move";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 const json = (list: string[]) => JSON.stringify(list);

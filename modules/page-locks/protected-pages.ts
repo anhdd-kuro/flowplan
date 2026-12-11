@@ -49,6 +49,12 @@ import { pagesChanged } from "@/modules/workspaces/workspace-live";
 // which the lock checks import without loading this module; re-exported
 // here for this module's callers.
 export { PROTECTED_LOCKED, PROTECTED_TOKEN, spaceUnlocked, unlockedUntil };
+// The space's protection password and the checks for pages going into
+// another space live in ./protected-move.ts, which the record pages and
+// the sub-space emptying import without loading this module; re-exported
+// here for this module's callers.
+import { spaceProtection } from "./protected-move";
+export { requireProtectedMovable, requireProtectionIn, spaceProtection } from "./protected-move";
 // The protected pages of a workspace and their trees live in
 // ./protected-tree.ts, which ./page-locks.ts imports without loading this
 // module; re-exported here for this module's callers.
@@ -72,12 +78,6 @@ export const protectionPasswordSchema = z
   .min(8, "Das Schutzpasswort hat mindestens 8 Zeichen.")
   .max(200, "Das Schutzpasswort hat höchstens 200 Zeichen.");
 
-type ProtectionRow = { space_id: string; hash: string; set_by: string | null; set_at: number };
-export async function spaceProtection(spaceId: string | null | undefined) {
-  if (!spaceId) return undefined;
-  const [row]: (ProtectionRow | undefined)[] = await orm.select().from(spaceProtectionTable).where(eq(spaceProtectionTable.space_id, spaceId)).limit(1);
-  return row;
-}
 function passwordHash(password: string, salt = randomBytes(16).toString("hex")) {
   return `${salt}:${scryptSync(password.normalize("NFC"), salt, 32).toString("hex")}`;
 }
@@ -404,36 +404,6 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
 }
 // ---- Moving and copying ----
 
-// Pages going into another space: a protected one among them needs a
-// protection password there, or it would stay shut for good.
-export async function requireProtectionIn(pageIds: string[], spaceId: string) {
-  for (let i = 0; i < pageIds.length; i += 500) {
-    const part = pageIds.slice(i, i + 500);
-    if ((await orm.select({ one: sql`1` }).from(pagesTable).where(and(inArray(pagesTable.id, part), protectedPages())).limit(1)).length) {
-      if (!(await spaceProtection(spaceId)))
-        throw new HttpError(409, "Geschützte Seiten lassen sich nur in einen Bereich mit Schutzpasswort verschieben.");
-      return;
-    }
-  }
-}
-// Pages that go into another space along with something else – a record's
-// sub-pages (modules/databases/record-pages.ts), a sub-space's pages into its parent
-// (modules/workspaces/subspaces.ts): a protected one among them only for a session that
-// has its space unlocked (as page.move, which checks every page), and only
-// where a protection password keeps it shut. Otherwise whoever manages
-// the target space could set a password of their own and read it.
-export async function requireProtectedMovable(user: Identity, pageIds: string[], spaceId: string) {
-  let marked = false;
-  for (let i = 0; i < pageIds.length; i += 500) {
-    const part = pageIds.slice(i, i + 500);
-    const spaces = (await orm.selectDistinct({ space_id: pagesTable.space_id }).from(pagesTable).where(and(inArray(pagesTable.id, part), protectedPages()))) as { space_id: string }[];
-    for (const page of spaces) {
-      marked = true;
-      if (!(await spaceUnlocked(user, page.space_id))) throw new HttpError(423, user.apiScope ? PROTECTED_TOKEN : PROTECTED_LOCKED);
-    }
-  }
-  if (marked) await requireProtectionIn(pageIds, spaceId);
-}
 // After copying pages (modules/documents/page-tree.ts duplicatePages; the copier has
 // unlocked every source): the copies of protected pages are protected too.
 // Copied into a space without a password (a duplicated space), that space

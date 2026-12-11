@@ -23,7 +23,7 @@ import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { trashPageTree } from "@/modules/documents/page-trash-tree";
 import { purgePages } from "@/modules/workspaces/page-purge";
-import { requireProtectedMovable } from "@/modules/workspaces/protected-move";
+import { requireProtectedMovable } from "@/modules/page-locks/protected-move";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { applyMovePlan, moveForeignMeta } from "@/modules/documents/meta-scope-server";
 import { filterAsync } from "@/modules/shared/each-async";

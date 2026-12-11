@@ -2296,7 +2296,7 @@
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
-      "to": "modules/workspaces/protected-move.ts",
+      "to": "modules/page-locks/protected-move.ts",
       "names": [
         "requireProtectedMovable",
         "requireProtectionIn",
@@ -2305,6 +2305,16 @@
       "importers": [
         "modules/databases/record-pages.ts",
         "modules/workspaces/subspace-empty.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "to": "modules/workflows/workflow-exists.ts",
+      "names": [
+        "hasWorkflowRecord"
+      ],
+      "importers": [
+        "modules/documents/page-trash-tree.ts"
       ]
     }
   ],

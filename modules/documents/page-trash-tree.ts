@@ -5,7 +5,7 @@
 // load the workflow store: the workflow pause itself is loaded with
 // import() as before, from ./run-control's home
 // (modules/workflows/run-control.ts pauseWorkflow), and the record check
-// is the store's own (modules/workflows/store.ts hasWorkflowRecord).
+// is the store's own (modules/workflows/workflow-exists.ts hasWorkflowRecord).
 import { eq, or, sql } from "drizzle-orm";
 import { all, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -14,16 +14,13 @@ import { publicationPagesTable } from "@/modules/platform/db-schema/publication-
 import { publicationsTable } from "@/modules/platform/db-schema/publications";
 import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
-import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { hasWorkflowRecord } from "@/modules/workflows/workflow-exists";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share-revoke";
 import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { forEachAsync } from "@/modules/shared/each-async";
 import type { Identity } from "@/modules/shared/types";
-
-const hasWorkflowRecord = async (pageId: string) =>
-  (await orm.select({ one: sql`1` }).from(workflowsTable).where(eq(workflowsTable.page_id, pageId)).limit(1)).length > 0;
 
 // The pages moved to the trash, all with the same date (`deletedAt`), so
 // restoring brings them back together. Sub-pages already in the trash stay
