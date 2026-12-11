@@ -30,6 +30,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { RowAccess, rowAccessSummary } from "@/modules/databases/ui/row-access";
 import TicketThread from "@/modules/forms/ui/ticket-thread";
+import { RecordRecurrence } from "@/modules/databases/ui/record-recurrence";
 import { RecordRepeat } from "@/modules/databases/ui/record-repeat";
 import { CalendarEventSettings } from "@/modules/calendar/ui/calendar-event-settings";
 import { DatabaseTools } from "./database-tools";
@@ -278,9 +279,6 @@ import type { Backlink } from "@/modules/databases/relation-backlinks";
 import {
   parseRecurrence,
   parseRepeat,
-  recurrenceLabels,
-  recurrenceText,
-  type Recurrence,
 } from "@/modules/shared/recurrence";
 import {
   dateFormats,
@@ -3619,142 +3617,6 @@ function DatabaseViewBody({
     );
   }
 
-  function recurrenceControl(row: Row) {
-    const rule = parseRecurrence(row.recurrence);
-    const save = (next: Recurrence | null) =>
-      act({
-        action: "row.recurrence",
-        rowId: row.id,
-        version: row.version,
-        recurrence: next,
-      });
-    const base: Recurrence = rule || { freq: "weekly", interval: 1 };
-    return (
-      <div className="row-property recurrence-property">
-        <span className="row-property-name">
-          <RecurrenceIcon size={13} aria-hidden />
-          <span className="row-property-label">{t("Wiederholung", "Recurrence")}</span>
-        </span>
-        {rowEditable(row) ? (
-          // Compact like the properties (#519, #521): the rule as text,
-          // its controls on click.
-          <span className="row-property-value">
-            <RecordPropertyValue
-              name={t("Wiederholung", "Recurrence")}
-              autoOpen={openExtra === "recurrence"}
-              text={rule ? recurrenceText(rule, t) : ""}
-              emptyText={t("Keine", "None")}
-              display={rule ? recurrenceText(rule, t) : null}
-              editor={() => (
-                <span className="recurrence-choice">
-                  <Select
-                    aria-label={t("Wiederholung", "Recurrence")}
-                    disabled={!rowEditable(row)}
-                    value={rule?.freq || ""}
-                    onChange={(e) =>
-                      void save(
-                        e.target.value
-                          ? { ...base, freq: e.target.value as Recurrence["freq"] }
-                          : null,
-                      )
-                    }
-                  >
-                    <option value="">{t("Keine", "None")}</option>
-                    {Object.entries(recurrenceLabels).map(([key, [label]]) => (
-                      <option key={key} value={key}>
-                        {t(label)}
-                      </option>
-                    ))}
-                  </Select>
-                  {rule && (
-                    <>
-                      <label>
-                        {t("Alle", "Every")}
-                        <input
-                          type="number"
-                          min={1}
-                          max={99}
-                          aria-label={t("Wiederholungsintervall", "Recurrence interval")}
-                          disabled={!rowEditable(row)}
-                          defaultValue={rule.interval}
-                          onBlur={(e) => {
-                            const interval = Math.min(
-                              99,
-                              Math.max(1, Math.round(Number(e.target.value) || 1)),
-                            );
-                            if (interval !== rule.interval)
-                              void save({ ...rule, interval });
-                          }}
-                        />
-                        {t(recurrenceLabels[rule.freq][1])}
-                      </label>
-                      <label>
-                        {t("Endet", "Ends")}
-                        <input
-                          type="date"
-                          aria-label={t("Wiederholung endet am", "Recurrence ends on")}
-                          disabled={!rowEditable(row)}
-                          defaultValue={rule.until || ""}
-                          onBlur={(e) => {
-                            const until = e.target.value || undefined;
-                            if (until !== rule.until)
-                              void save({ ...rule, count: undefined, until });
-                          }}
-                        />
-                      </label>
-                      <label>
-                        {t("Termin auslassen", "Skip occurrence")}
-                        <input
-                          type="date"
-                          aria-label={t("Termin auslassen am", "Skip occurrence on")}
-                          disabled={!rowEditable(row)}
-                          onChange={(e) => {
-                            const date = e.target.value;
-                            e.target.value = "";
-                            if (date && !rule.exclude?.includes(date))
-                              void save({
-                                ...rule,
-                                exclude: [...(rule.exclude || []), date].sort(),
-                              });
-                          }}
-                        />
-                      </label>
-                      {!!rule.exclude?.length && (
-                        <span className="recurrence-exclusions">
-                          {rule.exclude.map((date) => (
-                            <button
-                              key={date}
-                              type="button"
-                              className="chip"
-                              disabled={!rowEditable(row)}
-                              aria-label={t(`${date} wieder einplanen`, `Schedule ${date} again`)}
-                              onClick={() =>
-                                void save({
-                                  ...rule,
-                                  exclude: rule.exclude!.filter((d) => d !== date),
-                                })
-                              }
-                            >
-                              {date} ×
-                            </button>
-                          ))}
-                        </span>
-                      )}
-                      <small className="muted">{recurrenceText(rule, t)}</small>
-                    </>
-                  )}
-                </span>
-              )}
-            />
-          </span>
-        ) : (
-          <span className="record-value readonly">
-            {rule ? recurrenceText(rule, t) : <span className="record-value-empty">{t("Keine", "None")}</span>}
-          </span>
-        )}
-      </div>
-    );
-  }
   // A date's reminder (#521): what it is set to, the offsets that fit the
   // date, a hint, and how to change it; null without a date or reminder.
   function reminderModel(row: Row, field: Field) {
@@ -8397,7 +8259,9 @@ function DatabaseViewBody({
                         />
                       )}
                       {f.type === "date" && !phoneRecord && reminderControl(selected, f)}
-                      {f.id === firstDateId && dateExtras?.recurrence && recurrenceControl(selected)}
+                      {f.id === firstDateId && dateExtras?.recurrence && (
+                        <RecordRecurrence row={selected} editable={!!rowEditable(selected)} act={act} autoOpen={openExtra === "recurrence"} />
+                      )}
                       {f.id === firstDateId && dateExtras?.repeat && (
                         <RecordRepeat row={selected} fields={fields} editable={!!rowEditable(selected)} act={act} autoOpen={openExtra === "repeat"} />
                       )}
