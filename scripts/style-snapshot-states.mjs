@@ -1543,6 +1543,63 @@ const diagramBoard = async (page, ctx) => {
   await visible(wb.locator(".wb-item.wb-timeline"));
   return wb;
 };
+// Two linked screens, a missing destination and a video in a table cell.
+const playerBoardTitle = "Prototype screens";
+const playerPrepare = async (command, ids, admin) => {
+  if (ids.playerBoardId) return;
+  await purgeFixtures(command, admin, [playerBoardTitle]);
+  const { workspaceId, spaceId } = ids;
+  const board = await command({ action: "page.create", workspaceId, spaceId, title: playerBoardTitle, kind: "whiteboard" });
+  const { whiteboard } = await (await admin.api.get(`/api/pages/${board.id}`)).json();
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, Buffer.from(whiteboard.state, "base64"));
+  const before = Y.encodeStateVector(doc);
+  const items = {
+    start: { type: "frame", x: 0, y: 0, w: 320, h: 180, text: "Start" },
+    finish: { type: "frame", x: 340, y: 0, w: 320, h: 180, text: "Finish" },
+    next: { type: "sticky", x: 20, y: 30, w: 100, h: 100, text: "Next", proto: "frame:finish" },
+    broken: { type: "sticky", x: 160, y: 30, w: 100, h: 100, text: "Missing", proto: "frame:missing" },
+    table: { type: "table", x: 0, y: 220, w: 320, h: 100, cells: [["https://vimeo.com/12345678"]] },
+  };
+  for (const [id, props] of Object.entries(items)) doc.getMap("items").set(id, new Y.Map(Object.entries(props)));
+  await command({ action: "whiteboard.sync", pageId: board.id, generation: whiteboard.generation, update: Buffer.from(Y.encodeStateAsUpdate(doc, before)).toString("base64") });
+  const at = new Date(FIXED_TIME.getTime() - 5000).toISOString().slice(0, 19).replace("T", " ");
+  inDatabase(admin, (db) => db.prepare("UPDATE pages SET updated_at=? WHERE id=?").run(at, board.id));
+  ids.playerBoardId = board.id;
+};
+const playerState = async (page, ctx, mode) => {
+  await go(page, ctx, `#page=${ctx.ids.playerBoardId}`);
+  const board = page.locator(".whiteboard");
+  if (mode === "motion") await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (mode === "embed") {
+    await page.route("https://player.vimeo.com/**", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+    await board.getByRole("button", { name: "Play Vimeo" }).click();
+    await visible(page.getByRole("dialog").locator('iframe[title="Vimeo"]'));
+    return;
+  }
+  await board.getByRole("button", { name: "View and actions", exact: true }).click();
+  await board.getByRole("button", { name: "Play prototype", exact: true }).click();
+  const player = page.getByRole("dialog", { name: "Prototype" });
+  const missing = player.getByRole("button", { name: "Target missing" });
+  await visible(missing);
+  if (mode === "hint") {
+    // Keep the 1.4s hint visible until the recorder has finished settling.
+    await page.evaluate(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = (fn, ms, ...args) => original(fn, ms === 1400 ? 60_000 : ms, ...args);
+    });
+    await player.getByRole("button", { name: "Show clickable areas" }).dispatchEvent("click");
+  } else if (mode === "broken-hover") await missing.hover();
+  else if (mode === "broken-focus") {
+    await page.keyboard.press("Tab");
+    await missing.focus();
+  } else if (mode === "back") {
+    await player.getByRole("button", { name: "Go to Finish" }).click();
+    await visible(player.getByText("Finish", { exact: true }));
+    await page.keyboard.press("Tab");
+    await player.getByRole("button", { name: "Back", exact: true }).focus();
+  }
+};
 // Exercise the actual selection toolbar. The frame on this board also gives
 // the link dialog a heading and a direct action below its nested form.
 const arrangeControl = async (page, ctx, name, hover) => {
@@ -7238,6 +7295,14 @@ export const STATES = [
   { name: "wb-rack-details-cable", prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "wb-rack-details-cable-dark", dark: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
   { name: "phone-wb-rack-details-cable", phone: true, prepare: rackPrepare, open: (p, c) => rackDetails(p, c, "cable") },
+  { name: "wb-player-motion", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "motion") },
+  { name: "wb-player-broken-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-focus") },
+  { name: "wb-player-broken-hover", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "broken-hover") },
+  { name: "wb-player-hint-dark", locale: "en-US", dark: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "hint") },
+  { name: "wb-player-back-focus", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "back") },
+  { name: "phone-wb-player", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "base") },
+  { name: "wb-player-embed", locale: "en-US", prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
+  { name: "phone-wb-player-embed", locale: "en-US", phone: true, prepare: playerPrepare, open: (p, c) => playerState(p, c, "embed") },
   { name: "wb-arrange-row-hover", locale: "en-US", prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Align left") },
   { name: "wb-arrange-action-dark", locale: "en-US", dark: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange", "Stack as a row") },
   { name: "phone-wb-arrange", locale: "en-US", phone: true, prepare: diagramPrepare, open: (p, c) => arrangeControl(p, c, "Arrange") },
@@ -7256,7 +7321,7 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, "Connected table", ...RACK_PAGES]);
+      await purgeFixtures(command, admin, [...MODERATION_PAGES, ...DIAGRAM_PAGES, playerBoardTitle, "Connected table", ...RACK_PAGES]);
       for (const key of ["moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
