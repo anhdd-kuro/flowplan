@@ -52,7 +52,7 @@ import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/worksp
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { savedDatabaseTemplateSchema } from "@/modules/databases/saved-database-template";
 import { TEMPLATE_UNCARRIED_TYPES } from "@/modules/database-model/record-placeholders";
-import { databaseSnapshot } from "@/modules/databases/database-operations";
+import { databaseSnapshot } from "@/modules/databases/database-snapshot";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import {

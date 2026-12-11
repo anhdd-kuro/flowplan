@@ -270,7 +270,7 @@
     "modules/chat/ui/chat-nav.tsx -> modules/calls/ui/call-store.ts",
     "modules/chat/ui/chat-text.tsx -> modules/ai/ui/ai-markdown.tsx",
     "modules/chat/ui/voice-room.ts -> modules/calls/ui/call-store.ts",
-    "modules/databases/database-operations.ts -> modules/documents/page-aliases.ts",
+    "modules/databases/cell-patch.ts -> modules/documents/page-aliases.ts",
     "modules/databases/database-operations.ts -> modules/notebooks/page-ink-store.ts",
     "modules/databases/database-operations.ts -> modules/workflows/automations.ts",
     "modules/databases/linked-databases.ts -> modules/api/api.ts",
