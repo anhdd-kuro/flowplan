@@ -72,6 +72,62 @@ export function webmHeader(first: Uint8Array): { header: Uint8Array; tick: numbe
   return { header, tick: scale / 1e9, clusters };
 }
 
+// An EBML element at `pos`: its id (with the marker bits), the size of its
+// data (null: unknown) and where the data starts.
+function element(b: Uint8Array, pos: number): { id: number; size: number | null; data: number } | null {
+  const first = b[pos];
+  if (first === undefined || first === 0) return null;
+  let idLength = 1;
+  while (idLength <= 4 && !(first & (0x80 >> (idLength - 1)))) idLength++;
+  if (idLength > 4 || pos + idLength >= b.length) return null;
+  const size = vint(b, pos + idLength);
+  if (!size) return null;
+  return { id: uint(b, pos, idLength), size: size.value, data: pos + idLength + size.length };
+}
+const CLUSTER_ID = 0x1f43b675;
+// The time of the last block in the cluster at `offset` (ticks), from its
+// SimpleBlocks (A3) and Blocks in BlockGroups (A0 → A1).
+function lastBlockTime(b: Uint8Array, offset: number, clusterTime: number) {
+  const cluster = element(b, offset);
+  if (!cluster) return clusterTime;
+  const end = cluster.size === null ? b.length : Math.min(b.length, cluster.data + cluster.size);
+  let last = clusterTime;
+  const block = (pos: number) => {
+    // Track number (a vint), then the time relative to the cluster (int16).
+    const lead = b[pos];
+    if (!lead) return;
+    let n = 1;
+    while (n <= 8 && !(lead & (0x80 >> (n - 1)))) n++;
+    if (pos + n + 2 > b.length) return;
+    const rel = (b[pos + n] << 8) | b[pos + n + 1];
+    last = Math.max(last, clusterTime + (rel & 0x8000 ? rel - 0x10000 : rel));
+  };
+  for (let pos = cluster.data; pos < end; ) {
+    const e = element(b, pos);
+    if (!e || e.id === CLUSTER_ID) break;
+    if (e.id === 0xa3) block(e.data);
+    else if (e.id === 0xa0 && e.size !== null) {
+      for (let p = e.data; p < e.data + e.size; ) {
+        const c = element(b, p);
+        if (!c || c.size === null) break;
+        if (c.id === 0xa1) block(c.data);
+        p = c.data + c.size;
+      }
+    }
+    if (e.size === null) break;
+    pos = e.data + e.size;
+  }
+  return last;
+}
+export function webmInfo(b: Uint8Array) {
+  const head = webmHeader(b);
+  if (!head) return null;
+  const lastCluster = head.clusters[head.clusters.length - 1];
+  // An Opus frame lasts 20 ms: the end is a little after the last block. A
+  // window of a longer recording (live meetings) counts from its first cluster.
+  return { head, duration: (lastBlockTime(b, lastCluster.offset, lastCluster.time) - head.clusters[0].time) * head.tick + 0.02 };
+}
+
 // A decodable window: the header, then the window's first piece from
 // `offset` (a cluster start) and the pieces after it. `pieces[0]` is the
 // recording's first piece when `fromStart` (then it goes as it is).

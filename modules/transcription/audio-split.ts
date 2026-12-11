@@ -19,7 +19,7 @@
 // position, WAV from the data size, M4A from the movie header (mvhd), MP3
 // from the first frame's bit rate (constant bit rate assumed); null when
 // unknown. No server imports.
-import { webmHeader } from "./webm";
+import { webmInfo } from "./webm";
 
 export type AudioFormat = "webm" | "ogg" | "wav" | "mp4" | "mp3" | "other";
 export type AudioPart = { blob: Blob; start: number };
@@ -36,76 +36,6 @@ export function audioFormat(bytes: Uint8Array, type = ""): AudioFormat {
   if (ascii(bytes, 4, "ftyp")) return "mp4";
   if (ascii(bytes, 0, "ID3") || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0 && /mpeg|mp3/.test(type))) return "mp3";
   return "other";
-}
-
-// ---- WebM ----
-
-// An EBML element at `pos`: its id (with the marker bits), the size of its
-// data (null: unknown) and where the data starts.
-function element(b: Uint8Array, pos: number): { id: number; size: number | null; data: number } | null {
-  const first = b[pos];
-  if (first === undefined || first === 0) return null;
-  let idLength = 1;
-  while (idLength <= 4 && !(first & (0x80 >> (idLength - 1)))) idLength++;
-  if (idLength > 4 || pos + idLength >= b.length) return null;
-  let id = 0;
-  for (let i = 0; i < idLength; i++) id = id * 256 + b[pos + i];
-  const s = pos + idLength;
-  const lead = b[s];
-  if (!lead) return null;
-  let sizeLength = 1;
-  while (sizeLength <= 8 && !(lead & (0x80 >> (sizeLength - 1)))) sizeLength++;
-  if (sizeLength > 8 || s + sizeLength > b.length) return null;
-  let size = lead & (0xff >> sizeLength);
-  let unknown = size === 0xff >> sizeLength;
-  for (let i = 1; i < sizeLength; i++) {
-    size = size * 256 + b[s + i];
-    if (b[s + i] !== 0xff) unknown = false;
-  }
-  return { id, size: unknown ? null : size, data: s + sizeLength };
-}
-const CLUSTER_ID = 0x1f43b675;
-// The time of the last block in the cluster at `offset` (ticks), from its
-// SimpleBlocks (A3) and Blocks in BlockGroups (A0 → A1).
-function lastBlockTime(b: Uint8Array, offset: number, clusterTime: number) {
-  const cluster = element(b, offset);
-  if (!cluster) return clusterTime;
-  const end = cluster.size === null ? b.length : Math.min(b.length, cluster.data + cluster.size);
-  let last = clusterTime;
-  const block = (pos: number) => {
-    // Track number (a vint), then the time relative to the cluster (int16).
-    const lead = b[pos];
-    if (!lead) return;
-    let n = 1;
-    while (n <= 8 && !(lead & (0x80 >> (n - 1)))) n++;
-    if (pos + n + 2 > b.length) return;
-    const rel = (b[pos + n] << 8) | b[pos + n + 1];
-    last = Math.max(last, clusterTime + (rel & 0x8000 ? rel - 0x10000 : rel));
-  };
-  for (let pos = cluster.data; pos < end; ) {
-    const e = element(b, pos);
-    if (!e || e.id === CLUSTER_ID) break;
-    if (e.id === 0xa3) block(e.data);
-    else if (e.id === 0xa0 && e.size !== null) {
-      for (let p = e.data; p < e.data + e.size; ) {
-        const c = element(b, p);
-        if (!c || c.size === null) break;
-        if (c.id === 0xa1) block(c.data);
-        p = c.data + c.size;
-      }
-    }
-    if (e.size === null) break;
-    pos = e.data + e.size;
-  }
-  return last;
-}
-function webmInfo(b: Uint8Array) {
-  const head = webmHeader(b);
-  if (!head) return null;
-  const lastCluster = head.clusters[head.clusters.length - 1];
-  // An Opus frame lasts 20 ms: the end is a little after the last block. A
-  // window of a longer recording (live meetings) counts from its first cluster.
-  return { head, duration: (lastBlockTime(b, lastCluster.offset, lastCluster.time) - head.clusters[0].time) * head.tick + 0.02 };
 }
 
 // ---- Ogg ----
