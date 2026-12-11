@@ -1624,6 +1624,42 @@ const richState = (mode) => async (page, ctx) => {
   }
   await settle(page);
 };
+const pickerBoardTitle = "PDF page picker";
+const pickerPrepare = async (command, ids, admin) => {
+  if (ids.pickerBoardId) return;
+  await purgeFixtures(command, admin, [pickerBoardTitle]);
+  const board = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, kind: "whiteboard", title: pickerBoardTitle });
+  ids.pickerBoardId = board.id;
+};
+const pickerState = (mode) => async (page, ctx) => {
+  const { samplePdf } = await import("../tests/helpers/pdf.ts");
+  await go(page, ctx, `#page=${ctx.ids.pickerBoardId}`);
+  const canvas = page.locator(".wb-canvas");
+  await visible(canvas);
+  const transfer = await page.evaluateHandle((bytes) => {
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(bytes)], "Notes.pdf", { type: "application/pdf" }));
+    return data;
+  }, [...samplePdf(["Outline", "Context", "Decisions", "Actions"])]);
+  await canvas.dispatchEvent("drop", { dataTransfer: transfer });
+  await transfer.dispose();
+  const picker = page.getByRole("dialog", { name: "Choose pages" });
+  const ranges = picker.getByRole("textbox", { name: "Pages", exact: true });
+  await ranges.fill("1-2, 4");
+  await picker.getByRole("checkbox", { name: "Page 2", exact: true }).uncheck();
+  await visible(picker.getByText("2 of 4 pages selected."));
+  if (mode === "invalid") {
+    await ranges.fill("1-8");
+    await visible(picker.getByText("Please give pages from 1 to 4, e.g. 1-3, 7."));
+  } else {
+    await picker.getByRole("radio", { name: "Each page as its own element" }).check();
+  }
+  await page.waitForFunction(() => {
+    const canvases = document.querySelectorAll('[role="dialog"] [role="group"] canvas');
+    return canvases.length === 4 && [...canvases].every((el) => el.width !== 300 && el.getContext("2d").getImageData(0, 0, 1, 1).data[3] === 255);
+  });
+  await settle(page);
+};
 const pdfBoardTitle = "Annotated board PDF";
 const pdfDocumentTitle = "Embedded board PDF";
 const pdfPrepare = async (command, ids, admin) => {
@@ -7983,6 +8019,10 @@ export const STATES = [
     name: `wb-pdf-${mode}`, locale: "en-US", dark: mode === "ink-off", phone: mode === "phone",
     prepare: pdfPrepare, open: pdfState(mode),
   })),
+  ...["selected", "invalid", "phone"].map((mode) => ({
+    name: `wb-pdf-picker-${mode}`, locale: "en-US", dark: mode === "invalid", phone: mode === "phone",
+    prepare: pickerPrepare, open: pickerState(mode),
+  })),
   // The account's look last: they change what every later state sees.
   {
     name: "workspace-look",
@@ -7992,8 +8032,8 @@ export const STATES = [
       // left; the rack states' own device first (it needs their board).
       await aiOff(command);
       await purgeRackTemplates(admin, ids.rackBoardId);
-      await purgeFixtures(command, admin, [pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
-      for (const key of ["pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
+      await purgeFixtures(command, admin, [pickerBoardTitle, pdfDocumentTitle, pdfBoardTitle, ...MODERATION_PAGES, ...DIAGRAM_PAGES, ...PAGE_CARD_PAGES, playerBoardTitle, embedBoardTitle, richBoardTitle, richDocumentTitle, "Connected table", ...RACK_PAGES]);
+      for (const key of ["pickerBoardId", "pdfBoardId", "pdfDocumentId", "moderationId", "diagramBoardId", "diagramDataId", "rackBoardId", "connectedTableId", "pageCardBoardId", "pageCardDocId", "embedBoardId", "richBoardId", "richDocumentId"]) delete ids[key];
       // The administration's states above undone: the account back, banners and maintenance gone.
       inDatabase(admin, (db) => db.prepare("UPDATE users SET demo_until=NULL").run());
       for (const banner of (await adminOps(admin, { action: "banners.list" })).banners) await adminOps(admin, { action: "banners.delete", id: banner.id });

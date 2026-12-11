@@ -1209,6 +1209,16 @@
       }
     },
     {
+      "files": ["modules/whiteboards/ui/pdf-pages-dialog.tsx"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", {"allow": ["wb-pdf-pick-page", "muted", "error", "button", "compact", "primary"]}],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", {"allow": ["rounded-[0.5rem]", "w-[6.875rem]", "max-h-[min(52vh,32.5rem)]", "grid-cols-[repeat(auto-fill,minmax(7.375rem,1fr))]"]}],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", {"allow": ["layout"]}]
+      }
+    },
+    {
       "files": ["modules/whiteboards/ui/minimap.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["wb-minimap", "wb-minimap-view"] }],

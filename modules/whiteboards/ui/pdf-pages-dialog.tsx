@@ -31,9 +31,9 @@ function Thumbnail({ doc, number, checked, onToggle }: { doc: PdfDocument; numbe
     void renderPage(doc, number, canvas.current, 110).catch(() => {});
   }, [doc, number, near]);
   return (
-    <label className={`wb-pdf-pick-page${checked ? " is-checked" : ""}`}>
-      <canvas ref={canvas} aria-hidden="true" />
-      <span>
+    <label className={`wb-pdf-pick-page display-grid cursor-pointer justify-items-center gap-1 rounded-[0.5rem] border-2 border-solid p-1 ${checked ? "border-primary bg-hover" : "border-transparent"}`}>
+      <canvas className="w-[6.875rem] min-h-15 bg-white ring-1 ring-border" ref={canvas} aria-hidden="true" />
+      <span className="flex items-center gap-1 text-sm tabular-nums">
         <input type="checkbox" checked={checked} onChange={onToggle} aria-label={t(`Seite ${number}`, `Page ${number}`)} />
         {number}
       </span>
@@ -104,7 +104,6 @@ export function PdfPagesDialog({
       onClose={onClose}
       title={t("Seiten auswählen", "Choose pages")}
       subtitle={file.name}
-      className="wb-pdf-pick"
       wide
       sheet
       actions={
@@ -137,12 +136,13 @@ export function PdfPagesDialog({
       }
     >
       {!doc ? (
-        <p className="muted">{t("PDF wird gelesen …", "Reading PDF …")}</p>
+        <p className="muted mx-0 mt-1.5 mb-2.5">{t("PDF wird gelesen …", "Reading PDF …")}</p>
       ) : (
         <>
-          <div className="wb-pdf-pick-ranges">
-            <label htmlFor="wb-pdf-pick-ranges">{t("Seiten", "Pages")}</label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label className="font-semibold" htmlFor="wb-pdf-pick-ranges">{t("Seiten", "Pages")}</label>
             <input
+              className="min-w-35 flex-1 aria-invalid:border-danger"
               id="wb-pdf-pick-ranges"
               value={ranges}
               placeholder={t("z. B. 1-3, 7", "e.g. 1-3, 7")}
@@ -162,12 +162,12 @@ export function PdfPagesDialog({
               {t("Keine", "None")}
             </button>
           </div>
-          <p id="wb-pdf-pick-help" className={rangeError ? "error" : "muted"}>
+          <p id="wb-pdf-pick-help" className={`mx-0 mt-1.5 mb-2.5 ${rangeError ? "error text-sm-plus" : "muted"}`}>
             {rangeError
               ? t(`Bitte Seiten von 1 bis ${count} angeben, z. B. 1-3, 7.`, `Please give pages from 1 to ${count}, e.g. 1-3, 7.`)
               : t(`${list.length} von ${count} Seiten ausgewählt.`, `${list.length} of ${count} pages selected.`)}
           </p>
-          <div className="wb-pdf-pick-grid" role="group" aria-label={t("Seiten der PDF", "Pages of the PDF")}>
+          <div className="display-grid max-h-[min(52vh,32.5rem)] grid-cols-[repeat(auto-fill,minmax(7.375rem,1fr))] gap-2.5 overflow-y-auto p-0.5" role="group" aria-label={t("Seiten der PDF", "Pages of the PDF")}>
             {numbers.map((n) => (
               <Thumbnail
                 key={n}
@@ -183,18 +183,18 @@ export function PdfPagesDialog({
               />
             ))}
           </div>
-          <fieldset className="wb-pdf-pick-mode">
-            <legend>{t("Auf dem Board", "On the board")}</legend>
-            <label>
+          <fieldset className="mx-0 mt-3 mb-0 display-grid gap-1 border-0 border-none border-current p-0">
+            <legend className="mb-1 font-semibold">{t("Auf dem Board", "On the board")}</legend>
+            <label className="flex items-center gap-1.5">
               <input type="radio" name="wb-pdf-mode" checked={!separate} onChange={() => setSeparate(false)} />
               {t("Ein Element mit Seitenwechsel", "One element with page buttons")}
             </label>
-            <label>
+            <label className="flex items-center gap-1.5">
               <input type="radio" name="wb-pdf-mode" checked={separate} onChange={() => setSeparate(true)} />
               {t("Jede Seite als eigenes Element", "Each page as its own element")}
             </label>
             {tooMany && (
-              <p className="error" role="alert">
+              <p className="error mx-0 mt-1.5 mb-2.5 text-sm-plus" role="alert">
                 {t(`Höchstens ${MAX_SEPARATE_PAGES} Seiten als eigene Elemente.`, `At most ${MAX_SEPARATE_PAGES} pages as separate elements.`)}
               </p>
             )}

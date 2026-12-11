@@ -18316,6 +18316,31 @@
         "modules/ui/ui/tailwind.css"
       ],
       "note": "Tailwind: error list toolbar, time-slot filter, status marks, count, trend and weekly digest divider. Restart rows keep the shared disclosure styles."
+    },
+    {
+      "from": "app/whiteboard-board.css",
+      "names": [
+        ".wb-pdf-pick-ranges",
+        ".wb-pdf-pick-ranges label",
+        ".wb-pdf-pick-ranges input",
+        ".wb-pdf-pick-ranges input[aria-invalid=\"true\"]",
+        ".wb-pdf-pick p",
+        ".wb-pdf-pick-grid",
+        ".wb-pdf-pick-page",
+        ".wb-pdf-pick-page.is-checked",
+        ".wb-pdf-pick-page canvas",
+        ".wb-pdf-pick-page span",
+        ".wb-pdf-pick-mode",
+        ".wb-pdf-pick-mode legend",
+        ".wb-pdf-pick-mode label"
+      ],
+      "prefixes": [
+        "wb-pdf-pick"
+      ],
+      "to": [
+        "modules/whiteboards/ui/pdf-pages-dialog.tsx"
+      ],
+      "note": "Tailwind: PDF page selection, thumbnails, range validation and insertion modes. Keep wb-pdf-pick-page for the browser test."
     }
   ]
 }
