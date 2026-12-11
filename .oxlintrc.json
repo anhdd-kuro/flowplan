@@ -1448,6 +1448,16 @@
       }
     },
     {
+      "files": ["modules/settings/ui/admin/monitoring-event-list.tsx", "modules/settings/ui/admin/monitoring-icon-colors.ts"],
+      "rules": {
+        "shadcn/no-unknown-classes": ["error", { "allow": ["mon-events", "sr-only"] }],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "bg-position-[initial]", "grid-cols-[auto_minmax(0,1fr)_auto]", "grid-cols-[auto_minmax(0,1fr)]", "[align-items:start]", "font-[550]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": ["error", { "allow": ["layout"] }]
+      }
+    },
+    {
       "files": ["modules/settings/ui/admin/monitoring-server.tsx"],
       "rules": {
         "shadcn/no-unknown-classes": ["error", { "allow": ["muted", "setting-group", "mon-card", "mon-card-body", "mon-table", "mon-finding", "mon-share", "mon-share-track", "mon-share-fill"] }],

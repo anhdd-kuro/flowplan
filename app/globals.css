@@ -17242,52 +17242,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   flex: none;
   margin-top: 2px;
 }
-.mon-event-icon {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  background: #eff0f3;
-  color: #636873;
-}
-.mon-event-icon.ok {
-  background: #e8f3ec;
-  color: var(--ok);
-}
-.mon-event-icon.warn {
-  background: #fbf1dc;
-  color: #6f5b22;
-}
-.mon-event-icon.error {
-  background: #fbecec;
-  color: var(--danger);
-}
-.mon-event-icon.info {
-  background: #e9f0fc;
-  color: #3f6aa8;
-}
-[data-theme="dark"] .mon-event-icon {
-  background: rgba(170, 175, 190, 0.18);
-  color: #c3c7d1;
-}
-[data-theme="dark"] .mon-event-icon.ok {
-  background: rgba(90, 170, 120, 0.18);
-  color: var(--ok);
-}
-[data-theme="dark"] .mon-event-icon.warn {
-  background: #3a2c14;
-  color: #f2c27a;
-}
-[data-theme="dark"] .mon-event-icon.error {
-  background: rgba(235, 110, 110, 0.18);
-  color: var(--danger);
-}
-[data-theme="dark"] .mon-event-icon.info {
-  background: rgba(110, 140, 240, 0.2);
-  color: #b4c6f5;
-}
 .mon-card-body {
   min-width: 0;
   padding: 0 20px 16px;
@@ -17348,42 +17302,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   border-color: var(--blue);
   background: var(--blue-light);
   color: var(--text);
-}
-.mon-events {
-  display: grid;
-  max-height: 520px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-.mon-events li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: start;
-  gap: 10px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-.mon-events .mon-event-icon {
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-}
-.mon-events strong {
-  font-weight: 550;
-}
-.mon-events small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  overflow-wrap: anywhere;
-}
-.mon-events time {
-  color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
 }
 .mon-actions {
   display: grid;
@@ -17501,12 +17419,6 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   .mon-actions,
   .mon-totals {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .mon-events li {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .mon-events time {
-    grid-column: 2;
   }
 }
 

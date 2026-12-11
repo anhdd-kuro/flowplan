@@ -14,7 +14,8 @@ import { useLive } from "./use-live";
 import { bytes, longDay, num, shortDay } from "./monitoring-format";
 import { ErrorDetailsCard, UpstreamFailuresCard, type ErrorSlot } from "./monitoring-errors";
 import { RestartsCard } from "./monitoring-restarts";
-import { Card, EventList, Grid, TabFrame, type Range } from "./monitoring-parts";
+import { EventList } from "./monitoring-event-list";
+import { Card, Grid, TabFrame, type Range } from "./monitoring-parts";
 
 const EVENT_FILTERS = ["all", "error", "warn", "info"] as const;
 

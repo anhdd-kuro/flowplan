@@ -2007,6 +2007,28 @@ const settingsSection = async (page, ctx, hash, ready) => {
   await visible(page.locator(ready));
   await settle(page);
 };
+const monitoringEvents = (mode = "recent") => async (page, ctx) => {
+  const filtered = mode === "filtered";
+  const events = mode === "empty" ? [] : [
+    { kind: "backup_failed", level: "error", detail: "backup.example.test/archives/storage-unavailable" },
+    { kind: "alert_sent", level: "warn", detail: "HTTP 503" },
+    { kind: "maintenance", level: "info", count: FIXED_TIME.getTime() + 3600000 },
+    { kind: "export_ok", level: "ok" },
+  ].map((event, i) => ({ ...event, at: FIXED_TIME.getTime() - 60000 * (i + 1) }));
+  await page.route(`**/api/admin/monitoring?view=${filtered ? "security" : "overview"}`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...await response.json(), events } });
+  });
+  const card = filtered ? "#events" : "#recent";
+  await settingsSection(page, ctx, `#settings/instance/monitoring/${filtered ? "events" : "overview"}`, `${card} ${events.length ? ".mon-events" : ".settings-empty"}`);
+  if (filtered) await page.locator("#events .mon-filters button").nth(1).click();
+  const rows = page.locator(`${card} .mon-events > li`);
+  if (await rows.count() !== (filtered ? 1 : events.length)) throw new Error("Unexpected monitoring event count");
+  for (const [i, event] of (filtered ? events.slice(0, 1) : events).entries()) {
+    if (await rows.nth(i).locator("time").getAttribute("datetime") !== new Date(event.at).toISOString())
+      throw new Error("Unexpected monitoring event timestamp");
+  }
+};
 // Exercise every health tone, including the optional media server and the calls card.
 const monitoringHealth = (calls = false, hoverError = false) => async (page, ctx) => {
   const query = calls ? "comms&range=day" : "overview";
@@ -4416,6 +4438,11 @@ export const STATES = [
   { name: "monitoring-usage-cards-dark", dark: true, open: monitoringUsageCards() },
   { name: "phone-monitoring-usage-cards", phone: true, open: monitoringUsageCards() },
   { name: "monitoring-usage-cards-empty", open: monitoringUsageCards(true) },
+  { name: "monitoring-recent", open: monitoringEvents() },
+  { name: "monitoring-recent-dark", dark: true, open: monitoringEvents() },
+  { name: "phone-monitoring-recent", phone: true, open: monitoringEvents() },
+  { name: "monitoring-recent-empty", open: monitoringEvents("empty") },
+  { name: "monitoring-events-filtered", open: monitoringEvents("filtered") },
   { name: "monitoring-health-wide", width: 1800, open: monitoringHealth() },
   { name: "monitoring-health-dark", dark: true, open: monitoringHealth(false, true) },
   { name: "phone-monitoring-health", phone: true, open: monitoringHealth() },

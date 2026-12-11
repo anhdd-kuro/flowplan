@@ -17380,19 +17380,9 @@
         ".mon-health-tile",
         ".mon-health-tile:hover",
         ".mon-health-tile.error",
-        ".mon-health-icon, .mon-event-icon",
         ".mon-health-text",
         ".mon-health-text strong",
         ".mon-health-text small",
-        ".mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok",
-        ".mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn",
-        ".mon-health-tile.error .mon-health-icon, .mon-event-icon.error",
-        ".mon-health-tile.info .mon-health-icon, .mon-event-icon.info",
-        "[data-theme=\"dark\"] :is(.mon-health-icon, .mon-event-icon)",
-        "[data-theme=\"dark\"] :is(.mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok)",
-        "[data-theme=\"dark\"] :is(.mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn)",
-        "[data-theme=\"dark\"] :is(.mon-health-tile.error .mon-health-icon, .mon-event-icon.error)",
-        "[data-theme=\"dark\"] :is(.mon-health-tile.info .mon-health-icon, .mon-event-icon.info)",
         "@container main (max-width: 520px) › .mon-health-tile"
       ],
       "prefixes": [
@@ -17401,7 +17391,7 @@
       "to": [
         "modules/settings/ui/admin/monitoring-health.tsx"
       ],
-      "note": "Tailwind: shared overview and calls health tiles. Event icon selectors remain in globals.css."
+      "note": "Tailwind: shared overview and calls health tiles."
     },
     {
       "from": "app/admin-monitoring.css",
@@ -17420,7 +17410,7 @@
       "to": [
         "modules/settings/ui/admin/monitoring-health.tsx"
       ],
-      "note": "Tailwind: shared overview and calls health tiles. Event icon selectors remain in globals.css."
+      "note": "Tailwind: shared overview and calls health tiles."
     },
     {
       "from": "modules/settings/ui/admin/monitoring-overview.tsx",
@@ -17771,6 +17761,80 @@
         "modules/journal/journal-trackers.ts"
       ],
       "note": "Web and generated summaries use the same tracker faces."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-health-icon, .mon-event-icon",
+        ".mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok",
+        ".mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn",
+        ".mon-health-tile.error .mon-health-icon, .mon-event-icon.error",
+        ".mon-health-tile.info .mon-health-icon, .mon-event-icon.info",
+        "[data-theme=\"dark\"] :is(.mon-health-icon, .mon-event-icon)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.ok .mon-health-icon, .mon-event-icon.ok)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.warn .mon-health-icon, .mon-event-icon.warn)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.error .mon-health-icon, .mon-event-icon.error)",
+        "[data-theme=\"dark\"] :is(.mon-health-tile.info .mon-health-icon, .mon-event-icon.info)"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-health.tsx",
+        "modules/settings/ui/admin/monitoring-event-list.tsx",
+        "modules/settings/ui/admin/monitoring-icon-colors.ts"
+      ],
+      "note": "Tailwind: the original grouped health and event icon selectors now style both components through the shared tone palette."
+    },
+    {
+      "from": "app/globals.css",
+      "names": [
+        ".mon-event-icon",
+        ".mon-event-icon.ok",
+        ".mon-event-icon.warn",
+        ".mon-event-icon.error",
+        ".mon-event-icon.info",
+        "[data-theme=\"dark\"] .mon-event-icon",
+        "[data-theme=\"dark\"] .mon-event-icon.ok",
+        "[data-theme=\"dark\"] .mon-event-icon.warn",
+        "[data-theme=\"dark\"] .mon-event-icon.error",
+        "[data-theme=\"dark\"] .mon-event-icon.info",
+        ".mon-events",
+        ".mon-events li",
+        ".mon-events .mon-event-icon",
+        ".mon-events strong",
+        ".mon-events small",
+        ".mon-events time",
+        "@container main (max-width: 520px) › .mon-events li",
+        "@container main (max-width: 520px) › .mon-events time"
+      ],
+      "prefixes": [
+        "mon-events",
+        "mon-event-icon"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-event-list.tsx",
+        "modules/settings/ui/admin/monitoring-icon-colors.ts"
+      ],
+      "note": "Tailwind: event rows, narrow timestamps and the event-only icon rules left by the health conversion."
+    },
+    {
+      "from": "app/globals.css",
+      "selectors": [
+        ".error"
+      ],
+      "to": [
+        "app/globals.css",
+        "modules/settings/ui/admin/monitoring-event-list.tsx"
+      ],
+      "note": "The error tone retains the shared .error border, padding, margin, type and text selection. Event utilities supply the icon dimensions, radius and colors."
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-parts.tsx",
+      "names": [
+        "EventList"
+      ],
+      "to": [
+        "modules/settings/ui/admin/monitoring-event-list.tsx"
+      ],
+      "note": "Overview and security render the same Tailwind event list."
     }
   ]
 }

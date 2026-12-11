@@ -3,7 +3,7 @@
 // the tab's live bar (live state and range), the worker and event texts,
 // the list of events and the operations data (/api/admin/operations).
 import { useEffect, useState, type ReactNode } from "react";
-import { CheckCircle, Info, Megaphone, PaperPlaneTilt, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
+import { CheckCircle, Info, WarningCircle, XCircle, type Icon } from "@phosphor-icons/react";
 import type { MonitoringEvent } from "@/modules/admin/admin-monitoring";
 import type { OpsOverview } from "@/modules/admin/admin-ops";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -13,7 +13,7 @@ import { useAdmin } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { LiveBadge } from "./live";
 import type { useLive } from "./use-live";
-import { ago, bytes, clock, dateTime, num } from "./monitoring-format";
+import { bytes, clock, dateTime, num } from "./monitoring-format";
 import { restartTitle } from "./restart-labels";
 
 export type T = (de: string, en: string) => string;
@@ -178,36 +178,6 @@ export function eventText(e: MonitoringEvent, t: T): { title: string; detail?: s
 }
 
 export const eventTone = (e: MonitoringEvent): Tone => (e.level === "error" ? "error" : e.level === "warn" ? "warn" : e.level === "ok" ? "ok" : "info");
-
-export function EventList({ events }: { events: MonitoringEvent[] }) {
-  const t = useT();
-  return (
-    <ul className="mon-events">
-      {events.map((e, i) => {
-        const text = eventText(e, t);
-        const tone = eventTone(e);
-        const ToneIcon = e.kind === "maintenance" ? Megaphone : e.kind === "alert_sent" ? PaperPlaneTilt : TONE_ICON[tone];
-        return (
-          <li key={`${e.kind}-${e.at}-${i}`}>
-            <span className={`mon-event-icon ${tone}`} aria-hidden>
-              <ToneIcon size={15} weight="bold" />
-            </span>
-            <div>
-              <strong>
-                <span className="sr-only">{TONE_WORD(tone, t)}: </span>
-                {text.title}
-              </strong>
-              {text.detail && <small>{text.detail}</small>}
-            </div>
-            <time dateTime={new Date(e.at).toISOString()} title={dateTime(e.at)}>
-              {ago(e.at, t)}
-            </time>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
 
 /* ---------- Operations data (workers, alerts) ---------- */
 
