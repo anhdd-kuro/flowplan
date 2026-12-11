@@ -10,8 +10,10 @@ export const SUGGESTION_LIST_ITEM_MAX = 200;
 // Suggestions shown while typing; browsing an empty field shows more.
 export const SUGGESTION_SHOWN = 8;
 export const SUGGESTION_BROWSE = 50;
+// Earlier answers are requested from the second character.
+export const SUGGESTION_MIN_CHARS = 2;
 
-const fold = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+export const suggestionKey = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
 
 // Trimmed, inner whitespace collapsed, empty lines dropped, the first
 // spelling of an entry kept (case-insensitive).
@@ -43,12 +45,12 @@ export function suggestionListProblem(list: readonly string[]): "count" | "lengt
 // An empty query (browsing with the arrow key) gives the list's start.
 export function matchSuggestionList(list: readonly string[] | undefined, query: string, limit = SUGGESTION_SHOWN) {
   if (!list?.length) return [];
-  const q = fold(query.slice(0, SUGGESTION_LIST_ITEM_MAX));
+  const q = suggestionKey(query.slice(0, SUGGESTION_LIST_ITEM_MAX));
   if (!q) return list.slice(0, limit);
   const prefix: string[] = [],
     contains: string[] = [];
   for (const entry of list) {
-    const key = fold(entry);
+    const key = suggestionKey(entry);
     // What was typed already is no suggestion.
     if (key === q) continue;
     if (key.startsWith(q)) prefix.push(entry);
@@ -62,7 +64,7 @@ export function mergeSuggestions(fixed: readonly string[], earlier: readonly str
   const seen = new Set<string>(),
     out: string[] = [];
   for (const entry of [...fixed, ...earlier]) {
-    const key = fold(entry);
+    const key = suggestionKey(entry);
     if (!key || seen.has(key)) continue;
     seen.add(key);
     out.push(entry);

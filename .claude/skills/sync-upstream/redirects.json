@@ -1515,6 +1515,13 @@
         "resizedWidths",
         "setColumnWidths"
       ]
+    },
+    {
+      "from": "modules/forms/form-suggestions.ts",
+      "to": "modules/database-model/form-suggestion-list.ts",
+      "names": [
+        "SUGGESTION_MIN_CHARS"
+      ]
     }
   ],
   "packages": [

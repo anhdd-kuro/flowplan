@@ -12114,15 +12114,17 @@
     {
       "from": "modules/forms/form-suggestions.ts",
       "names": [
-        "SUGGESTION_MIN_CHARS",
         "SUGGESTION_LIMIT",
         "SUGGESTION_MAX_LENGTH",
-        "formSuggestions"
+        "formSuggestions",
+        "fold",
+        "rankSuggestions"
       ],
       "to": [
-        "modules/forms/form-suggestions.ts"
+        "modules/forms/form-suggestions.ts",
+        "modules/database-model/form-suggestion-list.ts"
       ],
-      "note": "Untangle (forms): the three constants are no longer exported (read only here); formSuggestions reads the fields with databaseFields() of forms.ts."
+      "note": "Earlier-answer ranking uses the suggestion key, display limit and minimum query length shared with the client. The route reads SUGGESTION_MAX_LENGTH here. formSuggestions reads fields with databaseFields()."
     },
     {
       "from": "modules/forms/survey-server.ts",
@@ -18997,6 +18999,39 @@
       "names": ["element", "CLUSTER_ID", "lastBlockTime", "webmInfo"],
       "to": ["modules/transcription/webm.ts"],
       "note": "WebM duration and block parsing live with the container header parser and use its EBML integer readers."
+    },
+    {
+      "from": "modules/forms/ui/form-suggest-input.tsx",
+      "names": [
+        "MIN_CHARS",
+        "FormSuggestInput"
+      ],
+      "to": [
+        "modules/forms/ui/form-suggest-input.tsx",
+        "modules/database-model/form-suggestion-list.ts"
+      ],
+      "note": "The combobox uses the shared minimum length for earlier-answer queries."
+    },
+    {
+      "from": "app/api/forms/[token]/suggestions/handler.ts",
+      "names": [
+        "handleGET"
+      ],
+      "to": [
+        "app/api/forms/[token]/suggestions/handler.ts",
+        "modules/forms/form-suggestions.ts"
+      ],
+      "note": "The query length limit comes from the earlier-answer service."
+    },
+    {
+      "from": "modules/database-model/form-suggestion-list.ts",
+      "names": [
+        "fold"
+      ],
+      "to": [
+        "modules/database-model/form-suggestion-list.ts"
+      ],
+      "note": "The suggestion comparison key is exported as suggestionKey for earlier-answer ranking."
     }
   ]
 }

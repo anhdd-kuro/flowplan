@@ -5,7 +5,7 @@ import { serverError } from "@/modules/platform/request-context";
 import { activeUserFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
-import { formSuggestions } from "@/modules/forms/form-suggestions";
+import { formSuggestions, SUGGESTION_MAX_LENGTH } from "@/modules/forms/form-suggestions";
 
 async function handleGET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const headers = { "cache-control": "no-store" };
@@ -13,7 +13,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ token: st
     const { token } = await params;
     const url = new URL(req.url);
     const field = (url.searchParams.get("field") || "").slice(0, 100);
-    const query = (url.searchParams.get("q") || "").slice(0, 200);
+    const query = (url.searchParams.get("q") || "").slice(0, SUGGESTION_MAX_LENGTH);
     const user = await activeUserFromRequest(req);
     return NextResponse.json({ suggestions: await formSuggestions(token, user, field, query) }, { headers });
   } catch (e) {

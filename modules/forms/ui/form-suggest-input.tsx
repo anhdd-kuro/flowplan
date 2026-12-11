@@ -11,12 +11,11 @@ import { cn } from "@/modules/ui/cn";
 // question and autocomplete on – nothing is stored by Flowplan.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { matchSuggestionList, mergeSuggestions, SUGGESTION_BROWSE } from "@/modules/database-model/form-suggestion-list";
+import { matchSuggestionList, mergeSuggestions, SUGGESTION_BROWSE, SUGGESTION_MIN_CHARS } from "@/modules/database-model/form-suggestion-list";
 import type { Field } from "@/modules/shared/types";
 import { formApiPath } from "@/modules/forms/form-paths";
 
 export type SuggestSource = (fieldId: string, query: string) => Promise<string[]>;
-const MIN_CHARS = 2;
 
 // The value with the typed part in bold.
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -62,7 +61,7 @@ export function FormSuggestInput({
   const cache = useRef(new Map<string, string[]>());
   const query = text.trim();
   useEffect(() => {
-    if (!suggest || !focused || query.length < MIN_CHARS) {
+    if (!suggest || !focused || query.length < SUGGESTION_MIN_CHARS) {
       setItems([]);
       return;
     }
@@ -91,7 +90,7 @@ export function FormSuggestInput({
   const items = useMemo(() => {
     if (!query && !browse) return [];
     const limit = query ? undefined : SUGGESTION_BROWSE;
-    return mergeSuggestions(matchSuggestionList(options, query, limit), query.length >= MIN_CHARS ? earlier : [], limit);
+    return mergeSuggestions(matchSuggestionList(options, query, limit), query.length >= SUGGESTION_MIN_CHARS ? earlier : [], limit);
   }, [options, query, browse, earlier]);
   const expanded = combobox && open && focused && items.length > 0;
   const current = active < items.length ? active : -1;
