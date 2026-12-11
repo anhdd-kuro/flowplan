@@ -230,6 +230,40 @@ test("the declarations the Drizzle pilot re-implemented are recorded as rewritte
   }
 });
 
+// forgetQuotaPerson moved out of modules/ai/quota.ts into the leaf
+// modules/ai/quota-forget.ts (redirects.json) and re-implemented there
+// with the query builder: an upstream edit to it is rewritten in the new
+// file, not in quota.ts, where it no longer lives.
+test("forgetQuotaPerson is recorded as rewritten in modules/ai/quota-forget.ts", async () => {
+  const { readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}`, "utf8"));
+  const decl = (n: number) => `export async function forgetQuotaPerson(userId: string) {\n  return ${n};\n}`;
+  const files = parseFiles([
+    { id: "base", file: "lib/ai/quota.ts", text: lines(decl(1)) },
+    { id: "tip", file: "lib/ai/quota.ts", text: lines(decl(2)) },
+  ]);
+  const diff = lines("diff --git a/lib/ai/quota.ts b/lib/ai/quota.ts", "--- a/lib/ai/quota.ts", "+++ b/lib/ai/quota.ts", "@@ -2 +2 @@ export async function forgetQuotaPerson(userId: string) {", "-  return 1;", "+  return 2;");
+  const fork = {
+    names: (p: string) =>
+      p === "modules/ai/quota-forget.ts" ? new Set(["forgetQuotaPerson"]) : p === "modules/ai/quota.ts" ? new Set(["quotaSettings"]) : null,
+  };
+  const items = analyzeFile({
+    file: "lib/ai/quota.ts",
+    status: "M",
+    forkFile: "modules/ai/quota.ts",
+    baseDecls: files.get("base"),
+    tipDecls: files.get("tip"),
+    hunks: parseHunks(diff).get("lib/ai/quota.ts"),
+    fork,
+    redirects: conf("redirects.json").redirects,
+    rewrites: conf("rewrites.json").rewrites,
+  }) as Item[];
+  assert.deepEqual(
+    items.map((i) => [i.declaration, i.category, i.to]),
+    [["forgetQuotaPerson", "rewritten", "modules/ai/quota-forget.ts"]],
+  );
+});
+
 // ---------------------------------------------------------------- style sheets
 // A style sheet is attributed rule by rule (css-rules.mjs); CSS entries of
 // rewrites.json (a module converted to Tailwind) make its rules `rewritten`.

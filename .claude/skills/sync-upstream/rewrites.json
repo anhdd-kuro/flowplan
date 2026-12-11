@@ -7722,13 +7722,22 @@
         "recordQuotaUsage",
         "usageSince",
         "alertInstance",
-        "forgetQuotaPerson",
         "instanceModelOptions"
       ],
       "to": [
         "modules/ai/quota.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_quota_usage, ai_quota_after_usage and ai_quota_alerts in modules/ai/db-schema, the others in modules/platform/db-schema); notGuest() (new) is the NOT EXISTS of fullMember, the alert upsert counts its change with changes(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/quota-forget.ts",
+      "names": [
+        "forgetQuotaPerson"
+      ],
+      "to": [
+        "modules/ai/quota-forget.ts"
+      ],
+      "note": "Drizzle: moved from quota.ts (redirects.json); the SQL of forgetQuotaPerson is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query there; the column names are the SQL's."
     },
     {
       "from": "modules/ai/admin-rule.ts",
