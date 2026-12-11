@@ -1,6 +1,6 @@
 /* Sub-spaces (#818): the folder rows in the sidebar, the overview page
-   (modules/workspaces/ui/subspace-overview.tsx) and the access choices of the
-   dialogs (modules/workspaces/ui/subspace-create.tsx, modules/workspaces/ui/space-manager.tsx). */
+   (modules/documents/ui/subspace-overview.tsx) and the access choices of the
+   dialogs (modules/workspaces/ui/subspace-create.tsx, modules/settings/ui/space-manager.tsx). */
 
 /* The sidebar. */
 .subspace-row .subspace-folder-icon {

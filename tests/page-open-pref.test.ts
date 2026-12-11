@@ -115,6 +115,6 @@ test("the setting can be found in the settings search", () => {
 });
 
 test("the overviews' pages offer the right-click menu", () => {
-  const overview = readFileSync(new URL("../modules/workspaces/ui/subspace-overview.tsx", import.meta.url), "utf8");
+  const overview = readFileSync(new URL("../modules/documents/ui/subspace-overview.tsx", import.meta.url), "utf8");
   assert.match(overview, /data-open-page=\{p\.id\}/, "page entries carry data-open-page (modules/app-shell/ui/workspace-app.tsx answers)");
 });

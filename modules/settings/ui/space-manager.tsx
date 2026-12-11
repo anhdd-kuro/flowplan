@@ -2,7 +2,7 @@
 import { AiBlockToggle } from "@/modules/ai/ui/ai-settings";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SpaceAppearance } from "./space-appearance";
+import { SpaceAppearance } from "@/modules/workspaces/ui/space-appearance";
 import { SpaceGitExport } from "@/modules/import-export/ui/space-git-export";
 import { useId, useState } from "react";
 import { BookOpen, GearSix, PaintBrush, Trash, UsersThree } from "@phosphor-icons/react";
@@ -14,7 +14,7 @@ import { spacePageModeOf, type SpacePageMode } from "@/modules/shared/page-mode"
 import { ownLibrary } from "@/modules/workspaces/workspace-navigation";
 import { api } from "@/modules/ui/ui/ui";
 // "Wer hat Zugriff" (#816), for workspace owners: loaded with the dialog.
-const SpaceAccess = dynamic(() => import("./space-access"), { ssr: false });
+const SpaceAccess = dynamic(() => import("@/modules/workspaces/ui/space-access"), { ssr: false });
 // The protection password of protected pages (#950): loaded with the dialog.
 const SpaceProtection = dynamic(() => import("@/modules/documents/ui/space-protection"), { ssr: false });
 type ManageSection = "general" | "access" | "appearance" | "reading";

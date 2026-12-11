@@ -7531,14 +7531,14 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store."
     },
     {
-      "from": "modules/workspaces/sample-space.ts",
+      "from": "modules/api/sample-space.ts",
       "names": [
         "sampleSpaceOf",
         "createSampleSpace",
         "removeSampleSpace"
       ],
       "to": [
-        "modules/workspaces/sample-space.ts"
+        "modules/api/sample-space.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sample_spaces in modules/workspaces/db-schema, the others in modules/platform/db-schema). Raw: removeSampleSpace's SELECT * FROM spaces and pages (read as a Space and Pages for purgeSpace()/purgePages()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -20231,6 +20231,14 @@
         "tests/port-list.test.ts"
       ],
       "note": "journalSettings is recorded in modules/journal/journal-options.ts (cut out of journal-extras.ts), so its expected destination in the page-lock origins test follows it; all assertions stay in place."
+    },
+    {
+      "from": "tests/page-open-pref.test.ts",
+      "names": [],
+      "to": [
+        "tests/page-open-pref.test.ts"
+      ],
+      "note": "The sub-space overview moved from workspaces/ui to documents/ui (it shows covers and tags, which workspaces below them must not import); the test reads it at the new path."
     }
   ]
 }

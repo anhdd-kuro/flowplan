@@ -790,21 +790,11 @@
     "modules/workspaces/page-share.ts -> modules/auth/auth.ts",
     "modules/workspaces/page-share.ts -> modules/auth/security-events.ts",
     "modules/workspaces/page-share.ts -> modules/notifications/mail.ts",
-    "modules/workspaces/sample-space.ts -> modules/api/starter-templates.ts",
-    "modules/workspaces/sample-space.ts -> modules/document-model/document-server.ts",
     "modules/workspaces/share-requests.ts -> modules/auth/e2ee-server.ts",
     "modules/workspaces/starter-content.ts -> modules/auth/e2ee-server.ts",
     "modules/workspaces/starter-content.ts -> modules/documents/page-tree.ts",
     "modules/workspaces/subspace-empty.ts -> modules/documents/meta-scope-server.ts",
-    "modules/workspaces/subspaces.ts -> modules/auth/e2ee-server.ts",
-    "modules/workspaces/ui/space-manager.tsx -> modules/ai/ui/ai-settings.tsx",
-    "modules/workspaces/ui/space-manager.tsx -> modules/document-model/document-flush.ts",
-    "modules/workspaces/ui/space-manager.tsx -> modules/documents/ui/space-protection.tsx",
-    "modules/workspaces/ui/space-manager.tsx -> modules/import-export/ui/space-git-export.tsx",
-    "modules/workspaces/ui/subspace-overview.tsx -> modules/document-model/page-link-icons.ts",
-    "modules/workspaces/ui/subspace-overview.tsx -> modules/document-model/page-properties.ts",
-    "modules/workspaces/ui/subspace-overview.tsx -> modules/document-model/ui/cover-frame.tsx",
-    "modules/workspaces/ui/subspace-overview.tsx -> modules/document-model/ui/tag-symbol.tsx"
+    "modules/workspaces/subspaces.ts -> modules/auth/e2ee-server.ts"
   ],
   "type": [
     "modules/admin/feedback-target.ts -> modules/app-shell/feedback.ts",

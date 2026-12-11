@@ -2737,6 +2737,10 @@
       "upstream": "1d775fc32c48bba57ea2e0dbe0573abccb4341c0",
       "fork": "5cb2cc544c237b67c4c59be056c4b521990b1dc3"
     },
+    "tests/page-open-pref.test.ts": {
+      "upstream": "eb04748857ae9a36bde96100228b103c66dde4a5",
+      "fork": "3c5ed5d4dc676e87dd5d885e9cfb6ac90a5682c7"
+    },
     "tests/page-placeholders.test.ts": {
       "upstream": "6b35a77b17b7bf8ccb45004205e0fa2b8cf8e85b",
       "fork": "9e2a03ffb964c1c3d374af01cdaa2b78d0e9ef8e"

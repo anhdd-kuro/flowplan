@@ -479,7 +479,7 @@ const LibraryView = dynamic(() => loadView(() => import("@/modules/documents/ui/
 // The workspace's library with all shelves and its search (#library).
 const LibraryHome = dynamic(() => loadView(() => import("@/modules/documents/ui/library-home")), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
 // A sub-space's overview page and "Unterbereich hinzufügen" (#818): loaded when opened.
-const SubspaceOverview = dynamic(() => loadView(() => import("@/modules/workspaces/ui/subspace-overview")), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
+const SubspaceOverview = dynamic(() => loadView(() => import("@/modules/documents/ui/subspace-overview")), { ssr: false, loading: () => <ListSkeleton rows={4} /> });
 const SubspaceCreate = dynamic(() => import("@/modules/workspaces/ui/subspace-create"), { ssr: false });
 // The split view's second frame and its divider (#279, #910) and a page in
 // the middle (#859): loaded when one opens.
@@ -546,7 +546,7 @@ const AskPanel = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-ask").t
 // The cover dialog with its existing images (#396): loaded when opened.
 const CoverPicker = dynamic(() => loadView(() => import("@/modules/documents/ui/cover-picker").then((m) => ({ default: m.CoverPicker }))), { ssr: false });
 const AiSummaryPanel = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-summary").then((m) => ({ default: m.AiSummaryPanel }))), { ssr: false });
-const SpaceManager = dynamic(() => loadView(() => import("@/modules/workspaces/ui/space-manager").then((m) => ({ default: m.SpaceManager }))), { ssr: false });
+const SpaceManager = dynamic(() => loadView(() => import("@/modules/settings/ui/space-manager").then((m) => ({ default: m.SpaceManager }))), { ssr: false });
 // Mounted with its first opening and kept (closing animation).
 const ShareDialog = dynamic(() => loadView(() => import("@/modules/publishing/ui/share-dialog").then((m) => ({ default: m.ShareDialog }))), { ssr: false });
 // "Meine Aufgaben" brings the task status commands (Yjs): loaded when opened.
@@ -661,7 +661,7 @@ type Screen =
   | "library"
   // Flashcards of all decks (modules/study/ui/screen.tsx): #study.
   | "study"
-  // A sub-space's overview page (#818, modules/workspaces/ui/subspace-overview.tsx): #space/<id>.
+  // A sub-space's overview page (#818, modules/documents/ui/subspace-overview.tsx): #space/<id>.
   | "subspace"
   // The chat (#951, modules/chat/ui/): #chat, #chat/<conversation>[/<message>].
   | "chat"
