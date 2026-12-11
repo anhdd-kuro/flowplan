@@ -2601,6 +2601,42 @@
       "importers": [
         "modules/workflows/inline.ts"
       ]
+    },
+    {
+      "from": "modules/record-access/row-access.ts",
+      "to": "modules/workspaces/permissions.ts",
+      "names": [
+        "combine",
+        "restrictedGrants",
+        "roleWithGrants",
+        "rowRole",
+        "rowRoleResolver",
+        "subPageRecordRole",
+        "RowGrant"
+      ],
+      "importers": [
+        "modules/workspaces/permissions.ts"
+      ]
+    },
+    {
+      "from": "modules/platform/cluster/duties.ts",
+      "to": "modules/platform/db.ts",
+      "names": [
+        "deferRestoreToLeader"
+      ],
+      "importers": [
+        "modules/platform/db.ts"
+      ]
+    },
+    {
+      "from": "modules/platform/db-snapshot.ts",
+      "to": "modules/platform/db-restore.ts",
+      "names": [
+        "snapshotDatabase"
+      ],
+      "importers": [
+        "modules/platform/db-restore.ts"
+      ]
     }
   ],
   "packages": [

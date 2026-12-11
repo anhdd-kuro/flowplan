@@ -8,6 +8,7 @@ import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowGrantsTable } from "@/modules/platform/db-schema/row-grants";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { restrictedRows } from "./workspaces-indexes";
@@ -15,7 +16,8 @@ import { cacheVersion, VersionedCache } from "@/modules/platform/cache-versions"
 import { HttpError } from "@/modules/platform/http-error";
 import { inReadMemo, memoized, peekMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
-const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
+import type { RowAccessMode } from "@/modules/shared/row-access-modes";
+export const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };
 // The groups a person is in (`group_id IN (SELECT group_id FROM group_members WHERE user_id=?)`).
 export const groupsOf = (userId: string | Placeholder) =>
   orm.select({ group_id: groupMembersTable.group_id })
@@ -212,14 +214,12 @@ async function storedPageRole(user: Identity, page: Page): Promise<Role | null> 
     seen.add(current.id);
     // Below a record (#231): the record's role – its database's role with
     // the record's own rules (readonly, private, record grants,
-    // modules/record-access/row-access.ts). A grant on the page itself or on a page between
+    // subPageRecordRole() below). A grant on the page itself or on a page between
     // it and the record (checked above, on the way up) still wins, as a
     // page shared from a private space does.
     if (current.parent_row_id) {
       const database = await pageRow(current.parent_id);
-      // Loaded when needed: modules/record-access/row-access.ts reaches this module again
-      // through its imports (an import cycle at start-up).
-      if (database) return await (await import("@/modules/record-access/row-access")).subPageRecordRole(user, database, current.parent_row_id);
+      if (database) return await subPageRecordRole(user, database, current.parent_row_id);
     }
     current = await pageRow(current.parent_id);
     if (current && othersDraft(user, current)) return null;
@@ -252,6 +252,124 @@ export async function requirePage(
 export function requireAdmin(user: Identity) {
   if (!user.isAdmin)
     throw new HttpError(403, "Administrator-Gruppe erforderlich.");
+}
+
+// ---- A record's role: the database page role with the record's own rules
+// (readonly, private, record grants) – for records and for pages below them.
+// Moved here from modules/record-access/row-access.ts, whose remaining checks
+// import these: pageRole() needs subPageRecordRole(), and that file reaches
+// this module for groupsOf/pageRole anyway. ----
+export type RowGrant = {
+  user_id: string;
+  group_id: string;
+  role: "viewer" | "editor";
+};
+export type AccessRow = { id: string; access?: string; created_by?: string | null };
+const lower = (a: Role, b: Role) => (rank[a] < rank[b] ? a : b);
+export const ACCESS_ROW = { id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by };
+export const GRANT = { user_id: rowGrantsTable.user_id, group_id: rowGrantsTable.group_id, role: rowGrantsTable.role };
+export async function rowRoleResolver(
+  user: Identity,
+  page: Page,
+  role?: Awaited<ReturnType<typeof pageRole>>,
+) {
+  if (role === undefined) role = await pageRole(user, page);
+  const restricted = await restrictedGrants(user, page.id);
+  return (row: AccessRow): Role | null =>
+    combine(user, role, row, restricted.get(row.id) || []);
+}
+// The record grants of a database that match this person, by record (only
+// records with their own access). Remembered within a request until the
+// next write (modules/platform/read-memo.ts): the sidebar, the search and the backlinks
+// ask once per database, not once per record or sub-page (#383). Never
+// changed once built.
+export async function restrictedGrants(user: Identity, pageId: string) {
+  return await memoized(`row-grants:${pageId}:${user.id}`, async () => {
+    const restricted = new Map<string, RowGrant[]>();
+    const grants = (await orm
+      .select({ row_id: rowGrantsTable.row_id, ...GRANT })
+      .from(rowGrantsTable)
+      .innerJoin(rowsTable, eq(rowsTable.id, rowGrantsTable.row_id))
+      .where(
+        and(
+          eq(rowsTable.page_id, pageId),
+          restrictedRows(),
+          or(eq(rowGrantsTable.user_id, user.id), inArray(rowGrantsTable.group_id, groupsOf(user.id))),
+        ),
+      )) as (RowGrant & { row_id: string })[];
+    for (const g of grants)
+      restricted.set(g.row_id, [...(restricted.get(g.row_id) || []), g]);
+    return restricted;
+  });
+}
+// `grants` are the ones matching this person. Also for the roles of all
+// pages at once (modules/workspaces/permissions.ts workspaceRoles()).
+export function combine(
+  user: Identity,
+  role: Role | null,
+  row: AccessRow,
+  grants: RowGrant[],
+): Role | null {
+  if (!role) return null;
+  const access = (row.access || "inherit") as RowAccessMode;
+  if (access === "inherit" || role === "owner" || row.created_by === user.id)
+    return role;
+  const granted = grants.some((g) => g.role === "editor")
+    ? "editor"
+    : grants.length
+      ? "viewer"
+      : null;
+  if (access === "readonly")
+    return granted === "editor" ? lower("editor", role) : "viewer";
+  return granted ? lower(granted, role) : null;
+}
+// Role for a record outside the rows table (e.g. in the trash) with its
+// stored grants.
+export async function roleWithGrants(
+  user: Identity,
+  page: Page,
+  row: AccessRow,
+  grants: RowGrant[],
+) {
+  const groups = new Set(
+    (await groupsOf(user.id)).map((g) => g.group_id),
+  );
+  return combine(
+    user,
+    await pageRole(user, page),
+    row,
+    grants.filter(
+      (g) => g.user_id === user.id || (!!g.group_id && groups.has(g.group_id)),
+    ),
+  );
+}
+// The role on a page below a record (#231, pages.parent_row_id): the
+// record's role. A record in the trash counts with the access it had
+// (its sub-pages wait there with it); a record gone otherwise (replaced by
+// a template, an old database version) leaves its pages to the database.
+export async function subPageRecordRole(user: Identity, database: Page, rowId: string): Promise<Role | null> {
+  return await memoized(`record-role:${database.id}:${rowId}:${user.id}`, async () => {
+    const [row] = await orm.select({ ...ACCESS_ROW, page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
+    if (row?.page_id === database.id) return await rowRole(user, database, row);
+    const [trashed] = await orm
+      .select({ payload: rowTrashTable.payload })
+      .from(rowTrashTable)
+      .where(and(eq(rowTrashTable.id, rowId), eq(rowTrashTable.page_id, database.id)))
+      .limit(1);
+    if (trashed) {
+      const payload = JSON.parse(trashed.payload) as { row: Record<string, unknown>; grants?: RowGrant[] };
+      return await roleWithGrants(
+        user,
+        database,
+        { id: rowId, access: String(payload.row.access || "inherit"), created_by: (payload.row.created_by as string | null) ?? null },
+        payload.grants || [],
+      );
+    }
+    return await pageRole(user, database);
+  });
+}
+export async function rowRole(user: Identity, page: Page, row: AccessRow) {
+  return (await rowRoleResolver(user, page))(row);
 }
 
 // ---- The roles of all pages of a workspace at once (#383) ----
@@ -377,8 +495,6 @@ async function computeWorkspaceRoles(user: Identity, workspace: string, links: R
       .where(and(restrictedRows(), inArray(rowsTable.id, below()), or(eq(rg.user_id, user.id), inArray(rg.group_id, groupsOf(user.id)))))) as RecordGrant[])
       recordGrants.set(g.row_id, [...(recordGrants.get(g.row_id) || []), g]);
   }
-  // Loaded when needed, as in pageRole() (an import cycle at start-up).
-  const { combine } = await import("@/modules/record-access/row-access");
   const byId = links;
   const capped = (granted: Role) => (rank[granted] < rank[membership] ? granted : membership);
   // As spaceRole(), with the parents of sub-spaces (#818) from `spaces`.
@@ -424,8 +540,8 @@ async function computeWorkspaceRoles(user: Identity, workspace: string, links: R
       seen.add(current.id);
       const parent = byId.get(current.parent_id);
       if (!parent) return undefined;
-      // Below a record: the record's role (modules/record-access/row-access.ts
-      // subPageRecordRole()); one in the trash or moved away is left to it.
+      // Below a record: the record's role (subPageRecordRole() below);
+      // one in the trash or moved away is left to it.
       if (current.parent_row_id) {
         const row = records.get(current.parent_row_id);
         if (!row || row.page_id !== parent.id) return undefined;
