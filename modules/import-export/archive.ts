@@ -5,7 +5,7 @@ import { exportNavigation, importNavigation } from "@/modules/workspaces/workspa
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { exportLook, FONT_LIMITS, importLook, storedTheme } from "@/modules/appearance/workspace-fonts";
 import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
-import { chatArchive } from "@/modules/chat/chat";
+import { chatArchive } from "@/modules/chat/chat-archive";
 import { importPrintPresets, workspacePrintPresets } from "./print-settings";
 import { importWorkflow, workflowArchive, workflowArchiveSchema } from "@/modules/workflows/archive";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
@@ -304,7 +304,7 @@ export const archiveSchema = z.object({
   // modules/workspaces/workspace-navigation-server.ts): taken over by an owner into a
   // workspace that has none yet.
   navigation: z.unknown().optional(),
-  // The chat (#951, modules/chat/chat.ts chatArchive): exported, not imported.
+  // The chat (#951, modules/chat/chat-archive.ts chatArchive): exported, not imported.
   chat: z.unknown().optional(),
   templates: z
     .array(
@@ -631,7 +631,7 @@ async function snapshotFor(user: Identity, wid: string) {
     // The workspace as a library (#564), for members.
     ...((await isGuest(user, wid)) ? {} : await exportNavigation(wid)),
     // The chat channels the exporter may read, with their messages (#951,
-    // modules/chat/chat.ts): members only, no direct conversations, nothing of
+    // modules/chat/chat-archive.ts): members only, no direct conversations, nothing of
     // encrypted spaces. Kept for reading; an import leaves it out.
     // Files uploaded into those channels go along as chat-files/<id>.
     ...(await (async () => {
