@@ -15,6 +15,7 @@
 import { z } from "zod";
 import { and, asc, eq, isNull, ne, sql as q } from "drizzle-orm";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
+import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { orm } from "@/modules/platform/orm";
 import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
@@ -624,7 +625,7 @@ export async function messageToPage(user: Identity, input: unknown) {
   if (!spaceId) fail(400, "Wähle einen Bereich für die Seite.");
   const text = await readableText(user, channel.workspace_id, message.text!);
   const title = b.title || text.split("\n")[0].replace(/[#*_`>~]/g, "").trim().slice(0, 120) || "Aus dem Chat";
-  const { command } = await import("@/modules/api/api");
+  const command = registeredCommandRunner();
   const created = (await command(user, { action: "page.create", workspaceId: channel.workspace_id, spaceId, ...(b.parentId ? { parentId: b.parentId } : {}), title, kind: "document" }, true)) as { id: string };
   const { markdownToHtml } = await import("@/modules/import-export/markdown-import");
   const { htmlState } = await import("@/modules/document-model/document-server");
