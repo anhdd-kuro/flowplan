@@ -6,41 +6,20 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { maintainRowOrders } from "./row-order-server";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
-import { roleWithGrants, rowGrants, type RowGrant } from "@/modules/record-access/row-access";
+import { rowGrants } from "@/modules/record-access/row-access";
+import { trashedRole, type Payload } from "./trashed-role";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-import { purgeRecordSubPages, restoreRecordSubPages, trashRecordSubPages, type TrashedSubPages } from "./record-pages";
+import { purgeRecordSubPages, restoreRecordSubPages, trashRecordSubPages } from "./record-pages";
+
+export { trashedRole };
 
 // Deleted records keep their content, document and comments in the trash so
 // they can be restored under the same id (relations pointing at them work
 // again). Entries are purged after ROW_TRASH_DAYS.
 export const ROW_TRASH_DAYS = 30;
-type Payload = {
-  row: Record<string, unknown>;
-  document: { state: string; html: string; generation: string } | null;
-  comments: Record<string, unknown>[];
-  grants?: RowGrant[];
-  // Removed with the record by the foreign keys; kept so a restore is
-  // lossless (entries trashed before have none).
-  snapshots?: { id: string; state: string; html: string; created_by: string | null; created_at: string; kind: string }[];
-  sharedComments?: Record<string, unknown>[];
-  reactions?: Record<string, unknown>[];
-  // Its sub-pages, moved to the trash with it (#231, modules/databases/record-pages.ts).
-  subPages?: TrashedSubPages;
-};
-export const trashedRole = async (user: Identity, page: Page, payload: Payload) =>
-  await roleWithGrants(
-    user,
-    page,
-    {
-      id: String(payload.row.id),
-      access: String(payload.row.access || "inherit"),
-      created_by: (payload.row.created_by as string | null) ?? null,
-    },
-    payload.grants || [],
-  );
 // Called inside the command transaction instead of deleting a record directly.
 export async function trashRow(user: Identity, page: Page, rowId: string) {
   const row = await one<Record<string, unknown> & { cells: string }>(
