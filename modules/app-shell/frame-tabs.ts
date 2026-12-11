@@ -1,7 +1,7 @@
 // Tabs and frames of the workspace (#279, stage 1): every frame holds tabs,
 // every tab a place of the app (a page, a record, the start page, the inbox,
 // a section of the settings … – the hash route without "#", as stepOf() in
-// modules/settings-kit/history-nav.ts writes it) and its own history of places. Up to four
+// modules/settings-kit/navigation-place.ts writes it) and its own history of places. Up to four
 // frames (#993), arranged by a split tree (modules/app-shell/split-tree.ts): frame 0 is
 // the main view the address (#…) follows, wherever it stands; frame 1 is
 // the former split view (?split=<id>). Frame indices stay as they are while
@@ -9,7 +9,7 @@
 // the main frame closes, the first frame in reading order becomes the main
 // one. modules/app-shell/ui/frame-tabs.tsx keeps the layout per device and draws the
 // tab bars; this file is the pure model, without the DOM (tests/frame-tabs.test.ts).
-import { stepOf } from "@/modules/settings-kit/history-nav";
+import { stepOf } from "@/modules/settings-kit/navigation-place";
 import { parsePageLocation } from "@/modules/ui/page-location";
 import {
   equalize,

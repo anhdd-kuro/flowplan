@@ -1,0 +1,52 @@
+import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
+import { parseSettingsHash, settingsHash } from "./settings-sections";
+
+const TOP_SCREENS = ["home", "inbox", "tasks", "graph", "trash", "media", "study"];
+
+// The place a fragment stands for in the list of places visited: a page
+// (records and threads belong to it), the settings (with the instance's
+// sections, #532) or a screen. null for what is no place (quick actions such as #search).
+export function locationKey(fragment: string): string | null {
+  const hash = fragment.replace(/^#/, "");
+  if (!hash) return "home";
+  if (hash.startsWith("page=")) {
+    const target = parsePageLocation(hash);
+    return target ? `page=${target.pageId}` : null;
+  }
+  const settings = parseSettingsHash(hash);
+  if (settings) return "settings";
+  return TOP_SCREENS.includes(hash) ? hash : null;
+}
+
+const SCREENS = [...TOP_SCREENS, "tags", "library"];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// The place an address stands for, as a hash without "#" – or null when it
+// is no place to return to (#search, #new, a broken link). A page keeps its
+// record (and whether the record fills the page, #231); threads, blocks and
+// whiteboard elements are parts of it.
+export function stepOf(fragment: string): string | null {
+  const hash = fragment.replace(/^#/, "");
+  if (!hash) return "home";
+  if (hash.startsWith("page=")) {
+    const target = parsePageLocation(hash);
+    return target ? pageLocationHash({ pageId: target.pageId, rowId: target.rowId, full: target.full, edit: target.edit }).slice(1) : null;
+  }
+  const settings = parseSettingsHash(hash);
+  if (settings) return settingsHash(settings).slice(1);
+  if (SCREENS.includes(hash)) return hash;
+  const [base, id, ...rest] = hash.split("/");
+  if ((base === "tags" || base === "collection" || base === "space") && id && UUID.test(id) && !rest.length) return `${base}/${id.toLowerCase()}`;
+  // A library, a book's and a chapter's overview (#329, modules/document-model/library.ts).
+  if (base === "library" && id && UUID.test(id) && rest.length <= 2 && rest.every((r) => UUID.test(r))) return [base, id, ...rest].join("/").toLowerCase();
+  // The chat (#951, modules/chat/chat-client.ts chatHash): the overview and a
+  // conversation – a message's link (#chat/<conversation>/<message>) is a
+  // part of its conversation, like a block of a page.
+  if (base === "chat" && !id) return "chat";
+  if (base === "chat" && UUID.test(id) && rest.length <= 1 && rest.every((r) => UUID.test(r))) return `chat/${id.toLowerCase()}`;
+  // Meetings (#953, modules/calls/meeting-rules.ts meetingHash):
+  // the list and a meeting (#meeting/<id>, also written #meetings/<id>).
+  if ((base === "meetings" || base === "meeting") && !id) return "meetings";
+  if ((base === "meetings" || base === "meeting") && UUID.test(id) && !rest.length) return `meeting/${id.toLowerCase()}`;
+  return null;
+}

@@ -22,10 +22,11 @@
 // sessionStorage follows every hash change (follow()). Entries of other
 // addresses (/login, a public page) end the list: the arrows stay within
 // the workspace.
-import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
-import { parseSettingsHash, settingsHash } from "./settings-sections";
+import { stepOf } from "./navigation-place";
 import { HISTORY_TITLES_KEY, RECENT_PLACES_KEY } from "@/modules/shared/tab-storage";
 import type { DesktopHistory } from "@/modules/shared/native-app-types";
+
+export { stepOf };
 
 // At most this many places in the list of a long press or right click.
 export const LIST_SIZE = 10;
@@ -35,39 +36,6 @@ export const RECENT_SIZE = 30;
 export const RECENT_SHOWN = 15;
 // The trail (without the Navigation API) keeps this many addresses.
 export const TRAIL_SIZE = 100;
-
-const SCREENS = ["home", "inbox", "tasks", "graph", "trash", "media", "settings", "admin", "tags", "study", "library"];
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-// The place an address stands for, as a hash without "#" – or null when it
-// is no place to return to (#search, #new, a broken link). A page keeps its
-// record (and whether the record fills the page, #231); threads, blocks and
-// whiteboard elements are parts of it.
-export function stepOf(fragment: string): string | null {
-  const hash = fragment.replace(/^#/, "");
-  if (!hash) return "home";
-  if (hash.startsWith("page=")) {
-    const target = parsePageLocation(hash);
-    return target ? pageLocationHash({ pageId: target.pageId, rowId: target.rowId, full: target.full, edit: target.edit }).slice(1) : null;
-  }
-  const settings = parseSettingsHash(hash);
-  if (settings) return settingsHash(settings).slice(1);
-  if (SCREENS.includes(hash)) return hash;
-  const [base, id, ...rest] = hash.split("/");
-  if ((base === "tags" || base === "collection" || base === "space") && id && UUID.test(id) && !rest.length) return `${base}/${id.toLowerCase()}`;
-  // A library, a book's and a chapter's overview (#329, modules/document-model/library.ts).
-  if (base === "library" && id && UUID.test(id) && rest.length <= 2 && rest.every((r) => UUID.test(r))) return [base, id, ...rest].join("/").toLowerCase();
-  // The chat (#951, modules/chat/chat-client.ts chatHash): the overview and a
-  // conversation – a message's link (#chat/<conversation>/<message>) is a
-  // part of its conversation, like a block of a page.
-  if (base === "chat" && !id) return "chat";
-  if (base === "chat" && UUID.test(id) && rest.length <= 1 && rest.every((r) => UUID.test(r))) return `chat/${id.toLowerCase()}`;
-  // Meetings (#953, modules/calls/meeting-rules.ts meetingHash):
-  // the list and a meeting (#meeting/<id>, also written #meetings/<id>).
-  if ((base === "meetings" || base === "meeting") && !id) return "meetings";
-  if ((base === "meetings" || base === "meeting") && UUID.test(id) && !rest.length) return `meeting/${id.toLowerCase()}`;
-  return null;
-}
 
 // An entry of the tab's history: the Navigation API's NavigationHistoryEntry
 // or one of the trail.
