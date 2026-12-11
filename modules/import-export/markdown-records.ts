@@ -27,7 +27,7 @@ import { markdownToHtmlAsync } from "./markdown-import";
 import { enforceQuota } from "@/modules/instance/workspace-quota";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { cellText } from "@/modules/shared/cell-text";
-import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
+import { autoDatabaseSnapshot } from "@/modules/databases/database-snapshot";
 import { rowCreated } from "@/modules/workflows/automations";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
