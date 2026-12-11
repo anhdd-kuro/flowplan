@@ -18,7 +18,7 @@ import { cleanEmbedBlock, cleanEmbedHeading, embedPageId, PAGE_EMBED_VERSION } f
 import { isPageBreakStyle } from "./page-break-node";
 import { occlusionAttribute } from "@/modules/document-model/study-occlusion";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
-import { COLUMN_WIDTH_VALUES } from "./columns-block";
+import { COLUMN_WIDTH_VALUES } from "./column-widths";
 import { cropAttribute, parseCrop } from "@/modules/files/image-view";
 import { recentAttribute, statusColor, subPagesAttribute, tocLevel } from "./page-blocks";
 const dir = { name: "dir", multiple: false, values: ["ltr", "rtl", "auto"] };

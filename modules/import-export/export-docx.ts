@@ -7,7 +7,7 @@
 import { statusColor, statusText } from "@/modules/document-model/page-blocks";
 import { STATUS_HEX, blockOnly } from "@/modules/document-model/page-blocks-text";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
-import { columnShares } from "@/modules/document-model/columns-block";
+import { columnShares } from "@/modules/document-model/column-widths";
 import type { Node } from "@tiptap/pm/model";
 import { STATUS_BOX, continuedSuffix, shownStatusOf } from "@/modules/document-model/task-status";
 import { audit } from "@/modules/platform/db";

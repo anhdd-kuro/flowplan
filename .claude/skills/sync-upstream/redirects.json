@@ -1479,6 +1479,19 @@
       "names": [
         "PersonalFont"
       ]
+    },
+    {
+      "from": "modules/document-model/columns-block.ts",
+      "to": "modules/document-model/column-widths.ts",
+      "names": [
+        "MIN_COLUMN_WIDTH",
+        "MAX_COLUMN_WIDTH",
+        "COLUMN_WIDTH_VALUES",
+        "columnWidth",
+        "columnShares",
+        "resizedWidths",
+        "setColumnWidths"
+      ]
     }
   ],
   "packages": [
