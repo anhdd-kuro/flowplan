@@ -36,7 +36,7 @@ import { callRow } from "./call-row";
 // The live nudge of a new notification (flowplanNotificationHook) is registered there; notifyMissed inserts one.
 import "@/modules/workspaces/workspace-live";
 import { registerCallRingHook } from "./ring-hooks";
-import type { CallRow } from "./store";
+import type { CallRow } from "@/modules/calls/call-row-types";
 import { registeredCallConversation } from "./call-context-registry";
 
 export const CALL_HISTORY_DAYS = 180;

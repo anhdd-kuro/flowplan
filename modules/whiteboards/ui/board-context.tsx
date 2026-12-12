@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
 import type { Point, WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { BoardDraft } from "@/modules/whiteboards/whiteboard-import";
 import type { DiagramSource } from "@/modules/whiteboards/whiteboard-diagram-import";
-import type { PageRef } from "./render";
+import type { PageRef } from "@/modules/whiteboards/ui/page-reference";
 
 export type DiagramPanel =
   | { kind: "library" }

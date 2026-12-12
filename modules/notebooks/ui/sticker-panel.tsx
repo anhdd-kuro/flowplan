@@ -13,7 +13,7 @@ import { copyItems } from "@/modules/notebooks/ink/geometry";
 import { STICKERS, stampItems } from "@/modules/notebooks/ink/stickers";
 import { inkSvg } from "@/modules/notebooks/ink/svg";
 import { insertOwnSticker, listStickers, saveSelectionAsSticker, type StickerEntry } from "./notebook-media";
-import type { NotebookInsert } from "./notebook-insert";
+import type { NotebookInsert } from "@/modules/notebooks/ui/use-notebook-insert";
 
 const PX = 0.75;
 // The size a built-in sticker gets on a sheet (points).

@@ -46,6 +46,10 @@ test("runtime imports between files stay acyclic, including lazy imports within 
   assert.deepEqual(result.fileCycles.members, []);
 });
 
+test("type-only dependencies do not close file cycles", () => {
+  assert.deepEqual(result.allFileCycles, []);
+});
+
 test("module-level cycles match the baseline", () => {
   const key = (c: string[]) => c.join(", ");
   const before = new Set(baseline.moduleCycles.map(key));
@@ -83,6 +87,7 @@ test("scanner: comments and strings are no imports; type-only edges are told apa
     `let t: typeof import("./typeof-import");`,
     `let u: import("./import-type-position").Name;`,
     "const lazy = () => import(`./lazy`).then((m) => m.default);",
+    'const deferred = import("./deferred")\n            .then((m) => m.start());',
     "const computed = import(`./${name}`);",
     `const r = require("./required");`,
     `const w = new Worker(new URL("./job-worker.ts", import.meta.url));`,
@@ -92,6 +97,7 @@ test("scanner: comments and strings are no imports; type-only edges are told apa
   const found = scanImports(src).map((x: { spec: string | null; kind: string }) => `${x.kind} ${x.spec}`).sort();
   assert.deepEqual(found, [
     "runtime ./default-and-namespace",
+    "runtime ./deferred",
     "runtime ./export-named",
     "runtime ./export-star",
     "runtime ./job-worker.ts",

@@ -11,7 +11,7 @@
 import type { DoneDueSettings } from "@/modules/shared/done-rule";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 import type { RelaySender } from "./push-relay";
-import type { WeeklyDigest } from "./weekly-digest";
+import type { WeeklyDigest } from "@/modules/notifications/digest-types";
 import type { Locale } from "@/modules/i18n/i18n";
 
 // What a ring's push tells the app (modules/chat/chat-calls.ts ringPushData).

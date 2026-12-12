@@ -26,7 +26,7 @@
 // Markdown export's form); \$ keeps a dollar sign literal. `{ slots: true }`
 // keeps the private-use markers U+E000 n U+E001 as atoms of their own (the
 // placeholders of a workflow's message while it is parsed).
-import type { Field } from "@/modules/shared/types";
+import type { Field } from "@/modules/shared/record-types";
 import { isTextColorId, textColorByHex, type TextColorId } from "@/modules/shared/text-colors";
 
 export type InlineOptions = { spans?: boolean; mentions?: boolean; math?: boolean; slots?: boolean };

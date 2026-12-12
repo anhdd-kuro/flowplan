@@ -9,8 +9,8 @@ import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings";
 import { callTranscriber } from "@/modules/shared/call-transcription";
 import { contextOf } from "./row-context";
-import type { CaptionsState } from "./captions";
-import type { CallRow } from "./store";
+import type { CaptionsState } from "@/modules/document-model/call-view";
+import type { CallRow } from "@/modules/calls/call-row-types";
 
 type Stored = { by: string; byId: string | null; at: number };
 export function stored(row: Pick<CallRow, "captions">): Stored | null {

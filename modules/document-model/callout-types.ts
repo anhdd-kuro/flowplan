@@ -1,4 +1,4 @@
-import type { CalloutType } from "./document-schema";
+import type { CalloutType } from "@/modules/document-model/callout-kinds";
 
 type T = (de: string, en: string) => string;
 // Names of the five callout kinds (GitHub alerts), for menus and slash

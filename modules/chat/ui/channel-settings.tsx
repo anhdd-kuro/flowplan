@@ -23,7 +23,7 @@ import { patchChatList, useChatList } from "./chat-store";
 import { NAME_PART, useChatWords } from "./chat-names";
 import { encryptChat } from "@/modules/auth/ui/e2ee-store";
 import { PeoplePicker } from "./people-picker";
-import type { ChatContext } from "./chat-view";
+import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { CHAT_LIMITS, conversationTitle } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SLOW_MODE_CHOICES, snoozeEnd, type CallRule, type MentionRule, type PostRule } from "@/modules/chat/chat-rules";

@@ -6,6 +6,8 @@
 // every other change. "![[Title]]" or "![[Title#Heading]]" alone in a
 // paragraph – typed (on the closing "]]") or pasted – becomes an embed of
 // the document of that title, when there is one.
+import type { EmbedPage } from "@/modules/documents/ui/embed-page";
+export type { EmbedPage } from "@/modules/documents/ui/embed-page";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { InputRule } from "@tiptap/core";
@@ -21,7 +23,6 @@ const PageEmbedView = dynamic(() => loadView(() => import("./page-embed-view")),
 // The document the embed is drawn with, loaded with the embed's content.
 const ReadOnlyDocumentView = dynamic(() => loadView(() => import("./read-only-document").then((m) => ({ default: m.ReadOnlyDocument }))), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
 
-export type EmbedPage = { id: string; title: string; icon: string; kind: string; deleted_at?: string | null; archived_at?: string | null };
 type Options = { pageId: string; pages: () => readonly EmbedPage[] };
 
 // A block inserted from the "/" menu opens its page picker.

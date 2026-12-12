@@ -43,7 +43,7 @@ import { isHovering, stylusTouch } from "@/modules/notebooks/stylus";
 import { penTapsWithoutScribble, trackPenHover } from "./pen-hover";
 import { blockPaperLayout } from "@/modules/shared/notebook-paper";
 import { DRAW_BLOCK_HEIGHTS, DRAW_BLOCK_PAPERS, DRAW_BLOCK_WIDTH, drawBlockFrom, drawBlockHeight, drawBlockId, drawBlockPaper, newDrawBlockId, type DrawBlockPaper } from "@/modules/document-model/draw-block-node";
-import type { DrawBlockOptions } from "./draw-block";
+import type { DrawBlockOptions } from "@/modules/notebooks/ui/ink/draw-block-options";
 import { takeDrawingStart } from "@/modules/ui/ui/ink/drawing-start";
 
 const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;

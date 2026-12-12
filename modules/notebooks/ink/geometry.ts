@@ -1,6 +1,8 @@
 // Geometry of ink: stroke outlines (pressure), bounds, hit tests, the
 // stroke and partial eraser, lasso selection, moving and resizing, and shape
 // snapping (hold the pen at the end of a stroke). All in page units.
+import type { Box } from "@/modules/notebooks/ink/box";
+export type { Box } from "@/modules/notebooks/ink/box";
 import { lineHeightOf, textWidth } from "./text-style";
 import { recognizeShape, type ShapeName } from "./shape-recognize";
 import { magnetShape, scaleShape, shapeAnchors, shapeBounds, shapeDistance, shapePoints, type InkShape } from "@/modules/shared/ink/shapes";
@@ -10,7 +12,6 @@ import { stickerTintable } from "./stickers";
 import { penPath, penPieces, type PenPiece } from "../pen-outline";
 
 export type Pt = { x: number; y: number; p: number };
-export type Box = { x: number; y: number; w: number; h: number };
 type XY = { x: number; y: number };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;

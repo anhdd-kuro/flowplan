@@ -3,7 +3,7 @@
 // connection (modules/issues) and an issue preview
 // (modules/issues/issue-preview.ts fetches it, the hover card and the state
 // icon of modules/editor-kit/ui/issue-links-store.tsx show it).
-import type { IssueLinkKind } from "./issue-link-url";
+import type { IssueLinkKind } from "@/modules/shared/issue-link-kind";
 
 // Forgejo and Gitea share one API and are one provider ("forgejo").
 export const ISSUE_PROVIDERS = ["github", "gitlab", "forgejo"] as const;

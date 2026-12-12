@@ -25,6 +25,8 @@
 // person (chat_reads.notify): 'all', 'mentions' or 'muted'; channels are
 // 'mentions' by default (no notification for ordinary messages), direct
 // conversations 'all'.
+import type { ChatMessageView } from "@/modules/chat/message-view";
+export type { ChatMessageView } from "@/modules/chat/message-view";
 import { z } from "zod";
 import { and, asc, count, eq, inArray, isNotNull, isNull, like, max, ne, or, sql as q } from "drizzle-orm";
 import { id, one, run, sql, audit } from "@/modules/platform/db";
@@ -75,8 +77,6 @@ import { stopTypingIn } from "./chat-typing";
 import type { Identity, Page } from "@/modules/shared/types";
 
 // ---- Messages ----
-
-
 
 // A message's text for a notification line: tokens as words – never a page
 // title (the recipient may not be able to read it).
@@ -533,35 +533,6 @@ async function notifyMessage(
     await notify(person, "chat", body, user, "chat_message", channel, message, excerpt);
   }
 }
-
-// ---- Reading ----
-
-export type ChatMessageView = {
-  id: string;
-  channelId: string;
-  seq: number;
-  author: { id: string; name: string } | null;
-  text: string | null;
-  cipher: string | null;
-  threadId: string | null;
-  alsoChannel: boolean;
-  replyCount: number;
-  lastReplyAt: number | null;
-  createdAt: number;
-  editedAt: number | null;
-  deleted: boolean;
-  reactions: { emoji: string; count: number; mine: boolean }[];
-  // clip: a video clip (modules/calls/clips.ts) – the player with its transcript.
-  attachments: { id: string; name: string; mime: string; size: number; url: string; clip?: true }[];
-  links: { pageId: string; rowId: string | null }[];
-  mayEdit: boolean;
-  mayDelete: boolean;
-  // The message announces this call of the conversation (#952).
-  callId?: string;
-  // Imported from Slack (modules/chat/chat-slack-import.ts) by a writer without an
-  // account here: their name there (author is null).
-  importedAuthor?: string;
-};
 
 async function reactionsOf(user: Identity, ids: string[]) {
   const out = new Map<string, { emoji: string; count: number; mine: boolean }[]>();

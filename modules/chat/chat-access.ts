@@ -151,7 +151,7 @@ export type ChatMessageRow = {
   import_key?: string | null;
   import_author?: string | null;
 };
-export type NotifyLevel = "all" | "mentions" | "muted";
+export type { NotifyLevel } from "./channel-summary";
 
 export const uuid = z.uuid();
 // Only emoji (a reaction, a channel's icon, a status, an imported reaction).

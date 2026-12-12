@@ -2,6 +2,8 @@
 // The sections of modules/settings-kit/settings-sections.ts with their icon and the component
 // that renders them. A new section: its metadata there, its component here
 // (one file per section in ./user or ./admin). docs/settings-architecture.md
+import type { SectionDef } from "@/modules/settings/ui/section-definition";
+export type { SectionDef } from "@/modules/settings/ui/section-definition";
 import type { ComponentType } from "react";
 import {
   BellRinging,
@@ -43,7 +45,7 @@ import {
   WebhooksLogo,
   type Icon,
 } from "@phosphor-icons/react";
-import { SETTINGS_GROUPS, SETTINGS_SECTIONS, type SectionMeta, type SettingsArea } from "@/modules/settings-kit/settings-sections";
+import { SETTINGS_GROUPS, SETTINGS_SECTIONS, type SettingsArea } from "@/modules/settings-kit/settings-sections";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { AdminLoading } from "./shell";
@@ -188,8 +190,6 @@ const ADMIN_COMPONENTS: Record<string, ComponentType> = {
   extensions: AdminExtensionsSection,
   maintenance: MaintenanceSection,
 };
-
-export type SectionDef = SectionMeta & { Icon: Icon; Component: ComponentType };
 
 export function sectionDefs(area: SettingsArea): SectionDef[] {
   const components = area === "admin" ? ADMIN_COMPONENTS : USER_COMPONENTS;

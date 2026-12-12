@@ -11,7 +11,7 @@
 // otherwise grey). Client-safe.
 import { PAGE_TAG_COLORS, type PageTagColor } from "@/modules/shared/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
-import type { Field } from "@/modules/shared/types";
+import type { Field } from "@/modules/shared/record-types";
 
 export const OPTION_COLORS = PAGE_TAG_COLORS;
 export type OptionColor = PageTagColor;

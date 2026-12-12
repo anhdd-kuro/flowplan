@@ -13,7 +13,7 @@
 //                            everyone in the call while the share runs
 import type { CallExtrasView } from "@/modules/document-model/call-view";
 export type { CallExtrasView } from "@/modules/document-model/call-view";
-import type { CallRow } from "./store";
+import type { CallRow } from "@/modules/calls/call-row-types";
 
 export async function callExtrasView(row: CallRow): Promise<CallExtrasView> {
   const { coModeratorsOf } = await import("./call-row");

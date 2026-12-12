@@ -10,7 +10,7 @@ import { callPageSharesTable } from "@/modules/platform/db-schema/call-page-shar
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { usersTable } from "@/modules/platform/db-schema/users";
-import type { PageShareRole, PageShareView } from "./page-share";
+import type { PageShareRole, PageShareView } from "@/modules/document-model/call-view";
 
 type ShareRow = { call_id: string; page_id: string; role: PageShareRole; by_id: string | null; started_at: number; token: string | null; rev: number; guests: string | null };
 

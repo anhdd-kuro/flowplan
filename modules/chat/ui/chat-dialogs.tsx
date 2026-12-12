@@ -15,7 +15,7 @@ import { showToast } from "@/modules/ui/ui/toast";
 import { loadChatList, useChatList } from "./chat-store";
 import { NAME_PART } from "./chat-names";
 import { encryptChat } from "@/modules/auth/ui/e2ee-store";
-import type { ChatContext } from "./chat-view";
+import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { CHAT_LIMITS, chatHash, type ChatMessage } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { OwnStatus } from "@/modules/chat/chat-presence";

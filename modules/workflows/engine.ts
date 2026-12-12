@@ -5,6 +5,8 @@
 // through UNIQUE(run_id,node_id,iteration,via)), the run finished when no
 // step is open any more. Retries with backoff for transient errors; the
 // node's onError decides what happens after that.
+import type { WorkflowRow, RunRow } from "@/modules/workflows/workflow-rows";
+export type { WorkflowRow, RunRow } from "@/modules/workflows/workflow-rows";
 import { DEFAULT_LOCALE, isLocale } from "@/modules/i18n/i18n";
 import { and, count, eq, gt, inArray, max, notExists, sql as q } from "drizzle-orm";
 import { id, inSavepoint, lockFor, one, transaction } from "@/modules/platform/db";
@@ -45,31 +47,6 @@ const steps_ = workflowStepsTable;
 const runs_ = workflowRunsTable;
 const workflows_ = workflowsTable;
 const approvals_ = workflowApprovalsTable;
-export type WorkflowRow = {
-  page_id: string;
-  workspace_id: string;
-  status: "draft" | "active" | "paused" | "auto_paused";
-  active_version_id: string | null;
-  runner_id: string | null;
-  settings: string;
-  failure_streak: number;
-  throttled: number;
-};
-export type RunRow = {
-  id: string;
-  page_id: string;
-  workspace_id: string;
-  version_id: string;
-  runner_id: string | null;
-  mode: "live" | "test" | "dry";
-  trigger_node_id: string;
-  event_id: string | null;
-  status: string;
-  depth: number;
-  origin_run_id: string | null;
-  steps: number;
-  error: string | null;
-};
 export type StepRow = {
   id: string;
   run_id: string;

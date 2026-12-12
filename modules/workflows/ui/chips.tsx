@@ -10,7 +10,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { FILTERS, formatTemplate, parseTemplate, renderText, type FilterArg, type Placeholder, type Segment } from "@/modules/workflows/placeholders";
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { displayContext, showText, useStableT, type T } from "./model";
-import type { PickerContext } from "./template-input";
+import type { PickerContext } from "@/modules/workflows/ui/picker-context";
 import { INLINE } from "./styles";
 
 // The arguments of each filter: kind and name [de, en].

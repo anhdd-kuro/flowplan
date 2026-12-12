@@ -5,8 +5,8 @@
 // and pages show as "@Name" and "#Title" while typing, and go to the server
 // as the tokens <@id>, <!channel> and <#page:id>). Pure: no browser or Node
 // APIs, so tests/chat-client.test.ts runs it as it is.
-import type { ChannelSummary } from "./chat";
-import type { ChatMessageView } from "./chat-messages";
+import type { ChannelSummary } from "@/modules/chat/channel-summary";
+import type { ChatMessageView } from "@/modules/chat/message-view";
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 

@@ -9,7 +9,7 @@ import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { cleanPaper, fullPaper, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { parseLinks, parseTapes } from "./notebook-organize-model";
-import type { NotebookBackground, NotebookSheet } from "./notebook";
+import type { NotebookBackground, NotebookSheet } from "@/modules/document-model/notebook-types";
 
 export const backgroundSchema = z.object({
   file: z.uuid(),

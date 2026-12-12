@@ -370,7 +370,9 @@ node --import tsx --test tests/module-boundaries.test.ts
   intended, run `--write-baseline` and justify the new entry in the commit;
 - the baseline lists an edge that no longer violates ("baseline is stale"):
   run `--write-baseline` and commit the shorter list;
-- the module-level cycles differ from the baseline.
+- the module-level cycles differ from the baseline;
+- any file cycle exists. The scanner checks runtime imports separately and
+  then includes type-only imports so a type edge cannot close a loop either.
 
 ## 5. Shrinking the baseline
 

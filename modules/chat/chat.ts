@@ -12,6 +12,8 @@
 // Live: every change signals the conversation on the workspace's live
 // channel (modules/workspaces/workspace-live.ts "chat"), only to people who may read it;
 // the tab then asks for the new messages.
+import type { ChannelSummary } from "@/modules/chat/channel-summary";
+export type { ChannelSummary } from "@/modules/chat/channel-summary";
 import { z } from "zod";
 import { and, asc, eq, isNull, ne, sql as q } from "drizzle-orm";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
@@ -31,31 +33,8 @@ import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
-import { channelRules, effectiveRetention, retentionAllowed, CALL_RULES, MENTION_RULES, POST_RULES, SLOW_MODE_MAX, SLOW_MODE_MIN, type ChannelRules } from "./chat-rules";
-import {
-  asUser,
-  CHAT_TEXTS,
-  chatAccess,
-  chatEnabled,
-  chatRole,
-  channelRow,
-  fail,
-  isMember,
-  MANAGE_MIN,
-  messageLink,
-  rank,
-  readers,
-  requireChannel,
-  requireChatPerson,
-  requireMessage,
-  spaceRow,
-  userIds,
-  uuid,
-  type ChatAccess,
-  type ChatChannel,
-  type ChatMessageRow,
-  type NotifyLevel,
-} from "./chat-access";
+import { channelRules, effectiveRetention, retentionAllowed, CALL_RULES, MENTION_RULES, POST_RULES, SLOW_MODE_MAX, SLOW_MODE_MIN } from "./chat-rules";
+import { asUser, CHAT_TEXTS, chatAccess, chatEnabled, chatRole, channelRow, fail, isMember, MANAGE_MIN, messageLink, rank, readers, requireChannel, requireChatPerson, requireMessage, spaceRow, userIds, uuid, type ChatAccess, type ChatChannel, type ChatMessageRow } from "./chat-access";
 import { CHAT_LIMITS } from "./chat-client";
 import {
   cipherText,
@@ -364,54 +343,6 @@ export async function openDirect(user: Identity, input: unknown) {
   return { id: channelId, created: true };
 }
 
-export type ChannelSummary = {
-  id: string;
-  kind: "channel" | "direct";
-  spaceId: string | null;
-  name: string | null;
-  general: boolean;
-  topic: string | null;
-  private: boolean;
-  archived: boolean;
-  encrypted: boolean;
-  members?: { id: string; name: string }[];
-  lastSeq: number;
-  lastMessageAt: number | null;
-  unread: number;
-  mentions: number;
-  notify: NotifyLevel;
-  notifyOwn: boolean;
-  mayPost: boolean;
-  mayManage: boolean;
-  mayDelete: boolean;
-  // Schema 171: an encrypted channel's name (decrypted in the browser).
-  nameCipher?: string | null;
-  // Direct conversations: up to which message the others read (only for a
-  // person who shows read receipts, only of people who do).
-  receipts?: { userId: string; seq: number }[];
-  // Schema 185 (modules/chat/chat-rules.ts): the channel's icon and description,
-  // its linked page (only when this person may read it: null otherwise),
-  // its rules, and what this person may do by them.
-  icon: string | null;
-  description: string | null;
-  linkedPage: { id: string; title: string | null; icon: string; kind: string } | null;
-  rules: ChannelRules;
-  // Whether this person is in the conversation (false: left a public channel).
-  joined: boolean;
-  // Muted until then (a snooze; null: not snoozed).
-  mutedUntil: number | null;
-  mayPostTop: boolean;
-  mayReply: boolean;
-  mayAlsoChannel: boolean;
-  mayMentionChannel: boolean;
-  mayCall: boolean;
-  // A channel admin: changes the rules (rules, private, retention, admins).
-  mayAdmin: boolean;
-  // Schema 187: a voice room (rules.voice) and who is in its call now
-  // (the call's people, modules/chat/chat-calls.ts voiceRoomPeople; empty when
-  // nobody is). Only for voice rooms.
-  voicePeople?: { id: string; name: string }[];
-};
 // The channel's linked page as this reader may see it (modules/chat/chat-settings.ts).
 async function linkedPageFor(user: Identity, channel: ChatChannel): Promise<ChannelSummary["linkedPage"]> {
   if (!channel.linked_page_id) return null;
@@ -707,7 +638,6 @@ export async function pruneChatMessages(now = Date.now()) {
   }
   return removed;
 }
-
 
 // ---- Export (workspace archive, modules/import-export/archive.ts) ----
 

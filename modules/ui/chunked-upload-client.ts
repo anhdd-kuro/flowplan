@@ -7,7 +7,7 @@
 // after a reload continues it. The answer is the completion's Response –
 // for an upload the same as POST /api/upload's – so callers read it as
 // they read fetch()'s. Loaded only when a file is that large.
-import type { Progress } from "./upload-progress";
+import type { Progress } from "@/modules/ui/upload-types";
 import { ensureReadable } from "./unreadable-file";
 
 // Which files go in parts: needsParts (modules/ui/upload-progress.ts, 64 MB). The

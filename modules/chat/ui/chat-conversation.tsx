@@ -22,7 +22,7 @@ import { useConversation, useThread } from "./use-conversation";
 import { useChatWords } from "./chat-names";
 import { conversationOf, loadChatList, patchConversation, useChatList } from "./chat-store";
 import { TypingLine, useTypers, useTypingSender } from "./typing";
-import type { ChatContext } from "./chat-view";
+import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { PENDING_SEQ, chatHash, conversationTitle, dayKey, firstUnread, mentionsOf, readMark, runsOn, type ChatMessage } from "@/modules/chat/chat-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { NotifyLevel } from "@/modules/chat/chat-access";

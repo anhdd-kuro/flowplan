@@ -17,8 +17,9 @@
 // "/issues/" alone could be GitHub or Forgejo – both are tried).
 // Only https, no credentials, no "..", segments of letters, digits, ".",
 // "_" and "-"; the query and the fragment are ignored.
+import type { IssueLinkKind } from "@/modules/shared/issue-link-kind";
+export type { IssueLinkKind } from "@/modules/shared/issue-link-kind";
 import type { IssueProvider } from "./issue-types";
-export type IssueLinkKind = "issue" | "pull";
 export type IssueLinkRef = {
   // The provider, or the candidates in the order to try them.
   providers: IssueProvider[];

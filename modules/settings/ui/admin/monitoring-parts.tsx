@@ -2,6 +2,8 @@
 // Administration → Überwachung: building blocks the tabs share – the card,
 // the tab's live bar (live state and range), the worker and event texts,
 // the list of events and the operations data (/api/admin/operations).
+import type { Range } from "@/modules/settings/ui/admin/monitoring-range";
+export type { Range } from "@/modules/settings/ui/admin/monitoring-range";
 import { monitoringCardBody } from "./monitoring-card-body";
 import { monitoringRange, monitoringToolbar } from "./monitoring-toolbar";
 import { useEffect, useState, type ReactNode } from "react";
@@ -19,7 +21,6 @@ import { bytes, clock, dateTime, num } from "./monitoring-format";
 import { restartTitle } from "./restart-labels";
 
 export type T = (de: string, en: string) => string;
-export type Range = "1h" | "24h" | "7d";
 
 /* ---------- Card ---------- */
 

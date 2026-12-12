@@ -29,7 +29,7 @@ import { rowRoleResolver } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked } from "@/modules/workspaces/page-lock-check";
 import { hookConfigSchema, type HookConfig, type Notice } from "./notification-templates";
 import { buildNotice } from "./notification-events";
-import type { WebhookEvent } from "./webhooks";
+import type { WebhookEvent } from "@/modules/notifications/webhook-events";
 import type { Identity, Page, User } from "@/modules/shared/types";
 
 const w = webhooksTable,

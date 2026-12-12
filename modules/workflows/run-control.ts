@@ -9,7 +9,7 @@ import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
 import { workflowStepsTable } from "./db-schema/workflow-steps";
-import type { RunRow } from "./engine";
+import type { RunRow } from "@/modules/workflows/workflow-rows";
 import type { ErrorKind } from "./nodes/types";
 import { noteWorkflow } from "./monitoring";
 import { checkFailureRate, notePause, noteRunFailed } from "./notices";

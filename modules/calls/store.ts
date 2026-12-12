@@ -46,6 +46,8 @@
 //               in the call on another device.
 // A client that sends no choice (an app that predates devices) gets
 // "transfer" – what joining from another tab always did.
+import type { CallRow } from "@/modules/calls/call-row-types";
+export type { CallRow } from "@/modules/calls/call-row-types";
 import type { CallMedia, DeviceView, Participant, Breakout, RecordingView, QuestionView, CallView, CallState } from "@/modules/document-model/call-view";
 export type { CallMedia, DeviceView, Participant, Breakout, RecordingView, QuestionView, CallView, CallState } from "@/modules/document-model/call-view";
 import { z } from "zod";
@@ -96,26 +98,6 @@ const contextSchema = z.object({ kind: z.enum(CALL_CONTEXT_KINDS as [CallContext
 export const parseContext = (value: unknown): CallContext => contextSchema.parse(value);
 export const contextKey = (c: CallContext) => `${c.kind}:${c.id}`;
 
-export type CallRow = {
-  id: string;
-  workspace_id: string;
-  context_kind: CallContext["kind"];
-  context_id: string;
-  started_by: string | null;
-  started_at: number;
-  webinar: number;
-  breakout: string | null;
-  removed: string | null;
-  // What a moderator spotlit for everyone (modules/calls/spotlight.ts; absent
-  // on an older database until its migration ran).
-  spotlight?: string | null;
-  // Schema 190 (modules/calls/roles.ts, modules/calls/captions.ts).
-  co_moderators?: string | null;
-  captions?: string | null;
-  // Schema 191 (modules/calls/route.ts): "livekit", "mesh" or "plan", decided
-  // when the call starts (NULL: started before – the instance's setup).
-  media_route?: string | null;
-};
 type MemberRow = { user_id: string; client_id: string; joined_at: number; seen_at: number; speaker: number; hand_at: number | null; media: string | null; name: string; room: number; moderator: number };
 // speaker: 0 listens, 1 speaks by right, 2 let speak in this call
 // (modules/calls/media-rules.ts speakerLevel).

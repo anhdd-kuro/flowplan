@@ -17,7 +17,7 @@ import { boardEmbed, embedForUrl, linkPreviewSchema, webUrl, type PlayerEmbed } 
 import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import { keptLinks, soleUrl, tablePageLinks, type LinkPreview } from "@/modules/whiteboards/whiteboard-tables";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
-import type { BoardApi } from "./board-extras";
+import type { BoardApi } from "@/modules/whiteboards/ui/board-api";
 import { askBeforeOpening } from "@/modules/ui/external-links";
 
 // What the server found in this tab, by board and address (failures as null).

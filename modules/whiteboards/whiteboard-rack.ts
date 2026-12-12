@@ -19,7 +19,8 @@
 // Client-safe: no server imports.
 import { rackWidths, type RackWidth, portTypes, type PortType, type Face, type RackPort, type RackData, deviceKinds, type DeviceKind, type DeviceData, cableTypes, type CableType, type CableData } from "@/modules/document-model/whiteboard-model-types";
 export { rackWidths, type RackWidth, portTypes, type PortType, type Face, type RackPort, type RackData, deviceKinds, type DeviceKind, type DeviceData, cableTypes, type CableType, type CableData } from "@/modules/document-model/whiteboard-model-types";
-import type { ConnectorEnd, Point, WhiteboardItem } from "./whiteboard-model";
+import type { ConnectorEnd, WhiteboardItem } from "@/modules/document-model/whiteboard-model-types";
+import type { Point } from "./point";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 
 // ---- sizes on the board (px) ----

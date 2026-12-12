@@ -9,7 +9,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { mentionsOf, refsOfText, replaceTokens } from "./chat-client";
-import type { ChatMessageView } from "./chat-messages";
+import type { ChatMessageView } from "@/modules/chat/message-view";
 import type { Identity, Page } from "@/modules/shared/types";
 
 // Pages one message's references name at most.

@@ -14,7 +14,7 @@ import { z } from "zod";
 import { APPLY_MODES } from "@/modules/database-model/record-placeholders";
 import { filterOperators } from "@/modules/database-model/database-filters";
 import { TITLE_LIMITS } from "@/modules/shared/title-shared";
-import type { WorkflowNode } from "./graph";
+import type { WorkflowNode } from "@/modules/workflows/node-schema";
 
 export const NODE_CATEGORIES = ["trigger", "logic", "records", "pages", "notify", "ai", "http"] as const;
 export type NodeCategory = (typeof NODE_CATEGORIES)[number];

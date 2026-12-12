@@ -3,10 +3,11 @@
 // answer is read as fetch() callers read it – JSON, a refusal as the
 // server's message (modules/i18n/server-message.ts), no connection as fetch()'s
 // TypeError – and the request can be cancelled.
+import type { Progress } from "@/modules/ui/upload-types";
+export type { Progress } from "@/modules/ui/upload-types";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { explainFailure } from "./unreadable-file";
 
-export type Progress = { loaded: number; total: number };
 // Cancelled by the person: not an error to report.
 export class UploadCancelled extends Error {
   constructor() {

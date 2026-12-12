@@ -14,7 +14,7 @@ import { SettingsSkeleton } from "@/modules/ui/ui/skeleton";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
-import type { SectionDef } from "./registry";
+import type { SectionDef } from "@/modules/settings/ui/section-definition";
 import { useHistorySteps } from "@/modules/settings-kit/ui/history-buttons";
 import { goToStep } from "@/modules/settings-kit/history-nav";
 

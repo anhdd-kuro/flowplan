@@ -16,7 +16,7 @@ import { api, reportError } from "@/modules/ui/ui/ui";
 import { activeCall, callKey, joinCall, serverActiveCall, showCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";
 import { ChatComposer } from "./chat-composer";
 import { enterVoiceRoom } from "./voice-room";
-import type { ChatContext } from "./chat-view";
+import type { ChatContext } from "@/modules/chat/ui/chat-context";
 
 const REFRESH_MS = 60_000;
 type Kind = "channel" | "direct";

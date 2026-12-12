@@ -10,7 +10,7 @@ import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
 import type { Page } from "@/modules/shared/types";
 import { workflowStepsTable } from "./db-schema/workflow-steps";
-import type { RunRow, WorkflowRow } from "./engine";
+import type { RunRow, WorkflowRow } from "@/modules/workflows/workflow-rows";
 import { outgoing, type WorkflowGraph, type WorkflowNode } from "./graph";
 import { rememberGraph } from "./graph-store";
 import { noteWorkflow } from "./monitoring";

@@ -1,6 +1,6 @@
 import { fileUrls } from "./file-cells";
 import { z } from "zod";
-import type { Field, Row } from "@/modules/shared/types";
+import type { Field, Row } from "@/modules/shared/record-types";
 // Where a gallery card takes its picture from: nothing, the first image in
 // the record's content, a files property, the record's cover (picture or
 // colour), or "auto" (#982) – the record's cover picture, else the first

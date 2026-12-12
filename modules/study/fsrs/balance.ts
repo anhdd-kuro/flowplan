@@ -19,7 +19,7 @@
 // Client-safe.
 import { Temporal } from "@/modules/shared/date-values";
 import { addDays, daysBetween, DEFAULT_DAY_START, studyDay, studyDayStart } from "../study-day";
-import type { Memory } from "./index";
+import type { Memory } from "@/modules/shared/study-memory";
 
 type BalanceOptions = { loadBalance: boolean; easyDays: readonly number[] };
 // Weight of an easy day against an ordinary one.

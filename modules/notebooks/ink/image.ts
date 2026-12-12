@@ -2,7 +2,7 @@
 // they are, hit tests, moving the handles of the frame (resize, rotate,
 // crop), the order front to back and where a new one goes. Page units like
 // all ink; free of React and the DOM.
-import type { Box } from "./geometry";
+import type { Box } from "@/modules/notebooks/ink/box";
 import type { InkImage, InkItem } from "@/modules/shared/ink/model";
 
 type XY = { x: number; y: number };

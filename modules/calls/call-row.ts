@@ -2,7 +2,7 @@
 // Moved out of modules/calls/store.ts so a leaf (the call history, the
 // in-call features) can read them without importing the whole call store.
 import { one } from "@/modules/platform/db";
-import type { CallRow } from "./store";
+import type { CallRow } from "@/modules/calls/call-row-types";
 
 // Who a moderator made co-moderators of this call (modules/calls/roles.ts).
 export function coModeratorsOf(row: Pick<CallRow, "co_moderators">): string[] {

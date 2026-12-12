@@ -211,7 +211,7 @@ export function scanImports(src) {
     const quoteAt = m.index + m[0].length - 1;
     const before = masked.slice(Math.max(0, m.index - 12), m.index);
     const close = masked.indexOf(")", quoteAt + 1);
-    const after = close < 0 ? "" : masked.slice(close + 1, close + 12);
+    const after = close < 0 ? "" : masked.slice(close + 1);
     // typeof import("x") and import("x").Name are types; import("x").then is not.
     const type = /\btypeof\s*$/.test(before) || (/^\s*\.\s*[\w$]/.test(after) && !/^\s*\.\s*(then|catch|finally)\b/.test(after));
     found.push({ spec: literal(quoteAt), kind: type ? "type" : "runtime", via: "import()" });
@@ -409,6 +409,11 @@ export function analyze({ layersFile = LAYERS_FILE } = {}) {
   // File-level runtime cycles.
   const fileCycles = sccs([...edges.runtime.keys()].sort(), (f) => [...(edges.runtime.get(f) ?? [])].sort());
 
+  // Keep runtime cycles visible separately from cycles closed by type imports.
+  const allFileCycles = sccs([...new Set([...edges.runtime.keys(), ...edges.type.keys()])].sort(), (f) =>
+    [...(edges.runtime.get(f) ?? []), ...(edges.type.get(f) ?? [])].sort(),
+  );
+
   // Per module.
   const perModule = {};
   for (const m of [...modules, "app"]) perModule[m] = { layer: m === "app" ? "app" : layers.names[layers.rankOf(m)], files: 0, runtimeOut: {}, runtimeIn: {}, typeOut: 0 };
@@ -448,6 +453,7 @@ export function analyze({ layersFile = LAYERS_FILE } = {}) {
     violations,
     moduleCycles,
     peerCycles,
+    allFileCycles,
     fileCycles: { count: fileCycles.length, largest: fileCycles[0]?.length ?? 0, sizes: fileCycles.map((c) => c.length), members: fileCycles },
     perModule,
     hotspots,
@@ -475,6 +481,7 @@ function summary(r) {
   lines.push(`violations: runtime ${r.violations.runtime.length} (${byRule(r.violations.runtime)}); type-only ${r.violations.type.length} (${byRule(r.violations.type)})`);
   lines.push(`module cycles (runtime): ${r.moduleCycles.length}${r.moduleCycles.map((c) => `\n  [${c.length}] ${c.join(", ")}`).join("")}`);
   lines.push(`peer cycles (runtime, same layer): ${r.peerCycles.length}${r.peerCycles.map((c) => `\n  [${c.length}] ${c.join(", ")}`).join("")}`);
+  lines.push(`file cycles (including types): ${r.allFileCycles.length}`);
   lines.push(`file cycles (runtime): ${r.fileCycles.count}, largest ${r.fileCycles.largest} files`);
   if (r.upstreamFiles.length) lines.push(`files in the upstream layout (lib/, components/): ${r.upstreamFiles.length} – add them to .claude/skills/sync-upstream/modules.json and run move.mjs`);
   lines.push("per module: files, runtime edges out → modules, in ← modules");

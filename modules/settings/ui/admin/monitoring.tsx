@@ -17,7 +17,7 @@ import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings
 import { useT } from "@/modules/i18n/ui/i18n";
 import { AdminLoading } from "../shell";
 import type { ErrorSlot } from "./monitoring-errors";
-import type { Range } from "./monitoring-parts";
+import type { Range } from "@/modules/settings/ui/admin/monitoring-range";
 import { cardOfAnchor, MONITORING_TABS, tabOfAnchor, type MonitoringTab } from "./monitoring-tabs";
 
 const OverviewTab = dynamic(() => import("./monitoring-overview"), { ssr: false, loading: () => <AdminLoading /> });

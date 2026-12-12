@@ -5,24 +5,18 @@
 // modules/workflows/placeholders.ts) – and stored with ids. The {} button or
 // typing "{{" opens the picker: the outputs of the nodes before this one,
 // with the value of the last test where there is one, and the built-ins.
+import type { PickerContext } from "@/modules/workflows/ui/picker-context";
+export type { PickerContext } from "@/modules/workflows/ui/picker-context";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { BracketsCurly } from "@phosphor-icons/react";
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { BUILTIN_ROOTS, formatTemplate, fromDisplay, type PathKey } from "@/modules/workflows/placeholders";
-import { innermostLoops, upstreamNodes, type WorkflowGraph } from "@/modules/workflows/graph";
+import { innermostLoops, upstreamNodes } from "@/modules/workflows/graph";
 import { ChipText } from "./chips";
 import { PickerList, type PickerItem } from "./placeholder-picker";
 import { FIELD_ERROR, FIELD_LABEL, TEMPLATE, TEMPLATE_ROW } from "./styles";
 import type { OutputField, OutputType } from "@/modules/workflows/catalog";
-import { displayContext, orderedNodes, outputTree, showText, type Workspace, useStableT } from "./model";
-
-export type PickerContext = {
-  graph: WorkflowGraph;
-  nodeId: string;
-  ws: Workspace;
-  // Outputs of the last test run, per node.
-  values: Map<string, unknown>;
-};
+import { displayContext, orderedNodes, outputTree, showText, useStableT } from "./model";
 
 // i18n-table: 1 – [German, English] pairs (types in the picker)
 const TYPE_TEXT: Record<OutputType, [string, string]> = {

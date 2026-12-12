@@ -2,9 +2,9 @@
 // photographer with a link to them, and a link to the photo on Pexels, as
 // Pexels' API guidelines ask. Stored with the file (file_credits,
 // modules/files/image-library.ts) and shown small on the cover. Client-safe.
+import type { CoverCredit } from "@/modules/ui/cover-credit-types";
+export type { CoverCredit } from "@/modules/ui/cover-credit-types";
 import { imageFileId } from "./page-appearance";
-
-export type CoverCredit = { provider: "pexels"; author: string; authorUrl: string; sourceUrl: string };
 
 // Only links to Pexels itself are kept (https, pexels.com or www.pexels.com).
 export function pexelsLink(value: unknown) {

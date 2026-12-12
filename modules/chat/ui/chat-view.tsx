@@ -4,6 +4,8 @@
 // the way in on phones), #chat/<conversation> the conversation itself, in
 // the main area or the split view (modules/app-shell/ui/workspace-app.tsx). Loaded
 // only when the chat opens: the document page's code stays as it was.
+import type { ChatContext } from "@/modules/chat/ui/chat-context";
+export type { ChatContext } from "@/modules/chat/ui/chat-context";
 import "@/modules/chat/ui/chat.css";
 import { cn } from "@/modules/ui/cn";
 import { AVATAR_PRESENCE, NAV_EMOJI, NAV_ICON } from "./chat-classes";
@@ -18,8 +20,6 @@ import { PresenceDot, usePresence } from "./presence";
 const NO_CHANNELS: ChannelSummary[] = [];
 import { ChatConversation } from "./chat-conversation";
 import { badgeOf, chatHash, conversationTitle, type ChatPlace } from "@/modules/chat/chat-client";
-import type { ComposerPage } from "./chat-composer";
-import type { MediaPick } from "@/modules/files/ui/media-picker";
 import type { ChannelSummary } from "@/modules/chat/chat";
 
 const NewChannelDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.NewChannelDialog })), { ssr: false });
@@ -29,21 +29,6 @@ const StatusDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ defau
 // A group of the overview: a space's channels, the direct messages.
 const GROUP_HEADING = cn("mx-0 mt-5 mb-1.5 text-sm text-muted-foreground");
 const GROUP_LIST = cn("m-0 list-none p-0");
-
-export type ChatContext = {
-  workspaceId: string;
-  me: { id: string; name: string };
-  // The workspace's members (guests marked: they have no chat).
-  members: readonly { id: string; name: string; email?: string; guest?: number | boolean }[];
-  spaces: readonly { id: string; name: string; deleted_at?: string | null; encrypted?: number | boolean | null }[];
-  // Spaces this person may create channels in (null: by the workspace role).
-  writableSpaces: ReadonlySet<string> | null;
-  // The pages this person may read, under the titles they know.
-  pages: readonly (ComposerPage & { space_id: string })[];
-  onOpenPage: (pageId: string, rowId: string | null) => void;
-  navigate: (hash: string) => void;
-  upload?: (channelId: string, file: File) => Promise<MediaPick>;
-};
 
 export default function ChatView({ ctx, place, pane = false }: { ctx: ChatContext; place: ChatPlace; pane?: boolean }) {
   if (place.channelId)

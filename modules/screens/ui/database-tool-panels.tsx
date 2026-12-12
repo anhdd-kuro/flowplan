@@ -9,7 +9,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { DatabaseAutomations } from "@/modules/workflows/ui/database-automations";
 import { DatabaseWorkflow } from "@/modules/databases/ui/database-workflow";
 import type { Database, Page, User } from "@/modules/shared/types";
-import type { ToolPanel } from "./database-tools";
+import type { ToolPanel } from "@/modules/screens/ui/tool-panel";
 
 export default function DatabaseToolPanels({
   panel,

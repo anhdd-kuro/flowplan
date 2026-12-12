@@ -1,3 +1,5 @@
+import { CALLOUT_TYPES, type CalloutType } from "@/modules/document-model/callout-kinds";
+export { CALLOUT_TYPES, type CalloutType } from "@/modules/document-model/callout-kinds";
 import { DrawBlock } from "@/modules/document-model/draw-block-node";
 import { Suggestion } from "./suggestions";
 import { BlockReactionAttribute } from "./block-reactions";
@@ -172,10 +174,6 @@ export const CaptionedTable = Table.extend({
   },
 });
 
-// The five kinds of GitHub alerts (also Forgejo, Obsidian). Older callouts
-// (data-callout="true") are notes.
-export const CALLOUT_TYPES = ["note", "tip", "important", "warning", "caution"] as const;
-export type CalloutType = (typeof CALLOUT_TYPES)[number];
 export const calloutType = (value: unknown): CalloutType =>
   CALLOUT_TYPES.includes(value as CalloutType) ? (value as CalloutType) : "note";
 export const Callout = Node.create({

@@ -12,7 +12,7 @@ import { exactEmoji, rankEmojis, readEmojiRecents, readEmojiTone, rememberEmoji 
 import type { EmojiTrigger } from "@/modules/ui/emoji-trigger";
 import { placeAtCaret } from "@/modules/ui/caret-popover";
 import { popoverArea } from "@/modules/ui/ui/keyboard-area";
-import type { EmojiSuggestController } from "./emoji-suggest";
+import type { EmojiSuggestController } from "@/modules/ui/ui/emoji-suggest-controller";
 
 export default function EmojiSuggestMenu({
   controller,

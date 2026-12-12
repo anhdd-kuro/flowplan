@@ -6,7 +6,9 @@
 // embeds and PDFs, cropping pictures, the template gallery, exports and
 // the presenter view. whiteboard.tsx calls useBoardExtras() once and puts
 // its pieces where they belong (actions, style bar, world layer, overlays).
-import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
+import type { NewItem, BoardApi } from "@/modules/whiteboards/ui/board-api";
+export type { BoardApi } from "@/modules/whiteboards/ui/board-api";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as Y from "yjs";
 import {
   DownloadSimple,
@@ -33,7 +35,6 @@ import { ItemTools } from "./item-tools";
 import { pdfPageCount, setEmbedLoaded } from "./embed-item";
 import { useBoardLinks } from "./board-links";
 import { boardDeck, useBoardPresenter } from "./board-presenter";
-import type { PageRef, RowCard } from "./render";
 import { connectorPoint, type Point, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { contentBounds } from "@/modules/whiteboards/whiteboard-geometry";
 import {
@@ -60,9 +61,7 @@ import { boardEmbed, cleanCrop, type PlayerEmbed } from "@/modules/whiteboards/w
 import { parsePageLocation } from "@/modules/ui/page-location";
 import type { Draft } from "@/modules/whiteboards/whiteboard-template-gallery";
 import { shortcutLetter } from "@/modules/ui/keymap";
-import type { FrameFolding } from "./frame-collapse";
 
-type View = { x: number; y: number; zoom: number };
 export type ExtraAction = {
   key: string;
   label: string;
@@ -72,54 +71,6 @@ export type ExtraAction = {
   active?: boolean;
   pressed?: boolean;
   keepOpen?: boolean;
-};
-type NewItem = Omit<WhiteboardItem, "id" | "z"> & { z?: number };
-export type BoardApi = {
-  pageId: string;
-  title: string;
-  editable: boolean;
-  // A guest of an edit link (no account): the server fetches no previews.
-  guest?: boolean;
-  items: WhiteboardItem[];
-  byId: Map<string, WhiteboardItem>;
-  itemsMap: Y.Map<Y.Map<unknown>>;
-  change: (fn: () => void) => void;
-  setProps: (id: string, props: Partial<WhiteboardItem>) => void;
-  addItem: (item: NewItem) => string;
-  selection: Set<string>;
-  setSelection: (next: Set<string>) => void;
-  editing: string | null;
-  view: View;
-  setView: (view: View) => void;
-  moveCamera: (view: View) => void;
-  // While true, every change is part of one undo step (a resize drag).
-  holdUndo: (on: boolean) => void;
-  fitToContent: (list?: WhiteboardItem[], animate?: boolean) => void;
-  toScreen: (p: Point) => Point;
-  toWorld: (x: number, y: number) => Point;
-  center: () => Point;
-  svg: RefObject<SVGSVGElement | null>;
-  // Runs a copy of the board's drawing while it is drawn light (#399: the
-  // exports stay light on the dark canvas).
-  lightCopy: <T>(copy: () => T) => T;
-  container: RefObject<HTMLDivElement | null>;
-  pages: PageRef[];
-  rowCards: Map<string, RowCard>;
-  presenting: number | null;
-  slides: WhiteboardItem[];
-  showSlide: (index: number) => void;
-  insertDrafts: (drafts: Draft[]) => WhiteboardItem[];
-  upload: (file: File) => Promise<{ url: string }>;
-  onError: (message: string) => void;
-  dock: boolean;
-  templatesOpen: boolean;
-  setTemplatesOpen: (open: boolean) => void;
-  // The frames panel: kept by the board, which docks one right-hand panel
-  // at a time (#722, modules/whiteboards/whiteboard-dock.ts).
-  framesOpen: boolean;
-  setFramesOpen: Dispatch<SetStateAction<boolean>>;
-  // Collapsed frames (#455): `items` is the folded view, this has the rest.
-  folding: FrameFolding;
 };
 const stored = (key: string) => {
   try {

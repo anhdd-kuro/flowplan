@@ -4,7 +4,7 @@
 // notification-events.ts, notification-targets.ts); the database settings
 // (modules/database-model/database-settings-schema.ts) re-export them.
 import { z } from "zod";
-import type { Field } from "@/modules/shared/types";
+import type { Field } from "@/modules/shared/record-types";
 
 const fid = z.string().min(1).max(500);
 const optionValue = z.string().max(100);

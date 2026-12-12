@@ -1,6 +1,6 @@
 import { parseLibraryIcon } from "@/modules/ui/icon-library";
 import { z } from "zod";
-import type { CoverCredit } from "./cover-credit";
+import type { CoverCredit } from "@/modules/ui/cover-credit-types";
 export const imageMimes = [
   "image/png",
   "image/jpeg",

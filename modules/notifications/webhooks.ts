@@ -18,6 +18,8 @@
 // A webhook speaks for the person who set it up: it only receives what
 // they may read (pages, private spaces, private records); properties with
 // a read rule are never sent at all.
+import type { WebhookEvent } from "@/modules/notifications/webhook-events";
+export { webhookEvents, type WebhookEvent } from "@/modules/notifications/webhook-events";
 import { createHmac, randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
@@ -67,17 +69,6 @@ registerWebhookDispatch(dispatchWebhooks);
 registerMentionEvent((pageId, rowId, userId, actorId) => notificationHooks().workflows.mentionEvent(pageId, rowId, userId, actorId));
 export { emitWebhook, mentionWebhook, queueWorkflowMessage, quietly } from "./webhook-emit";
 
-export const webhookEvents = {
-  "row.created": "Neuer Eintrag in einer Datenbank",
-  "row.updated": "Eintrag geändert",
-  "row.done": "Eintrag erledigt",
-  "form.submitted": "Formularantwort",
-  "page.created": "Neue Seite",
-  "comment.created": "Neuer Kommentar",
-  mention: "Erwähnung",
-  "digest.due": "Tägliche Übersicht fälliger Einträge",
-} as const satisfies Record<(typeof noticeEvents)[number], string>;
-export type WebhookEvent = keyof typeof webhookEvents;
 const eventIds = noticeEvents as unknown as [WebhookEvent, ...WebhookEvent[]];
 const allowPrivate = () => process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE === "true";
 
@@ -314,8 +305,6 @@ export async function deleteWebhook(user: Identity, input: unknown) {
   await requireOwner(user, b.workspaceId);
   await orm.delete(w).where(and(eq(w.id, b.id), eq(w.workspace_id, b.workspaceId)));
 }
-
-
 
 type Delivery = HookRow & { delivery_id: string; body: string; attempts: number };
 

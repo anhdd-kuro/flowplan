@@ -1,4 +1,6 @@
 "use client";
+import type { PageRef } from "@/modules/whiteboards/ui/page-reference";
+export type { PageRef } from "@/modules/whiteboards/ui/page-reference";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { pressureOutline } from "@/modules/whiteboards/whiteboard-tools";
 import { LibraryIcon } from "@/modules/ui/ui/library-icons";
@@ -37,16 +39,6 @@ import { foldView, isCollapsed } from "@/modules/whiteboards/whiteboard-collapse
 import { ownColorSet, withOwnColors } from "@/modules/whiteboards/whiteboard-own-colors";
 // Text that fits its element (#1017).
 import { hasTextFit, shownFontSize, textFitOf } from "@/modules/whiteboards/whiteboard-text-fit";
-
-export type PageRef = {
-  id: string;
-  title: string;
-  icon?: string;
-  kind?: string;
-  // For "@" in texts (#567): journal days and other names of the page.
-  journal_date?: string | null;
-  aliases?: string | null;
-};
 
 // Geometry lives in modules/whiteboards/whiteboard-geometry.ts so the server can draw boards
 // too (SVG in the Markdown export).

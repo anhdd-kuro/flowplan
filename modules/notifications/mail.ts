@@ -484,7 +484,7 @@ export function dispatchMail() {
   return runtime.flowplanMailRun;
 }
 
-export function startMailWorker() {
+export function startMailWorker(queueWeeklyDigests: () => Promise<number>) {
   if (runtime.flowplanMailTimer || !mailConfig()) return;
   runtime.flowplanMailTimer = setInterval(async () => {
     if (await workersPaused()) return;
@@ -497,9 +497,8 @@ export function startMailWorker() {
         console.error("E-Mail-Zusammenfassung fehlgeschlagen", error);
       }
       // The weekly digest (Monday 07:00 in each person's time zone) goes into
-      // the same queue; loaded lazily, it imports this module.
-      await import("./weekly-digest")
-        .then((digest) => digest.queueWeeklyDigests())
+      // the same queue. The worker entry loads the digest only when due.
+      await queueWeeklyDigests()
         .catch((error) => console.error("Wöchentliche Zusammenfassung fehlgeschlagen", error));
     });
     void dispatchMail();

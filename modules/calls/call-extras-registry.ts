@@ -3,7 +3,7 @@
 // when it shows who is in a call). The registry lives here, apart from
 // the asking, so a source (modules/calls/guest-extras.ts) can register
 // without importing the asking modules/calls/extras.ts.
-import type { CallMedia } from "./store";
+import type { CallMedia } from "@/modules/document-model/call-view";
 
 export type ExtraParticipant = { id: string; name: string; media: CallMedia; joinedAt: number };
 export type ExtraSource = {

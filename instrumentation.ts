@@ -135,7 +135,7 @@ export async function register() {
       async () => (await import("./modules/calls/recording")).pruneCallRecordings(),
     ]);
     const { startMailWorker } = await import("./modules/notifications/mail");
-    startMailWorker();
+    startMailWorker(async () => (await import("./modules/notifications/weekly-digest")).queueWeeklyDigests());
     // Chat apps (Telegram, Gotify, ntfy, Matrix) and the Telegram bot's
     // connection codes (modules/notifications/messengers.ts).
     const { startMessengerWorker } = await import("./modules/notifications/messengers");

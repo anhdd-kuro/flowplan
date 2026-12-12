@@ -2,6 +2,8 @@
 // The drawing block of documents ("/draw", modules/document-model/draw-block-node.ts). This
 // part comes with the editor and stays small; the ink engine loads with the
 // first drawing block shown (draw-block-editor.tsx).
+import type { DrawBlockOptions } from "@/modules/notebooks/ui/ink/draw-block-options";
+export type { DrawBlockOptions } from "@/modules/notebooks/ui/ink/draw-block-options";
 import { lazy, Suspense } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
@@ -28,9 +30,6 @@ function DrawBlockView(props: NodeViewProps) {
   );
 }
 
-// `rowId`: the block is in that record's document (#812); its ink is the
-// record's.
-export type DrawBlockOptions = { pageId: string; rowId?: string; enabled: boolean };
 export const drawBlockNode = (options: DrawBlockOptions) =>
   DrawBlock.extend<DrawBlockOptions>({
     addOptions: () => options,

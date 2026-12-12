@@ -1,4 +1,6 @@
 "use client";
+import type { ToolPanel } from "@/modules/screens/ui/tool-panel";
+export type { ToolPanel } from "@/modules/screens/ui/tool-panel";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useState, type ReactNode } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
@@ -11,8 +13,6 @@ import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { Database, Page, User } from "@/modules/shared/types";
-
-export type ToolPanel = "automations" | "workflow" | "time" | "git";
 
 // The dialogs load with the first one opened (modules/screens/ui/database-tool-panels.tsx);
 // a dialog opens once its code is there, so its focus lands as before.

@@ -64,7 +64,6 @@
       "from": "modules/mobile/mobile-devices.ts",
       "to": "modules/mobile/device-session.ts",
       "names": [
-        "deviceIdentity",
         "deviceFromToken",
         "identityFromDeviceToken"
       ]
@@ -891,7 +890,6 @@
         "fail",
         "ChatChannel",
         "ChatMessageRow",
-        "NotifyLevel",
         "uuid",
         "userIds",
         "asUser",
@@ -939,11 +937,9 @@
         "channelLabel",
         "notify",
         "notifyMessage",
-        "ChatMessageView",
         "reactionsOf",
         "messageViews",
-        "messageView",
-        "refsOf"
+        "messageView"
       ]
     },
     {
@@ -4850,6 +4846,317 @@
         "MediaTargetMode"
       ],
       "importers": []
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/message-view.ts",
+      "names": [
+        "ChatMessageView"
+      ],
+      "importers": [
+        "modules/chat/chat-client.ts",
+        "modules/chat/chat-refs.ts"
+      ]
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-parts.tsx",
+      "to": "modules/settings/ui/admin/monitoring-range.ts",
+      "names": [
+        "Range"
+      ],
+      "importers": [
+        "modules/settings/ui/admin/monitoring.tsx"
+      ]
+    },
+    {
+      "from": "modules/settings/ui/registry.tsx",
+      "to": "modules/settings/ui/section-definition.ts",
+      "names": [
+        "SectionDef"
+      ],
+      "importers": [
+        "modules/settings/ui/shell.tsx"
+      ]
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/calls/call-row-types.ts",
+      "names": [
+        "CallRow"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts",
+        "modules/calls/call-row.ts",
+        "modules/calls/captions-state.ts",
+        "modules/calls/history.ts",
+        "modules/calls/poll-results.ts",
+        "modules/calls/row-context.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/channel-summary.ts",
+      "names": [
+        "ChannelSummary"
+      ],
+      "importers": [
+        "modules/chat/chat-client.ts"
+      ]
+    },
+    {
+      "from": "modules/shared/types.ts",
+      "to": "modules/shared/record-types.ts",
+      "names": [
+        "Role",
+        "FieldType",
+        "Field",
+        "Row"
+      ],
+      "importers": [
+        "modules/shared/database-gallery.ts",
+        "modules/shared/done-rule.ts",
+        "modules/shared/inline-markdown.ts",
+        "modules/shared/option-colors.ts"
+      ]
+    },
+    {
+      "from": "modules/chat/ui/chat-view.tsx",
+      "to": "modules/chat/ui/chat-context.ts",
+      "names": [
+        "ChatContext"
+      ],
+      "importers": [
+        "modules/chat/ui/channel-settings.tsx",
+        "modules/chat/ui/chat-call.tsx",
+        "modules/chat/ui/chat-conversation.tsx",
+        "modules/chat/ui/chat-dialogs.tsx"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/ui/render.tsx",
+      "to": "modules/whiteboards/ui/page-reference.ts",
+      "names": [
+        "PageRef"
+      ],
+      "importers": [
+        "modules/whiteboards/ui/board-context.tsx"
+      ]
+    },
+    {
+      "from": "modules/workflows/engine.ts",
+      "to": "modules/workflows/workflow-rows.ts",
+      "names": [
+        "WorkflowRow",
+        "RunRow"
+      ],
+      "importers": [
+        "modules/workflows/graph-store.ts",
+        "modules/workflows/run-control.ts",
+        "modules/workflows/run-create.ts"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/page-embed-node.tsx",
+      "to": "modules/documents/ui/embed-page.ts",
+      "names": [
+        "EmbedPage"
+      ],
+      "importers": [
+        "modules/documents/ui/page-embed-view.tsx"
+      ]
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "to": "modules/notifications/digest-types.ts",
+      "names": [
+        "WeeklyDigest"
+      ],
+      "importers": [
+        "modules/notifications/notification-hooks.ts"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-model.ts",
+      "to": "modules/whiteboards/point.ts",
+      "names": [
+        "Point"
+      ],
+      "importers": [
+        "modules/whiteboards/whiteboard-diagram-model.ts",
+        "modules/whiteboards/whiteboard-rack.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/document-schema.ts",
+      "to": "modules/document-model/callout-kinds.ts",
+      "names": [
+        "CALLOUT_TYPES",
+        "CalloutType"
+      ],
+      "importers": [
+        "modules/document-model/callout-types.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/ink/geometry.ts",
+      "to": "modules/notebooks/ink/box.ts",
+      "names": [
+        "Box"
+      ],
+      "importers": [
+        "modules/notebooks/ink/image.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/ui/ink/draw-block.tsx",
+      "to": "modules/notebooks/ui/ink/draw-block-options.ts",
+      "names": [
+        "DrawBlockOptions"
+      ],
+      "importers": [
+        "modules/notebooks/ui/ink/draw-block-editor.tsx"
+      ]
+    },
+    {
+      "from": "modules/notebooks/ui/notebook-insert.tsx",
+      "to": "modules/notebooks/ui/use-notebook-insert.ts",
+      "names": [
+        "useNotebookInsert",
+        "NotebookInsert"
+      ],
+      "importers": [
+        "modules/notebooks/ui/sticker-panel.tsx"
+      ]
+    },
+    {
+      "from": "modules/notifications/webhooks.ts",
+      "to": "modules/notifications/webhook-events.ts",
+      "names": [
+        "webhookEvents",
+        "WebhookEvent"
+      ],
+      "importers": [
+        "modules/notifications/webhook-emit.ts"
+      ]
+    },
+    {
+      "from": "modules/screens/ui/database-tools.tsx",
+      "to": "modules/screens/ui/tool-panel.ts",
+      "names": [
+        "ToolPanel"
+      ],
+      "importers": [
+        "modules/screens/ui/database-tool-panels.tsx"
+      ]
+    },
+    {
+      "from": "modules/settings-kit/settings-sections.ts",
+      "to": "modules/settings-kit/section-types.ts",
+      "names": [
+        "SettingsArea",
+        "Text",
+        "SettingsEntry",
+        "SectionMeta"
+      ],
+      "importers": [
+        "modules/settings-kit/settings-level.ts"
+      ]
+    },
+    {
+      "from": "modules/shared/issue-link-url.ts",
+      "to": "modules/shared/issue-link-kind.ts",
+      "names": [
+        "IssueLinkKind"
+      ],
+      "importers": [
+        "modules/shared/issue-types.ts"
+      ]
+    },
+    {
+      "from": "modules/ui/upload-progress.ts",
+      "to": "modules/ui/upload-types.ts",
+      "names": [
+        "Progress"
+      ],
+      "importers": [
+        "modules/ui/chunked-upload-client.ts"
+      ]
+    },
+    {
+      "from": "modules/ui/cover-credit.ts",
+      "to": "modules/ui/cover-credit-types.ts",
+      "names": [
+        "CoverCredit"
+      ],
+      "importers": [
+        "modules/ui/page-appearance.ts"
+      ]
+    },
+    {
+      "from": "modules/ui/ui/emoji-suggest.tsx",
+      "to": "modules/ui/ui/emoji-suggest-controller.ts",
+      "names": [
+        "EmojiRow",
+        "EmojiSuggestController"
+      ],
+      "importers": [
+        "modules/ui/ui/emoji-suggest-menu.tsx"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/ui/board-extras.tsx",
+      "to": "modules/whiteboards/ui/board-api.ts",
+      "names": [
+        "BoardApi"
+      ],
+      "importers": [
+        "modules/whiteboards/ui/board-links.tsx"
+      ]
+    },
+    {
+      "from": "modules/workflows/graph.ts",
+      "to": "modules/workflows/node-schema.ts",
+      "names": [
+        "nodeIdSchema",
+        "labelSchema",
+        "onErrorSchema",
+        "workflowNodeSchema",
+        "WorkflowNode"
+      ],
+      "importers": [
+        "modules/workflows/catalog.ts"
+      ]
+    },
+    {
+      "from": "modules/workflows/ui/template-input.tsx",
+      "to": "modules/workflows/ui/picker-context.ts",
+      "names": [
+        "PickerContext"
+      ],
+      "importers": [
+        "modules/workflows/ui/chips.tsx"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/channel-summary.ts",
+      "names": [
+        "NotifyLevel"
+      ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-refs.ts",
+      "names": [
+        "refsOf"
+      ]
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "to": "modules/mobile/device-identity.ts",
+      "names": [
+        "deviceIdentity"
+      ]
     }
   ],
   "packages": [

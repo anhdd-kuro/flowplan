@@ -10,6 +10,8 @@
 // with the person's own provider resolution and rate limit, like any other
 // AI request of theirs. Mails go through the ordinary mail queue
 // (modules/notifications/mail.ts); the worker checks every minute which digests are due.
+import type { WeeklyDigest } from "@/modules/notifications/digest-types";
+export type { WeeklyDigest } from "@/modules/notifications/digest-types";
 import type { WeeklyDigestPrefs } from "@/modules/shared/notification-kinds-types";
 export type { WeeklyDigestPrefs } from "@/modules/shared/notification-kinds-types";
 import { z } from "zod";
@@ -90,12 +92,6 @@ const asIdentity = async (userId: string): Promise<Identity | null> => {
   if (!person) return null;
   const groups = (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id);
   return { ...person, groups, isAdmin: false };
-};
-
-export type WeeklyDigest = {
-  changed: { pageId: string; title: string; workspaceId: string; workspace: string; editors: string[]; at: number }[];
-  open: { text: string; due: string | null; pageId: string; title: string }[];
-  overdue: { text: string; due: string | null; pageId: string; title: string }[];
 };
 
 // What the digest lists for this person (only what they may read).

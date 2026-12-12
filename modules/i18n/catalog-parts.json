@@ -1400,6 +1400,9 @@
    "notebooks",
    "shared"
   ],
+  "modules/notebooks/ui/use-notebook-insert.ts": [
+   "notebooks"
+  ],
   "modules/notifications/messenger-services.ts": [
    "notifications"
   ],

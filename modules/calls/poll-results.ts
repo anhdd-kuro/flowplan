@@ -8,7 +8,7 @@ import { usersTable } from "@/modules/platform/db-schema/users";
 import { callPollVotesTable } from "./db-schema/call-poll-votes";
 import { callPollsTable } from "./db-schema/call-polls";
 import type { Identity } from "@/modules/shared/types";
-import type { CallRow } from "./store";
+import type { CallRow } from "@/modules/calls/call-row-types";
 import { registeredCallConversation } from "./call-context-registry";
 
 export type PollRow = { id: string; call_id: string; question: string; options: string; multiple: number; anonymous: number; closed: number; created_by: string | null; created_at: number; closed_at: number | null };

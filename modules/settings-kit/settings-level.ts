@@ -2,7 +2,7 @@ import { SETTINGS_LEVELS, type SettingsLevel } from "@/modules/shared/settings-l
 export { SETTINGS_LEVELS, type SettingsLevel, type SettingsLevelBoot } from "@/modules/shared/settings-level-types";
 import { z } from "zod";
 import type { OnboardingGoal } from "@/modules/settings-kit/getting-started-items";
-import type { SectionMeta, SettingsEntry } from "./settings-sections";
+import type { SectionMeta, SettingsEntry } from "@/modules/settings-kit/section-types";
 
 export const DEFAULT_SETTINGS_LEVEL: SettingsLevel = "normal";
 // What a section without a level of its own has.

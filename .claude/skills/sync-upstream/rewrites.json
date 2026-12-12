@@ -386,7 +386,6 @@
     {
       "from": "modules/mobile/mobile-devices.ts",
       "names": [
-        "deviceIdentity",
         "deviceFromToken",
         "requireDevice",
         "unregisterByDeviceToken",
@@ -397,6 +396,16 @@
         "modules/mobile/device-session.ts"
       ],
       "note": "Device lookups share the bearer token hash and read-only identity projection. Only deviceFromToken refreshes the session."
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "names": [
+        "deviceIdentity"
+      ],
+      "to": [
+        "modules/mobile/device-identity.ts"
+      ],
+      "note": "The read-only identity projection does not refresh the device session."
     },
     {
       "from": "modules/home/home-layout.ts",
@@ -6569,7 +6578,6 @@
         "notifyMessage",
         "reactionsOf",
         "messageViews",
-        "refsOf",
         "readableText",
         "attach",
         "readState"
@@ -6578,6 +6586,16 @@
         "modules/chat/chat-messages.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's. Untangle chat: moved to chat-messages.ts and changed: plainExcerpt/readableText replace tokens via replaceTokens; attachFiles/attach became attachableFiles, which checks every file before the message is inserted (a failing file used to leave a message without it); requireRules is requireChannelRules (no alias export); levelOf/readState read the mute through snoozedUntil and the leave through leftPublic; sendMessage logs a failed comms-stats count."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "refsOf"
+      ],
+      "to": [
+        "modules/chat/chat-refs.ts"
+      ],
+      "note": "Chat reference lookups use the fork’s Drizzle queries and readable text helpers."
     },
     {
       "from": "modules/chat/chat.ts",
@@ -9451,7 +9469,6 @@
         "pageTemplatePayload",
         "pageContent",
         "runCommand",
-        "commentReactions",
         "commandWebhooks",
         "createWorkspaceInner"
       ],
@@ -9459,6 +9476,16 @@
         "modules/api/api.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's. The invite-added push dispatch in runCommand() is repointed to modules/notifications/push-dispatch.ts (dispatchPushNow) in the same afterCommit callback; acceptInvite()'s notifications and their queued push_deliveries are written before it, as before."
+    },
+    {
+      "from": "modules/api/api.ts",
+      "names": [
+        "commentReactions"
+      ],
+      "to": [
+        "modules/api/page-data.ts"
+      ],
+      "note": "Drizzle reads comment reactions through the generated table in the page data reader."
     },
     {
       "from": "modules/auth/sso-group-report.ts",
@@ -21462,6 +21489,17 @@
         "modules/study/study-review.ts"
       ],
       "note": "REVIEWS_PER_CALL sets both the offline batch size and the maximum accepted by reviewsInput."
+    },
+    {
+      "from": "modules/notifications/mail.ts",
+      "to": [
+        "modules/notifications/mail.ts",
+        "instrumentation.ts"
+      ],
+      "names": [
+        "startMailWorker"
+      ],
+      "note": "The worker entry supplies the lazy weekly digest callback because digest delivery itself uses mail."
     }
   ]
 }

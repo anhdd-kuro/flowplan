@@ -9,7 +9,7 @@ import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
 import { workflowStepsTable } from "./db-schema/workflow-steps";
 import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { parseGraph, type WorkflowGraph } from "./graph";
-import type { RunRow } from "./engine";
+import type { RunRow } from "@/modules/workflows/workflow-rows";
 import type { NodeRun } from "./nodes/types";
 
 const steps_ = workflowStepsTable;

@@ -32,7 +32,7 @@ import {
   type PageEmbedAttrs,
   type PageEmbedResult,
 } from "@/modules/document-model/page-embed";
-import type { EmbedPage } from "./page-embed-node";
+import type { EmbedPage } from "@/modules/documents/ui/embed-page";
 
 type T = ReturnType<typeof useT>;
 // The document an embed is drawn with: the read-only renderer the host

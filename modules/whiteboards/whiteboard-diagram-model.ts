@@ -7,7 +7,7 @@
 import { markerKinds, timelineScales, day, timelineLaneSchema, timelineBarSchema, timelineSourceSchema, type TimelineData } from "@/modules/document-model/whiteboard-diagram-model-types";
 export { markerKinds, type MarkerKind, timelineScales, timelineLaneSchema, timelineBarSchema, timelineSourceSchema, timelineSchema, type TimelineData } from "@/modules/document-model/whiteboard-diagram-model-types";
 import { z } from "zod";
-import type { WhiteboardItem } from "./whiteboard-model";
+import type { WhiteboardItem } from "@/modules/document-model/whiteboard-model-types";
 
 export const markerSchema = z.enum(markerKinds);
 
