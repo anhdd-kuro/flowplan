@@ -2,7 +2,7 @@
 // Settings → Konto & Sicherheit → Gefahrenzone: deleting one's own account. Shows what
 // happens first (workspaces deleted, workspaces handed over), then asks for
 // the password – or, for SSO accounts, the e-mail address.
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
@@ -19,6 +19,7 @@ type Plan = {
 
 export function DeleteOwnAccount() {
   const t = useT();
+  const trigger = useRef<HTMLButtonElement>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [successors, setSuccessors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false),
@@ -60,11 +61,17 @@ export function DeleteOwnAccount() {
   };
   return (
     <>
-      <button type="button" className="button danger" disabled={busy} onClick={open}>
+      <button ref={trigger} type="button" className="button danger" disabled={busy} onClick={open}>
         {t("Konto löschen …", "Delete account …")}
       </button>
       {!plan && error && <span role="alert" className="save-state gap-fixed-6 min-h-fixed-20 error">{error}</span>}
-      <Modal sheet open={!!plan} onClose={() => !busy && setPlan(null)} title={t("Dein Konto löschen?", "Delete your account?")}>
+      <Modal
+        sheet
+        open={!!plan}
+        onClose={() => !busy && setPlan(null)}
+        onCloseAutoFocus={() => trigger.current?.focus()}
+        title={t("Dein Konto löschen?", "Delete your account?")}
+      >
         {plan && (
           <form method="post" action="/api/auth/no-script" className="delete-account" onSubmit={submit}>
             {plan.refusal ? (

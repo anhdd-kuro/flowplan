@@ -19,6 +19,14 @@ pnpm run dev
 
 Node.js 24 or newer. Without OIDC settings the development server offers a local example account.
 
+## Lint and formatting
+
+`pnpm lint` runs the CSS and shadcn checks used in CI. For a stricter local check, run `pnpm lint:strict` instead. It adds the Next.js, React, TypeScript, import, accessibility, Promise and anti-slop rules. Run `pnpm test:lint` to test the local anti-slop plugin.
+
+`oxlint.strict.mjs` reads the base config directly to preserve its ignore patterns and shadcn settings. It runs oxlint-tailwindcss on the same files as shadcn, which handles unknown classes with per-folder allowances. The strict check accepts Playwright's `.spec.ts` names and exempts `node:test` registrations from the floating Promise rule.
+
+`pnpm format:check` reports files that differ from Oxfmt's output. To format a specific file, run `pnpm exec oxfmt --write path/to/file.ts`. Avoid formatting the entire checkout because upstream tests are tracked by content hash.
+
 ## Pull requests
 
 - Keep changes focused; one topic per pull request.

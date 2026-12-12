@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "semi": false,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "tabWidth": 2,
+  "useTabs": false,
+  "printWidth": 150,
+  "trailingComma": "all",
+  "bracketSameLine": false,
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "sortImports": false,
+  "sortPackageJson": false,
+  "ignorePatterns": [
+    ".claude/**",
+    "next-env.d.ts",
+    "deploy/helm/**/templates/**",
+    "tests/fixtures/**",
+    "locales/**",
+    "facts.json",
+    "feature-catalog.json",
+    "modules/*/db-schema/**",
+    "modules/ai/help-docs.json",
+    "modules/i18n/catalog-parts.json",
+    "modules/platform/db-driver/postgres-schema.json",
+    "modules/ui/cn-tables.ts",
+    "modules/workflows/node-icon-paths.ts",
+    "scripts/modules/boundaries-baseline.json",
+    "sdk/typescript/flowplan.ts"
+  ]
+}
