@@ -63,15 +63,8 @@ import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media
 import { requireModerator, announce, contextOf, participant, registerCallTick, type CallRow } from "./store";
 import { callRow } from "./call-row";
 import { callTranscriber } from "@/modules/shared/call-transcription";
-
-export const RECORDING_TEXTS = {
-  noEgress: "Aufzeichnungen brauchen einen Medienserver mit LiveKit Egress.",
-  needsPlan: "Aufzeichnungen gibt es im Abo mit Medienserver – für Anrufe, die jemand damit startet.",
-  running: "In diesem Anruf läuft schon eine Aufzeichnung.",
-  notHere: "Hier lässt sich nicht aufzeichnen.",
-  gone: "Diese Aufzeichnung ist beendet.",
-  moderators: "Aufzeichnen kann, wer diesen Anruf moderiert.",
-} as const;
+import { RECORDING_TEXTS, minutesPage } from "./recording-minutes";
+export { RECORDING_TEXTS, minutesPage } from "./recording-minutes";
 
 type RecordingRow = {
   id: string;
@@ -100,6 +93,7 @@ type RecordingRow = {
 
 export type RecordingFile = { path: string; name: string; mime: string; size: number };
 export type RecordingInfo = { title: string; startedAt: number };
+// A conversation of the chat is a target of its own: modules/chat/chat-recording.ts registers it ("channel", "direct").
 export type RecordingTarget = {
   // Throws when nothing may be recorded there (an end-to-end encrypted
   // space: the server would store what it must not read).
@@ -192,24 +186,6 @@ export function resultsHtml(info: { fileId: string; summary: string | null; tran
   return parts.join("");
 }
 
-// A conversation of the chat is a target of its own: modules/chat/chat-recording.ts registers it ("channel", "direct").
-
-// A scheduled meeting's call (#953): its minutes page – for a series, the
-// page of the occurrence that was running (made when missing).
-export async function minutesPage(contextId: string, at: number, user: Identity) {
-  const { meetingRow, ruleOf, timeOf } = await import("./meeting-read");
-  const { ensureOccurrencePage } = await import("./meetings");
-  const { nextOccurrence } = await import("@/modules/shared/time");
-  const m = await meetingRow(contextId);
-  if (!m) throw new HttpError(404, RECORDING_TEXTS.notHere);
-  let pageId = m.page_id;
-  if (ruleOf(m)) {
-    const start = nextOccurrence(timeOf(m), at - 6 * 3_600_000);
-    if (start !== null && start !== undefined) pageId = (await ensureOccurrencePage(m, start, user)) ?? m.page_id;
-  }
-  if (!pageId) throw new HttpError(409, RECORDING_TEXTS.notHere);
-  return pageId;
-}
 registerRecordingTarget("meeting", {
   async check(user, contextId) {
     await pageTarget.check(user, await minutesPage(contextId, Date.now(), user));

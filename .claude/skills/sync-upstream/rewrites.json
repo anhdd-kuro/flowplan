@@ -7784,13 +7784,9 @@
       "from": "modules/calls/polls.ts",
       "names": [
         "pollOf",
-        "pollsView",
         "startPoll",
         "castVote",
-        "closePoll",
-        "finishPolls",
-        "starterOf",
-        "publishResult"
+        "closePoll"
       ],
       "to": [
         "modules/calls/polls.ts"
@@ -7952,12 +7948,7 @@
     {
       "from": "modules/calls/meetings.ts",
       "names": [
-        "organizerName",
         "mailTo",
-        "writeDocument",
-        "shareWithAttendees",
-        "createMinutes",
-        "ensureOccurrencePage",
         "checkMembers",
         "insertAttendees",
         "createMeeting",
@@ -21384,6 +21375,33 @@
         "modules/mobile/widget-data.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days and widget_focus in modules/mobile/db-schema); the database and record reads are databaseOf() and cellsOf() (new), te is time_entries; \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Raw: the whole-row reads – pageAccess's and journalData's SELECT * FROM pages, readablePages', myRecordTasks' and pinnedData's SELECT p.* / * FROM pages (read as Pages for pageRole()), loadView's, myRecordTasks', habitDay's (sql.jsonKey()) and formsData's SELECT * FROM rows (read as Rows for visibleRows()), focusRow's SELECT * FROM widget_focus. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/meetings.ts",
+      "names": [
+        "organizerName",
+        "writeDocument",
+        "shareWithAttendees",
+        "createMinutes",
+        "ensureOccurrencePage"
+      ],
+      "to": [
+        "modules/calls/meeting-minutes.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the whole rows (SELECT *) of sched_meetings, sched_attendees, spaces and pages (meetingRow, attendeesOf, meetingAccess, isModerator, createMeeting's space, shareWithAttendees' page, listMeetings, meetingStatusFor, exportMeetings: they go to scheduling, the views and the export) and notifyMember's INSERT INTO notifications (notification-fields.ts lists). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/polls.ts",
+      "names": [
+        "pollsView",
+        "finishPolls",
+        "starterOf",
+        "publishResult"
+      ],
+      "to": [
+        "modules/calls/poll-results.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

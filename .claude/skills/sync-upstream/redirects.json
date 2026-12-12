@@ -4086,6 +4086,45 @@
       "importers": [
         "modules/mobile/mobile-widget-kinds.ts"
       ]
+    },
+    {
+      "from": "modules/calls/meetings.ts",
+      "to": "modules/calls/meeting-minutes.ts",
+      "names": [
+        "whenText",
+        "minutesHtml",
+        "createMinutes",
+        "ensureOccurrencePage"
+      ],
+      "importers": [
+        "modules/calls/recording.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/recording.ts",
+      "to": "modules/calls/recording-minutes.ts",
+      "names": [
+        "RECORDING_TEXTS",
+        "minutesPage"
+      ],
+      "importers": [
+        "modules/calls/polls.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/polls.ts",
+      "to": "modules/calls/poll-results.ts",
+      "names": [
+        "PollOptionView",
+        "PollView",
+        "tally",
+        "pollsView",
+        "finishPolls",
+        "resultLines"
+      ],
+      "importers": [
+        "modules/calls/call-features.ts"
+      ]
     }
   ],
   "packages": [
