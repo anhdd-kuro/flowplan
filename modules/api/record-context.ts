@@ -1,6 +1,7 @@
 // What the record view shows around a record, in one request
 // (GET /api/pages/:id/rows/:rowId/context, modules/databases/record-context.ts
 // names the parts): it asks the features that own each part.
+import { boardBacklinks } from "@/modules/whiteboards/whiteboard-backlinks";
 import type { Identity } from "@/modules/shared/types";
 import { recordBacklinks } from "@/modules/databases/relation-backlinks";
 import { unlinkedMentions } from "@/modules/documents/page-graph";
@@ -24,6 +25,7 @@ export async function recordContext(user: Identity, pageId: string, rowId: strin
     related: async () => await relatedPages(user, pageId, rowId),
     issue: async () => await issueLinkOf(user, pageId, rowId),
     ticketThread: async () => await teamThread(user, pageId, rowId),
+    whiteboards: async () => ({ boards: await boardBacklinks(user, pageId, rowId) }),
   };
   const out: RecordContext = { failed: [] };
   // One after the other: on SQLite they would not run side by side anyway.

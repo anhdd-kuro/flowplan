@@ -130,9 +130,15 @@ export const settingsSchema = z.object({
   sprints: z.array(sprintSchema).max(200).optional(),
   // A number property with story points or hours; empty counts records.
   pointsField: fid.optional(),
+  // "Erwähnungen färben nach …" (#1066, modules/document-model/mention-colors.ts): a select
+  // property whose option colour every mention of a record shows.
+  mentionColor: fid.optional(),
   // Flashcards (docs/specs/flashcards.md §3.1): how records become cards.
   // Changed through study.settings only (it checks the properties).
   study: studySettingsSchema.optional(),
+  // "Kompakter Kopf" (#1078, modules/database-model/compact-header.ts): the title small in the
+  // row of the view tabs; cover, icon and properties hidden. Off: absent.
+  compactHeader: z.boolean().optional(),
   // Sealed (modules/platform/sealed-values.ts): token and secret empty, both in
   // `sealed`, the token's hash in `tokenHash`; older ones in plain text.
   git: z
@@ -158,3 +164,11 @@ export const settingsSchema = z.object({
 });
 
 export type DatabaseSettings = z.infer<typeof settingsSchema>;
+
+export function parseDatabaseSettings(raw: string | null | undefined): DatabaseSettings {
+  try {
+    return settingsSchema.parse(JSON.parse(raw || "{}"));
+  } catch {
+    return {};
+  }
+}

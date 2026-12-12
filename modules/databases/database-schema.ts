@@ -9,6 +9,7 @@ import { studyViewSchema } from "@/modules/shared/study-schema";
 import { filterSchema, filterGroupSchema } from "@/modules/database-model/database-filters";
 import { z } from "zod";
 import { OPTION_COLORS } from "@/modules/database-model/option-colors";
+import { LINK_DISPLAYS } from "@/modules/database-model/cell-links";
 import { MAX_ORDERED_ROWS } from "@/modules/database-model/row-order";
 import { COLUMN_MAX, COLUMN_MIN } from "./column-widths";
 import { LIST_TITLE_MAX, LIST_TITLE_MIN } from "./list-title-width";
@@ -106,6 +107,9 @@ export const field = z.object({
   // "Pflichtfeld" (#443, modules/database-model/field-required.ts): new records get a value
   // where one can be found, and the value cannot be cleared.
   required: z.boolean().optional(),
+  // "Als Symbol" (#1079, modules/database-model/cell-links.ts): URL properties and formulas
+  // with the format "Link" show an icon instead of the address.
+  linkDisplay: z.enum(LINK_DISPLAYS).optional(),
 });
 export const view = z
   .object({

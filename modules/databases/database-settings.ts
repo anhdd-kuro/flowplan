@@ -7,6 +7,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { validZone } from "@/modules/shared/date-values";
 import { validateCellPatch } from "./cell-patch";
 import { databaseSettings, stampAutomation, storeSettings } from "./database-settings-store";
+import { mentionColorField } from "@/modules/document-model/mention-colors";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 // Reading, writing and stamping the stored settings lives in
@@ -40,6 +41,13 @@ export async function updateDatabaseSettings(user: Identity, page: Page, fields:
     throw new HttpError(400, "Einstellung verweist auf eine unbekannte Eigenschaft.");
   check(next.workflow?.field);
   check(next.pointsField);
+  // Mentions coloured by (#1066): a select property of this database. A
+  // stored choice whose property is gone or changed type is dropped when
+  // other settings are saved; choosing one that is not a select fails.
+  if (next.mentionColor && !mentionColorField(fields, next)) {
+    if ("mentionColor" in patch) throw new HttpError(400, "Erwähnungen lassen sich nur nach einer Auswahl-Eigenschaft färben.");
+    delete next.mentionColor;
+  }
   // Rules replaced by a workflow stay as they were (only removing them is
   // possible); nobody marks a rule as replaced but the server.
   next.automations = next.automations?.map((a) => {

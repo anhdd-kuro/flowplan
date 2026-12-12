@@ -26,6 +26,47 @@
       "issues": [
         1050
       ]
+    },
+    {
+      "de": "Traditionelles Chinesisch (繁體中文) als eigene Oberflächensprache: Browser mit zh-TW, zh-HK oder zh-MO bekommen es automatisch, vereinfachtes Chinesisch bleibt für zh-CN. Die Übersetzung ist noch in Arbeit – bis dahin erscheinen fehlende Texte auf Englisch. Mithelfen auf translate.flowplan.org.",
+      "en": "Traditional Chinese (繁體中文) as an interface language of its own: browsers set to zh-TW, zh-HK or zh-MO get it automatically, Simplified Chinese stays for zh-CN. The translation is still in progress – until then, missing texts show in English. Help out at translate.flowplan.org.",
+      "fr": "Chinois traditionnel (繁體中文) comme langue d’interface à part entière : les navigateurs en zh-TW, zh-HK ou zh-MO l’obtiennent automatiquement, le chinois simplifié reste pour zh-CN. La traduction est en cours – d’ici là, les textes manquants s’affichent en anglais. Aide sur translate.flowplan.org.",
+      "zh": "新增繁体中文（繁體中文）界面语言：浏览器语言为 zh-TW、zh-HK 或 zh-MO 时自动使用，zh-CN 仍为简体中文。翻译仍在进行中，尚未翻译的文本暂以英文显示。欢迎在 translate.flowplan.org 参与翻译。",
+      "issues": [
+        1057
+      ]
+    },
+    {
+      "de": "Import aus Anytype: Den Bereichsexport „Any-Block“ (JSON als ZIP) in den Import-Assistenten ziehen – Seiten kommen mit ihren Blöcken, Relationen als Eigenschaften, Tags mit Farben, Sets und Sammlungen als Datenbanken mit ihren Ansichten. Links, Bilder und Dateien bleiben erhalten.",
+      "en": "Import from Anytype: drop the space export “Any-Block” (JSON as a ZIP) into the import assistant – pages come with their blocks, relations as properties, tags with their colours, sets and collections as databases with their views. Links, images and files are kept.",
+      "fr": "Import depuis Anytype : dépose l’export d’espace « Any-Block » (JSON en ZIP) dans l’assistant d’import – les pages arrivent avec leurs blocs, les relations en propriétés, les étiquettes en couleur, sets et collections en bases avec leurs vues. Liens, images et fichiers sont conservés.",
+      "zh": "从 Anytype 导入：把空间导出“Any-Block”（JSON，ZIP 格式）拖入导入助手——页面连同其块一起导入，关系成为属性，标签保留颜色，Set 和集合成为带视图的数据库。链接、图片和文件都会保留。",
+      "issues": [
+        1063
+      ]
+    },
+    {
+      "de": "Zwei neue Vorlagen mit verknüpften Datenbanken unter einer Startseite: „Roman / Buchprojekt“ (Szenen, Kapitel, Figuren, Orte & Welt, Quellen; Plot-Matrix aus Kapiteln und Handlungssträngen) und „Service-Desk“ (Tickets, Kontakte, Geräte; Anfragende und Geräte in der Seitenleiste). Mit Beispielen.",
+      "en": "Two new templates of linked databases below a start page: “Novel / book project” (scenes, chapters, characters, places & world, research; a plot matrix of chapters and plotlines) and “Service desk” (tickets, contacts, devices; requester and devices in the side panel). With examples.",
+      "fr": "Deux nouveaux modèles de bases liées sous une page d’introduction : « Roman / projet de livre » (scènes, chapitres, personnages, lieux et monde, sources ; matrice chapitres × intrigues) et « Service desk » (tickets, contacts, appareils ; demandeur et appareils en panneau latéral). Avec exemples.",
+      "zh": "两个由介绍页下多个关联数据库组成的新模板：“小说 / 写书项目”（场景、章节、人物、地点与世界观、资料来源；由章节和故事线组成的情节矩阵）和“服务台”（工单、联系人、设备；侧边栏中显示提交人及其设备）。附带示例。",
+      "issues": [
+        1064,
+        1065,
+        1066,
+        1067
+      ]
+    },
+    {
+      "de": "Relationen als Diagramm auf Whiteboards: Eintrag wählen, Relationen wie Eltern, Partner oder Berichtet an und bis zu 5 Ebenen nach oben und unten – die Einträge kommen als aktuelle Karten mit Linien als Baum in einen Rahmen. Etwa für Stammbäume und Organigramme; „Aktualisieren“ holt Neues dazu.",
+      "en": "Relations as diagram on whiteboards: pick a record, relations such as Parents, Partner or Reports to and up to 5 levels up and down – the records arrive as cards that stay up to date, joined by lines as a tree in a frame. For family trees and org charts, say; “Refresh” adds what is new.",
+      "fr": "Relations en diagramme sur les tableaux blancs : choisissez un enregistrement, des relations (Parents, Partenaire…) et jusqu’à 5 niveaux – les enregistrements arrivent en cartes à jour, reliées en arbre dans un cadre. Pour arbres généalogiques et organigrammes ; « Actualiser » ajoute le nouveau.",
+      "zh": "白板上的“关系图表”：选择一条记录、要沿着的关系（如父母、伴侣、汇报给）以及向上和向下最多 5 层——记录会以始终保持最新的卡片形式，用连线排成树状放入一个框架中。适用于家谱和组织结构图；“刷新”会添加新增的内容。",
+      "issues": [
+        1073,
+        1075,
+        1076
+      ]
     }
   ],
   "improvements": [
@@ -117,6 +158,61 @@
       "zh": "设置 → 实例 → 用户：“正在这里”换成了筛选项“实时”（Flowplan 正打开并在使用中）、“今日活跃”（自午夜起）和“活跃（30 天）”，账户数旁边还显示 DAU、WAU 和 MAU。只有在线的人才显示绿点。",
       "issues": [
         1056
+      ]
+    },
+    {
+      "de": "Erwähnungen in Farbe: Im ⋯-Menü einer Datenbank wählst du unter „Erwähnungen färben nach …“ eine Auswahl-Eigenschaft, etwa einen Status. Erwähnungen ihrer Einträge in Dokumenten, Kommentaren und im Chat zeigen dann die Farbe der Option und folgen jeder Änderung sofort.",
+      "en": "Coloured mentions: in a database’s ⋯ menu, “Colour mentions by …” picks a select property, such as a status. Mentions of its records in documents, comments and the chat then show the colour of the record’s option and follow every change at once.",
+      "fr": "Mentions en couleur : dans le menu ⋯ d’une base, « Colorer les mentions selon … » choisit une propriété de sélection, comme un statut. Les mentions de ses fiches (documents, commentaires, chat) prennent la couleur de l’option et suivent chaque changement.",
+      "zh": "彩色提及：在数据库的 ⋯ 菜单中，通过“提及颜色依据 …”选择一个单选属性，例如状态或角色。此后在文档、评论和聊天中对其任一记录的提及都会显示该记录选项的颜色，并随每次更改立即更新。",
+      "issues": [
+        1066
+      ]
+    },
+    {
+      "de": "Datenbanken: URL-Eigenschaften und Formeln im Format „Link“ zeigen auf Wunsch „Als Symbol“ ein kleines Symbol nach Dateityp (PDF, Bild, Office, Archiv, Audio, Video) statt der langen Adresse. Ein Klick öffnet einen neuen Tab, die Adresse steht im Tooltip. Exporte und API behalten die Adresse.",
+      "en": "Databases: URL properties and formulas with the “Link” format can show “As icon” – a small icon by file type (PDF, image, Office, archive, audio, video) instead of the long address. A click opens a new tab, the address is in the tooltip. Exports and the API keep the address.",
+      "fr": "Bases de données : propriétés URL et formules au format « Lien » peuvent s’afficher « Sous forme d’icône » – une petite icône par type de fichier (PDF, image, Office, archive, audio, vidéo) au lieu de l’adresse. Un clic ouvre un nouvel onglet, l’adresse est dans l’info-bulle.",
+      "zh": "数据库：URL 属性和格式为“链接”的公式可以“显示为图标”——按文件类型显示小图标（PDF、图片、Office、压缩包、音频、视频），不再显示冗长的地址。点击会在新标签页中打开，完整地址显示在工具提示中。导出和 API 仍保留地址。",
+      "issues": [
+        1079
+      ]
+    },
+    {
+      "de": "Datenbanken: „Kompakter Kopf“ (Seitenmenü → Darstellung) zeigt den Titel klein in der Zeile der Ansichten, die Werkzeugleiste daneben, wo Platz ist. Cover, Icon und Eigenschaften sind nur ausgeblendet. Gilt für alle, auch in der geteilten Ansicht und veröffentlicht.",
+      "en": "Databases: “Compact header” (page menu → Appearance) shows the title small in the row of the views, with the toolbar beside it where there is room. Cover, icon and properties are only hidden. For everyone, also in the split view and when published.",
+      "fr": "Bases de données : « En-tête compact » (menu de la page → Apparence) affiche le titre en petit dans la ligne des vues, la barre d’outils à côté s’il y a la place. Couverture, icône et propriétés sont seulement masquées. Pour tous, aussi en vue partagée et publiée.",
+      "zh": "数据库：“紧凑页头”（页面菜单 → 外观）会把标题缩小，放在视图标签那一行，空间足够时工具栏也在同一行。封面、图标和属性只是隐藏。对所有人生效，分屏视图和发布页面中同样如此。",
+      "issues": [
+        1078
+      ]
+    },
+    {
+      "de": "Eigenschaften rechts neben dem Text: „Layout anpassen“ einer Datenbank → „Rechts neben dem Text“ zeigt die Eigenschaften eines Eintrags auf breiten Bildschirmen in einer Spalte, die beim Scrollen stehen bleibt und sich einklappen lässt. Schmal, auf dem Handy, in der Seitenleiste und gedruckt oben.",
+      "en": "Properties right of the text: under a database’s “Adjust layout”, “Right of the text” shows a record’s properties on wide screens in a column that stays in view while you scroll and can be collapsed. In narrow windows, on phones, in the side panel and when printing they stay on top.",
+      "fr": "Propriétés à droite du texte : « Ajuster la mise en page » d’une base → « À droite du texte » affiche sur grand écran les propriétés dans une colonne qui reste visible au défilement et se replie. En fenêtre étroite, sur téléphone, dans le panneau latéral et à l’impression, elles restent en haut.",
+      "zh": "属性显示在文本右侧：在数据库的“调整布局”中选择“在文本右侧”，宽屏上记录的属性会显示在一栏中，滚动时保持可见，并可折叠。在窄窗口、手机、侧边面板中以及打印时，属性仍显示在上方。",
+      "issues": [
+        1070
+      ]
+    },
+    {
+      "de": "Der Browser-Tab zeigt jetzt, was offen ist: den Titel der Seite, Datenbank, des Whiteboards, Journaltags oder Eintrags (sonst den Namen der Ansicht), dahinter den Arbeitsbereich. In Ende-zu-Ende-verschlüsselten Bereichen steht dort nur der Name des Bereichs.",
+      "en": "The browser tab now shows what is open: the title of the page, database, whiteboard, journal day or record (otherwise the view's name), followed by the workspace. In end-to-end encrypted spaces it shows only the space's name.",
+      "fr": "L’onglet du navigateur affiche ce qui est ouvert : le titre de la page, base, tableau blanc, jour du journal ou fiche (sinon le nom de la vue), suivi de l’espace de travail. Dans les espaces chiffrés de bout en bout, seul le nom de l’espace apparaît.",
+      "zh": "浏览器标签页现在会显示当前打开的内容：页面、数据库、白板、日记日期或记录的标题（否则显示视图名称），后跟工作区名称。在端到端加密的空间中只显示空间名称。",
+      "issues": [
+        1083
+      ]
+    },
+    {
+      "de": "Whiteboards: Seiten- und Eintragskarten lassen sich als kompakter Pin darstellen (Leiste: „Darstellung: Pin“) – Symbol, Titel und die Farbe aus „Erwähnungen färben nach …“, ideal auf Karten und Plänen. Seiten und Einträge zeigen unter „Auf Whiteboards“, wo sie liegen; ein Klick springt zur Karte.",
+      "en": "Whiteboards: page and record cards can show as a compact pin (toolbar: “Look: Pin”) – icon, title and the colour from “Colour mentions by …”, made for maps and plans. Pages and records list under “On whiteboards” where they appear; a click jumps to the card.",
+      "fr": "Tableaux blancs : les cartes de pages et d’entrées peuvent s’afficher en repère compact (barre : « Apparence : repère ») – icône, titre et couleur de « Colorer les mentions selon … », idéal sur cartes et plans. Pages et entrées listent « Sur des tableaux blancs » ; un clic mène à la carte.",
+      "zh": "白板：页面卡片和记录卡片可显示为紧凑的图钉（工具栏：“外观：图钉”）——图标、标题以及“提及颜色依据 …”的颜色，适合地图和平面图。页面和记录在“所在白板”下列出它们出现的白板；点击即可跳转到该卡片。",
+      "issues": [
+        1071,
+        1072
       ]
     }
   ],

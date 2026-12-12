@@ -71,6 +71,7 @@ import {
 } from "@/modules/feature-modules/workspace-presets";
 import { MAX_SETUP_INVITES, MAX_SETUP_SPACES, type WorkspaceSetup } from "@/modules/feature-modules/workspace-setup";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { StepDialog, type StepDialogStep } from "@/modules/ui/ui/step-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { Switch } from "@/modules/ui/ui/form-primitives";
@@ -354,7 +355,7 @@ function FeaturesStep({
     setAsking(true);
     setError("");
     try {
-      const { blocks } = await suggestFeaturesAi({ text: text.trim(), locale, audience: "person", workspaceId: boot.workspace.id }, controller.signal);
+      const { blocks } = await suggestFeaturesAi({ text: text.trim(), locale: aiLocale(locale), audience: "person", workspaceId: boot.workspace.id }, controller.signal);
       if (controller.signal.aborted) return;
       change({ off: mergeAiBlocks(draft.off, blocks) });
       setNotes(Object.fromEntries(blocks.map((b) => [b.id, [{ text: b.reason || (b.on ? t("Einschalten", "Switch on") : t("Ausschalten", "Switch off")), ai: true }]])));

@@ -4,10 +4,11 @@
 // entries. Dates in examples are relative ("@+3" = in three days) so they
 // always look current. Client-safe: plain data only.
 import type { CatalogTemplate } from "@/modules/document-model/template-catalog-types";
-export type { CatalogRow, CatalogTemplate } from "@/modules/document-model/template-catalog-types";
+export type { CatalogPage, CatalogRow, CatalogTemplate } from "@/modules/document-model/template-catalog-types";
 import type { View } from "@/modules/shared/types";
 import { callout, drawio, table, task, tasks, toggle, view } from "@/modules/shared/catalog-html";
 
+import { novelTemplate, serviceDeskTemplate } from "./template-catalog-linked";
 // The card mapping of the flashcard templates: front the title, back and
 // extra properties, the card type from its property, the wrong options of
 // a multiple choice card from their own property, both directions off.
@@ -140,6 +141,8 @@ export const templateCatalog: Record<string, CatalogTemplate> = {
       "<h2>Risiken</h2>" +
       table([["Risiko", "Wahrscheinlichkeit", "Gegenmaßnahme"], ["", "", ""]]),
   },
+  // A book: scenes, chapters, characters, places and sources, linked.
+  novel: novelTemplate((de) => de),
   // ---------------------------------------------------------------- Meetings
   meeting: {
     name: "Meeting-Notizen",
@@ -625,6 +628,8 @@ export const templateCatalog: Record<string, CatalogTemplate> = {
       tasks(task("Aufbau"), task("Technik prüfen")) +
       callout("<p>Notfallkontakte und Zugänge für den Veranstaltungsort hier eintragen.</p>"),
   },
+  // Templates of several linked databases below a start page.
+  serviceDesk: serviceDeskTemplate((de) => de),
 };
 
 export type TemplateKey = keyof typeof templateCatalog;

@@ -11,7 +11,7 @@
 import { AiQuotaNote } from "@/modules/admin/ui/ai-quota";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowClockwise, CheckSquare, Copy, Info, Sparkle, Stop, X } from "@phosphor-icons/react";
-import { textLocale } from "@/modules/i18n/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { streamAiFrom } from "@/modules/ai/client";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import { cleanAnswer, parseSummary } from "@/modules/ai/prompts";
@@ -47,7 +47,7 @@ export const summaryChecklist = (answer: string) =>
 
 function AiSummaryBody({ target }: { target: AiSummaryTarget }) {
   const t = useT();
-  const locale = textLocale(useLocale());
+  const locale = aiLocale(useLocale());
   const controller = useRef<AbortController | null>(null);
   const [answer, setAnswer] = useState("");
   const [phase, setPhase] = useState<"running" | "done" | "error">("running");

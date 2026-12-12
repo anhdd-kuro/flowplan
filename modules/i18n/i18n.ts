@@ -12,7 +12,8 @@ import { translateCatalog } from "./i18n-catalogs";
 // the language in the language menus (the country of `tag`). A regional
 // variant ("en-US") needs no catalogue: it shows the texts of its language
 // (textLocale) and differs only in `tag` – dates, numbers, the first day of
-// the week.
+// the week. A script variant ("zh-Hant", #1057) is a language of its own
+// with its own catalogue: its texts are not those of "zh" (Simplified).
 export const LANGUAGES = {
   de: { name: "Deutsch", tag: "de-DE", flag: "🇩🇪" },
   en: { name: "English", tag: "en-GB", flag: "🇬🇧" },
@@ -23,6 +24,7 @@ export const LANGUAGES = {
   zh: { name: "简体中文", tag: "zh-CN", flag: "🇨🇳" },
   ru: { name: "Русский", tag: "ru-RU", flag: "🇷🇺" },
   ja: { name: "日本語", tag: "ja-JP", flag: "🇯🇵" },
+  "zh-Hant": { name: "繁體中文", tag: "zh-Hant-TW", flag: "🇹🇼" },
 } as const;
 export type Locale = keyof typeof LANGUAGES;
 // The language when nobody chose one: no profile language, no cookie, no
@@ -33,16 +35,33 @@ export const DEFAULT_LOCALE = "ja" as const satisfies Locale;
 // yet: their file in locales/ gets every new text (pnpm run i18n), but the
 // language joins LANGUAGES only once most of it is translated (about 80 %) –
 // until then nobody sees a half-English interface. Russian joined in #422.
+// Upstream offers Traditional Chinese from the start (#1057). The fork
+// keeps its catalogue for sync and tests, like Simplified Chinese.
 export const IN_TRANSLATION: readonly string[] = [];
-// The language of the texts: "en-US" → "en".
-export type TextLocale = Exclude<Locale, `${string}-${string}`>;
+// The language of the texts: a regional variant shares its language's
+// ("en-US" → "en"), a script variant keeps its own ("zh-Hant").
+export type TextLocale = Exclude<Locale, `${string}-${Uppercase<string>}`>;
 // The language path of docs.flowplan.org for a UI language (#367). The fork
 // offers English and Japanese only, and Japanese reads the English docs. A
 // language recognised only in test builds (NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES:
 // German, French) keeps its docs, so the German browser specs see /de/.
 export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" =>
   (locale === "de" || locale === "fr" || locale === "zh") && isLocale(locale) ? locale : "en";
-export const textLocale = (locale: Locale) => locale.split("-")[0] as TextLocale;
+export const textLocale = (locale: Locale) => textLanguage(locale) as TextLocale;
+// The language AI features answer and label in (modules/shared/prompts.ts AiLocale):
+// their prompts and fixed headings know the text languages up to Simplified
+// Chinese; Traditional Chinese (#1057) gets English there until they exist –
+// never the Simplified ones.
+export const aiLocale = (locale: Locale) => {
+  const lang = textLocale(locale);
+  return lang === "zh-Hant" ? "en" : lang;
+};
+// The same for any tag ("zh-Hant-TW" → "zh-Hant", "fr-CA" → "fr"): a second
+// subtag of four letters is a script (BCP 47) and stays, a region goes.
+export function textLanguage(tag: string): string {
+  const [lang, second] = tag.split(/[-_]/);
+  return second && /^[A-Za-z]{4}$/.test(second) ? `${lang.toLowerCase()}-${second[0].toUpperCase()}${second.slice(1).toLowerCase()}` : lang.toLowerCase();
+}
 // Every language with a catalogue (locales/*.json stay for upstream syncs
 // and `pnpm run i18n`), for code that reads content written in any of them.
 export const CATALOG_LOCALES = Object.keys(LANGUAGES) as Locale[];
@@ -72,6 +91,11 @@ export const decimalComma = (locale: Locale) => (1.5).toLocaleString(localeTag(l
 // The first column of calendars: Sunday in the US, Monday elsewhere (ISO 8601).
 export const weekStart = (locale: Locale): "monday" | "sunday" => (localeTag(locale) === "en-US" ? "sunday" : "monday");
 
+// Chinese in Traditional script (#1057): an explicit "zh-Hant…", or Taiwan,
+// Hong Kong and Macau without a script. "zh", "zh-CN", "zh-SG" and
+// "zh-Hans…" stay Simplified ("zh").
+const TRADITIONAL_CHINESE = /^zh-(hant|tw|hk|mo)(-|$)/;
+
 // The first supported language of an Accept-Language header, by weight: a
 // regional variant for its own region ("en-US"), else the language ("en-AU" → "en").
 export function pickLocale(cookie?: string | null, acceptLanguage?: string | null): Locale {
@@ -85,8 +109,10 @@ export function pickLocale(cookie?: string | null, acceptLanguage?: string | nul
     })
     .filter((x) => x.tag && x.q > 0)
     .sort((a, b) => b.q - a.q || a.index - b.index);
-  for (const { tag } of wanted) {
-    const variant = LOCALES.find((l) => l.includes("-") && l.toLowerCase() === tag.replace("_", "-"));
+  for (const { tag: raw } of wanted) {
+    const tag = raw.replaceAll("_", "-");
+    if (TRADITIONAL_CHINESE.test(tag) && isLocale("zh-Hant")) return "zh-Hant";
+    const variant = LOCALES.find((l) => l.includes("-") && l.toLowerCase() === tag);
     if (variant) return variant;
     const lang = tag.slice(0, 2);
     if (isLocale(lang)) return lang;

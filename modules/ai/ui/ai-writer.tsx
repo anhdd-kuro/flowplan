@@ -20,7 +20,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { DOMParser as ProseMirrorDOMParser, type Schema } from "@tiptap/pm/model";
 import { ArrowBendDownLeft, ArrowClockwise, ArrowsClockwise, Check, Link as LinkIcon, PaperPlaneRight, Sparkle, Stop, X } from "@phosphor-icons/react";
-import { textLocale } from "@/modules/i18n/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { streamAiFrom } from "@/modules/ai/client";
 import { aiInsertTransaction, aiMarkdownToHtml, selectionText, type AiInsertMode } from "@/modules/ai/insert";
 import { decodeLinkTargets, linkedTargets, LINKS_HEADER, LINKS_STORAGE_KEY, type LinkTarget } from "@/modules/ai/links";
@@ -106,7 +106,7 @@ export function AiWriter({
   encrypted?: boolean;
 }) {
   const t = useT();
-  const locale = textLocale(useLocale());
+  const locale = aiLocale(useLocale());
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const controller = useRef<AbortController | null>(null);

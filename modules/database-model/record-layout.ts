@@ -1,4 +1,4 @@
-import { type RecordOpenMode, recordSubPagesPlaces, recordLayoutSchema, type RecordLayout } from "@/modules/shared/record-layout-schema";
+import { recordPropertiesPlaces, type RecordOpenMode, recordSubPagesPlaces, recordLayoutSchema, type RecordLayout } from "@/modules/shared/record-layout-schema";
 export { recordOpenModes, type RecordOpenMode, recordSubPagesPlaces, recordLayoutSchema, type RecordLayout } from "@/modules/shared/record-layout-schema";
 import { cleanRecordSections } from "./record-sections";
 
@@ -7,6 +7,29 @@ export const recordOpenLabels: Record<RecordOpenMode, string> = {
   side: "Seitenleiste",
   full: "Ganze Seite",
 };
+// Where the properties sit (#1070): "top" above the record's text (the
+// default, as before), "side" in a column right of it – sticky, on its own
+// scroll, collapsible per device (modules/databases/record-side-column.ts). Only where the
+// record has room: see propertiesBeside() and RECORD_SIDE_MIN_WIDTH.
+export { recordPropertiesPlaces } from "@/modules/shared/record-layout-schema";
+export type RecordPropertiesPlace = (typeof recordPropertiesPlaces)[number];
+// The record's own width (its content, measured in
+// modules/screens/ui/database-view.tsx) from which the column stands beside the
+// text: the column (RECORD_SIDE_COLUMN px) and its gap leave the text about
+// 640 px. Narrower records show the properties above the text.
+export const RECORD_SIDE_COLUMN = 300;
+export const RECORD_SIDE_MIN_WIDTH = 960;
+export const recordTooNarrowForSide = (width: number) => !(width >= RECORD_SIDE_MIN_WIDTH);
+// Whether a record opened this way may show its properties beside the
+// text at all: never on phones, in the side panel (docked or as the
+// "Seitenleiste" dialog) or where the layout says "top". Printing keeps
+// them above as well (app/globals.css).
+export function propertiesBeside(
+  place: RecordPropertiesPlace | undefined,
+  where: { phone?: boolean; panel?: boolean },
+): boolean {
+  return place === "side" && !where.phone && !where.panel;
+}
 export type RecordSubPagesPlace = (typeof recordSubPagesPlaces)[number];
 export const defaultRecordLayout: RecordLayout = recordLayoutSchema.parse({});
 export function parseRecordLayout(raw: unknown): RecordLayout {

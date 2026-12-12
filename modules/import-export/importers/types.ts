@@ -13,7 +13,8 @@ import type { ZipData, ZipEntryRef } from "../zip-file";
 // export ZIP goes through modules/import-export/zip-import.ts. "bookstack": BookStack's API
 // (modules/import-export/importers/bookstack-api.ts), not a file either.
 // "anki": an Anki package (modules/import-export/importers/anki.ts), flashcard databases.
-export type ImportSource = "affine" | "anki" | "bookstack" | "confluence" | "evernote" | "gdocs" | "goodnotes" | "notion" | "obsidian" | "word";
+// "anytype": an Anytype space export (Any-Block, JSON; modules/import-export/importers/anytype.ts).
+export type ImportSource = "affine" | "anki" | "anytype" | "bookstack" | "confluence" | "evernote" | "gdocs" | "goodnotes" | "notion" | "obsidian" | "word";
 
 // The import report (modules/import-export/importers/report.ts): what an import did not carry
 // over or only approximated, each entry with the imported page it concerns

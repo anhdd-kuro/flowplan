@@ -9,7 +9,8 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { PAGE_CHIP, chipDisplay } from "@/modules/document-model/page-chip";
 import { addImeGuards, androidKeyboard } from "@/modules/document-model/ime-guard";
-import { destroyLinkIcon, linkIconElement, linkIconFor, subscribeLinkTargets } from "./page-link-icons-store";
+import { applyMentionColor } from "@/modules/document-model/mention-colors";
+import { destroyLinkIcon, linkColorFor, linkIconElement, linkIconFor, subscribeLinkTargets } from "./page-link-icons-store";
 
 // A page link as a chip (#466, modules/document-model/page-chip.ts): the <a> it is stored as,
 // with the target's icon in front of its text, both kept up to date. The
@@ -31,6 +32,8 @@ export function pageChipView(initial: PMNode): NodeView {
     else delete dom.dataset.display;
     const title = String(node.attrs.title || "");
     if (text.data !== title) text.data = title;
+    // A record's chip: its option's colour (#1066, modules/document-model/mention-colors.ts).
+    applyMentionColor(dom, linkColorFor(href));
     const name = linkIconFor(href);
     if ((icon?.dataset.linkIcon || null) === name) return;
     if (icon) {

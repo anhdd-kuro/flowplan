@@ -4328,12 +4328,14 @@
       "to": "modules/document-model/template-catalog-types.ts",
       "names": [
         "CatalogRow",
-        "CatalogTemplate"
+        "CatalogTemplate",
+        "CatalogPage"
       ],
       "importers": [
         "modules/offline/offline-create.ts",
         "modules/offline/offline-local-database.ts",
-        "modules/offline/ui/offline-local-data.ts"
+        "modules/offline/ui/offline-local-data.ts",
+        "modules/templates/template-catalog-linked.ts"
       ]
     },
     {
@@ -4584,7 +4586,8 @@
         "RecordOpenMode",
         "recordSubPagesPlaces",
         "recordLayoutSchema",
-        "RecordLayout"
+        "RecordLayout",
+        "recordPropertiesPlaces"
       ],
       "importers": [
         "modules/shared/types.ts"
@@ -5234,6 +5237,29 @@
       "to": "modules/study/study-personal.ts",
       "names": [
         "zoneInput"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/cell-links.ts",
+      "to": "modules/shared/record-types.ts",
+      "names": [
+        "LINK_DISPLAYS",
+        "LinkDisplay"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-relation-graph.ts",
+      "to": "modules/document-model/relation-graph-schema.ts",
+      "names": [
+        "RELATION_GRAPH_MAX_DEPTH",
+        "relationRoles",
+        "RelationRole",
+        "graphLayouts",
+        "GraphLayout",
+        "relationGraphSpecSchema",
+        "RelationGraphSpec"
       ],
       "importers": []
     }

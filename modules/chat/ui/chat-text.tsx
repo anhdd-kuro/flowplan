@@ -10,6 +10,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { protectTokens, restoreTokens } from "@/modules/chat/chat-client";
 import type { refsOf } from "@/modules/chat/chat-messages";
+import { MentionLink } from "@/modules/editor-kit/ui/page-link-icons-store";
 
 // The people and pages the messages refer to, as the server resolved them for this reader.
 export type ChatRefs = Awaited<ReturnType<typeof refsOf>>;
@@ -52,9 +53,10 @@ export function ChatText({
       }
       const title = refs.pages[p.id]?.title ?? pages.get(p.id)?.title;
       return title !== undefined ? (
-        <a key={k} className="chat-page-link" href={pageLocationHash({ pageId: p.id, rowId: p.rowId ?? undefined })}>
+        // A record's mention in its option's colour (#1066).
+        <MentionLink key={k} className="chat-page-link" href={pageLocationHash({ pageId: p.id, rowId: p.rowId ?? undefined })}>
           {title || t("Ohne Titel", "Untitled")}
-        </a>
+        </MentionLink>
       ) : (
         <span key={k} className="chat-page-link locked">
           {t("Kein Zugriff", "No access")}

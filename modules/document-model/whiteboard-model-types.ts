@@ -1,3 +1,4 @@
+import type { RelationGraphSpec } from "./relation-graph-schema";
 import type { MarkerKind, TimelineData } from "@/modules/document-model/whiteboard-diagram-model-types";
 
 // A web page's preview (link cards on the board and in table cells).
@@ -187,6 +188,9 @@ export type WhiteboardItem = {
   stamps?: Record<string, string>;
   // Cards: a record of a database (pageId is the database) instead of a page.
   rowId?: string;
+  // Cards (#1071, modules/whiteboards/whiteboard-pins.ts): drawn as a compact map pin
+  // ("pin"); absent: the card. Older clients draw the card.
+  cardStyle?: "pin";
   // Pen strokes drawn with a stylus: pressure 0–1 per point.
   pressures?: number[];
   // Images from the image search: author and licence.
@@ -251,6 +255,10 @@ export type WhiteboardItem = {
   // the element (absent: "fixed"), and the font size shown in "shrink".
   textFit?: "grow" | "shrink" | "fixed";
   fitSize?: number;
+  // Frames of "Relationen als Diagramm" (#1073): the start record, the
+  // properties followed, levels and layout, so "Aktualisieren" can run it
+  // again. Read through frameGraphSpec() (modules/whiteboards/whiteboard-relation-graph.ts).
+  relationGraph?: RelationGraphSpec;
 };
 
 export type WhiteboardMessage = {

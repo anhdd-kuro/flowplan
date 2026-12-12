@@ -1,6 +1,6 @@
 {
   "$comment": "Written by upstream-tests.mjs. `files`: the git blob of every upstream file under tests/, in the fork's layout (move.mjs, redirect-imports.mjs), at `reviewed` (--write after each upstream merge). `accepted`: for each file the fork changes (its reason in rewrites.json), the upstream and fork blobs that reason was checked against (--accept). tests/upstream-tests.test.ts fails on any other difference.",
-  "reviewed": "4d542e58b713051dcd96e80ed2ec58885addf925",
+  "reviewed": "8185acd08acf51e93f19514703b648a42cf9e49b",
   "files": {
     "tests/about.test.ts": "3b4e9ab1b5cd209cab621d5ba9c434a230f89e90",
     "tests/accent-literals.test.ts": "66143e0f5d19d86c0b8626f05d57de5f37f62e54",
@@ -199,6 +199,7 @@
     "tests/browser/comment-margin.spec.ts": "357f4d537d5fdaecf442076941ede9c677033169",
     "tests/browser/comment-popover.spec.ts": "33244e87a5de95ba0837809011337d67a7fd3667",
     "tests/browser/comments-module.spec.ts": "b8cd34776783286204c096d185aaa8d085fe1c8f",
+    "tests/browser/compact-header.spec.ts": "3ed00ffcc58c8da2e4a60396a321574179492946",
     "tests/browser/confirm-dialog.spec.ts": "f77a18ee27503cb46617caeeec52ffd497533915",
     "tests/browser/content-colors.spec.ts": "7883e3b11de9a83ffca4ef2c1f8f77a99c6a9327",
     "tests/browser/content-reports.spec.ts": "5c40b5dcde6ff94c2cd02d74c397d60f64a8a541",
@@ -375,6 +376,7 @@
     "tests/browser/limits-file.spec.ts": "3419d863c3ad9c7645d558143424c31729b00526",
     "tests/browser/link-cards.spec.ts": "cbee17d5166c5b889ce153f776213d92b107fa95",
     "tests/browser/link-dialog-text.spec.ts": "66e676166f1c6cb6466762939693cc26ba175cf4",
+    "tests/browser/link-icon.spec.ts": "7e4d80951d569e1d06d2854e516544c1cdda0ce4",
     "tests/browser/link-preview.spec.ts": "f5274bbb0ed59abc6bab7e1ab0730e721aecedba",
     "tests/browser/linked-database-options.spec.ts": "f34f248578fabacdf8fce225736cd61011c574c3",
     "tests/browser/linked-databases.spec.ts": "417e1697ee9c97c3e930ec5905ab00b48d4c1c60",
@@ -401,6 +403,7 @@
     "tests/browser/meetings-settings-rollback.spec.ts": "473a06598c5021fc5c037e31c0c7093d3f3ead1e",
     "tests/browser/meetings.spec.ts": "2593fccbf9a55b6604578c96f7929503477a830b",
     "tests/browser/member-role-cancel.spec.ts": "83727b8b0cd817c64cfda538e4b99916a79c84be",
+    "tests/browser/mention-colors.spec.ts": "ec89f806ff2019618a1353c0001bb3c31649be4c",
     "tests/browser/mention-keyboard.spec.ts": "a5cf198eddcc6119c278bad022035b7349b70dc6",
     "tests/browser/mermaid.spec.ts": "7c3f6827a15fc7bb8dab1c7c8c3fabfe7c0d98ae",
     "tests/browser/meta-scope.spec.ts": "b36bffcd526e983fa9634b1bfccd322919c1b00c",
@@ -512,6 +515,7 @@
     "tests/browser/print-options.spec.ts": "269fa5c346f89c603666b87aa5f39e4f3638c00a",
     "tests/browser/print.spec.ts": "ebdce5578516158a34fa461b61f160bb6ff83e93",
     "tests/browser/profile-switcher.spec.ts": "1ef1873027ca291099f071a601ee011681f9aba9",
+    "tests/browser/properties-right.spec.ts": "e46179ba96368f60e4c16166db8e430e611fe4e4",
     "tests/browser/protected-pages.spec.ts": "5e9b3553e30fc36babe147de0f85c6850a489d5d",
     "tests/browser/public-embeds.spec.ts": "3030192132763759546f785bc5ed2aabd28b16c5",
     "tests/browser/public-english-labels.spec.ts": "5368af99b59308017646cf75e0b41221c8075d9e",
@@ -748,7 +752,9 @@
     "tests/browser/whiteboard-menu-keys.spec.ts": "da5ed418a719ea706886543ee217b31fdb9f721f",
     "tests/browser/whiteboard-page-cards.spec.ts": "8d211a57536e11426ab5fad06b2095b425b018e9",
     "tests/browser/whiteboard-page-full.spec.ts": "f6551a16d8ccbd6cdec8102dfc9ba9d58ef8b255",
+    "tests/browser/whiteboard-pins.spec.ts": "11ff63cfb92b81c6374e4724c9ba47e507112642",
     "tests/browser/whiteboard-racks.spec.ts": "bdc93a33ce96be36ba8043197873be433bd59843",
+    "tests/browser/whiteboard-relation-graph.spec.ts": "ef5fc1576917bff3f3d886f440e02ac9939f4172",
     "tests/browser/whiteboard-snapping.spec.ts": "669ea5b4090304aa449450e11482de0b17bec2de",
     "tests/browser/whiteboard-style-bar.spec.ts": "716016606dd6efe13c6dd460bfaa66f1c7761a8c",
     "tests/browser/whiteboard-text-fit.spec.ts": "7835f9a75ddeaa05052696301a67fb9cb51cdd84",
@@ -862,6 +868,7 @@
     "tests/comments-module.test.ts": "97e44f6a9458eabc026f7a945e20a413de2d365e",
     "tests/commit-generation.test.ts": "acc3956ef8cb00f212332261cd82574b59444898",
     "tests/comms-stats.test.ts": "73c97017143ae2ab1b080ea28867bc18f7803e34",
+    "tests/compact-header-1078.test.ts": "32f91e55d8d21bd89dd8255d8adfe67557eb463c",
     "tests/concurrent-limits.test.ts": "86836011bdf6b7497430b494a94f9d25f899f3e9",
     "tests/confluence-macros.test.ts": "7066282860957239f4715d48d91c2cea324358ba",
     "tests/contacts-ldap.test.ts": "5a29f455bec77e2a15699b9e0175b4247fbb45c5",
@@ -903,7 +910,7 @@
     "tests/date-now.test.ts": "f62acd241777c4ca6dde34cd265f2c74c4a3377f",
     "tests/date-reminder-limits.test.ts": "7635823d0949063fccd6eded77dafa909189c1d3",
     "tests/date-reminders.test.ts": "8349c2d286bbac65750c091ea9155a8747293bbe",
-    "tests/db-driver.test.ts": "568e76a74e091a16dbb29132268d766a7e877780",
+    "tests/db-driver.test.ts": "decc43be2c6e81032e8a264f94564c6265a53485",
     "tests/db-indexes-383.test.ts": "50f8c75ef44ac390713dbfbb725819572351ba7f",
     "tests/db-migrate.test.ts": "26ec534878c58f2b2e61e9864d8999a142e9f513",
     "tests/db-pragmas.test.ts": "720a85257c49ca17d1769836e10441eeb92c129e",
@@ -967,7 +974,7 @@
     "tests/export-formats.test.ts": "8764d8ffeba9c289e20df8c38d745993d21ac391",
     "tests/export-jira-confluence.test.ts": "102ec1c157961b4c3b6c4fc2fad3e2d997dcd023",
     "tests/external-link-icon-pref.test.ts": "967c52ebc3c0489955030f16ad84546618f7dd2e",
-    "tests/facts.test.ts": "5a3244d3d6ca455c2602f05ac471cefc27f128ef",
+    "tests/facts.test.ts": "8011c12158ebbdd7936983de3706a7cfb102beca",
     "tests/feature-assistant-apply.test.ts": "feefd19bced001639385bef6c62828a5d40f3e28",
     "tests/feature-assistant.test.ts": "864dcdd7acdefa0e687e6ef09d1dd55efa79f242",
     "tests/feature-blocks.test.ts": "d2c017d9e135d792faa0c85d119ca8c76d541f95",
@@ -1172,6 +1179,7 @@
     "tests/image-placeholders.test.ts": "95fafd3432e53683caebf6cb555bd5dd79268a40",
     "tests/image-size.test.ts": "99c0dabef479443312494083d2e4f51ea4e6f41b",
     "tests/ime-guard.test.ts": "2faa159f99a6d8ed986a15e974c31bf18673fc89",
+    "tests/import-anytype-1063.test.ts": "8aa9192dca6d89df2d70f5c6822f60736f6029af",
     "tests/import-batches.test.ts": "1be5618516890a8a96db7159b4df10dd2f8730d5",
     "tests/import-limit.test.ts": "c8db11f74130ff036a36a6d8002cc1231b7162cb",
     "tests/import-pdf-question.test.ts": "dfb4ce7dfcc638e9a5ceddf612a6a076477ce93e",
@@ -1249,6 +1257,7 @@
     "tests/limits-summary.test.ts": "f612c0b0fe6caee800e0f910deecd0ab27d864ab",
     "tests/link-edit.test.ts": "bd308afb571d797271949c398139d78d6675e06a",
     "tests/link-embeds.test.ts": "1906a03ef1d56bd396f9ce033cea9709725d8011",
+    "tests/link-icon-1079.test.ts": "e211fb80ebd896cf170c03dccc786f437750f275",
     "tests/linked-block-options.test.ts": "186fc8fcebfa30d0e5c59667b8bef55052778233",
     "tests/linked-databases.test.ts": "e99144c0bab23431448dca569bdf16f6cded64d1",
     "tests/list-indent.test.ts": "f16a029da843cdc3868be5d8804ef1ffadcbffac",
@@ -1305,6 +1314,7 @@
     "tests/meetings.test.ts": "832373c4044f2595e7c459f20a2e0041c2ec1c27",
     "tests/member-rename.test.ts": "e73346a4a509516e3be66b9bf9afd794ad132497",
     "tests/memo-383.test.ts": "21841e486e6325d4a8256276ff3e3794c7126e7c",
+    "tests/mention-colour-1066.test.ts": "596eebe86f6bed4cf1975bf64687424f920d80fb",
     "tests/mention-trigger.test.ts": "3e15faf7af0ac6cf00120853f06b78767f1a7c16",
     "tests/menu-keys.test.ts": "ca5c6c3cb484553534ae1f02bc09b6d0d91c45bf",
     "tests/mermaid.test.ts": "2f7643a32ba2b5339976c8c362c504b72a112a10",
@@ -1463,6 +1473,7 @@
     "tests/properties-file-names.test.ts": "98e4683db190f9c5c323f6e2db59327d451262c4",
     "tests/properties-journal-title.test.ts": "98cccbd1cbb36639709162f65883f7f126d2d43e",
     "tests/properties-markdown.test.ts": "ae5a980acf59be38003f0dac928baf0c64a20d28",
+    "tests/properties-right-1070.test.ts": "4e4f2c1ddc952f0ca0f566d1c32501e52c523566",
     "tests/properties-yjs.test.ts": "c408f09da513c038d3a6e87382a110aa3fd92660",
     "tests/protected-database-lock.test.ts": "3f5d9caa1020466eedecfbfc575b13abaa60b546",
     "tests/protected-offline-copy.test.ts": "e0251630eccc2b6831c7758a6091f6f2cdffed1e",
@@ -1516,6 +1527,7 @@
     "tests/related-pages.test.ts": "40511aa47834957547691b930edbcfdcda2038c6",
     "tests/related-record.test.ts": "ed2cb8c7902282c3fd9a5e5cc013cdfd1e1e0b1d",
     "tests/relation-backlinks.test.ts": "328364e685942a807756f312eb14a825efe07ae0",
+    "tests/relation-graph-1073.test.ts": "407a044654fe2933f5dbbd3fff16889a4882e6cd",
     "tests/relative-dates.test.ts": "61219dd1a0f1e5aa2cc75ae68b85200f0aeb64aa",
     "tests/release-notes.test.ts": "5558a70b687b4cf9d9cd9de8fe2798c46cdb5523",
     "tests/reminder-done-pause.test.ts": "e5af4c7a0daa00b88ebcc830e25f82b666ae4428",
@@ -1647,6 +1659,7 @@
     "tests/survey.test.ts": "7f291da5333eafacf5f4a53e2ab4f136b73c9034",
     "tests/swr-cache.test.ts": "42b057c74a92a04c61b830d4d9d5cb9dec96b75d",
     "tests/synced-blocks.test.ts": "f3892af4a10def6e64b5c31cc3d8e56ee5edcc80",
+    "tests/tab-title-1083.test.ts": "7f5e7e7ad971f30ef5acef1d1f89c7ef30a8ff73",
     "tests/table-commands.test.ts": "c4f400bfe84bcbcc1efff36740bac3786cbc387c",
     "tests/table-database.test.ts": "2677e8b0bee3442dea5a66dbaf9b7e7025b17894",
     "tests/table-mobile-scroll.test.ts": "562c73d4645a0826e8eba826bcd38dc78d007ff6",
@@ -1679,6 +1692,7 @@
     "tests/template-drafts.test.ts": "057fcb029ff4a343c7d869c60fe315b84b1c4eaf",
     "tests/template-exchange.test.ts": "00d76e1ccf9b965ca296011976b4173f3ec56d62",
     "tests/template-gallery.test.ts": "f82404f86f7452715d75385efe50f454131c3515",
+    "tests/template-linked.test.ts": "93842e3ac8af32ea52013d8c8709408241f1664d",
     "tests/text-backlinks.test.ts": "b3db77d3a7eaa0de926c3059b1557e4635742e52",
     "tests/text-diff.test.ts": "75ce73cdcf6ec732949edb75de4cdb709a4db00b",
     "tests/text-direction.test.ts": "b919ee5188123a31da43f3f47f8e1d9ac72e17da",
@@ -1792,6 +1806,7 @@
     "tests/whiteboard-moderation-panels.test.ts": "3f1e640677591896428d475319535d958ac0eb50",
     "tests/whiteboard-page-cards.test.ts": "643797b2287caadf7a0d9ce2664999cc8c8308e9",
     "tests/whiteboard-pdf-pages.test.ts": "9bf5790b6c68d62fd15b3e1c45209bd03a924023",
+    "tests/whiteboard-pins-1071.test.ts": "3a0353a9e5cc0c35adda713daedbc14c128296e2",
     "tests/whiteboard-private-mode.test.ts": "137fcf1363aa84b79d8c7fb5783661dff4ff96fe",
     "tests/whiteboard-rack-network.test.ts": "23bcf7cf84e601b7467424a63c0e8b9ff638fc68",
     "tests/whiteboard-racks.test.ts": "137f2455a3058ebd22b0734c71035c8e3d06aaa7",
@@ -1842,6 +1857,7 @@
     "tests/workspace-setup.test.ts": "e711cad6972cceb1aab8f7d2058a3a8ec0b0781a",
     "tests/workspace-theme.test.ts": "6b0bc2258e106d795034752463996903048ec75f",
     "tests/wrap-cells.test.ts": "cd6c4d7f15dd24a666d15ae85ef2ba692747399d",
+    "tests/zh-hant-1057.test.ts": "983ca1bc7a65156c7d850262bf48618989c9da02",
     "tests/zip-import-batches.test.ts": "ccf4d1c51809c1d48b9f3dd57779874f79e819cc",
     "tests/zip-import-disk.test.ts": "2d938f7f9844aa7e9f0991c3e63738039bd9d087",
     "tests/zip-import.test.ts": "c89f8933050158847e8aca374ebc2c2f6e5a2a87",
@@ -2497,8 +2513,8 @@
       "fork": "12fe918d93e89766cae2790d220d4f4917e9ee5c"
     },
     "tests/facts.test.ts": {
-      "upstream": "5a3244d3d6ca455c2602f05ac471cefc27f128ef",
-      "fork": "635dd8262c7157e0014af2dddd7b03dcdcea3d72"
+      "upstream": "8011c12158ebbdd7936983de3706a7cfb102beca",
+      "fork": "7c0c3d9215f484db7148bf48398596382291a3bb"
     },
     "tests/feature-assistant.test.ts": {
       "upstream": "864dcdd7acdefa0e687e6ef09d1dd55efa79f242",
@@ -2663,6 +2679,10 @@
     "tests/image-placeholders.test.ts": {
       "upstream": "95fafd3432e53683caebf6cb555bd5dd79268a40",
       "fork": "78c4ea24ceccfb7cb87afeffdf789429ed1a7d7d"
+    },
+    "tests/import-anytype-1063.test.ts": {
+      "upstream": "8aa9192dca6d89df2d70f5c6822f60736f6029af",
+      "fork": "7061cb2d49feca1c34de934328ba2b4e64d566d8"
     },
     "tests/import-limit.test.ts": {
       "upstream": "c8db11f74130ff036a36a6d8002cc1231b7162cb",
@@ -3711,6 +3731,10 @@
     "tests/workspace-theme.test.ts": {
       "upstream": "6b0bc2258e106d795034752463996903048ec75f",
       "fork": "af5898b6029bb5341f630982cfc893051dbefbcd"
+    },
+    "tests/zh-hant-1057.test.ts": {
+      "upstream": "983ca1bc7a65156c7d850262bf48618989c9da02",
+      "fork": "e48db8793f319ce1e4818a94e7057657b9531917"
     },
     "tests/zip-import.test.ts": {
       "upstream": "c89f8933050158847e8aca374ebc2c2f6e5a2a87",

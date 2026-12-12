@@ -14,10 +14,10 @@ import { setPageModeOverride } from "@/modules/document-model/read-mode";
 import { useOpenMode } from "@/modules/document-model/page-mode-client";
 import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } from "@/modules/databases/pinned-column";
 import { clampColumnWidth, COLUMN_MAX, COLUMN_MIN, defaultColumnWidth, draggedColumnWidth } from "@/modules/databases/column-widths";
-import { formulaHref, isLinkField, LINK_FORMAT, type LinkFieldType } from "@/modules/database-model/cell-links";
+import { formulaHref, isLinkField, LINK_FORMAT, linkIconHref, linkIconOffered, showsLinkIcon, type LinkFieldType } from "@/modules/database-model/cell-links";
 import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { RecordPropertyValue } from "@/modules/databases/ui/record-property-value";
-import { LinkCellDisplay, LinkValue } from "@/modules/databases/ui/link-cell";
+import { LinkCellDisplay, LinkFileIcon, LinkValue } from "@/modules/databases/ui/link-cell";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "@/modules/databases/database-csv";
 import { takeDatabaseImport } from "@/modules/import-export/ui/pending-database-import";
 import { type BatchAnswer, type ImportProgress, IMPORT_BATCH_ROWS, IMPORT_MAX_FILE_BYTES, IMPORT_MAX_ROWS, IMPORT_NEW_OPTIONS_LIMIT, countNewOptions, importInBatches, mapInSlices } from "@/modules/databases/import-batches";
@@ -59,6 +59,7 @@ import { SprintContext } from "@/modules/databases/ui/sprint-context";
 import { RecordLayoutEditor } from "@/modules/databases/ui/record-layout-editor";
 import { RecordPropertyList } from "@/modules/databases/ui/record-property-order";
 import { RecordPropertiesFold, useRecordDevice } from "@/modules/databases/ui/record-properties-fold";
+import { RecordSideColumnToggle, useSideColumnFolded } from "@/modules/databases/ui/record-side-column";
 import { recordDateExtras, reminderRowLabel, summaryFields, SUMMARY_VALUES, SUMMARY_VALUES_NARROW } from "@/modules/databases/record-properties";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
@@ -66,8 +67,10 @@ import {
   defaultRecordLayout,
   emptyCell,
   orderRecordFields,
+  propertiesBeside,
   recordOpenLabels,
   recordOpenModes,
+  recordTooNarrowForSide,
   type RecordOpenMode,
 } from "@/modules/database-model/record-layout";
 import { sortByColumn } from "@/modules/databases/column-fit";
@@ -353,6 +356,7 @@ import {
   type DateReminder,
 } from "@/modules/database-model/date-reminder-options";
 import { recordPart } from "@/modules/databases/record-context-client";
+import { OnWhiteboards } from "@/modules/whiteboards/ui/on-whiteboards";
 import { DatabaseOptions, useDatabaseGroups } from "@/modules/database-model/ui/database-picker";
 import { ThisRecordContext } from "@/modules/databases/ui/this-record-context";
 import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/database-model/this-record";
@@ -510,6 +514,13 @@ const computedTypes = [
   "created_by",
   "updated_by",
 ];
+// "Kompakter Kopf" (#1078): with a title, the title, the view tabs and the
+// toolbar share one wrapping row (app/globals.css, .database-compact-head);
+// without one, nothing around them.
+function CompactHead({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  if (!title) return <>{children}</>;
+  return <div className="database-compact-head">{title}{children}</div>;
+}
 // Every view sets the record it sits in for its filter controls (#649); a
 // view nested in another starts without one.
 export default function DatabaseView(props: DatabaseViewProps) {
@@ -544,7 +555,13 @@ function DatabaseViewBody({
   onFilesPick,
   onSortInbox,
   onRows,
+  headTitle,
 }: {
+  // "Kompakter Kopf" (#1078, modules/database-model/compact-header.ts): the page's title, small,
+  // at the start of the row with the view tabs and the toolbar, which wraps
+  // where the row is too narrow. Only from the database opened as a page
+  // (main frame and split view); without it the view looks as before.
+  headTitle?: ReactNode;
   // Where a large database's records go that the view loads itself
   // (modules/databases/ui/row-window.ts); without it the page has all of them.
   onRows?: (update: RowsUpdate) => void;
@@ -1076,6 +1093,10 @@ function DatabaseViewBody({
   const pageRecord = routeNavigation && !record && !!rowId && (fullFromUrl || openMode === "full") && data.rows.some((r) => r.id === rowId);
   const recordMode: RecordOpenMode = pageRecord ? "full" : openMode;
   const docked = docking && dockRoom && !record && !pageRecord && !!rowId;
+  // The properties in a column right of the text (#1070): as the record
+  // layout says, never on phones or in the side panel; the record's width
+  // decides the rest (watchRecordWidth, app/globals.css).
+  const [sideFolded, setSideFolded] = useSideColumnFolded(page.id);
   // The first column (and the selection cell before it) stays in place while
   // the table scrolls sideways.
   // Next to the selection column (wider on touch screens: --selection-column);
@@ -1914,6 +1935,7 @@ function DatabaseViewBody({
     setPhoneRecordEl(el);
   }, []);
   const phoneRecord = phoneCards && !!selected && !record;
+  const besideText = propertiesBeside(recordLayout.properties, { phone: phoneRecord || recordDevice === "phone", panel: docked || recordMode === "side" });
   const phonePosition = phoneRecord && selected ? pagerPosition(viewOrder().map((r) => r.id), selected.id) : null;
   const phoneGo = (id: string | null | undefined) => (id ? () => setRowId(id) : null);
   useRecordSwipe(phoneRecord ? phoneRecordEl : null, phoneGo(phonePosition?.previous), phoneGo(phonePosition?.next));
@@ -3201,8 +3223,9 @@ function DatabaseViewBody({
     }
     if (f.type === "rollup") return <RollupValue field={f} value={v} />;
     // Web, mail and phone links open (issue #67).
+    // "Als Symbol" (#1079): web addresses of URL properties as an icon.
     if (isLinkField(f.type))
-      return cellText(v).trim() ? <LinkValue type={f.type} value={cellText(v)} /> : <span className="muted">—</span>;
+      return cellText(v).trim() ? <LinkValue type={f.type} value={cellText(v)} icon={showsLinkIcon(f)} /> : <span className="muted">—</span>;
     if (f.type === "sprint") {
       const sprint = data.database.settings?.sprints?.find((s) => s.id === v);
       return sprint ? <span className={`sprint-chip sprint-${sprint.state}`}>{sprint.name}</span> : null;
@@ -3345,6 +3368,13 @@ function DatabaseViewBody({
       if (f.rollupDisplay && f.rollupDisplay !== "number")
         return <RollupValue field={f} value={Number(v)} />;
       return formatFieldNumber(Number(v), f);
+    }
+    // "Als Symbol" (#1079): an http(s) address as an icon; any other result
+    // shows nothing.
+    if (f.type === "formula" && showsLinkIcon(f)) {
+      const href = linkIconHref(f, v);
+      if (href) return <LinkFileIcon href={href} text={cellText(v)} />;
+      return place === "cell" ? <span className="muted">—</span> : null;
     }
     // Formulas with the format "Link" (#1047): an http(s) address opens,
     // like a URL property; any other result stays text.
@@ -3537,7 +3567,7 @@ function DatabaseViewBody({
         name={f.name}
         text={recordValueText(r, f)}
         display={recordValueDisplay(r, f)}
-        links={isLinkField(f.type) ? <LinkValue type={f.type as LinkFieldType} value={cellText(v)} /> : f.type === "files" ? recordFileLinks(v) : undefined}
+        links={isLinkField(f.type) ? <LinkValue type={f.type as LinkFieldType} value={cellText(v)} icon={showsLinkIcon(f)} /> : f.type === "files" ? recordFileLinks(v) : undefined}
         wide={f.type === "relation" || f.type === "files" || isFormattedText(f, fields)}
         editor={(done, leave) => (
           <>
@@ -4394,6 +4424,7 @@ function DatabaseViewBody({
                     type={f.type}
                     name={f.name}
                     value={cellText(r.cells[f.id])}
+                    icon={showsLinkIcon(f)}
                     onEdit={() => setEditingCell({ rowId: r.id, fieldId: f.id, groupKey })}
                   />
                 ) : isMissing(f, r.cells) ? (
@@ -4919,8 +4950,9 @@ function DatabaseViewBody({
       )}
       {/* Phones (#992, #1013): the same view chips and tools for the cards
           and the real table. */}
+      {phoneTableView && headTitle && <div className="database-compact-head database-compact-head-phone">{headTitle}</div>}
       {phoneTableView && phoneTools()}
-      {!compact && !phoneTableView && (<>
+      {!compact && !phoneTableView && (<CompactHead title={headTitle}>
       <ScrollFade className="database-tabs" role="group" aria-label={t("Ansichten", "Views")}>
         {viewTabs.shown.map((v) => {
           const Icon = viewIcons[v.type];
@@ -5057,7 +5089,7 @@ function DatabaseViewBody({
           {toolbarRightItems()}
         </div>
       </div>
-      </>)}
+      </CompactHead>)}
       {editable && view.type === "table" && !phoneCards && selectionRows.length > 0 && (
         <div
           className="bulk-toolbar"
@@ -7171,6 +7203,8 @@ function DatabaseViewBody({
                         defaultValue: e.target.value === f.type ? f.defaultValue : undefined,
                         // "Link" is a format of formulas only (#1047).
                         ...(f.format === LINK_FORMAT && e.target.value !== "formula" ? { format: undefined } : {}),
+                        // "Als Symbol" belongs to the type it was chosen for (#1079).
+                        linkDisplay: undefined,
                         ...(e.target.value === "id" && !f.prefix ? { prefix: suggestedPrefix(page.title) } : {}),
                       },
                 )
@@ -7309,7 +7343,12 @@ function DatabaseViewBody({
                 aria-label={fieldDraft.type === "formula" ? t("Format", "Format") : t("Zahlenformat", "Number format")}
                 value={fieldDraft.format || ""}
                 onChange={(e) =>
-                  setFieldDraft((f) => ({ ...f, format: e.target.value }))
+                  setFieldDraft((f) => ({
+                    ...f,
+                    format: e.target.value,
+                    // "Als Symbol" only with "Link" (#1079).
+                    ...(f.type === "formula" && e.target.value !== LINK_FORMAT ? { linkDisplay: undefined } : {}),
+                  }))
                 }
               >
                 {/* "Link" only for formulas (#1047). */}
@@ -7334,6 +7373,30 @@ function DatabaseViewBody({
                 />
               </label>
             )}
+          {/* #1079: addresses as a small icon by their file type. */}
+          {linkIconOffered(fieldDraft) && (
+            <>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={fieldDraft.linkDisplay === "icon"}
+                  disabled={!editable || !allowFieldChanges}
+                  onChange={(e) =>
+                    setFieldDraft((f) => ({ ...f, linkDisplay: e.target.checked ? "icon" : undefined }))
+                  }
+                />
+                {t("Als Symbol", "As icon")}
+              </label>
+              {fieldDraft.linkDisplay === "icon" && (
+                <p className="muted">
+                  {t(
+                    "Statt der Adresse zeigt die Zelle ein kleines Symbol für den Dateityp (PDF, Bild, Dokument, Tabelle, Archiv …). Ein Klick öffnet die Adresse in einem neuen Tab; die volle Adresse steht im Tooltip. Exporte und API behalten die Adresse.",
+                    "Instead of the address, the cell shows a small icon for the file type (PDF, image, document, spreadsheet, archive …). A click opens the address in a new tab; the full address is in the tooltip. Exports and the API keep the address.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
           {fieldDraft.type === "number" && (
             <>
               <label>
@@ -8314,9 +8377,10 @@ function DatabaseViewBody({
               <ContactCard row={selected} fields={fields} pageId={page.id} contacts={data.contacts} onError={onError} />
             )}
             <div
-              className={`row-columns${recordLayout.properties === "side" ? " properties-side" : ""}`}
+              className={`row-columns${besideText ? ` properties-side${sideFolded ? " side-folded" : ""}` : ""}`}
             >
               <div className="row-properties">
+                {besideText && <RecordSideColumnToggle folded={sideFolded} onToggle={() => setSideFolded(!sideFolded)} />}
                 <RecordPropertiesFold
                   databaseId={page.id}
                   rowId={selected.id}
@@ -8418,6 +8482,8 @@ function DatabaseViewBody({
                   rowId={selected.id}
                 />
                 )}
+                {/* "Auf Whiteboards" (#1072): boards with a card or pin of the record. */}
+                {discoveryPanels.backlinks && <OnWhiteboards key={`boards-${selected.id}`} pageId={page.id} rowId={selected.id} />}
                 {discoveryPanels.mentions && (
                 <UnlinkedMentions
                   key={`unlinked-${selected.id}`}
@@ -8571,7 +8637,7 @@ function DatabaseViewBody({
           );
         if (pageRecord && selected)
           return (
-            <section className={`record-page${recordFullWidth ? " record-page-wide" : ""}`} aria-label={t("Eintrag", "Record")}>
+            <section className={`record-page${recordFullWidth ? " record-page-wide" : ""}${besideText ? " record-page-side" : ""}`} aria-label={t("Eintrag", "Record")}>
               <div className="record-page-bar">
                 <div className="modal-heading-actions">{recordActions(selected)}</div>
               </div>
@@ -8608,7 +8674,7 @@ function DatabaseViewBody({
             ? `modal-full${recordFullWidth ? " modal-full-wide" : ""}`
             : recordMode === "side"
               ? "modal-side"
-              : recordLayout.properties === "side"
+              : besideText
                 ? "modal-record-wide"
                 : ""
         }`}
@@ -8909,16 +8975,16 @@ function MoreRows({
   );
 }
 
-// Marks a narrow record (up to 640 px) with data-narrow: its side
-// properties move above the text (app/globals.css, "A narrow record"). A
-// container query would make the record the containing block of the fixed
-// menus in its text (#75). The first measurement lands before the first
-// paint.
+// Marks a narrow record (below RECORD_SIDE_MIN_WIDTH, #1070) with
+// data-narrow: its side properties move above the text (app/globals.css,
+// "A narrow record"). A container query would make the record the
+// containing block of the fixed menus in its text (#75). The first
+// measurement lands before the first paint.
 function watchRecordWidth(el: HTMLDivElement | null) {
   if (!el || typeof ResizeObserver === "undefined") return;
   const observer = new ResizeObserver(([entry]) => {
     const width = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-    el.toggleAttribute("data-narrow", width <= 640);
+    el.toggleAttribute("data-narrow", recordTooNarrowForSide(width));
   });
   observer.observe(el);
   return () => observer.disconnect();

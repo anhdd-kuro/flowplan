@@ -339,7 +339,8 @@ import {
   rememberedDatabaseKind,
   type DatabaseChoice,
 } from "@/modules/databases/ui/database-kind-picker";
-import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass } from "@/modules/documents/ui/page-chrome";
+import { CompactPageTitle, OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass } from "@/modules/documents/ui/page-chrome";
+import { COMPACT_HEADER_CLASS, compactHeaderCommand, compactHeaderOn } from "@/modules/database-model/compact-header";
 import { WhiteboardTitleCard } from "@/modules/whiteboards/ui/title-card";
 import { htmlHasContent } from "@/modules/document-model/title-hint";
 import { NewPageDialog } from "@/modules/documents/ui/new-page-dialog";
@@ -364,7 +365,7 @@ import {
 import { JournalCompleted } from "@/modules/journal/ui/journal-completed";
 import type { ShareLink } from "@/modules/publishing/share-links";
 import { catalogFor } from "@/modules/templates/template-catalogs";
-import { templateCategories } from "@/modules/platform/template-categories";
+import { templateCategories, templateKindLabel } from "@/modules/platform/template-categories";
 import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedSpaceMembers, useDecryptedTitles } from "@/modules/auth/ui/e2ee";
 import { EncryptedPage, EncryptedTitleInput } from "@/modules/screens/ui/encrypted-page";
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
@@ -386,6 +387,8 @@ import { setTextSizeLocal, useTextSize } from "@/modules/appearance/text-size-pr
 import { textSizeOf } from "@/modules/shared/text-size-pref";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { WorkspaceFavicon } from "@/modules/appearance/ui/workspace-favicon";
+import { DocumentTitle } from "./document-title";
+import { tabTitle, type TabPlace } from "@/modules/app-shell/tab-title";
 import { shownLook as lookShown } from "@/modules/appearance/workspace-theme";
 import { setAutoLinkRules } from "@/modules/editor-kit/auto-link-active";
 import { setTextMenuPrefLocal } from "@/modules/documents/text-menu-pref-client";
@@ -3030,6 +3033,64 @@ export default function WorkspaceApp({
   const [recordView, setRecordView] = useState<{ rowId: string; title: string; icon: string; full: boolean } | null>(null);
   const recordFull = screen === "page" && data?.page.kind === "database" && !!recordView?.full;
   const e2eeState = useE2ee();
+  // The browser tab's title (#1083, modules/app-shell/tab-title.ts): the open page's or
+  // record's title as shown, a screen's name; in end-to-end encrypted
+  // spaces only the space's name.
+  const tabSpace = (id: string | null | undefined) => (id ? (boot.spaces.find((sp) => sp.id === id) as { name: string; encrypted?: number } | undefined) : undefined);
+  const tabPlaceNow = ((): TabPlace | null => {
+    const view = (name: string): TabPlace => ({ kind: "view", name });
+    switch (screen) {
+      case "page": {
+        if (!data) return null;
+        const space = tabSpace(data.encrypted?.spaceId || data.page.space_id);
+        if (data.encrypted || space?.encrypted) return { kind: "page", encrypted: true, spaceName: space?.name || "" };
+        if (data.page.kind === "database" && recordView) return { kind: "page", title: recordView.title };
+        return { kind: "page", title: data.page.title };
+      }
+      case "library": {
+        const space = tabSpace(libraryPlace?.spaceId);
+        if (space?.encrypted) return { kind: "page", encrypted: true, spaceName: space.name };
+        const book = libraryPlace?.bookId ? titledPages.find((p) => p.id === (libraryPlace.chapterId || libraryPlace.bookId)) : undefined;
+        return book ? { kind: "page", title: book.title } : view(space?.name || t("Bibliothek", "Library"));
+      }
+      case "subspace": {
+        const space = tabSpace(subspaceId);
+        return view(space?.name || t("Unterbereich", "Sub-space"));
+      }
+      case "collection":
+        return view(boot.collections?.find((c) => c.id === collectionId)?.name || t("Sammlung", "Collection"));
+      case "settings":
+        return view(t("Einstellungen", "Settings"));
+      case "inbox":
+        return view(t("Posteingang", "Inbox"));
+      case "tasks":
+        return view(t("Meine Aufgaben", "My tasks"));
+      case "tags":
+        return view(t("Tags", "Tags"));
+      case "graph":
+        return view(t("Graph", "Graph"));
+      case "media":
+        return view(t("Medien", "Media"));
+      case "study":
+        return view(t("Lernen", "Study"));
+      case "trash":
+        return view(t("Papierkorb", "Trash"));
+      case "chat":
+        return view(t("Chat", "Chat"));
+      case "meetings":
+        return view(t("Meetings", "Meetings"));
+      case "home":
+        return view(t("Startseite", "Home"));
+      default:
+        return null;
+    }
+  })();
+  const browserTabTitle = tabTitle(tabPlaceNow, {
+    workspaceName: boot.workspace.name,
+    multipleWorkspaces: boot.workspaces.length > 1,
+    untitled: t("Ohne Titel", "Untitled"),
+    encryptedSpace: t("Verschlüsselter Bereich", "Encrypted space"),
+  });
   // The library shown (#329) and the library the open page belongs to (its
   // book navigation): only spaces switched to "Als Bibliothek anzeigen".
   const librarySpace = screen === "library" && libraryPlace ? boot.spaces.find((sp) => sp.id === libraryPlace.spaceId && !sp.deleted_at) : undefined;
@@ -3043,6 +3104,9 @@ export default function WorkspaceApp({
   const pageLibrary = screen === "page" && data && !data.journalDay ? boot.spaces.find((sp) => sp.id === data.page.space_id && sp.library) : undefined;
   // A whiteboard fills the page, its head in a card over the board (#994).
   const boardFull = screen === "page" && !!data && boardFillsPage(data.page, data);
+  // "Kompakter Kopf" (#1078, modules/database-model/compact-header.ts): the title in the view
+  // tabs' row; a locked database (its lock screen) keeps the full head.
+  const compactHead = screen === "page" && !!data && !data.locked && compactHeaderOn(data.page, data.database?.settings);
   // Drafts of saved templates (#461) are opened from the templates only:
   // not in the tree, the pickers or the lists.
   const activePages = useMemo(() => titledPages.filter((p) => !p.deleted_at && !p.template_draft), [titledPages]),
@@ -5619,6 +5683,8 @@ export default function WorkspaceApp({
       {/* The workspace's look (#196), unless this person chose Flowplan's own or their own colours (#796). */}
       <WorkspaceThemeStyle look={shownLook} />
       <WorkspaceFavicon theme={shownLook?.theme} />
+      {/* The tab's title: what is open (#1083). */}
+      <DocumentTitle title={browserTabTitle} />
       {/* This person's typeface (#512), over the look's interface font. */}
       <PersonalFontStyle font={boot.uiFont} />
       {/* This person's text size (#857) for pages, records and comments. */}
@@ -6804,6 +6870,17 @@ export default function WorkspaceApp({
                         {t("Volle Breite", "Full width")}{" "}{showsFullWidth(data.page.full_width, allPagesWide) ? "✓" : ""}
                         {allPagesWide && <small className="dropdown-hint">{t("Deine Einstellung", "Your setting")}</small>}
                       </PageMenu.Item>
+                      {/* "Kompakter Kopf" (#1078, modules/database-model/compact-header.ts):
+                          stored with the database, for everyone. */}
+                      {data.page.kind === "database" && mayEdit && !data.locked && !recordFull && (
+                        <PageMenu.Item
+                          className="dropdown-item"
+                          onSelect={() => act(compactHeaderCommand(data.page.id, !compactHeaderOn(data.page, data.database?.settings)))}
+                        >
+                          <ArrowsInLineVertical />
+                          {t("Kompakter Kopf", "Compact header")}{" "}{compactHeaderOn(data.page, data.database?.settings) ? "✓" : ""}
+                        </PageMenu.Item>
+                      )}
                       {data.page.kind === "document" && !data.encrypted && (
                         <PageMenu.Item
                           className="dropdown-item"
@@ -7227,7 +7304,7 @@ export default function WorkspaceApp({
               <div className={`page-layout ${comments && commentsShown && !recordFull ? "with-comments" : ""}${boardFull ? " board-full" : ""}`}>
                 <article
                   data-revalidating={revalidating ? "true" : undefined}
-                  className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""} ${boardFull ? "board-full" : ""}`.trim() })}
+                  className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""} ${boardFull ? "board-full" : ""} ${compactHead ? COMPACT_HEADER_CLASS : ""}`.trim() })}
                 >
                   {/* A record as a page of its own (#231): only the record. */}
                   {!recordFull && (<>
@@ -7255,7 +7332,7 @@ export default function WorkspaceApp({
                       }}
                     />
                   )}
-                  {!boardFull && <PageCover page={data.page} images={data.images} onChange={editable ? () => setCoverPicker(true) : undefined} />}
+                  {!boardFull && !compactHead && <PageCover page={data.page} images={data.images} onChange={editable ? () => setCoverPicker(true) : undefined} />}
                   {/* A page of a library (#329): its book and the next page to read. */}
                   {pageLibrary && <BookNav space={pageLibrary} pages={activePages} pageId={data.page.id} />}
                   {data.journalDay && !data.locked && (
@@ -7273,7 +7350,10 @@ export default function WorkspaceApp({
                       icon above the title, or small on the title's first line.
                       A whiteboard has them in its title card (#994). */}
                   {!boardFull && (<>
-                  <PageHeader
+                  {/* "Kompakter Kopf" (#1078): the title goes into the view
+                      tabs' row (headTitle below); icon, cover and properties
+                      stay hidden. */}
+                  {!compactHead && <PageHeader
                     page={data.page}
                     readOnly={!editable || !!data.draft}
                     kindOff={kindOff}
@@ -7296,7 +7376,7 @@ export default function WorkspaceApp({
                         />
                       ) : undefined
                     }
-                  />
+                  />}
                   {data.offlineNew ? (
                     localOpen && (
                       <OfflinePageNotice
@@ -7329,7 +7409,7 @@ export default function WorkspaceApp({
                   ) : (
                     <>
                       {/* Review, tags and properties (#70). */}
-                      <PageMetaBar page={data.page} taxonomy={boot.taxonomy} meta={data.properties} collapsedChoice={data.propertiesCollapsed} members={boot.members} editable={editable} act={act} spaces={boot.spaces} userId={boot.user.id} />
+                      {!compactHead && <PageMetaBar page={data.page} taxonomy={boot.taxonomy} meta={data.properties} collapsedChoice={data.propertiesCollapsed} members={boot.members} editable={editable} act={act} spaces={boot.spaces} userId={boot.user.id} />}
                     </>
                   )}
                   </>)}
@@ -7396,6 +7476,27 @@ export default function WorkspaceApp({
                         onFilesPick={(files) => dropFilesOnDatabase(files.map((file) => ({ file })), data.page)}
                         onSortInbox={boot.captureInbox?.pageId === data.page.id ? () => setInboxSort(data.page.id) : undefined}
                         onRows={(update) => setPageRows(data.page.id, update)}
+                        headTitle={
+                          compactHead ? (
+                            <CompactPageTitle
+                              page={data.page}
+                              readOnly={!editable}
+                              kindOff={kindOff}
+                              onTitle={(title) => void act({ action: "page.update", pageId, patch: { title } })}
+                              title={
+                                data.encrypted?.encryptTitles ? (
+                                  <EncryptedTitleInput
+                                    page={data.page}
+                                    title={titledPages.find((p) => p.id === data.page.id)?.title ?? ""}
+                                    editable={editable}
+                                    onSave={(cipher) => act({ action: "e2ee.title", pageId: data.page.id, cipher })}
+                                    onError={(message) => notifyError(new Error(message))}
+                                  />
+                                ) : undefined
+                              }
+                            />
+                          ) : undefined
+                        }
                       />
                     </>
                   ) : data.page.kind === "journal" && data.journal ? (
@@ -8837,8 +8938,7 @@ export default function WorkspaceApp({
                   <strong>{template.name}</strong>
                   <small>{template.description}</small>
                   <small className="template-meta">
-                    {template.kind === "database" ? t("Datenbank", "Database") : t("Dokument", "Document")} ·{" "}
-                    {t(templateCategories[template.category])}
+                    {templateKindLabel(t, template)} · {t(templateCategories[template.category])}
                   </small>
                 </button>
               ))}

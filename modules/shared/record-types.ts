@@ -28,6 +28,9 @@ export type FieldType =
   // mentions, search and unlinked mentions like the title (modules/shared/aliases.ts).
   | "aliases";
 
+export const LINK_DISPLAYS = ["icon"] as const;
+export type LinkDisplay = (typeof LINK_DISPLAYS)[number];
+
 export type Field = {
   id: string;
   name: string;
@@ -84,6 +87,10 @@ export type Field = {
   // "Pflichtfeld" (#443, modules/database-model/field-required.ts): new records get a value
   // where one can be found, and the value cannot be cleared.
   required?: boolean;
+  // "url" and formulas with the format "Link": "Als Symbol" (#1079,
+  // modules/database-model/cell-links.ts showsLinkIcon) – a small icon by the file type instead
+  // of the address. Unset: the address as a link.
+  linkDisplay?: LinkDisplay;
 };
 
 export type Row = {

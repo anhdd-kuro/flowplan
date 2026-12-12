@@ -1,3 +1,4 @@
+import { parseDatabaseSettings } from "@/modules/shared/database-settings-schema";
 // The stored settings of a database (modules/database-model/database-settings-schema.ts):
 // reading them, writing them back and stamping their automation rules. Changing
 // them (validation, permissions) stays with ./database-settings.ts, which
@@ -5,16 +6,12 @@
 // that asking for a database's settings does not load the validation machinery
 // (./database-operations.ts, via validateCellPatch).
 import { one, run } from "@/modules/platform/db";
-import { settingsSchema, type Automation, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
+import type { Automation, DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Identity } from "@/modules/shared/types";
 
 export async function databaseSettings(pageId: string): Promise<DatabaseSettings> {
   const raw = await one<{ settings: string }>("SELECT settings FROM databases WHERE page_id=?", pageId);
-  try {
-    return settingsSchema.parse(JSON.parse(raw?.settings || "{}"));
-  } catch {
-    return {};
-  }
+  return parseDatabaseSettings(raw?.settings);
 }
 // Who a rule acts for and since when: kept while the rule stays the same
 // (switching it on or off included), otherwise the person saving it takes

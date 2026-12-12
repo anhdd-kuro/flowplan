@@ -26,6 +26,7 @@ import { loadView } from "@/modules/ui/ui/view-fallback";
 import { requestOpen } from "@/modules/settings-kit/open-place";
 import { subPageCreator } from "@/modules/ui/ui/sub-page-create";
 import { newPageCard, wheelScrollsCard, type CardView } from "@/modules/whiteboards/whiteboard-page-cards";
+import { cardStyleOf, cardStylePatch, isCardStyle } from "@/modules/whiteboards/whiteboard-pins";
 import {
   Eraser,
   ArrowCounterClockwise,
@@ -3753,6 +3754,40 @@ export default function Whiteboard({
               </button>
             </>
           )}
+          {/* Page and record cards as card or map pin (#1071, modules/whiteboards/whiteboard-pins.ts). */}
+          {types.has("card") && types.size === 1 && editable && !guest && (() => {
+            const looks = new Set(selected.map(cardStyleOf));
+            const look = looks.size === 1 ? [...looks][0] : "mixed";
+            return (
+              <>
+                <span className="wb-sep" />
+                <Select
+                  aria-label={t("Darstellung der Karte", "Card look")}
+                  title={t("Darstellung: Karte mit Eigenschaften oder kompakter Pin für Karten und Pläne", "Look: a card with properties or a compact pin for maps and plans")}
+                  value={look}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    if (!isCardStyle(next)) return;
+                    change(() =>
+                      selected.forEach((i) => {
+                        if (i.locked) return;
+                        const title = i.rowId ? rowCards.get(i.rowId)?.title || "" : cardPagesShown.find((p) => p.id === i.pageId)?.title || "";
+                        setProps(i.id, cardStylePatch(i, next, title));
+                      }),
+                    );
+                  }}
+                >
+                  <option value="card">{t("Darstellung: Karte", "Look: Card")}</option>
+                  <option value="pin">{t("Darstellung: Pin", "Look: Pin")}</option>
+                  {look === "mixed" && (
+                    <option value="mixed" disabled>
+                      {t("Darstellung: Gemischt", "Look: Mixed")}
+                    </option>
+                  )}
+                </Select>
+              </>
+            );
+          })()}
           {types.has("table") && types.size === 1 && (
             <TableTools item={first} cell={cellEdit?.id === first.id ? cellEdit : null} set={set} resize={(rows, cols) => resizeTable(first, rows, cols)} />
           )}
@@ -4147,6 +4182,8 @@ export default function Whiteboard({
             action("timeline", t("Zeitleiste", "Timeline"), t("Zeitleiste (Roadmap) einfügen", "Insert timeline (roadmap)"), <ChartBarHorizontal size={18} />, () => void insertLibraryShape(boardApi, "timeline", t)),
             action("import", t("Importieren …", "Import …"), t("Importieren … (Excalidraw, draw.io)", "Import … (Excalidraw, draw.io)"), <UploadSimple size={18} />, () => importInput.current?.click()),
             action("diagram", t("Mermaid/PlantUML importieren …", "Import Mermaid/PlantUML …"), t("Mermaid- oder PlantUML-Text als bearbeitbares Diagramm importieren", "Import Mermaid or PlantUML text as an editable diagram"), <Code size={18} />, () => setDiagram({ kind: "import" })),
+            // #1073: records along relations as cards with connectors.
+            action("relations", t("Relationen als Diagramm …", "Relations as diagram …"), t("Einträge entlang ihrer Relationen als Diagramm einfügen – Stammbaum, Organigramm, Abhängigkeiten", "Insert records along their relations as a diagram – family tree, org chart, dependencies"), <TreeStructure size={18} />, () => setDiagram({ kind: "relations" })),
           ],
         },
         {
@@ -4163,7 +4200,7 @@ export default function Whiteboard({
     : [];
   // Guests (#280): nothing that uploads, searches foreign images, links
   // pages of the workspace, embeds files, uses templates or AI.
-  const GUEST_HIDDEN = new Set(["image", "media", "card", "new-page", "import", "embed", "templates", "tool-stamp"]);
+  const GUEST_HIDDEN = new Set(["image", "media", "card", "relations", "new-page", "import", "embed", "templates", "tool-stamp"]);
   const panelFor = guest
     ? panelSections.filter((s) => s.key !== "ai").map((s) => ({ ...s, items: s.items.filter((i) => !GUEST_HIDDEN.has(i.key)) }))
     : panelSections;

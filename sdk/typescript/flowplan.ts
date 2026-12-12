@@ -605,6 +605,7 @@ export type Field = {
     kind: "creator";
   };
   required?: boolean;
+  linkDisplay?: "icon";
 };
 
 /** A view of a database (table, board, calendar, …). */
@@ -3241,7 +3242,7 @@ export type CommandRowRepeatResult = {
   ok: true;
 };
 
-/** Change the settings of a database (done rule, due date, workflow, automations, sprints). Needs editor rights. Each key replaces that setting; `null` removes it. `due` is the date a record is due for My tasks, due notifications and the app's widgets: `{ field }` (a date property) or `{ none: true }` (no due date); without it a date property named like a due date is used, else the first. Automations with a `schedule` trigger only take `create` actions (a new record from a record template, with dates relative to the run); they run as the person who last saved them, at most once per scheduled time. `createdBy` and `since` are set by the server. */
+/** Change the settings of a database (done rule, due date, workflow, automations, sprints, compact header). Needs editor rights. Each key replaces that setting; `null` removes it. `due` is the date a record is due for My tasks, due notifications and the app's widgets: `{ field }` (a date property) or `{ none: true }` (no due date); without it a date property named like a due date is used, else the first. `mentionColor` is the id of a select property: mentions of the database's records show the colour of the record's option. Automations with a `schedule` trigger only take `create` actions (a new record from a record template, with dates relative to the run); they run as the person who last saved them, at most once per scheduled time. `createdBy` and `since` are set by the server. `compactHeader: true` shows the database, opened as a page (also in the split view and when published), with a compact header: the title on one line beside the view tabs, the toolbar in the same row where there is room, cover, icon and page properties hidden (kept); `null` switches it off. Inline databases in documents are not affected. */
 export type CommandDatabaseSettings = {
   action: "database.settings";
   pageId: string;
@@ -3340,6 +3341,8 @@ export type CommandDatabaseSettings = {
       closedAt?: string;
     })[] | null;
     pointsField?: string | null;
+    mentionColor?: string | null;
+    compactHeader?: boolean | null;
   };
 };
 
@@ -4146,6 +4149,7 @@ export type CommandDatabaseUpdate = {
       kind: "creator";
     };
     required?: boolean;
+    linkDisplay?: "icon";
   })[];
   views?: ({
     id: string;
@@ -6682,17 +6686,19 @@ export class FlowplanClient {
   }>("GET", `/api/page-excerpts`, { query }, options);
   }
 
-  /** Icons of linked pages and records — For links in documents: the icon (emoji, `icon:<name>:<colour>`, `/api/files/<id>` or empty for the default) and kind of each page (`<pageId>`) or record (`<pageId>:<rowId>`) the caller may read; others are left out. At most 100 IDs. Answered with `Cache-Control: no-store`. (GET /api/link-targets) */
+  /** Icons of linked pages and records — For links in documents: the icon (emoji, `icon:<name>:<colour>`, `/api/files/<id>` or empty for the default) and kind of each page (`<pageId>`) or record (`<pageId>:<rowId>`) the caller may read; others are left out. A record of a database whose mentions are coloured by a select property also has `color`, its option's colour, when the caller may read that property. At most 100 IDs. Answered with `Cache-Control: no-store`. (GET /api/link-targets) */
   async linkTargets(query: { ids: string }, options?: RequestOptions): Promise<{
     targets?: Record<string, {
       icon?: string;
       kind?: string;
+      color?: string;
     }>;
   }> {
     return this.json<{
     targets?: Record<string, {
       icon?: string;
       kind?: string;
+      color?: string;
     }>;
   }>("GET", `/api/link-targets`, { query }, options);
   }
@@ -6990,6 +6996,11 @@ export class FlowplanClient {
   /** Live data of records shown as cards on a whiteboard (GET /api/whiteboards/{pageId}/cards) */
   async whiteboardCards(pageId: string, query: { rows: string }, options?: RequestOptions): Promise<Record<string, unknown>> {
     return this.json<Record<string, unknown>>("GET", `/api/whiteboards/${encodeURIComponent(pageId)}/cards`, { query }, options);
+  }
+
+  /** Records along relation properties, for a diagram on a whiteboard — Since 0.14.2 ("Relations as diagram"). Without `follow`: the start record (`start` with `title` and `database`) and the relation `properties` to offer – those of the start record's database and of the databases they lead to, each with `pageId`, `database`, `fieldId`, `name`, `targetPageId` and, for a two-way relation, `inverse` ({pageId, fieldId}). With `follow`: `start`, `nodes` ({pageId, rowId, key, layer, title}; layer 0 is the start record, negative above, positive below), `edges` ({from, to, pageId, fieldId, role}; from is the record holding the property) and `truncated` (more records than `limit`). From the start record the walk goes `up` and `down` (0–5 levels each): a property with role `up` (e.g. Parents) leads a level up, `down` a level down – followed backwards it leads the other way, so one-way relations work in both directions – and `beside` (e.g. Partner) stays on the level; those records are not followed further. Each record appears once; a link of a two-way pair whose both sides are followed counts once. Only databases, records and properties the caller may read: a hidden property is not followed, a hidden record not shown. (GET /api/whiteboards/{pageId}/relation-graph) */
+  async whiteboardRelationGraph(pageId: string, query: { page: string; row: string; follow?: string; up?: number; down?: number; limit?: number }, options?: RequestOptions): Promise<Record<string, unknown>> {
+    return this.json<Record<string, unknown>>("GET", `/api/whiteboards/${encodeURIComponent(pageId)}/relation-graph`, { query }, options);
   }
 
   /** Create a meeting note from audio or a transcript — Creates a meeting block (title, date, attendees, summary, agenda, transcript) at the end of the document `pageId`, or a new record in the database `databaseId` with the block as its document (its date, attendees (person), duration (number, minutes) and status properties are filled when present). `audio` is one file with everyone; `me` and `others` are the microphone and the call as separate tracks (with loudspeakers, echoes of the call in `me` are dropped). M4A, MP3, WAV, AAC, OGG and WebM; each track at most WHISPER_MAX_MB (default 200 MB). Alternatively `transcript` as text (one passage per line, optionally `Name: text`). Transcription (the instance's Whisper service) and the summary (the instance's AI: action items with owner and due date as tasks – owners who are members become mentions and see them in My tasks –, topics and open points, each with numbered citations of transcript segments; at least one minute of audio) run in the background: answers 202 with the meeting's id; poll `statusUrl`. Needs a write token with the permission “AI and transcription”; `consent: true` when the workspace requires consent (428 otherwise). The audio is deleted after the transcript unless the workspace keeps it. The audio counts against your transcription minutes per calendar month (UTC) and your longest recording (GET /api/transcribe/quota): 429 when the minutes are used up, 413 when a recording is longer than allowed. (POST /api/meetings) */
@@ -7518,12 +7529,12 @@ export class FlowplanClient {
     return this.json<Record<string, unknown>>("POST", `/api/import/slack`, { json: body }, options);
   }
 
-  /** Import from AFFiNE, Anki, Confluence, Evernote, Google Docs, GoodNotes, Microsoft Word or Obsidian — AFFiNE workspace file (`.affine`) or snapshot ZIP, Anki deck or collection (`.apkg`, `.colpkg`, legacy and Anki ≥ 2.1.50 format): one flashcard database per top-level deck with sub-decks in the select "Deck" – or, with `subdecks: "databases"`, every sub-deck with notes a database of its own below the page of the deck above it (at most 200; a deck without notes of its own becomes a plain page) –, media as uploads; the preview's `anki` lists decks and note types with the suggested mapping, which `anki` (JSON: `{notetypes: {<id>: {type: "basic"|"typed"|"cloze"|"occlusion", reverse, roles: ["front"|"back"|"hint"|"extra"|"skip", …]}}, state, subdecks: "property"|"databases"}`) changes (the preview's `databases` counts the databases with sub-decks of their own); `state: true` replays Anki's review log through FSRS as the importing person's own learning state (`zone`: their IANA time zone) – suspended cards stay suspended, ones never studied as suspended new cards (`suspendedNew`),Confluence space export (HTML or XML ZIP), Evernote `.enex` (several in a ZIP), Google Takeout ZIP or a single `.html`/`.docx`, GoodNotes PDF export (several in a ZIP, folders become parent pages): with `source: "goodnotes"` each PDF becomes a notebook whose sheets have the PDF pages as background (at most 500 pages per PDF); a PDF (or a ZIP of PDFs) only recognised with `source: "auto"` becomes one file page per PDF with the PDF viewer, like an upload into the sidebar (each PDF within the person's largest upload, larger ones skipped and listed in `warnings`), unless `pdfAs: "notebook"` asks for notebooks – the preview then has `pdfAs` (the way used), Microsoft Word `.docx` and Apple Pages `.pages` (several in a ZIP, folders become parent pages; of a Pages file its text, headings, lists and pictures, no tables or layout; a password-protected or iWork '09 Pages file is refused with 400), Obsidian vault ZIP. Older Word files (`.doc`), OneNote files (`.one`, `.onetoc2`, `.onepkg`) and GoodNotes files (`.goodnotes`) are refused with 400 and what to do instead (save as `.docx`; export from OneNote as a Word document; export from GoodNotes as PDF); inside a ZIP they are skipped and listed in `warnings`. `source` defaults to `auto` (recognised from the file). `mode=database` creates one new database (tags, dates, folder, source as properties) instead of a page tree. `dryRun=1` only answers with the preview (counts and warnings). As a form the file may be up to 100 MB. Larger AFFiNE workspace files (up to the import limit: the person's largest upload, at least 100 MB, or `FLOWPLAN_IMPORT_MAX_MB`) go as the raw request body (`Content-Type: application/octet-stream` with `Content-Length`) with the fields and `name` (the file name) as query parameters; the server streams it to disk. A raw dry run answers with `upload` (an id): the import then passes `upload=<id>` without a body instead of sending the file again, `upload=<id>&discard=1` drops it (otherwise it is deleted after six hours). Obsidian and Confluence ZIPs are read from disk too (attachments only when they are written; unpacked at most 2 GB or twice the ZIP, whichever is more); other ZIP-based exports stay within 100 MB (Markdown and Notion ZIPs: `POST /api/import/zip`, up to the import limit). `background=1` answers at once with 202 and `job` (an id) and runs the preview or import afterwards, so a large file does not outlast a reverse proxy's timeout; `GET /api/import/source/job?id=<job>` then reports it. Only one such import per person runs at a time (409). (POST /api/import/source) */
+  /** Import from AFFiNE, Anki, Anytype, Confluence, Evernote, Google Docs, GoodNotes, Microsoft Word or Obsidian — AFFiNE workspace file (`.affine`) or snapshot ZIP, Anki deck or collection (`.apkg`, `.colpkg`, legacy and Anki ≥ 2.1.50 format): one flashcard database per top-level deck with sub-decks in the select "Deck" – or, with `subdecks: "databases"`, every sub-deck with notes a database of its own below the page of the deck above it (at most 200; a deck without notes of its own becomes a plain page) –, media as uploads; the preview's `anki` lists decks and note types with the suggested mapping, which `anki` (JSON: `{notetypes: {<id>: {type: "basic"|"typed"|"cloze"|"occlusion", reverse, roles: ["front"|"back"|"hint"|"extra"|"skip", …]}}, state, subdecks: "property"|"databases"}`) changes (the preview's `databases` counts the databases with sub-decks of their own); `state: true` replays Anki's review log through FSRS as the importing person's own learning state (`zone`: their IANA time zone) – suspended cards stay suspended, ones never studied as suspended new cards (`suspendedNew`),Confluence space export (HTML or XML ZIP), Evernote `.enex` (several in a ZIP), Google Takeout ZIP or a single `.html`/`.docx`, GoodNotes PDF export (several in a ZIP, folders become parent pages): with `source: "goodnotes"` each PDF becomes a notebook whose sheets have the PDF pages as background (at most 500 pages per PDF); a PDF (or a ZIP of PDFs) only recognised with `source: "auto"` becomes one file page per PDF with the PDF viewer, like an upload into the sidebar (each PDF within the person's largest upload, larger ones skipped and listed in `warnings`), unless `pdfAs: "notebook"` asks for notebooks – the preview then has `pdfAs` (the way used), Microsoft Word `.docx` and Apple Pages `.pages` (several in a ZIP, folders become parent pages; of a Pages file its text, headings, lists and pictures, no tables or layout; a password-protected or iWork '09 Pages file is refused with 400), Obsidian vault ZIP, Anytype space export ("Any-Block" in its JSON form, ZIP of `*.pb.json` snapshots: pages with their blocks and relations as properties, sets and collections as databases with their views, objects of other types one database per type; the protobuf form and AnyBlock 2.0 are refused with 400). Older Word files (`.doc`), OneNote files (`.one`, `.onetoc2`, `.onepkg`) and GoodNotes files (`.goodnotes`) are refused with 400 and what to do instead (save as `.docx`; export from OneNote as a Word document; export from GoodNotes as PDF); inside a ZIP they are skipped and listed in `warnings`. `source` defaults to `auto` (recognised from the file). `mode=database` creates one new database (tags, dates, folder, source as properties) instead of a page tree. `dryRun=1` only answers with the preview (counts and warnings). As a form the file may be up to 100 MB. Larger AFFiNE workspace files (up to the import limit: the person's largest upload, at least 100 MB, or `FLOWPLAN_IMPORT_MAX_MB`) go as the raw request body (`Content-Type: application/octet-stream` with `Content-Length`) with the fields and `name` (the file name) as query parameters; the server streams it to disk. A raw dry run answers with `upload` (an id): the import then passes `upload=<id>` without a body instead of sending the file again, `upload=<id>&discard=1` drops it (otherwise it is deleted after six hours). Obsidian, Confluence and Anytype ZIPs are read from disk too (attachments only when they are written; unpacked at most 2 GB or twice the ZIP, whichever is more); other ZIP-based exports stay within 100 MB (Markdown and Notion ZIPs: `POST /api/import/zip`, up to the import limit). `background=1` answers at once with 202 and `job` (an id) and runs the preview or import afterwards, so a large file does not outlast a reverse proxy's timeout; `GET /api/import/source/job?id=<job>` then reports it. Only one such import per person runs at a time (409). (POST /api/import/source) */
   async importSource(form: {
     workspaceId: string;
     spaceId: string;
     file: Blob;
-    source?: "auto" | "affine" | "anki" | "confluence" | "evernote" | "gdocs" | "goodnotes" | "obsidian" | "word";
+    source?: "auto" | "affine" | "anki" | "anytype" | "confluence" | "evernote" | "gdocs" | "goodnotes" | "obsidian" | "word";
     anki?: string;
     zone?: string;
     pdfAs?: "file" | "notebook";

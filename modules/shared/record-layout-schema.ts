@@ -12,10 +12,11 @@ export const recordOpenModes = ["side", "center", "full"] as const;
 export type RecordOpenMode = (typeof recordOpenModes)[number];
 
 export const recordSubPagesPlaces = ["top", "bottom"] as const;
+export const recordPropertiesPlaces = ["top", "side"] as const;
 
 export const recordLayoutSchema = z.object({
   open: z.enum(recordOpenModes).default("center"),
-  properties: z.enum(["top", "side"]).default("top"),
+  properties: z.enum(recordPropertiesPlaces).default("top"),
   hideEmpty: z.boolean().default(false),
   hidden: z.array(z.string().min(1).max(100)).max(500).default([]),
   // The order of the properties on the record page (#305), field ids

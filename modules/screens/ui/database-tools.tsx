@@ -4,7 +4,7 @@ export type { ToolPanel } from "@/modules/screens/ui/tool-panel";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useState, type ReactNode } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
-import { DotsThree, Lightning, FlowArrow, Copy, Timer, GitBranch, Plus } from "@phosphor-icons/react";
+import { DotsThree, Lightning, FlowArrow, Copy, Timer, GitBranch, Plus, Palette, CaretRight, Check } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { CalendarSyncIcon, CalendarSyncModal, calendarSyncAvailable } from "@/modules/calendar/ui/calendar-sync-dialog";
 import { IssueSyncDialog, IssueSyncMenuItem } from "@/modules/issues/ui/issue-sync-database";
@@ -12,6 +12,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { mentionColorCandidates, mentionColorField } from "@/modules/document-model/mention-colors";
 import type { Database, Page, User } from "@/modules/shared/types";
 
 // The dialogs load with the first one opened (modules/screens/ui/database-tool-panels.tsx);
@@ -66,6 +67,11 @@ export function DatabaseTools({
     </Dropdown.Item>
   );
   const rules = (settings.automations || []).filter((a) => a.enabled).length;
+  // "Erwähnungen färben nach …" (#1066, modules/document-model/mention-colors.ts): mentions of
+  // this database's records take the colour of one select property.
+  const colorBy = mentionColorField(database.fields, settings);
+  const colorChoices = editable ? mentionColorCandidates(database.fields) : [];
+  const colorMentions = (field: string | null) => void act({ action: "database.settings", settings: { mentionColor: field } });
   return (
     <>
       {/* Opening the menu fetches the dialogs, so one chosen opens at once. */}
@@ -79,6 +85,30 @@ export function DatabaseTools({
           <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown" align="end" sideOffset={4}>
             {onAddProperty && item(<Plus />, t("Eigenschaft hinzufügen …", "Add property …"), onAddProperty)}
             {item(<Copy />, t("Datensatzvorlagen", "Record templates"), onTemplates)}
+            {colorChoices.length > 0 && (
+              <Dropdown.Sub>
+                <Dropdown.SubTrigger className="dropdown-item page-menu-sub-trigger">
+                  <Palette />
+                  <span>{t("Erwähnungen färben nach …", "Colour mentions by …")}</span>
+                  {colorBy && <small className="dropdown-hint">{colorBy.name}</small>}
+                  <CaretRight className="page-menu-sub-caret" aria-hidden="true" />
+                </Dropdown.SubTrigger>
+                <Dropdown.Portal>
+                  <Dropdown.SubContent className="dropdown page-menu-sub" sideOffset={4} alignOffset={-4} collisionPadding={safeCollisionPadding()}>
+                    <Dropdown.RadioGroup value={colorBy?.id ?? ""} onValueChange={(id) => colorMentions(id || null)}>
+                      {[{ id: "", name: t("Ohne Farbe", "No colour") }, ...colorChoices].map((f) => (
+                        <Dropdown.RadioItem key={f.id} value={f.id} className="dropdown-item">
+                          <span>{f.name}</span>
+                          <Dropdown.ItemIndicator className="dropdown-hint">
+                            <Check size={14} aria-hidden />
+                          </Dropdown.ItemIndicator>
+                        </Dropdown.RadioItem>
+                      ))}
+                    </Dropdown.RadioGroup>
+                  </Dropdown.SubContent>
+                </Dropdown.Portal>
+              </Dropdown.Sub>
+            )}
             <Dropdown.Separator className="dropdown-separator" />
             {item(<Lightning />, t("Automationen", "Automations"), () => setPanel("automations"), rules ? String(rules) : undefined)}
             {item(<FlowArrow />, t("Statusregeln und Erledigt", "Status rules and done"), () => setPanel("workflow"), settings.workflow ? "✓" : undefined)}

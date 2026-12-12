@@ -1,6 +1,6 @@
 import { serverT } from "@/modules/auth/i18n-server";
 import { publicTemplates } from "@/modules/templates/public-templates";
-import { templateCategories } from "@/modules/platform/template-categories";
+import { templateCategories, templateKindLabel } from "@/modules/platform/template-categories";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { requestLocale } from "@/modules/auth/i18n-server";
@@ -62,7 +62,7 @@ export default async function Templates({
             <strong>{template.name}</strong>
             <small>{template.description}</small>
             <small className="muted">
-              {template.kind === "database" ? t("Datenbank", "Database") : t("Dokument", "Document")} · {t(templateCategories[template.category])}
+              {templateKindLabel(t, template)} · {t(templateCategories[template.category])}
             </small>
           </a>
         ))}

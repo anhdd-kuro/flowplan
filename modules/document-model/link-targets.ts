@@ -15,10 +15,15 @@ import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import type { Identity, Page } from "@/modules/shared/types";
+import type { Field, Identity, Page } from "@/modules/shared/types";
+import { parseDatabaseSettings } from "@/modules/shared/database-settings-schema";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
+import { mentionColorField, mentionColorOf } from "./mention-colors";
+import type { OptionColor } from "@/modules/shared/option-colors";
 
 export const LINK_TARGETS_LIMIT = 100;
-export type LinkTargetInfo = { icon: string; kind: string };
+export type LinkTargetInfo = { icon: string; kind: string; color?: OptionColor };
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // "<page>" or "<page>:<record>"; null for anything else.
@@ -32,6 +37,19 @@ export async function linkTargets(user: Identity, keys: readonly string[]): Prom
   const out: Record<string, LinkTargetInfo> = {};
   const pages = new Map<string, Page | null>();
   const resolvers = new Map<string, Awaited<ReturnType<typeof rowRoleResolver>>>();
+  // Per database: the property its mentions are coloured by, if this
+  // person may read it (null: no colours).
+  const colorFields = new Map<string, Field | null>();
+  const colorField = async (page: Page) => {
+    if (!colorFields.has(page.id)) {
+      const db = databasesTable;
+      const [data] = await orm.select({ fields: db.fields, settings: db.settings }).from(db).where(eq(db.page_id, page.id)).limit(1);
+      const fields = JSON.parse(data?.fields || "[]") as Field[];
+      const field = mentionColorField(fields, parseDatabaseSettings(data?.settings));
+      colorFields.set(page.id, field && !(await hiddenFieldsFor(user, page, fields)).has(field.id) ? field : null);
+    }
+    return colorFields.get(page.id) || null;
+  };
   const readable = async (pageId: string) => {
     if (!pages.has(pageId)) {
       // Raw: the whole page row (SELECT *) is read as a Page for pageRole().
@@ -52,7 +70,7 @@ export async function linkTargets(user: Identity, keys: readonly string[]): Prom
     if (page.kind !== "database") continue;
     const r = rowsTable;
     const [row] = await orm
-      .select({ id: r.id, access: r.access, created_by: r.created_by, icon: r.icon })
+      .select({ id: r.id, access: r.access, created_by: r.created_by, icon: r.icon, cells: r.cells })
       .from(r)
       .where(and(eq(r.id, target.rowId), eq(r.page_id, page.id)))
       .limit(1);
@@ -60,6 +78,21 @@ export async function linkTargets(user: Identity, keys: readonly string[]): Prom
     if (!resolvers.has(page.id)) resolvers.set(page.id, await rowRoleResolver(user, page));
     if (!resolvers.get(page.id)!(row)) continue;
     out[key] = { icon: row.icon || "", kind: "record" };
+    const field = await colorField(page);
+    if (field) {
+      const color = mentionColorOf(field, cellValue(row.cells, field.id));
+      if (color) out[key].color = color;
+    }
   }
   return out;
+}
+
+// One cell of a record's stored cells (JSON text); undefined when unreadable.
+function cellValue(cells: unknown, fieldId: string): unknown {
+  try {
+    const parsed = typeof cells === "string" ? JSON.parse(cells) : cells;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>)[fieldId] : undefined;
+  } catch {
+    return undefined;
+  }
 }

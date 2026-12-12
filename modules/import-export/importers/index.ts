@@ -1,4 +1,5 @@
 // Imports from other tools: AFFiNE (workspace file .affine or snapshot ZIP),
+// Anytype (the space export "Any-Block" as JSON, modules/import-export/importers/anytype.ts),
 // Anki (.apkg/.colpkg as flashcard databases, modules/import-export/importers/anki.ts),
 // Confluence (space export), Evernote (.enex), Google Docs (Takeout with
 // .html or .docx), GoodNotes (PDF exports, several in a ZIP, as notebooks –

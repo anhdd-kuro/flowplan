@@ -14,6 +14,10 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { cellText } from "@/modules/shared/cell-text";
+import { databaseSettings } from "@/modules/databases/database-settings-store";
+import { mentionColorField, mentionColorOf } from "@/modules/document-model/mention-colors";
+import { hasOwnIcon } from "@/modules/document-model/page-link-icons";
+import type { OptionColor } from "@/modules/shared/option-colors";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const shown: Field["type"][] = ["select", "multiselect", "date", "person", "number", "checkbox", "text", "url"];
@@ -25,34 +29,34 @@ export type RowCardProp = {
   raw?: string | number;
   format?: Pick<Field, "type" | "format" | "timeFormat" | "decimals" | "unit">;
 };
-export type RowCardData = { title: string; database: string; props: RowCardProp[] };
+export type RowCardData = { title: string; database: string; props: RowCardProp[]; icon?: string; color?: OptionColor };
 
 const databaseFields = async (pageId: string) =>
   (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields;
 export async function whiteboardRowCards(user: Identity, refs: { pageId: string; rowId: string }[]) {
   const out: Record<string, RowCardData> = {};
-  const pages = new Map<string, { page: Page; fields: Field[]; hidden: Set<unknown> } | null>();
+  const pages = new Map<string, { page: Page; fields: Field[]; hidden: Set<unknown>; colorField?: Field } | null>();
   const names = new Map((await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable)).map((u) => [u.id, u.name]));
   for (const ref of refs.slice(0, 200)) {
     if (!pages.has(ref.pageId)) {
       // Raw: read as a Page.
       const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL AND kind='database'", ref.pageId);
-      pages.set(
-        ref.pageId,
-        page && await pageRole(user, page) && !(await journalLocked(user, page))
-          ? {
-              page,
-              // Without properties hidden from this person (modules/record-access/field-access.ts).
-              fields: await visibleFields(user, page, JSON.parse((await databaseFields(page.id)) || "[]")),
-              hidden: await hiddenRowIds(user, page),
-            }
-          : null,
-      );
+      if (page && await pageRole(user, page) && !(await journalLocked(user, page))) {
+        // Without properties hidden from this person (modules/record-access/field-access.ts).
+        const fields = await visibleFields(user, page, JSON.parse((await databaseFields(page.id)) || "[]"));
+        pages.set(ref.pageId, {
+          page,
+          fields,
+          hidden: await hiddenRowIds(user, page),
+          // Among the visible properties only: a hidden one colours nothing.
+          colorField: mentionColorField(fields, await databaseSettings(page.id)),
+        });
+      } else pages.set(ref.pageId, null);
     }
     const db = pages.get(ref.pageId);
     if (!db || db.hidden.has(ref.rowId)) continue;
     const [row] = await orm
-      .select({ cells: rowsTable.cells })
+      .select({ cells: rowsTable.cells, icon: rowsTable.icon })
       .from(rowsTable)
       .where(and(eq(rowsTable.id, ref.rowId), eq(rowsTable.page_id, ref.pageId)))
       .limit(1);
@@ -79,10 +83,13 @@ export async function whiteboardRowCards(user: Identity, refs: { pageId: string;
             : cellText(value);
       if (text) props.push({ name: field.name, value: text.slice(0, 60) });
     }
+    const color = db.colorField ? mentionColorOf(db.colorField, cells[db.colorField.id]) : undefined;
     out[ref.rowId] = {
       title: cellText(cells[titleField?.id || ""]),
       database: db.page.title,
       props,
+      ...(row.icon && hasOwnIcon(row.icon) ? { icon: row.icon } : {}),
+      ...(color ? { color } : {}),
     };
   }
   return out;

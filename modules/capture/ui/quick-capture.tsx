@@ -12,7 +12,7 @@
 // around it, and the second button leaves for the app.
 import { useEffect, useRef, useState } from "react";
 import { ArrowClockwise, Check, Sparkle, Stop, X } from "@phosphor-icons/react";
-import { textLocale } from "@/modules/i18n/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { streamAiFrom } from "@/modules/ai/client";
 import { DeviceAiError, deviceErrorText, runOnDevice, runRouted } from "@/modules/ai/device";
 import { deviceWriteFits, deviceWritePrompt } from "@/modules/ai/device-prompts";
@@ -53,7 +53,7 @@ export function QuickCapture({
   onError: (error: unknown) => void;
 }) {
   const t = useT();
-  const textLocaleNow = textLocale(useLocale());
+  const textLocaleNow = aiLocale(useLocale());
   const [targets] = useCaptureTargets(workspaceId);
   const [database, setDatabase] = useState("");
   const [makeDefault, setMakeDefault] = useState(false);
@@ -254,7 +254,7 @@ export function QuickCapture({
 // the server's (POST /api/ai/write).
 function useImprove(database: string, online: boolean) {
   const t = useT();
-  const locale = textLocale(useLocale());
+  const locale = aiLocale(useLocale());
   const route = useAiRoute("write", database || null);
   const routeRef = useRef(route);
   routeRef.current = route;

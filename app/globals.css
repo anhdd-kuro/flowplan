@@ -3143,6 +3143,113 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
 .scroll-fade > .database-tabs::-webkit-scrollbar {
   display: none;
 }
+/* "Kompakter Kopf" (#1078, modules/database-model/compact-header.ts): a database page's title,
+   small and on one line, in the row of the view tabs, the toolbar beside
+   them where the row has room (otherwise on the next line); no icon, cover
+   or properties above. Less room above the page too. */
+.page-content.database-page.compact-header {
+  padding-top: 18px;
+}
+.database-compact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.database-compact-head > .scroll-fade {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.database-compact-head .database-tabs {
+  border-bottom: 0;
+}
+.database-compact-head > .database-toolbar {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  padding: 6px 0;
+}
+.database-compact-head > .database-toolbar > .toolbar-left {
+  margin-right: auto;
+}
+.compact-page-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(48ch, 45%);
+}
+.compact-page-title {
+  min-width: 0;
+  max-width: 100%;
+  height: 34px;
+  padding: 4px 6px;
+  margin-left: -6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none !important;
+  font-size: 17px !important;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  field-sizing: content;
+}
+.compact-page-title:not([readonly]):hover,
+.compact-page-title:not([readonly]):focus {
+  background: var(--hover);
+  outline: none;
+}
+.font-serif .compact-page-title {
+  font-family: var(--font-page-serif);
+}
+.compact-page-note {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}
+/* Phones: the title on a line of its own, the tabs and the toolbar below
+   as they are without the switch. */
+@media (max-width: 767.98px) {
+  .page-content.database-page.compact-header {
+    padding-top: 12px;
+  }
+  .database-compact-head > .compact-page-head {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .database-compact-head > .scroll-fade,
+  .database-compact-head > .database-toolbar {
+    flex-basis: 100%;
+  }
+  .database-compact-head-phone {
+    border-bottom: 0;
+  }
+}
+/* Published (modules/publishing/ui/public-page.tsx): the title and the views in one row. */
+.public-compact-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  column-gap: 20px;
+  margin: 0 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+.public-page .public-compact-head h1 {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 0;
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.public-compact-head .public-views {
+  margin: 0;
+  border-bottom: 0;
+}
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -4964,8 +5071,12 @@ tr:hover .row-open,
     top: calc(var(--modal-heading-bottom, 0px) + 12px);
   }
 }
-.modal .row-columns.properties-side .row-properties {
-  top: var(--modal-heading-bottom, 0px);
+.modal .row-columns.properties-side {
+  --record-side-top: var(--modal-heading-bottom, 0px);
+}
+/* A centred dialog is at most 85 % of the window high (#1070). */
+.modal:not(.modal-full) .row-columns.properties-side {
+  --record-side-room: 85dvh;
 }
 .modal .settings-section {
   padding-top: 20px;
@@ -5331,6 +5442,31 @@ kbd.shortcut-badge {
   outline-offset: 1px;
   border-radius: 3px;
 }
+/* "Als Symbol" (#1079): an address as a small icon by its file type. */
+.cell-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  color: var(--blue);
+  vertical-align: middle;
+}
+a.cell-link-icon:hover {
+  background: var(--hover);
+}
+.cell-link-icon:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+@media (hover: none) {
+  a.cell-link-icon {
+    min-width: 32px;
+    height: 32px;
+  }
+}
 .link-cell,
 .link-field {
   display: inline-flex;
@@ -5399,6 +5535,14 @@ td:hover .link-cell-edit,
   gap: 8px;
   align-items: baseline;
   font-size: 13px;
+}
+/* "Auf Whiteboards" of a record (#1072): the board's icon beside its name. */
+.on-whiteboards li {
+  align-items: center;
+}
+.on-whiteboards li > svg {
+  flex: none;
+  color: var(--muted);
 }
 .link-preview {
   position: fixed;
@@ -7312,6 +7456,10 @@ button.record-value:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.record-value-wrap.with-links > .cell-link-icon {
+  align-self: center;
+  margin-left: 6px;
 }
 .record-value-links {
   display: inline-flex;
@@ -9573,6 +9721,41 @@ body:has(.public-page:not(.public-wide) .public-embed) {
 }
 .public-properties dd {
   margin: 0;
+}
+/* A shared record with its properties right of the text (#1070): from
+   1100 px of window a sticky column with its own scroll, the text keeps
+   its width; narrower, and printed, the properties stay above it. */
+@media screen and (min-width: 1100px) {
+  .public-page:not(.public-wide):has(> .public-record-columns) {
+    max-width: calc(850px + 24px + 300px);
+  }
+  .public-record-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 24px;
+    align-items: start;
+  }
+  .public-record-main {
+    min-width: 0;
+  }
+  .public-record-aside {
+    order: 2;
+    position: sticky;
+    top: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding-inline-start: 16px;
+    border-inline-start: 1px solid var(--border);
+  }
+  .public-record-aside .public-properties > div {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .public-record-aside .public-properties dt {
+    width: auto;
+  }
 }
 .settings-section > .file-label {
   margin-right: 8px;
@@ -13575,40 +13758,104 @@ img.inline-comment-mark {
   border: 1px solid var(--border);
   border-radius: 6px;
 }
+/* The properties right of the text (#1070, "Rechts neben dem Text"): a
+   column of fixed width that stays in view while the text scrolls, with a
+   scroll of its own when it is longer than the window. Its button folds it
+   to a narrow strip (modules/databases/ui/record-side-column.tsx, kept per device);
+   the text keeps its own width rules. */
 .row-columns.properties-side {
+  --record-side-column: 300px;
+  --record-side-top: 0px;
+  --record-side-room: 100dvh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  grid-template-columns: minmax(0, 1fr) var(--record-side-column);
   gap: 24px;
   align-items: start;
+}
+.row-columns.properties-side.side-folded {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .row-columns.properties-side .row-properties {
   order: 2;
   position: sticky;
-  top: 0;
+  top: var(--record-side-top);
+  max-height: calc(var(--record-side-room) - var(--record-side-top) - 96px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-inline-start: 16px;
+  border-inline-start: 1px solid var(--border);
 }
 .row-columns.properties-side .row-main {
   min-width: 0;
 }
-/* A narrow record (up to 640 px) shows the properties above the text.
+.record-side-toggle {
+  display: flex;
+  margin: 0 0 6px auto;
+}
+/* Folded: only the button, as a narrow strip – while the column stands
+   beside the text (not in a narrow record, not printed). */
+@media screen {
+  body:not(.print-view) .row-detail:not([data-narrow]) .row-columns.side-folded .row-properties {
+    padding-inline-start: 6px;
+  }
+  body:not(.print-view) .row-detail:not([data-narrow]) .row-columns.side-folded .row-properties > :not(.record-side-toggle) {
+    display: none;
+  }
+}
+.row-columns.side-folded .record-side-toggle {
+  flex-direction: column;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  padding: 8px 4px;
+  margin: 0;
+}
+.record-side-toggle-label {
+  writing-mode: vertical-rl;
+  font-size: var(--text-sm-plus);
+  color: var(--muted);
+}
+/* A record as a page keeps its sticky bar above the column. */
+.record-page .row-columns.properties-side {
+  --record-side-top: 52px;
+}
+/* A narrow record (below 960 px, RECORD_SIDE_MIN_WIDTH in
+   modules/database-model/record-layout.ts) shows the properties above the text, folded or
+   not, without the column's button – and so does every printed copy.
    Measured in modules/screens/ui/database-view.tsx (data-narrow), not with a
    container query: a size container is the containing block of its fixed
    children, the "/" menu, text menu and outline of the record's text
-   (#75). The printed copy has no such children and keeps the query. */
+   (#75). The printed copy has no such children and stays a container. */
 .print-view .row-detail {
   container-type: inline-size;
 }
-body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side {
+:is(.print-view, .row-detail[data-narrow]) .row-columns.properties-side {
   display: block;
 }
-body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row-properties {
+:is(.print-view, .row-detail[data-narrow]) .row-columns.properties-side .row-properties {
   position: static;
+  max-height: none;
+  overflow: visible;
+  padding-inline-start: 0;
+  border-inline-start: 0;
 }
-@container (max-width: 640px) {
+:is(.print-view, .row-detail[data-narrow]) .record-side-toggle {
+  display: none;
+}
+@media print {
   .row-columns.properties-side {
     display: block;
   }
   .row-columns.properties-side .row-properties {
     position: static;
+    max-height: none;
+    overflow: visible;
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+  .record-side-toggle {
+    display: none;
   }
 }
 .filter-values {
@@ -37152,6 +37399,11 @@ sup.meeting-cite:hover,
 }
 .record-page.record-page-wide {
   max-width: none;
+}
+/* Properties right of the text (#1070): the page grows by the column, so
+   the text keeps its width. */
+.record-page.record-page-side:not(.record-page-wide) {
+  max-width: calc(900px + 24px + 300px);
 }
 .record-page-wide .row-columns:not(.properties-side) .row-properties {
   max-width: 860px;

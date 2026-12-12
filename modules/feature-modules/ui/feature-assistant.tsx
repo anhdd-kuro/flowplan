@@ -109,6 +109,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import type { SetupConfig, SetupNote } from "@/modules/feature-modules/feature-assistant/setup-link";
 import { copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { FeatureCards, blockLabel, contentPhrase, contentWarning, useFeatureCounts, type CardNote } from "./feature-cards";
 import { Modal } from "@/modules/ui/ui/ui";
@@ -306,7 +307,7 @@ export function useFeatureAssistant({ mode, mutate, ai, workspaceId, active, onA
     setAiBusy(true);
     setAiError("");
     try {
-      const { blocks } = await suggestFeaturesAi({ text, locale, audience: mode, workspaceId }, controller.signal);
+      const { blocks } = await suggestFeaturesAi({ text, locale: aiLocale(locale), audience: mode, workspaceId }, controller.signal);
       if (!controller.signal.aborted) showProposal(blocks);
     } catch (e) {
       if (!controller.signal.aborted) setAiError((e as Error).message || t("Die KI-Anfrage ist fehlgeschlagen.", "The AI request failed."));

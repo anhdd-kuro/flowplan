@@ -21740,6 +21740,33 @@
         "modules/math/calc-hint-plugin.ts"
       ],
       "note": "The lazy loader infers the module type from the dynamic import."
+    },
+    {
+      "from": "tests/import-anytype-1063.test.ts",
+      "names": [],
+      "to": [
+        "tests/import-anytype-1063.test.ts"
+      ],
+      "note": "The fork defaults to Japanese. Set the content locale to German for the upstream fixture that checks generated German import notes."
+    },
+    {
+      "from": "tests/zh-hant-1057.test.ts",
+      "names": [],
+      "to": [
+        "tests/zh-hant-1057.test.ts"
+      ],
+      "note": "Enable the additional catalogue languages in this test process only. Production offers Japanese and English."
+    },
+    {
+      "from": "modules/databases/database-settings-store.ts",
+      "names": [
+        "databaseSettings"
+      ],
+      "to": [
+        "modules/databases/database-settings-store.ts",
+        "modules/shared/database-settings-schema.ts"
+      ],
+      "note": "The database reader and link targets share parseDatabaseSettings so mention colours use the same validation and fallback without a feature dependency."
     }
   ]
 }

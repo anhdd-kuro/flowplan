@@ -1,4 +1,5 @@
 import type { Field } from "@/modules/shared/types";
+import { showsLinkIcon } from "@/modules/database-model/cell-links";
 
 // Default widths of a table view's columns (px) when the view has none saved
 // (view.columnWidths). Dragging or typing a width in "Configure view" stays
@@ -7,6 +8,9 @@ export const COLUMN_MIN = 80;
 export const COLUMN_MAX = 800;
 export const TITLE_COLUMN = 280;
 export const OTHER_COLUMN = 180;
+// Addresses shown as icons ("Als Symbol", #1079): room for the header's
+// name and a few icons, not for the address.
+export const ICON_COLUMN = 100;
 
 export function clampColumnWidth(width: number): number {
   return Math.max(COLUMN_MIN, Math.min(COLUMN_MAX, width));
@@ -32,10 +36,11 @@ const DATE_COLUMN: Record<string, number> = {
 const TIME_EXTRA = { "24": 40, "12": 60 } as const;
 
 export function defaultColumnWidth(
-  field: Pick<Field, "type" | "format" | "timeFormat" | "noTime">,
+  field: Pick<Field, "type" | "format" | "timeFormat" | "noTime" | "linkDisplay">,
   title: boolean,
 ): number {
   if (title) return TITLE_COLUMN;
+  if (showsLinkIcon(field)) return ICON_COLUMN;
   const timestamp = field.type === "created_at" || field.type === "updated_at";
   if (field.type !== "date" && !timestamp) return OTHER_COLUMN;
   const date = DATE_COLUMN[field.format || ""] ?? DATE_COLUMN[""];

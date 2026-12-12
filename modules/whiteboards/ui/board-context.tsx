@@ -18,7 +18,10 @@ export type DiagramPanel =
   | { kind: "racks" }
   | { kind: "rack-ports"; tab?: "ports" | "cables" }
   | { kind: "rack-netbox" }
-  | { kind: "rack-details" };
+  | { kind: "rack-details" }
+  // "Relationen als Diagramm" (#1073, modules/whiteboards/ui/relation-graph.tsx):
+  // a new graph, or the one of a frame changed.
+  | { kind: "relations"; frameId?: string };
 
 export type BoardApi = {
   pageId: string;

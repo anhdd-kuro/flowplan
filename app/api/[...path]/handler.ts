@@ -176,6 +176,9 @@ import { GIF_MAX_BYTES, gifProvider, searchGifs } from "@/modules/files/gif-sear
 import { deleteBoardTemplate, listBoardTemplates, saveBoardTemplate } from "@/modules/whiteboards/whiteboard-user-templates";
 import { deleteRackTemplate, listRackTemplates, netboxImport, saveRackTemplate } from "@/modules/whiteboards/whiteboard-rack-server";
 import { whiteboardRowCards } from "@/modules/whiteboards/whiteboard-cards";
+import { relationGraphFor, relationGraphProperties } from "@/modules/whiteboards/whiteboard-relation-graph-server";
+import { RELATION_GRAPH_MAX_DEPTH, RELATION_GRAPH_MAX_NODES, relationGraphSpecSchema } from "@/modules/whiteboards/whiteboard-relation-graph";
+import { boardBacklinks } from "@/modules/whiteboards/whiteboard-backlinks";
 import { transcribe } from "@/modules/transcription/transcribe";
 import { requireTokenAi } from "@/modules/ai/token-access";
 import { journalDate } from "@/modules/journal/journal";
@@ -649,6 +652,28 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         });
       return NextResponse.json({ cards: await whiteboardRowCards(user, refs) }, { headers: { "Cache-Control": "no-store" } });
     }
+    // "Relationen als Diagramm" (#1073): without `follow` the relation
+    // properties the start record offers, with it the records and links
+    // along them – only what the caller may read.
+    if (path.length === 3 && path[0] === "whiteboards" && path[2] === "relation-graph") {
+      await requirePage(user, z.uuid().parse(path[1]));
+      const start = { pageId: z.uuid().parse(url.searchParams.get("page")), rowId: z.uuid().parse(url.searchParams.get("row")) };
+      const raw = url.searchParams.get("follow");
+      if (!raw) return NextResponse.json(await relationGraphProperties(user, start), { headers: { "Cache-Control": "no-store" } });
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        throw new HttpError(400, "Ungültige Eingabe.");
+      }
+      const follow = relationGraphSpecSchema.shape.follow.parse(parsed);
+      const depth = (name: string) => z.coerce.number().int().min(0).max(RELATION_GRAPH_MAX_DEPTH).parse(url.searchParams.get(name) ?? "0");
+      const limit = z.coerce.number().int().min(1).max(RELATION_GRAPH_MAX_NODES).parse(url.searchParams.get("limit") ?? String(RELATION_GRAPH_MAX_NODES));
+      return NextResponse.json(
+        { ...(await relationGraphFor(user, start, follow, { up: depth("up"), down: depth("down"), limit })), limit },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     // Links between pages as a graph; texts naming a page without a link.
     if (path.length === 1 && path[0] === "graph") {
       const wid = z.uuid().parse(url.searchParams.get("workspace"));
@@ -722,6 +747,12 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         { headers: { "Cache-Control": "no-store" } },
       );
     }
+    // "Auf Whiteboards" (#1072): the boards with a card of the page or record.
+    if ((path.length === 3 || path.length === 5) && path[0] === "pages" && path.at(-1) === "whiteboards" && (path.length === 3 || path[2] === "rows"))
+      return NextResponse.json(
+        { boards: await boardBacklinks(user, z.uuid().parse(path[1]), path.length === 5 ? z.uuid().parse(path[3]) : undefined) },
+        { headers: { "Cache-Control": "no-store" } },
+      );
     if (path.length === 3 && path[0] === "pages" && path[2] === "unlinked") {
       const page = await requirePage(user, z.uuid().parse(path[1]));
       await requireUnlocked(user, page);
@@ -2391,7 +2422,7 @@ async function handlePOST(
           z.uuid().parse(fields.get("spaceId")),
           file,
           {
-            source: z.enum(["auto", "affine", "anki", "confluence", "evernote", "gdocs", "goodnotes", "obsidian", "word"]).catch("auto").parse(fields.get("source") || "auto"),
+            source: z.enum(["auto", "affine", "anki", "anytype", "confluence", "evernote", "gdocs", "goodnotes", "obsidian", "word"]).catch("auto").parse(fields.get("source") || "auto"),
             mode: fields.get("mode") === "database" ? "database" : "pages",
             dryRun,
             // AFFiNE (#167): "0" keeps documents linked from one other

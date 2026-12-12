@@ -2,14 +2,16 @@
 // (modules/templates/template-catalog.ts): document HTML, or a database with fields,
 // views and example entries.
 import { eq } from "drizzle-orm";
-import { id } from "@/modules/platform/db";
+import { id, one, run } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { createPage } from "@/modules/workspaces/seed";
+import { insertRelationPair } from "@/modules/database-model/relation-sync";
 import { htmlState } from "@/modules/document-model/document-server";
-import { templateCatalog, type TemplateKey } from "@/modules/templates/template-catalog";
+import { templateCatalog, type CatalogTemplate, type TemplateKey } from "@/modules/templates/template-catalog";
 import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { contentLocale } from "@/modules/platform/content-locale";
@@ -27,7 +29,9 @@ export async function applyStarterTemplate(pageId: string, userId: string, key: 
   await orm.update(pagesTable).set({ icon: template.icon }).where(eq(pagesTable.id, pageId));
   if (template.fullWidth) await orm.update(pagesTable).set({ full_width: 1 }).where(eq(pagesTable.id, pageId));
   if (template.kind === "document") {
-    const html = template.html || "";
+    const pages = template.pages ? await applyTemplatePages(pageId, userId, template) : new Map<string, string>();
+    // Links to the template's own pages ("/#page=@scenes") lead to the new ones.
+    const html = (template.html || "").replace(/\/#page=@([\w-]+)/g, (link, key: string) => (pages.has(key) ? `/#page=${pages.get(key)}` : link));
     await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
     return;
   }
@@ -48,4 +52,76 @@ export async function applyStarterTemplate(pageId: string, userId: string, key: 
       content: row.content || "",
     }),
   );
+}
+
+// The databases of a template of several pages (#1064, #1065), below its
+// start page `parentId` and in its space, in the template's order:
+// relations to "@<key>" point at the new pages, the two-way pairs are
+// linked, and the example records' relation cells name the new records –
+// each link on both sides. Answers the new pages by key.
+async function applyTemplatePages(parentId: string, userId: string, template: CatalogTemplate) {
+  const parent = (await one<{ workspace_id: string; space_id: string }>("SELECT workspace_id,space_id FROM pages WHERE id=?", parentId))!;
+  const specs = template.pages || [];
+  const pages = new Map<string, string>();
+  for (const spec of specs)
+    pages.set(spec.key, await createPage(parent.workspace_id, parent.space_id, userId, spec.name, "database", parentId, spec.databaseKind ?? "empty"));
+  const target = (ref: string | undefined) => (ref?.startsWith("@") ? pages.get(ref.slice(1)) : ref);
+  // Every example record's id by its ref, and its cells (dates resolved).
+  const rowIds = new Map<string, string>();
+  const rows = specs.map((spec) =>
+    (spec.rows || []).map((row) => {
+      const rid = id();
+      if (row.ref) rowIds.set(row.ref, rid);
+      return { id: rid, content: row.content || "", cells: resolveCatalogDates(row.cells) };
+    }),
+  );
+  const at = (path: string) => {
+    const [key, field] = path.split(".");
+    return { key, field, index: specs.findIndex((s) => s.key === key) };
+  };
+  for (const [i, spec] of specs.entries()) {
+    const relations = new Set(spec.fields.filter((f) => f.type === "relation").map((f) => f.id));
+    for (const row of rows[i])
+      for (const field of relations)
+        if (Array.isArray(row.cells[field])) row.cells[field] = (row.cells[field] as string[]).map((ref) => rowIds.get(ref)).filter(Boolean);
+  }
+  // The back side of each two-way link, from its front side.
+  for (const [front, back] of template.links || []) {
+    const a = at(front),
+      b = at(back);
+    for (const row of rows[a.index]) {
+      const linked = (row.cells[a.field] as string[] | undefined) || [];
+      for (const other of rows[b.index])
+        if (linked.includes(other.id)) {
+          const list = ((other.cells[b.field] as string[] | undefined) || []).filter((x) => x !== row.id);
+          other.cells[b.field] = [...list, row.id];
+        }
+    }
+  }
+  for (const spec of specs) {
+    const pid = pages.get(spec.key)!;
+    const fields = spec.fields.map((f) => (f.type === "relation" ? { ...f, relationPage: target(f.relationPage) } : f));
+    await run("UPDATE pages SET icon=? WHERE id=?", spec.icon, pid);
+    await run("UPDATE databases SET fields=?,views=? WHERE page_id=?", JSON.stringify(fields), JSON.stringify(spec.views), pid);
+    if (spec.settings) await run("UPDATE databases SET settings=? WHERE page_id=?", JSON.stringify(spec.settings), pid);
+  }
+  for (const [front, back] of template.links || []) {
+    const a = at(front),
+      b = at(back);
+    await insertRelationPair({ id: id(), left_page: pages.get(a.key)!, left_field: a.field, right_page: pages.get(b.key)!, right_field: b.field });
+  }
+  for (const [i, spec] of specs.entries())
+    await forEachAsync(rows[i], async (row, position) =>
+      await run(
+        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
+        row.id,
+        pages.get(spec.key)!,
+        JSON.stringify(row.cells),
+        position,
+        userId,
+        userId,
+        row.content,
+      ),
+    );
+  return pages;
 }

@@ -23,6 +23,7 @@ import { isGoogleTakeout, parseGoogleDocs, resolveDocx } from "./google-docs";
 import { isGoodNotesPackage, isPdf, isPdfArchive, parseGoodNotesUpload, refuseGoodNotes } from "./goodnotes";
 import { isObsidianVault, parseObsidian, type ObsidianOptions } from "./obsidian";
 import { isAnkiPackage } from "./anki-read";
+import { isAnytypeExport, parseAnytype } from "./anytype";
 import { isPagesPackage, isWordArchive, parseWord, refuseLegacyOffice } from "./word";
 import { maxImportEntries, type ImportSource, type ImportTree } from "./types";
 
@@ -51,7 +52,7 @@ export async function zipEntries(bytes: Buffer, budget = { left: 512 * 1024 * 10
 // Confluence read their files so; the other sources need the bytes of
 // their documents (Word, PDFs, ENEX) and read the upload into memory.
 const TEXT_ENTRY = /\.(md|markdown|txt|json|canvas|base|html?|xml|enex|csv|css|ya?ml)$/i;
-const DISK_SOURCES: ImportSource[] = ["obsidian", "confluence"];
+const DISK_SOURCES: ImportSource[] = ["obsidian", "confluence", "anytype"];
 export async function zipFileEntries(path: string) {
   return withoutTopFolder(await readZipFile(path, { maxEntries: maxImportEntries(), eager: (name) => TEXT_ENTRY.test(name), largeEntries: LARGE_ENTRIES }));
 }
@@ -65,6 +66,7 @@ export function detectSource(name: string, bytes: Buffer, entries?: Map<string, 
   if (names.includes("word/document.xml") || isPagesPackage(entries) || /\.pages$/i.test(name)) return "word";
   if (isAnkiPackage(entries)) return "anki";
   if (isSnapshotZip(entries)) return "affine";
+  if (isAnytypeExport(entries)) return "anytype";
   if (isConfluence(entries)) return "confluence";
   if (isObsidianVault(entries)) return "obsidian";
   if (isWordArchive(entries)) return "word";
@@ -119,11 +121,12 @@ export async function parseImport(name: string, input: Buffer | { path: string }
       // usual case: the import assistant sends the raw body).
       if (source === "obsidian") return parseObsidian(disk, importTitle(name), { dailyNotes: affine.dailyNotes, templates: affine.templates, embeds: affine.embeds });
       if (source === "confluence") return parseConfluence(disk);
+      if (source === "anytype") return parseAnytype(disk, importTitle(name), { nestLinked: affine.nestLinked });
     }
     if (statSync(input.path).size > MEMORY_IMPORT_LIMIT)
       throw new HttpError(
         413,
-        "Exporte dürfen höchstens 100 MB groß sein; größer dürfen die AFFiNE-Arbeitsbereichsdatei (.affine) und ZIPs von Obsidian und Confluence sein.",
+        "Exporte dürfen höchstens 100 MB groß sein; größer dürfen die AFFiNE-Arbeitsbereichsdatei (.affine) und ZIPs von Obsidian, Confluence und Anytype sein.",
       );
     input = readFileSync(input.path);
   }
@@ -152,6 +155,9 @@ export async function parseImport(name: string, input: Buffer | { path: string }
     case "confluence":
       if (!entries) throw new HttpError(400, "Bitte den Confluence-Export als ZIP hochladen.");
       return parseConfluence(entries);
+    case "anytype":
+      if (!entries) throw new HttpError(400, "Bitte den Anytype-Export (Any-Block, JSON) als ZIP hochladen.");
+      return parseAnytype(entries, title, { nestLinked: affine.nestLinked });
     case "obsidian":
       if (!entries) throw new HttpError(400, "Bitte den Obsidian-Tresor als ZIP hochladen.");
       return parseObsidian(entries, title, { dailyNotes: affine.dailyNotes, templates: affine.templates, embeds: affine.embeds });

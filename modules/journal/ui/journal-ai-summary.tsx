@@ -8,7 +8,7 @@
 // offered: open it, or replace its content.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowSquareOut, ArrowsClockwise, Copy, FloppyDisk, Info, Sparkle, Stop, Trash } from "@phosphor-icons/react";
-import { textLocale } from "@/modules/i18n/i18n";
+import { aiLocale } from "@/modules/i18n/i18n";
 import { streamAiFrom } from "@/modules/ai/client";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import { cleanAnswer } from "@/modules/ai/prompts";
@@ -42,7 +42,7 @@ export function JournalAiSummary({
   onDiscard: () => void;
 }) {
   const t = useT();
-  const locale = textLocale(useLocale());
+  const locale = aiLocale(useLocale());
   const controller = useRef<AbortController | null>(null);
   // A saved summary first offers itself (open, or make a new one to replace it).
   const [phase, setPhase] = useState<Phase>(existingId ? "ask" : "running");
