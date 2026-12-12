@@ -9,10 +9,10 @@
 // later makes no old day look renamed (or a renamed one automatic). A custom
 // pattern is recognised only as the journal stores it now – days titled with
 // an earlier pattern count as renamed once it changes.
+import { DAY_TITLE_FORMATS, type DayTitleFormat } from "@/modules/shared/day-title-formats";
+export { DAY_TITLE_FORMATS, type DayTitleFormat } from "@/modules/shared/day-title-formats";
 import { CATALOG_LOCALES, localeTag, type Locale } from "@/modules/i18n/i18n";
 
-export const DAY_TITLE_FORMATS = ["long", "short", "iso", "iso-weekday", "weekday-iso", "custom"] as const;
-export type DayTitleFormat = (typeof DAY_TITLE_FORMATS)[number];
 const PRESETS = DAY_TITLE_FORMATS.filter((format) => format !== "custom");
 export const MAX_DAY_TITLE_PATTERN = 64;
 

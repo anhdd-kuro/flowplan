@@ -1,24 +1,7 @@
+import { WORKSPACE_PLACES, type WorkspacePlace, type WorkspaceNavigation } from "@/modules/shared/workspace-navigation-types";
+export { WORKSPACE_PLACES, type WorkspacePlace, type WorkspaceNavigation } from "@/modules/shared/workspace-navigation-types";
 import type { HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 
-// A workspace as a library (#564, e.g. an office handbook): Settings →
-// Arbeitsbereich → Allgemein → Bibliothek, owners only. Two things, kept
-// in workspaces.navigation (JSON, NULL: neither; modules/platform/db.ts schema 140):
-//
-//   library  every space of the workspace shows as a library (shelves of
-//            books, modules/document-model/library.ts) – spaces created later as well. The
-//            spaces' own "Als Bibliothek anzeigen" stays as it is: off
-//            again, each space shows as it did before.
-//   hidden   places of the sidebar the workspace does without (My tasks,
-//            journal, study, graph) – for every member, like the personal
-//            feature switches (modules/instance/feature-modules.ts): the sidebar entry,
-//            the quick search's commands, the shortcut and the start
-//            page's widgets go, nothing is deleted and links still open.
-//
-// Plain data and pure functions: the browser and the server
-// (modules/workspaces/workspace-navigation-server.ts) read it alike.
-export const WORKSPACE_PLACES = ["tasks", "journal", "study", "graph"] as const;
-export type WorkspacePlace = (typeof WORKSPACE_PLACES)[number];
-export type WorkspaceNavigation = { library: boolean; hidden: WorkspacePlace[] };
 export const NO_NAVIGATION: WorkspaceNavigation = { library: false, hidden: [] };
 // Offered ticked when the library mode is switched on: a handbook has no
 // tasks of one's own and no diary. The person can change it.

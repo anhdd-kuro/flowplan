@@ -4,22 +4,12 @@
 // come along when the file carries them as data URLs, external ones become
 // notes. Every text is plain text (HTML labels lose their markup), every
 // number finite and bounded, and the amount of everything is limited.
+import type { BoardDraft, ImportedImage, BoardFormat, ImportedBoard } from "@/modules/document-model/whiteboard-model-types";
+export type { BoardDraft, ImportedImage, BoardFormat, ImportedBoard } from "@/modules/document-model/whiteboard-model-types";
 import type { ShapeKind, WhiteboardItem } from "./whiteboard-model";
 import { remapLink } from "./whiteboard-diagram-model";
 import { anchorFromFractions } from "./whiteboard-connect";
 
-export type BoardDraft = Omit<WhiteboardItem, "z"> & { z?: number };
-export type ImportedImage = { id: string; mime: string; data: Uint8Array };
-export type BoardFormat = "excalidraw" | "drawio" | "affine" | "canvas";
-export type ImportedBoard = {
-  format: BoardFormat;
-  items: BoardDraft[];
-  // Embedded pictures; image items point at them as "import:<id>".
-  images: ImportedImage[];
-  // Elements that could not be shown as they were (became notes or were
-  // left out because of the limits).
-  replaced: number;
-};
 export const BOARD_IMPORT_LIMITS = {
   bytes: 20 * 1024 * 1024,
   inflated: 30 * 1024 * 1024,

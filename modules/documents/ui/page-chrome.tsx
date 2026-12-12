@@ -28,7 +28,7 @@ import { coverCredit } from "@/modules/ui/cover-credit";
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { PageMeta } from "@/modules/document-model/page-properties";
-import type { AiRoute } from "@/modules/ai/device";
+import type { AiRoute } from "@/modules/ui/device";
 import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/document-model/title-hint";
 import type { Page } from "@/modules/shared/types";
 import { PAGE_KIND_MODULE } from "@/modules/instance/feature-modules";

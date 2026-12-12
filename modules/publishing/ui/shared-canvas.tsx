@@ -10,7 +10,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { shareBoardUrl, shareNotebookUrl, type ShareGuest } from "./share-guest";
-import type { NotebookPayload } from "@/modules/notebooks/notebook";
+import type { NotebookPayload } from "@/modules/document-model/notebook-types";
 import { PageCardDocument } from "@/modules/documents/ui/page-card-lazy";
 
 const Whiteboard = dynamic(() => import("@/modules/whiteboards/ui/whiteboard"), { ssr: false, loading: () => <Loading /> });

@@ -11,6 +11,8 @@
 // escaped – a value never becomes markup. Pure and client-safe; the server
 // side (values of a record, applying a template) is in
 // modules/databases/record-template-apply.ts.
+import { APPLY_MODES } from "@/modules/shared/apply-modes";
+export { APPLY_MODES } from "@/modules/shared/apply-modes";
 import { cellText } from "@/modules/shared/cell-text";
 import { isTimed, localValue, validDateValue, Temporal } from "@/modules/shared/date-values";
 import { formatFieldNumber, formatNumber } from "./field-format";
@@ -20,9 +22,6 @@ import type { Field } from "@/modules/shared/types";
 const PATTERN = /\{\{\s*([^{}<>\n]{1,120}?)\s*\}\}/g;
 export const FIELD_PREFIX = "field:";
 
-// How a record template goes onto an existing record: into an empty
-// document only, or below its text (modules/databases/record-template-apply.ts).
-export const APPLY_MODES = ["empty", "append"] as const;
 export type ApplyMode = (typeof APPLY_MODES)[number];
 // Properties a template cannot carry: computed or kept by the system (record
 // templates, modules/databases/record-template-apply.ts; database templates,

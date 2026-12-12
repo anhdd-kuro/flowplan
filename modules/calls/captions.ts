@@ -22,6 +22,7 @@
 //               quota.ts; a guest's count against who switched the
 //               captions on), their right to live transcription, and a
 //               rate per speaker and per call.
+export type { CaptionsState } from "@/modules/document-model/call-view";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, eq } from "drizzle-orm";
@@ -37,7 +38,6 @@ import { announce, participant, type CallRow } from "./store";
 import { captionsAvailable, localCaptioner, stored } from "./captions-state";
 export { captionsAvailable, captionsOf, localCaptioner } from "./captions-state";
 
-export type CaptionsState = { by: string; at: number };
 export const CAPTION_MAX_BYTES = 24 * 1024;
 export const CAPTION_TEXT_MAX = 500;
 // At most this many chunks per speaker and per call in a minute.

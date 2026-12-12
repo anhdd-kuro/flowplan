@@ -10,7 +10,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { PhoneCall, SpeakerHigh, X } from "@phosphor-icons/react";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
-import type { CallState } from "@/modules/calls/store";
+import type { CallState } from "@/modules/document-model/call-view";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, reportError } from "@/modules/ui/ui/ui";
 import { activeCall, callKey, joinCall, serverActiveCall, showCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";

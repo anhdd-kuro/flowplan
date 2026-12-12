@@ -46,6 +46,8 @@
 //               in the call on another device.
 // A client that sends no choice (an app that predates devices) gets
 // "transfer" – what joining from another tab always did.
+import type { CallMedia, DeviceView, Participant, Breakout, RecordingView, QuestionView, CallView, CallState } from "@/modules/document-model/call-view";
+export type { CallMedia, DeviceView, Participant, Breakout, RecordingView, QuestionView, CallView, CallState } from "@/modules/document-model/call-view";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { and, asc, desc, eq, inArray, lt, gte, sql } from "drizzle-orm";
@@ -63,8 +65,8 @@ import { callQuestionsTable } from "./db-schema/call-questions";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import { callsChanged, ringPeople, ringStopped, type CallRing } from "@/modules/workspaces/workspace-live";
 import type { Identity } from "@/modules/shared/types";
-import { CALL_MAX_DEVICES, callHasRoom, callLoad, callMode, deviceSends, SCREENS_FULL, screensFull, videoAllowed, type CallMode } from "@/modules/shared/limits";
-import { mediaServerConfig, mediaServerConfigured, type CallFeatures } from "@/modules/instance/media-config";
+import { CALL_MAX_DEVICES, callHasRoom, callLoad, callMode, deviceSends, SCREENS_FULL, screensFull, videoAllowed } from "@/modules/shared/limits";
+import { mediaServerConfig, mediaServerConfigured } from "@/modules/instance/media-config";
 import { callFeaturesOf, mayUseMediaServer, routeFeatures, routeMaxPeople, routeOfRow, startRoute, usesMediaServer } from "./route";
 import { bestEffort, deviceIdentity, identityMetadata, livekitToken, roomName } from "./livekit";
 import { ADMITTED, LISTENS, isModerator, joinNeedsConsent, orderQuestions, speakerLevel, type RecordingStatus } from "./media-rules";
@@ -72,7 +74,7 @@ import { contextAccess, contextRight, CALL_CONTEXT_KINDS, type CallContext, type
 import { delivered, isDirect, overBudget, refusal, signalSchema } from "./signal";
 import { deliver } from "./hub";
 import { iceConfig, type IceConfig } from "@/modules/instance/turn";
-import { boardOf, boardOptions, type BoardOptions, type BreakoutBoard } from "./breakout-board-options";
+import { boardOf, boardOptions } from "./breakout-board-options";
 import { extraParticipants } from "./extras";
 import { silencedPeople } from "@/modules/notifications/do-not-disturb";
 import { endRings, noteRings, ringsOpen } from "./ring-end";
@@ -85,64 +87,9 @@ export { mediaSchema, STALE_MS } from "./media-schema";
 export { contextOf } from "./row-context";
 export { callRow, coModeratorsOf } from "./call-row";
 export { registerCallRingHook, type RingHook } from "./ring-hooks";
-import type { CallExtrasView } from "./call-features";
 
 export const KEEPALIVE_MS = 15_000;
 export const SEEN_EVERY_MS = 30_000;
-
-// `screenAudio`: the shared screen sends its sound too.
-// `pointers`: the sharer lets the others point and draw on the shared
-// screen ("Andere dürfen zeigen", off unless switched on).
-export type CallMedia = { mic: boolean; cam: boolean; screen: boolean; screenAudio?: boolean; blur?: boolean; pointers?: boolean; camStream?: string; screenStream?: string };
-// A device a person added beside their main one: `peer` is the id the
-// others' browsers address it by (signalling, LiveKit "<account>:<peer>").
-export type DeviceView = { peer: string; media: CallMedia; hand: number | null; joinedAt: number };
-export type Participant = {
-  id: string;
-  name: string;
-  // May send audio and video: by their right, or let speak in this call.
-  speaker: boolean;
-  // Let speak by someone (they listen otherwise).
-  admitted: boolean;
-  hand: number | null;
-  media: CallMedia;
-  joinedAt: number;
-  // The breakout room they are in (0: the main room) and whether they moderate.
-  room: number;
-  moderator: boolean;
-  // A guest without an account (#953, modules/calls/extras.ts).
-  guest?: boolean;
-  // The devices they added beside the main one (absent: just the one).
-  devices?: DeviceView[];
-};
-// `board`: the whiteboard whose frames the rooms work in (modules/calls/
-// breakout-board.ts), when the moderator opened them on one.
-export type Breakout = { rooms: number; endsAt: number | null; message: string | null; at: number; board?: BreakoutBoard | null };
-export type RecordingView = { id: string; kind: "av" | "audio"; status: RecordingStatus; by: string | null; transcript: boolean; agreed: string[]; requestedAt: number };
-export type QuestionView = { id: string; by: string; byId: string; text: string; at: number; votes: number; answered: boolean };
-export type CallView = {
-  id: string;
-  context: string;
-  startedAt: number;
-  startedBy: string | null;
-  mode: CallMode;
-  people: Participant[];
-  // How the media travels and what this instance offers (#954).
-  media: "mesh" | "livekit";
-  features: CallFeatures;
-  // Which whiteboard breakout rooms can get frames on (modules/calls/breakout-board.ts).
-  boards: BoardOptions;
-  webinar: boolean;
-  breakout: Breakout | null;
-  // A recording asked for, running or being stopped (null: none).
-  recording: RecordingView | null;
-  // A webinar's Q&A list (empty otherwise).
-  questions: QuestionView[];
-  // A tile a moderator put large for everyone (modules/calls/spotlight.ts):
-  // a person's id or "screen:<peer>"; null: none.
-  spotlight?: string | null;
-} & CallExtrasView;
-export type CallState = { right: CallRight; call: CallView | null };
 
 const NO_MEDIA: CallMedia = { mic: false, cam: false, screen: false };
 const contextSchema = z.object({ kind: z.enum(CALL_CONTEXT_KINDS as [CallContext["kind"], ...CallContext["kind"][]]), id: z.uuid() });

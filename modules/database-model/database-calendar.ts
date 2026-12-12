@@ -1,3 +1,5 @@
+import type { CalendarConfig } from "@/modules/shared/calendar-schema";
+export { calendarSchema, type CalendarConfig } from "@/modules/shared/calendar-schema";
 import { z } from "zod";
 import { localeTag, textLocale, weekStart, type Locale } from "@/modules/i18n/i18n";
 import {
@@ -12,14 +14,6 @@ import {
 import { scheduleFields, schedulePatch } from "./database-timeline";
 import type { Field, Row, View } from "@/modules/shared/types";
 
-export const calendarSchema = z.object({
-  mode: z.enum(["month", "week", "day"]),
-  timeZone: z.string().max(100).refine(validZone, "Ungültige Zeitzone."),
-  // First column of weeks (default: the reader's, Sunday in the US, else
-  // Monday) and whether Sat/Sun are shown.
-  weekStart: z.enum(["monday", "sunday"]).optional(),
-  showWeekends: z.boolean().optional(),
-});
 export const isWeekend = (date: string) =>
   Temporal.PlainDate.from(date).dayOfWeek >= 6;
 // Weekday labels in display order, in the reader's language.
@@ -39,7 +33,6 @@ export function weekdayLabels(
   const days = calendarWeekStart(config, locale) === "sunday" ? [6, 0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6];
   return days.filter((d) => config.showWeekends !== false || d < 5).map((d) => labels[d]);
 }
-export type CalendarConfig = z.infer<typeof calendarSchema>;
 // The view's first day of the week, or the reader's when the view has none.
 export const calendarWeekStart = (config: Pick<CalendarConfig, "weekStart">, locale: Locale = "de") =>
   config.weekStart ?? weekStart(locale);

@@ -23,7 +23,7 @@ import { orm } from "@/modules/platform/orm";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { formsTable } from "@/modules/platform/db-schema/forms";
 import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
-import type { FeedbackView } from "@/modules/app-shell/feedback";
+import type { FeedbackView } from "@/modules/shared/feedback-types";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { inPinJournal } from "@/modules/page-locks/page-locks";

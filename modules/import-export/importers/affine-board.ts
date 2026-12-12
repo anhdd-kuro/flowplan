@@ -21,7 +21,7 @@
 // yellow") or {normal} / {light, dark}. Everything else is dropped and
 // counted; the document itself appears as a card linking to it.
 import { BOARD_IMPORT_LIMITS, IMPORT_IMAGE_PREFIX, imageSignature, importText, normalise, type BoardDraft, type ImportedBoard, type ImportedImage } from "@/modules/whiteboards/whiteboard-import";
-import type { ShapeKind } from "@/modules/whiteboards/whiteboard-model";
+import type { ShapeKind } from "@/modules/document-model/whiteboard-model-types";
 import { ct } from "@/modules/platform/content-locale";
 import { AText, type ABlob, type ABlock } from "./affine-read";
 

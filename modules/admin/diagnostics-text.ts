@@ -14,34 +14,9 @@
 // No server-only imports: Settings → Über Flowplan builds the text in the
 // page. Nothing personal goes in: no host names, addresses, URLs or e-mail
 // addresses (the install method, a free text, passes cleanInstallMethod).
+import type { BackendDiagnostics } from "@/modules/shared/about-types";
+export type { DiagnosticsChannel, BackendDiagnostics } from "@/modules/shared/about-types";
 import { detectOS, type DeviceOS } from "@/modules/shared/device-os";
-
-export type DiagnosticsChannel = "beta" | "release" | "";
-
-// What GET /api/diagnostics answers, and what the boot data carries.
-export type BackendDiagnostics = {
-  // "admin": the instance details below are included; "member": not.
-  scope: "member" | "admin";
-  version: string;
-  channel: DiagnosticsChannel;
-  // The short commit (7 characters), "" when not known.
-  commit: string;
-  // ISO 8601, "" when not known.
-  builtAt: string;
-  // Instance admins only.
-  node?: string;
-  database?: "sqlite" | "postgres";
-  // PostgreSQL's major version (null: not known; SQLite: always null).
-  databaseVersion?: number | null;
-  storage?: "local" | "s3";
-  mode?: "single" | "cluster";
-  // FLOWPLAN_INSTALL_METHOD when set (cleaned), otherwise what was detected
-  // ("kubernetes", "docker", "podman", "no container").
-  installMethod?: string;
-  installMethodSource?: "setting" | "detected";
-  // The backend line: "Flowplan …".
-  text: string;
-};
 
 export const INSTALL_METHOD_MAX = 40;
 

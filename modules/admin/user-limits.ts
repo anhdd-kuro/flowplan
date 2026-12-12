@@ -43,6 +43,8 @@
 // more generous) – and `publicDaily`, new public links and publications per
 // 24 hours (0 = unlimited). Instance defaults: publicMinAgeDays and
 // publicDailyLimit in the instance settings. No add-on mode.
+import { USER_LIMIT_FIELDS, type UserLimitField, type LimitAddon, type LimitSource } from "@/modules/shared/user-limit-types";
+export { USER_LIMIT_FIELDS, type UserLimitField, type LimitAddon, type LimitSource } from "@/modules/shared/user-limit-types";
 import { z } from "zod";
 import { and, asc, count, eq, isNotNull, isNull, notLike, sql } from "drizzle-orm";
 import { audit, lockFor } from "@/modules/platform/db";
@@ -96,8 +98,6 @@ export async function storedUserLimits(userId: string): Promise<UserLimits> {
     return {};
   }
 }
-export const USER_LIMIT_FIELDS = ["storageMb", "workspaces", "uploadMb", "transcriptionMinutes", "recordingMaxMinutes", "liveTranscription", "mediaServer", "publicMinAgeDays", "publicDaily"] as const;
-export type UserLimitField = (typeof USER_LIMIT_FIELDS)[number];
 export type EffectiveLimits = Record<Exclude<UserLimitField, "liveTranscription" | "mediaServer">, number> & { liveTranscription: boolean; mediaServer: boolean };
 export type TranscriptionDefaults = Pick<EffectiveLimits, "transcriptionMinutes" | "recordingMaxMinutes" | "liveTranscription">;
 const envCount = (value: string | undefined, max: number) => {
@@ -116,12 +116,6 @@ export function transcriptionDefaults(): TranscriptionDefaults {
 // CALLS_DEFAULT_MEDIA_SERVER=off gives it only to whom a group or their own
 // value gives it (e.g. the hosted service's plans); unset: everyone.
 export const mediaServerDefault = (env: Record<string, string | undefined> = process.env) => !/^(0|off|false|no)$/i.test(env.CALLS_DEFAULT_MEDIA_SERVER?.trim() || "");
-// Where a value comes from: the account, a group (its key) or the default.
-// For storage also the add-on groups added on top (`addons`, only when
-// there are any; `base` is then the value before them) and, with an own
-// value, the add-ons that were not added (`ignoredAddons`).
-export type LimitAddon = { group: string; mb: number };
-export type LimitSource = { from: "user" | "group" | "default"; group: string | null; base?: number; addons?: LimitAddon[]; ignoredAddons?: LimitAddon[] };
 export type GroupLimitRule = { target: string; limits: GroupLimits };
 
 const clean = <T extends object>(limits: T) => Object.fromEntries(Object.entries(limits).filter(([, v]) => v !== null && v !== undefined)) as T;

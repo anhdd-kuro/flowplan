@@ -4,6 +4,8 @@
 // of contents, and the helpers of the page overview – search, selection,
 // moving several sheets at once and the window of a virtualised grid.
 // Plain data and pure functions: used on both sides and in tests.
+import { type NotebookLink, type OutlineEntry, TAPE_COLORS, type TapeColor, type NotebookTape } from "@/modules/document-model/notebook-types";
+export { type NotebookLinkTarget, type NotebookLink, type OutlineEntry, TAPE_COLORS, type TapeColor, type NotebookTape } from "@/modules/document-model/notebook-types";
 import { z } from "zod";
 
 export const SHEET_TITLE_MAX = 120;
@@ -14,15 +16,6 @@ export const MAX_OUTLINE = 1000;
 export const OUTLINE_LEVELS = 3;
 // Deleted sheets stay restorable this long.
 export const TRASH_DAYS = 30;
-
-// A link on a sheet: an area (x, y, w, h in the sheet's points, top left)
-// that jumps to another sheet of the notebook or to any page. With a label
-// it shows as a chip with that text; without, as a marked area.
-export type NotebookLinkTarget = { sheet: string } | { page: string };
-export type NotebookLink = { id: string; x: number; y: number; w: number; h: number; label?: string; target: NotebookLinkTarget };
-// An entry of the table of contents: a heading on a sheet (y: where on the
-// sheet, points from the top), nested by level (0 = chapter).
-export type OutlineEntry = { id: string; sheet: string; title: string; level: number; y?: number };
 
 const ID = /^[\w-]{1,40}$/;
 const coordinate = z.number().finite().min(-100).max(20000);
@@ -82,17 +75,6 @@ export function parseLinks(stored: string | null | undefined, sheets?: Set<strin
   }
 }
 
-// ---- Tape (#814) ----
-
-// Tape on a sheet: a strip (x, y, w, h in the sheet's points, top left)
-// that covers what is under it – tap it to reveal or hide it (the state is
-// the viewer's, never stored). `color`: one of TAPE_COLORS (none: the
-// first). Kept outside the ink like links, so older clients never drop it.
-// The ids also serve as mask ids when the tapes become image occlusion
-// cards (modules/document-model/study-occlusion.ts: [A-Za-z0-9-], at most 36).
-export const TAPE_COLORS = ["blue", "yellow", "green", "pink", "grey"] as const;
-export type TapeColor = (typeof TAPE_COLORS)[number];
-export type NotebookTape = { id: string; x: number; y: number; w: number; h: number; color?: TapeColor };
 export const MAX_TAPES = 200;
 // The smallest side of a strip in points (a tap is no tape).
 export const MIN_TAPE = 6;

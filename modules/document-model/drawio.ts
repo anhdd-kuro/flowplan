@@ -15,6 +15,8 @@
 // https://embed.diagrams.net. Shared by server and browser, without
 // dependencies (the proxy reads it for frame-src).
 
+import type { DrawioConfig } from "@/modules/shared/drawio-types";
+export type { DrawioConfig } from "@/modules/shared/drawio-types";
 export const DEFAULT_DRAWIO_URL = "https://embed.diagrams.net";
 // Where the shipped copy is served; the version keeps the browser's and the
 // service worker's copies of different releases apart.
@@ -37,19 +39,6 @@ export type DrawioTheme = (typeof DRAWIO_THEMES)[number];
 // draw.io's interfaces (its ui= parameter).
 export const DRAWIO_UIS = ["kennedy", "min", "sketch"] as const;
 export type DrawioUi = (typeof DRAWIO_UIS)[number];
-
-export type DrawioConfig = {
-  // Address of draw.io's page, without parameters. The shipped copy's is a
-  // path (/drawio/<version>/): the browser completes it with its own
-  // origin (resolveDrawioConfig), the server may not know its public one.
-  url: string;
-  // "" for the shipped copy until resolved: the page's own origin.
-  origin: string;
-  // The public diagrams.net service (not an own installation).
-  external: boolean;
-  // The version of the copy Flowplan ships, when it is the one in use.
-  bundled?: string;
-};
 
 // The checked address: HTTPS, plain HTTP only on this machine (a local
 // container while developing); no user name or password. An address that

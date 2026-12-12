@@ -5,7 +5,7 @@
 // on GitHub, a form of this instance, or nowhere.
 import { useId } from "react";
 import { Warning } from "@phosphor-icons/react";
-import type { FeedbackTarget } from "@/modules/app-shell/feedback";
+import type { FeedbackTarget } from "@/modules/shared/feedback-types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";

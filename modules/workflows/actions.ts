@@ -19,7 +19,7 @@ import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { securityEvent } from "@/modules/auth/security-events";
-import type { MobileDevice } from "@/modules/mobile/mobile-devices";
+import type { MobileDevice } from "@/modules/document-model/mobile-device";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { sealWorkflowCredential } from "@/modules/platform/sealed-values";
 import { workflowChatHooks } from "@/modules/notifications/webhooks";

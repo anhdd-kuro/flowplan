@@ -6,6 +6,8 @@
 // Sent with the bootstrap, so every device shows the same start page;
 // changed with the commands home.save, home.reset, home.note, home.config,
 // home.default.
+import type { HomeState } from "@/modules/shared/home-layout-types";
+export type { HomeSource, HomeState } from "@/modules/shared/home-layout-types";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
@@ -25,19 +27,6 @@ import {
   type InlineKind,
 } from "@/modules/shared/home-layout-schema";
 import type { Identity } from "@/modules/shared/types";
-
-// Where the layout shown came from (the editor offers what fits).
-export type HomeSource = "workspace" | "personal" | "team" | "builtin";
-export type HomeState = {
-  layout: HomeLayout;
-  source: HomeSource;
-  // What "Reset" leads to: the layout below this one.
-  fallback: HomeLayout;
-  fallbackSource: Exclude<HomeSource, "workspace">;
-  // The workspace has a default for its members (owners can change it).
-  teamDefault: boolean;
-  updatedAt: number | null;
-};
 
 const own = (userId: string, workspaceId: string) => and(eq(homeLayoutsTable.user_id, userId), eq(homeLayoutsTable.workspace_id, workspaceId));
 const stored = async (userId: string, workspaceId: string) =>

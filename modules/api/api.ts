@@ -91,6 +91,9 @@ import { studyOptimize } from "@/modules/study/study-optimize";
 import { chatCommand, isChatAction, UNAUDITED_CHAT_ACTIONS } from "@/modules/chat/chat";
 // The chat's conversations as the context of a call, what calls ask of the chat and where their recordings go (modules/chat/chat-registrations.ts).
 import "@/modules/chat/chat-registrations";
+// Install the document search port for command and data-step entry points.
+// Collections now depend only on index maintenance.
+import "@/modules/search/search-index";
 import { MAILING_ACTIONS, isSchedulingAction, schedulingCommand } from "@/modules/scheduling/commands";
 import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/viewers/html-scripts-trust";
 import { gitSetup } from "@/modules/issues/git-setup";

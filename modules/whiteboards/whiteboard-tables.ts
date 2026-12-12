@@ -8,6 +8,8 @@
 // table (`links`, by address; pictures as files of the board,
 // modules/whiteboards/link-pictures.ts) so every viewer and the exports see it without
 // loading anything from another site.
+import type { LinkPreview } from "@/modules/document-model/whiteboard-model-types";
+export type { LinkPreview } from "@/modules/document-model/whiteboard-model-types";
 import { safeHref } from "./whiteboard-links";
 import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import type { WhiteboardItem } from "./whiteboard-model";
@@ -17,15 +19,6 @@ export const MAX_TABLE_ROWS = 50;
 export const MAX_TABLE_COLS = 20;
 // The previews a table keeps at most.
 export const MAX_TABLE_LINKS = 60;
-
-// A web page's preview (link cards on the board and in table cells).
-export type LinkPreview = {
-  title: string;
-  site: string;
-  description?: string;
-  image?: string;
-  icon?: string;
-};
 
 type TableLike = Pick<WhiteboardItem, "cells" | "header" | "headerCol" | "rowFills" | "colFills">;
 

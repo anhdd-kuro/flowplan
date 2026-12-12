@@ -1,19 +1,11 @@
+import { columnCalculations, type ColumnCalculation, type CalculationChoice } from "@/modules/shared/column-calculations";
+export { columnCalculations, type ColumnCalculation, type CalculationChoice } from "@/modules/shared/column-calculations";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { UNIT_SPACE, fieldUnit, formatFieldDate, formatFieldNumber } from "@/modules/database-model/field-format";
 import type { Field, Row } from "@/modules/shared/types";
 import { isFormulaError } from "@/modules/shared/formula";
 import { z } from "zod";
-import {
-  aggregateRollup,
-  allowedAggregates,
-  aggregateNames,
-  emptyRollupValue,
-  numericAggregates,
-  checkboxAggregates,
-  dateAggregates,
-  rollupAggregates,
-  percentAggregate,
-} from "@/modules/database-model/rollups";
+import { aggregateRollup, allowedAggregates, aggregateNames, emptyRollupValue, numericAggregates, checkboxAggregates, dateAggregates, percentAggregate } from "@/modules/database-model/rollups";
 import {
   validDateValue,
   isTimed,
@@ -22,11 +14,6 @@ import {
   sqlTimestampToIso,
 } from "@/modules/shared/date-values";
 
-export const columnCalculations = rollupAggregates.filter(
-  (value) => value !== "show_original" && value !== "show_unique",
-);
-export type ColumnCalculation = (typeof columnCalculations)[number];
-export type CalculationChoice = ColumnCalculation | "none";
 // Parse entries explicitly: a record parser drops the valid imported ID __proto__.
 export const calculationsSchema = z.preprocess(
   (value) =>

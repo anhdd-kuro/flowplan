@@ -1,3 +1,5 @@
+import type { MobileDevice } from "@/modules/document-model/mobile-device";
+export type { MobileDevice } from "@/modules/document-model/mobile-device";
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { touchSession } from "@/modules/auth/auth";
@@ -18,9 +20,6 @@ export function deviceTokenHash(header: string | null) {
 // for the callers that import them from this file.
 export { deviceIdentity } from "./device-identity";
 
-// The installation behind "Authorization: Bearer fpd_…" and its person,
-// while their session lasts. `lastSeenAt` is the time before this request.
-export type MobileDevice = { id: string; platform: string; lastSeenAt: number; createdAt: number; approvalKey: string | null };
 export async function deviceFromToken(header: string | null): Promise<{ user: Identity; device: MobileDevice } | null> {
   const tokenHash = deviceTokenHash(header);
   if (!tokenHash) return null;

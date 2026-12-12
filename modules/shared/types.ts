@@ -1,4 +1,4 @@
-import type { CommentNode } from "@/modules/document-model/comment-content";
+import type { CommentNode } from "@/modules/shared/comment-content-types";
 import type { Locale } from "@/modules/i18n/i18n";
 export type Role = "owner" | "editor" | "viewer";
 export type PageKind = "document" | "database" | "whiteboard" | "journal" | "dashboard" | "notebook" | "workflow";
@@ -194,12 +194,12 @@ export type Field = {
   options?: string[];
   // Colour per option (#242, modules/database-model/option-colors.ts); options without one
   // keep the look they had before.
-  optionColors?: Record<string, import("@/modules/database-model/option-colors").OptionColor>;
+  optionColors?: Record<string, import("@/modules/shared/option-colors").OptionColor>;
   formula?: string;
   relationPage?: string;
   relationField?: string;
   rollupField?: string;
-  aggregate?: import("@/modules/database-model/rollups").RollupAggregate;
+  aggregate?: import("@/modules/shared/rollup-aggregates").RollupAggregate;
   rollupDisplay?: "number" | "bar" | "ring" | "rating";
   rollupMax?: number;
   format?: string;
@@ -233,13 +233,13 @@ export type Field = {
   ai?: { prompt: string; auto?: boolean; autoBy?: string };
   // Who reads and who changes this property (modules/record-access/field-access.ts); unset
   // means everyone with access reads and editors write.
-  access?: import("@/modules/record-access/field-access").FieldAccess;
+  access?: import("@/modules/shared/field-access-rules").FieldAccess;
   // "multiselect": the workspace's tags are the options (issue #79,
   // modules/databases/tag-fields.ts); cells keep the tag names, `options` mirrors them.
   tagOptions?: boolean;
   // "Standardwert" (#411, modules/database-model/field-defaults.ts): a fixed value, "Heute"/
   // "Jetzt" (dates) or "Ersteller" (people) for new records without a value.
-  defaultValue?: import("@/modules/database-model/field-defaults").FieldDefault;
+  defaultValue?: import("@/modules/shared/field-default-schema").FieldDefault;
   // "Pflichtfeld" (#443, modules/database-model/field-required.ts): new records get a value
   // where one can be found, and the value cannot be cleared.
   required?: boolean;
@@ -266,11 +266,11 @@ export type Row = {
   // The viewer's role on this record (from the record permissions).
   role?: Role;
   grants?: { user_id: string; group_id: string; role: "viewer" | "editor" }[];
-  preview?: import("@/modules/document-model/document-preview").DocumentPreview;
+  preview?: import("@/modules/shared/document-preview-types").DocumentPreview;
 };
 export type Filter = {
   field: string;
-  op: (typeof import("@/modules/database-model/database-filters").filterOperators)[number];
+  op: (typeof import("@/modules/shared/filter-schema").filterOperators)[number];
   value: string;
   timeZone?: string;
   days?: number;
@@ -304,11 +304,11 @@ export type View = {
   study?: import("@/modules/shared/study-schema").StudyViewConfig;
   // "Checkliste" (#1050, modules/database-model/checklist-view.ts).
   checklist?: import("@/modules/shared/checklist-schema").ChecklistConfig;
-  gallery?: import("@/modules/database-model/database-gallery").GalleryConfig;
-  feed?: import("@/modules/database-model/database-feed").FeedConfig;
-  timeline?: import("@/modules/database-model/database-timeline").TimelineConfig;
-  calendar?: import("@/modules/database-model/database-calendar").CalendarConfig;
-  chart?: import("@/modules/database-model/database-chart").ChartConfig;
+  gallery?: import("@/modules/shared/database-gallery").GalleryConfig;
+  feed?: import("@/modules/shared/feed-schema").FeedConfig;
+  timeline?: import("@/modules/shared/timeline-schema").TimelineConfig;
+  calendar?: import("@/modules/shared/calendar-schema").CalendarConfig;
+  chart?: import("@/modules/shared/chart-schema").ChartConfig;
   filters: Filter[];
   filterGroup?: FilterGroup;
   sorts: { field: string; direction: "asc" | "desc" }[];
@@ -337,12 +337,12 @@ export type View = {
   columnWidths?: Record<string, number>;
   // List: the width of the title part of the rows (#932); unset: automatic.
   listTitleWidth?: number;
-  calculations?: Record<string, import("@/modules/databases/database-summary").CalculationChoice>;
+  calculations?: Record<string, import("@/modules/shared/column-calculations").CalculationChoice>;
   // How this view opens its records; unset means the database default
   // (recordLayout.open).
-  recordOpen?: import("@/modules/database-model/record-layout").RecordOpenMode;
+  recordOpen?: import("@/modules/shared/record-layout-schema").RecordOpenMode;
   // Where "Seitenleiste" opens: beside the view (it narrows) or over it (#392).
-  sidePanel?: import("@/modules/ui/side-panel").SidePanelPlace;
+  sidePanel?: import("@/modules/shared/workspace-navigation-types").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
   wrapCells?: boolean;
   // Board: columns tinted with their option's colour (#1014); unset is on,
@@ -356,15 +356,15 @@ export type View = {
   timerField?: string;
   // Calendar and timeline: properties in the title and description of the
   // events in external calendars (#844, modules/database-model/calendar-event-text.ts).
-  eventText?: import("@/modules/database-model/calendar-event-text").EventTextConfig;
+  eventText?: import("@/modules/shared/event-text-schema").EventTextConfig;
 };
 export type Database = {
   page_id: string;
   fields: Field[];
   views: View[];
   version: number;
-  recordLayout?: import("@/modules/database-model/record-layout").RecordLayout;
-  settings?: import("@/modules/database-model/database-settings-schema").DatabaseSettings;
+  recordLayout?: import("@/modules/shared/record-layout-schema").RecordLayout;
+  settings?: import("@/modules/shared/database-settings-schema").DatabaseSettings;
 };
 export type Comment = {
   id: string;
@@ -406,10 +406,10 @@ export type Bootstrap = {
   // chose Flowplan's own look instead. lookChoice (#796): whose look this
   // person sees (shownLook in modules/appearance/workspace-theme.ts); personalLook: their
   // own accent and tint (kept while another choice is active).
-  look?: import("@/modules/appearance/workspace-theme").WorkspaceLook;
+  look?: import("@/modules/shared/workspace-look").WorkspaceLook;
   plainLook?: boolean;
-  lookChoice?: import("@/modules/appearance/workspace-theme").LookChoice;
-  personalLook?: import("@/modules/appearance/workspace-theme").PersonalLook | null;
+  lookChoice?: import("@/modules/shared/workspace-look").LookChoice;
+  personalLook?: import("@/modules/shared/workspace-look").PersonalLook | null;
   // "Schriftart" (#512, modules/appearance/personal-font.ts): this person's typeface
   // for the interface and text, null: the default.
   uiFont?: PersonalFont;
@@ -444,9 +444,9 @@ export type Bootstrap = {
   toolbarLayoutDefault?: import("@/modules/shared/toolbar-layout").ToolbarLayout;
   toolbarLayoutCustom?: boolean;
   // The settings level (#294, modules/settings-kit/settings-level.ts).
-  settingsLevel?: import("@/modules/settings-kit/settings-level").SettingsLevelBoot;
+  settingsLevel?: import("@/modules/shared/settings-level-types").SettingsLevelBoot;
   // The features the person switched off (#378, modules/instance/feature-modules.ts).
-  modules?: import("@/modules/instance/feature-modules").FeatureModulesBoot;
+  modules?: import("@/modules/shared/feature-modules-types").FeatureModulesBoot;
   // "Animationen" (#260, modules/shared/motion-pref.ts).
   motion?: import("./motion-pref").MotionPref;
   // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).
@@ -458,7 +458,7 @@ export type Bootstrap = {
   // "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts).
   whiteboardCanvas?: import("./whiteboard-canvas-pref").WhiteboardCanvasPref;
   // "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts).
-  pageOpen?: import("@/modules/database-model/page-open-pref").PageOpenPref;
+  pageOpen?: import("@/modules/shared/page-open-pref-types").PageOpenPref;
   // "Seiten öffnen zum" (#938, modules/shared/page-mode.ts).
   pageMode?: import("./page-mode").PageMode;
   // "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts).
@@ -477,7 +477,7 @@ export type Bootstrap = {
   updateNotes?: import("./update-notes-pref").UpdateNotesBoot;
   // The workspace as a library and the sidebar's places it hides (#564,
   // modules/workspaces/workspace-navigation.ts); missing from older servers: neither.
-  navigation?: import("@/modules/workspaces/workspace-navigation").WorkspaceNavigation;
+  navigation?: import("@/modules/shared/workspace-navigation-types").WorkspaceNavigation;
   spaces: Space[];
   trashedSpaces?: Space[];
   // Days in the trash before deletion for good (0 = never; modules/documents/trash.ts).
@@ -498,7 +498,7 @@ export type Bootstrap = {
   journalSidebar?: Record<string, import("./journal-nav").SidebarMode>;
   // Journals whose new days get another title than the long one, and the
   // custom patterns of journals (#560, #571, modules/journal/journal-title.ts).
-  journalDayTitle?: Record<string, import("@/modules/journal/journal-title").DayTitleFormat>;
+  journalDayTitle?: Record<string, import("@/modules/shared/day-title-formats").DayTitleFormat>;
   journalDayTitleCustom?: Record<string, string>;
   favorites: string[];
   // Journals whose "Heute" link is a favourite (#537, modules/journal/today-favorites.ts).
@@ -506,25 +506,25 @@ export type Bootstrap = {
   favoriteRows?: { pageId: string; rowId: string; title: string; icon?: string }[];
   // Records that readable pages sit under (#231, modules/databases/record-pages.ts).
   recordParents?: { pageId: string; rowId: string; title: string; icon: string }[];
-  collections?: import("@/modules/search/collections").CollectionInfo[];
+  collections?: import("@/modules/shared/collections-types").CollectionInfo[];
   // Tags and property definitions of pages, the tags of the pages shown
   // (modules/documents/page-properties-server.ts workspaceTaxonomy).
-  taxonomy?: import("@/modules/document-model/page-properties").WorkspaceTaxonomy;
+  taxonomy?: import("@/modules/shared/page-properties").WorkspaceTaxonomy;
   recentVisits?: { pageId: string; seenAt: number }[];
   // Open tasks given to the person that are due today or overdue.
   dueTasks?: number;
   // Open tasks given to the person by others since they last opened My tasks (#208).
   newTasks?: number;
-  notificationPrefs?: import("@/modules/platform/notification-kinds").NotificationPrefs;
+  notificationPrefs?: import("@/modules/shared/notification-kinds-types").NotificationPrefs;
   // Administrators: from which severity incidents of the instance arrive.
-  incidentThreshold?: import("@/modules/platform/notification-kinds").IncidentThreshold;
-  weeklyDigest?: import("@/modules/notifications/weekly-digest").WeeklyDigestPrefs;
+  incidentThreshold?: import("@/modules/shared/notification-kinds-types").IncidentThreshold;
+  weeklyDigest?: import("@/modules/shared/notification-kinds-types").WeeklyDigestPrefs;
   // Own keyboard shortcuts, only those that differ from the defaults.
-  shortcuts?: import("@/modules/ui/keymap").KeymapOverrides;
+  shortcuts?: import("@/modules/shared/shortcut-actions").KeymapOverrides;
   // Folded and unfolded in the sidebar (#97, modules/ui/sidebar-folds.ts); null: nothing yet.
   sidebar?: { keys: string[]; updatedAt: number } | null;
   // The start page: layout, where it comes from, what "Reset" leads to.
-  home?: import("@/modules/home/home-layout").HomeState;
+  home?: import("@/modules/shared/home-layout-types").HomeState;
   myLimits?: {
     // 0 = unlimited (storage, workspaces).
     storageMb: number;
@@ -546,7 +546,7 @@ export type Bootstrap = {
     // Administrators are not limited: no sources.
     admin?: boolean;
     // Where each comes from (modules/admin/user-limits.ts) and the names of the groups.
-    sources?: Partial<Record<import("@/modules/admin/user-limits").UserLimitField, import("@/modules/admin/user-limits").LimitSource>>;
+    sources?: Partial<Record<import("@/modules/shared/user-limit-types").UserLimitField, import("@/modules/shared/user-limit-types").LimitSource>>;
     groupNames?: Record<string, string>;
     // The instance's "Link für mehr Speicher oder KI" (null: none).
     moreUrl?: string | null;
@@ -565,20 +565,20 @@ export type Bootstrap = {
   // New account: show the introduction (modules/onboarding/ui/onboarding.tsx).
   onboarding?: boolean;
   // The checklist "Erste Schritte" (modules/onboarding/getting-started.ts); null: none.
-  gettingStarted?: import("@/modules/settings-kit/getting-started-items").ChecklistView | null;
+  gettingStarted?: import("@/modules/shared/getting-started-items-types").ChecklistView | null;
   // The person's "Beispielbereich" here (modules/workspaces/sample-space.ts); null: none.
   sampleSpace?: { spaceId: string; name: string; pages: number; trashed: boolean; createdAt: number } | null;
   instance?: {
     name: string;
     announcement: string;
     // Banners to click away once (modules/admin/instance-banners.ts).
-    banners?: import("@/modules/admin/instance-banners").Banner[];
+    banners?: import("@/modules/shared/banner-types").Banner[];
     allowWorkspaceCreation: boolean;
     // Voice notes can be turned into text (WHISPER_URL is set).
     transcription?: boolean;
     // The draw.io editor (DRAWIO_URL, else the shipped copy, #454); null
     // when the address is unusable.
-    drawio?: import("@/modules/document-model/drawio").DrawioConfig | null;
+    drawio?: import("@/modules/shared/drawio-types").DrawioConfig | null;
     mail?: boolean;
     // Invitation links switched on (modules/workspaces/invite-links.ts).
     inviteLinks?: boolean;
@@ -587,9 +587,9 @@ export type Bootstrap = {
     // The Flowplan Marketplace (modules/marketplace/marketplace-config.ts); null: switched off.
     marketplace?: import("@/modules/shared/marketplace-client-config").MarketplaceClientConfig | null;
     // Settings → Über Flowplan (modules/instance/about.ts); `update` only for administrators.
-    about?: import("@/modules/instance/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
+    about?: import("@/modules/shared/about-types").AboutInfo & { diagnostics?: import("@/modules/shared/about-types").BackendDiagnostics; update?: import("@/modules/shared/about-types").UpdateStatus | null };
     // Where the Feedback entries lead (#846, modules/admin-console/feedback-target.ts).
-    feedback?: import("@/modules/app-shell/feedback").FeedbackView;
+    feedback?: import("@/modules/shared/feedback-types").FeedbackView;
   };
   members: (User & { role: Role; guest?: number })[];
   // AI features, provider and pages closed to the AI (modules/shared/features.ts).

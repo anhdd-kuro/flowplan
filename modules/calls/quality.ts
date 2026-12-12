@@ -8,6 +8,8 @@
 // network has been good for a while. Pure (tests/calls-quality.test.ts).
 
 // Counters as getStats gives them (cumulative), at a time.
+import type { LinkQuality } from "@/modules/document-model/call-session-types";
+export type { LinkQuality } from "@/modules/document-model/call-session-types";
 export type StatsSample = {
   at: number;
   // What arrives from them (inbound-rtp, audio and video together).
@@ -23,7 +25,6 @@ export type StatsSample = {
   // The media server's own judgement of the person's link (LiveKit).
   server?: LinkQuality | null;
 };
-export type LinkQuality = "good" | "fair" | "poor" | "unknown";
 export type LinkStats = { loss: number; rtt: number | null; bitrate: number };
 
 // Thresholds: from `fair` on the indicator turns yellow, from `poor` red.

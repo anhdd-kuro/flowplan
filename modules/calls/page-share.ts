@@ -29,6 +29,7 @@
 //             a journal PIN or protected (#950), a workflow page.
 //
 // Start and stop go into the audit log ("calls.pageShare").
+export type { PageShareView } from "@/modules/document-model/call-view";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
@@ -49,19 +50,6 @@ export { endPageShare, guestsChanged, pageShareView } from "./page-share-state";
 import { PAGE_SHARE_ROLES, type PageShareRole } from "./feature-rules";
 
 export { PAGE_SHARE_ROLES, type PageShareRole };
-export type PageShareView = {
-  pageId: string;
-  title: string;
-  kind: string;
-  role: PageShareRole;
-  by: string | null;
-  byId: string | null;
-  at: number;
-  // The call-scoped share link of guests (null: guests do not get it).
-  token: string | null;
-  // Renewed when a guest left: the guests fetch their unlock again.
-  rev: number;
-};
 export const PAGE_SHARE_TEXTS = {
   mayNot: "Freigeben kann, wer diese Seite bearbeiten darf.",
   speak: "Seiten freigeben kann, wer in diesem Anruf sprechen darf.",
@@ -165,7 +153,6 @@ export async function guestShareUnlock(callId: string, now = Date.now()) {
   const seconds = Math.max(60, Math.min(GUEST_UNLOCK_SECONDS, link.expires_at ? Math.floor((link.expires_at - now) / 1000) : GUEST_UNLOCK_SECONDS));
   return { token: s.token, rev: Number(s.rev) || 0, cookies: unlockCookies(s.token, unlockValue(s.token, link.password_hash, now + seconds * 1000), seconds) };
 }
-
 
 // The pages this person could share in the call: those they edit in the
 // call's workspace, matching `q` (by title), the page open beside the call

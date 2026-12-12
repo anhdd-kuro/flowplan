@@ -2,7 +2,7 @@
 // shell: loaded with modules/offline/ui/offline-local-data.ts when such a page opens.
 import type { OfflinePageChange } from "./offline-queue";
 import type { Field, Row, View } from "@/modules/shared/types";
-import type { CatalogTemplate } from "@/modules/templates/template-catalog";
+import type { CatalogTemplate } from "@/modules/document-model/template-catalog-types";
 import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { databaseSetup, type Translate } from "@/modules/database-model/database-setup";
 import { offlineDatabaseKind } from "./offline-create";

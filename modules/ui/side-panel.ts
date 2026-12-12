@@ -5,6 +5,8 @@
 // comments also use (modules/app-shell/side-dock.ts coordinates them). This module is
 // free of React and the DOM: widths, places and the record order.
 
+import type { SidePanelPlace } from "@/modules/shared/workspace-navigation-types";
+export type { SidePanelPlace } from "@/modules/shared/workspace-navigation-types";
 import { PHONE_BELOW, PHONE_MEDIA } from "@/modules/ui/phone-media";
 
 // The element the panel docks into: the app shell's right column, or a
@@ -67,10 +69,6 @@ export const SIDE_SHEET_MEDIA = PHONE_MEDIA;
 export const RECORD_DOCK_MIN = 1000;
 export const RECORD_DOCK_MEDIA = `(min-width: ${RECORD_DOCK_MIN}px)`;
 
-// Whether "Seitenleiste" docks beside the view: timelines do unless the
-// view says "darüber", tables, boards and lists when the view says
-// "daneben" (checklists too, #1050); other views keep the panel over them.
-export type SidePanelPlace = "beside" | "over";
 export const DOCKABLE_VIEWS = ["timeline", "table", "board", "list", "checklist"] as const;
 export function recordDocks(viewType: string, place: SidePanelPlace | undefined) {
   if (!(DOCKABLE_VIEWS as readonly string[]).includes(viewType)) return false;

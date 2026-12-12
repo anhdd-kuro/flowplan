@@ -28,25 +28,15 @@
 //   paths: withDefaults also gives them their value.
 //
 // Client-safe: no database access here.
+import { fieldDefaultSchema, type FieldDefault } from "@/modules/shared/field-default-schema";
+export { fieldDefaultSchema, type FieldDefault } from "@/modules/shared/field-default-schema";
 import { isMultiPerson } from "./person-values";
-import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { isEmptyValue } from "./empty-value";
 import { validDateValue, validZone } from "@/modules/shared/date-values";
 import { isRequired, requiredFallback } from "./field-required";
 import type { Field } from "@/modules/shared/types";
 
-export const fieldDefaultSchema = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("value"),
-    value: z.union([z.string().max(10000), z.number().finite(), z.boolean(), z.array(z.string().max(100)).max(100)]),
-  }),
-  // "Heute" (date without time) or "Jetzt" (date with time).
-  z.object({ kind: z.literal("now") }),
-  // The person who creates the record.
-  z.object({ kind: z.literal("creator") }),
-]);
-export type FieldDefault = z.infer<typeof fieldDefaultSchema>;
 export type DefaultMode = "empty" | "missing";
 
 // The properties that can have a default, and which kinds each offers.

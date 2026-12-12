@@ -1,13 +1,7 @@
+import { filterOperators, multiValueOperators, filterSchema } from "@/modules/shared/filter-schema";
+export { filterOperators, multiValueOperators, filterSchema } from "@/modules/shared/filter-schema";
 import { isDateFieldType } from "./date-field-types";
-import {
-  calendarDay,
-  filterCellDay,
-  isRelativeOperator,
-  relativeDateNames,
-  relativeDateWindow,
-  relativeCellDay,
-  validTimeZone,
-} from "./relative-dates";
+import { calendarDay, filterCellDay, isRelativeOperator, relativeDateWindow, relativeCellDay } from "./relative-dates";
 import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
@@ -15,39 +9,6 @@ import { isEmptyValue } from "./empty-value";
 import { isFormulaError } from "@/modules/shared/formula";
 import { isTagWithin } from "@/modules/shared/tag-paths";
 import type { Field, Filter, FilterGroup, FilterNode, View } from "@/modules/shared/types";
-export const filterOperators = [
-  "contains",
-  "not_contains",
-  "eq",
-  "neq",
-  "gt",
-  "gte",
-  "lt",
-  "lte",
-  "starts_with",
-  "ends_with",
-  "before",
-  "after",
-  "on_or_before",
-  "on_or_after",
-  "empty",
-  "notempty",
-  "in_relative",
-  "not_in_relative",
-  "any_of",
-  "none_of",
-  "all_of",
-  "between",
-  "checked",
-  "unchecked",
-  "complete",
-  "incomplete",
-] as const;
-export const multiValueOperators = new Set<string>([
-  "any_of",
-  "none_of",
-  "all_of",
-]);
 // Operators without a value to enter.
 export const valuelessOperators = new Set<string>([
   "empty",
@@ -59,44 +20,6 @@ export const valuelessOperators = new Set<string>([
 ]);
 export const MAX_FILTER_DEPTH = 4,
   MAX_FILTER_NODES = 100;
-export const filterSchema = z
-  .object({
-    field: z.string().min(1).max(500),
-    op: z.enum(filterOperators),
-    value: z.string().max(500),
-    timeZone: z
-      .string()
-      .min(1)
-      .max(100)
-      .refine(validTimeZone, "Ungültige Zeitzone.")
-      .optional(),
-    days: z.number().int().min(1).max(36600).optional(),
-    values: z.array(z.string().max(500)).max(100).optional(),
-    to: z.string().max(500).optional(),
-  })
-  .superRefine((f, ctx) => {
-    if (multiValueOperators.has(f.op) && !f.values?.length)
-      ctx.addIssue({
-        code: "custom",
-        message: "Mindestens einen Wert für den Filter wählen.",
-      });
-    if (f.op === "between" && (!f.value.trim() || !f.to?.trim()))
-      ctx.addIssue({
-        code: "custom",
-        message: "„Liegt zwischen“ benötigt einen Anfangs- und Endwert.",
-      });
-    if (!isRelativeOperator(f.op)) return;
-    if (
-      !Object.hasOwn(relativeDateNames, f.value) ||
-      !f.timeZone ||
-      (["past_days", "next_days"].includes(f.value) && f.days === undefined)
-    )
-      ctx.addIssue({
-        code: "custom",
-        message:
-          "Relativer Datumsfilter benötigt einen gültigen Zeitraum, eine Zeitzone und gegebenenfalls die Anzahl Tage.",
-      });
-  });
 const conditionSchema = filterSchema.safeExtend({
   kind: z.literal("condition"),
 });

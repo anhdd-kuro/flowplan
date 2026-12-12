@@ -1,3 +1,5 @@
+import type { RowTemplate } from "@/modules/document-model/row-documents-types";
+export type { RowTemplate } from "@/modules/document-model/row-documents-types";
 import { z } from "zod";
 import { all, one, run, id } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -7,14 +9,6 @@ import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import type { Identity, Field } from "@/modules/shared/types";
 import { mapHtmlPlaceholders, mapPlaceholders, mapTextCells, storeKey } from "@/modules/database-model/record-placeholders";
-export type RowTemplate = {
-  id: string;
-  page_id: string;
-  name: string;
-  cells: string;
-  html: string;
-  is_default: number;
-};
 export async function rowTemplates(pageId: string) {
   return await all<{ id: string; name: string; is_default: number }>(
     "SELECT id,name,is_default FROM row_templates WHERE page_id=? ORDER BY created_at",

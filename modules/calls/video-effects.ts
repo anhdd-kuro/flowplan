@@ -19,17 +19,11 @@
 // (Safari on iPhone and iPad, the app's web view) draws the frame small and
 // large again, which blurs as well.
 
-export type BlurStrength = "light" | "strong";
-// The pictures that come with Flowplan (public/call-effects/backgrounds/),
-// drawn for it (abstract, no photos), and the person's own one ("own", kept
-// only on the device).
-export const BACKGROUNDS = ["dawn", "forest", "sea", "studio", "night"] as const;
-export type Background = (typeof BACKGROUNDS)[number] | "own";
-export type VideoEffect = { kind: "none" } | { kind: "blur"; strength: BlurStrength } | { kind: "image"; image: Background };
+import { type BlurStrength, BACKGROUNDS, type Background, type VideoEffect, type EffectPipeline, type EffectNotice } from "@/modules/document-model/call-session-types";
+export { type BlurStrength, BACKGROUNDS, type Background, type VideoEffect, type EffectPipeline, type EffectNotice } from "@/modules/document-model/call-session-types";
 export const NO_EFFECT: VideoEffect = { kind: "none" };
 export const DEFAULT_BLUR: VideoEffect = { kind: "blur", strength: "light" };
 
-export type EffectPipeline = "none" | "native" | "segment" | "oval" | "unavailable";
 export type Segmentation = "unknown" | "loading" | "ready" | "failed";
 export type EffectSupport = {
   // A canvas whose frames become a track (captureStream).
@@ -49,9 +43,6 @@ export function choosePipeline(effect: VideoEffect, support: EffectSupport): Eff
   return support.segmentation === "ready" ? "segment" : "oval";
 }
 
-// What the screen says about it: nothing, "a simpler blur" (the model did
-// not load; a picture became a blur) or "not possible here".
-export type EffectNotice = "simple" | "unavailable" | null;
 export function effectNotice(effect: VideoEffect, pipeline: EffectPipeline, segmentation: Segmentation): EffectNotice {
   if (effect.kind === "none") return null;
   if (pipeline === "unavailable") return "unavailable";

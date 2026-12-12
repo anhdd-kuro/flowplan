@@ -10,6 +10,8 @@
 // with the person's own provider resolution and rate limit, like any other
 // AI request of theirs. Mails go through the ordinary mail queue
 // (modules/notifications/mail.ts); the worker checks every minute which digests are due.
+import type { WeeklyDigestPrefs } from "@/modules/shared/notification-kinds-types";
+export type { WeeklyDigestPrefs } from "@/modules/shared/notification-kinds-types";
 import { z } from "zod";
 import { and, desc, eq, gt, isNull, like, ne, sql } from "drizzle-orm";
 import { all, one } from "@/modules/platform/db";
@@ -26,8 +28,6 @@ import { userLocale } from "@/modules/platform/user-locale";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "./mail";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
-
-export type WeeklyDigestPrefs = { enabled: boolean; aiSummary: boolean; timeZone: string };
 
 const wd = weeklyDigestsTable;
 const validZone = (zone: string) => {

@@ -4,6 +4,8 @@
 // modules/notebooks/notebook.ts (which imports and re-exports them)
 // so modules/notebooks/notebook-organize.ts can use them without
 // loading the notebook commands that build on the organiser.
+import type { NotebookBackground, NotebookSheet } from "@/modules/document-model/notebook-types";
+export type { NotebookBackground, NotebookSheet } from "@/modules/document-model/notebook-types";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { id } from "@/modules/platform/db";
@@ -12,24 +14,10 @@ import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { cleanPaper, DEFAULT_PAPER, SHEET_ID, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { forEachAsync } from "@/modules/shared/each-async";
-import { cleanLinks, cleanOutline, cleanTapes, cleanTitle, parseOutline, type NotebookLink, type NotebookTape, type OutlineEntry } from "./notebook-organize-model";
+import { cleanLinks, cleanOutline, cleanTapes, cleanTitle, parseOutline, type NotebookLink, type OutlineEntry } from "./notebook-organize-model";
 import { notebookPaper, notebookSheets, parseBackground } from "./notebook-read";
 
 export { notebookPaper, notebookSheets, parseBackground };
-
-export type NotebookBackground = { file: string; page: number; width: number; height: number };
-// title, bookmark, links, tapes: only when the sheet has them
-// (modules/notebooks/notebook-organize.ts; tapes #814).
-export type NotebookSheet = {
-  id: string;
-  position: number;
-  paper: PaperOverride;
-  background: NotebookBackground | null;
-  title?: string;
-  bookmark?: boolean;
-  links?: NotebookLink[];
-  tapes?: NotebookTape[];
-};
 
 // The table of contents, without entries of sheets that are gone.
 export async function notebookOutline(pageId: string, sheets?: NotebookSheet[]): Promise<OutlineEntry[]> {

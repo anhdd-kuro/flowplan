@@ -4,13 +4,11 @@
 // LiveKit configured (#954) a LiveKit transport takes its place – the call
 // screen, the session (modules/calls/ui/call-session.ts) and the server's
 // rights and state stay as they are.
+import type { RemoteMedia } from "@/modules/document-model/call-session-types";
+export type { RemoteMedia, PeerState } from "@/modules/document-model/call-session-types";
 import type { CallMode } from "@/modules/shared/limits";
 import type { StatsSample } from "@/modules/calls/quality";
 
-// What the others send, per person: their audio, camera and screen, and the
-// screen's sound when they share it.
-export type RemoteMedia = { userId: string; audio: MediaStream | null; camera: MediaStream | null; screen: MediaStream | null; screenAudio: MediaStream | null; state: PeerState };
-export type PeerState = "new" | "connecting" | "connected" | "failed" | "closed";
 // This browser's tracks (null: not sent). `screenAudio`: the shared
 // screen's sound (a tab's or the system's), beside the microphone.
 export type LocalTracks = { audio: MediaStreamTrack | null; camera: MediaStreamTrack | null; screen: MediaStreamTrack | null; screenAudio?: MediaStreamTrack | null };

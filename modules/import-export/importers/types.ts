@@ -3,7 +3,7 @@
 // (modules/import-export/importers/html.ts fileRef/pageRef), plus the files themselves.
 // Some sources bring more than documents (AFFiNE): whiteboards, databases
 // and journal days are pages with a kind of their own.
-import type { ImportedBoard } from "@/modules/whiteboards/whiteboard-import";
+import type { ImportedBoard } from "@/modules/document-model/whiteboard-model-types";
 import type { Field, View } from "@/modules/shared/types";
 import type { FrontmatterValue } from "../frontmatter";
 import type { PropertyHints } from "../frontmatter-types";

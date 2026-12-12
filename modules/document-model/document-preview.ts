@@ -1,15 +1,11 @@
+import type { DocumentPreview } from "@/modules/shared/document-preview-types";
+export type { DocumentPreview } from "@/modules/shared/document-preview-types";
 import sanitize from "sanitize-html";
 import { cleanHtml, escaped } from "./document-server";
 // Raised whenever buildPreview() makes something else of the same source:
 // previews kept in the database in an older format are made anew
 // (modules/databases/record-previews.ts).
 export const PREVIEW_FORMAT = 1;
-export type DocumentPreview = {
-  html: string;
-  text: string;
-  hasContent: boolean;
-  image?: string;
-};
 // The preview depends only on the source; a database page sends one per
 // record (thousands, mostly empty or unchanged since the last time), and
 // sanitizing them twice each was most of opening a large database. The

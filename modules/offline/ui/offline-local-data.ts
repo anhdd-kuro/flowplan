@@ -3,7 +3,7 @@
 // an empty board, a notebook's first sheet with the handwriting kept here.
 // Kept out of the workspace shell (its JavaScript budget, scripts/quality-check.mjs).
 import type { OfflinePageChange } from "@/modules/offline/offline-queue";
-import type { CatalogTemplate } from "@/modules/templates/template-catalog";
+import type { CatalogTemplate } from "@/modules/document-model/template-catalog-types";
 import type { Translate } from "@/modules/database-model/database-setup";
 import { localDatabase } from "@/modules/offline/offline-local-database";
 import { fullPaper } from "@/modules/shared/notebook-paper";

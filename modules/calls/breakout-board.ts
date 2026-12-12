@@ -28,7 +28,7 @@ import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
+import type { WhiteboardItem } from "@/modules/document-model/whiteboard-model-types";
 import type { Identity } from "@/modules/shared/types";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
 import { boardOptions, type BreakoutBoard } from "./breakout-board-options";

@@ -17,7 +17,7 @@ import { databaseFields } from "./nodes/data";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import type { ApplyMode } from "@/modules/database-model/record-placeholders";
-import type { RowTemplate } from "@/modules/databases/row-documents";
+import type { RowTemplate } from "@/modules/document-model/row-documents-types";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import type { NodeRun } from "./nodes/types";
 

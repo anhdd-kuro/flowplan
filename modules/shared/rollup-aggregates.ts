@@ -1,0 +1,26 @@
+export const rollupAggregates = [
+  "count",
+  "show_original",
+  "show_unique",
+  "count_values",
+  "count_unique",
+  "count_empty",
+  "count_not_empty",
+  "percent_empty",
+  "percent_not_empty",
+  "sum",
+  "average",
+  "median",
+  "min",
+  "max",
+  "range",
+  "count_checked",
+  "count_unchecked",
+  "percent_checked",
+  "percent_unchecked",
+  "earliest_date",
+  "latest_date",
+  "date_range",
+] as const;
+
+export type RollupAggregate = (typeof rollupAggregates)[number];

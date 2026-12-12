@@ -7,13 +7,11 @@
 // every copy of this module (as before). The chat's conversations register
 // their resolvers and the rest of what calls ask of the chat when
 // modules/chat/chat-registrations.ts loads (see the end of this file).
+import type { CallRight, CallContextKind } from "@/modules/document-model/call-view";
+export type { CallRight, CallContextKind, CallContext } from "@/modules/document-model/call-view";
 import type { Identity } from "@/modules/shared/types";
 
-export type CallRight = "speak" | "listen";
-// "meeting": a scheduled meeting's call (#953, modules/calls/call-context.ts).
-export type CallContextKind = "page" | "channel" | "direct" | "meeting";
 export const CALL_CONTEXT_KINDS: readonly CallContextKind[] = ["page", "channel", "direct", "meeting"];
-export type CallContext = { kind: CallContextKind; id: string };
 // What a context says about one person: their right and where it lives.
 // `moderate`: they moderate its calls (#954, modules/calls/media-rules.ts) – on
 // a page its owners and editors; a context of its own (a meeting, #953)

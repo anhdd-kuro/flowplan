@@ -4,30 +4,11 @@
 // travel with collaboration, copies and archives. Boards come from clients:
 // everything here is validated with zod before it is drawn or exported, and
 // invalid parts are dropped instead of breaking the board.
+import { markerKinds, timelineScales, day, timelineLaneSchema, timelineBarSchema, timelineSourceSchema, type TimelineData } from "@/modules/document-model/whiteboard-diagram-model-types";
+export { markerKinds, type MarkerKind, timelineScales, timelineLaneSchema, timelineBarSchema, timelineSourceSchema, timelineSchema, type TimelineData } from "@/modules/document-model/whiteboard-diagram-model-types";
 import { z } from "zod";
 import type { WhiteboardItem } from "./whiteboard-model";
 
-// ---- connector ends ----
-
-// Arrowheads (UML, flowcharts) and crow's-foot ends (ERD).
-export const markerKinds = [
-  "none",
-  "arrow",
-  "open",
-  "triangle",
-  "diamond",
-  "filledDiamond",
-  "circle",
-  "dot",
-  "cross",
-  "one",
-  "onlyOne",
-  "zeroOrOne",
-  "many",
-  "oneOrMany",
-  "zeroOrMany",
-] as const;
-export type MarkerKind = (typeof markerKinds)[number];
 export const markerSchema = z.enum(markerKinds);
 
 // ---- shape libraries ----
@@ -45,54 +26,10 @@ export const linkTarget = (link: unknown): { frame: string } | { back: true } | 
   return parsed.data === "back" ? { back: true } : { frame: parsed.data.slice(6) };
 };
 
-// ---- timelines ----
-
-export const timelineScales = ["week", "month", "quarter"] as const;
 export type TimelineScale = (typeof timelineScales)[number];
-const day = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((v) => {
-    const t = Date.parse(`${v}T00:00:00Z`);
-    return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === v;
-  });
-const colorValue = z.string().max(40).regex(/^(#[0-9a-f]{3,8}|[a-z]{3,20})$/i);
-export const timelineLaneSchema = z.object({
-  id: z.string().min(1).max(80),
-  name: z.string().max(120),
-});
-export const timelineBarSchema = z.object({
-  id: z.string().min(1).max(80),
-  lane: z.string().max(80),
-  title: z.string().max(200),
-  start: day,
-  end: day,
-  color: colorValue.optional(),
-  // Bars of a bound timeline: the record they show.
-  rowId: z.string().max(80).optional(),
-});
-export const timelineSourceSchema = z.object({
-  // The database and its properties: start date, optional end date, and an
-  // optional select property whose options become the lanes.
-  pageId: z.string().min(1).max(80),
-  // Empty while it is being chosen.
-  startField: z.string().max(80),
-  endField: z.string().max(80).optional(),
-  laneField: z.string().max(80).optional(),
-});
-export const timelineSchema = z.object({
-  scale: z.enum(timelineScales),
-  start: day,
-  end: day,
-  lanes: z.array(timelineLaneSchema).max(40),
-  bars: z.array(timelineBarSchema).max(400),
-  today: z.boolean().optional(),
-  source: timelineSourceSchema.optional(),
-});
 export type TimelineLane = z.infer<typeof timelineLaneSchema>;
 export type TimelineBar = z.infer<typeof timelineBarSchema>;
 export type TimelineSource = z.infer<typeof timelineSourceSchema>;
-export type TimelineData = z.infer<typeof timelineSchema>;
 
 const MAX_TIMELINE_DAYS = 3 * 366;
 // The timeline of an item, with invalid lanes and bars left out; null when

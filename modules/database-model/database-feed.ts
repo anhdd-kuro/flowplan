@@ -1,11 +1,5 @@
-import { z } from "zod";
-export const feedSchema = z.object({
-  content: z.enum(["full", "compact", "hidden"]),
-  showAuthor: z.boolean(),
-  showDate: z.boolean(),
-  showComments: z.boolean(),
-});
-export type FeedConfig = z.infer<typeof feedSchema>;
+import type { FeedConfig } from "@/modules/shared/feed-schema";
+export { feedSchema, type FeedConfig } from "@/modules/shared/feed-schema";
 export const defaultFeed: FeedConfig = {
   content: "full",
   showAuthor: true,

@@ -39,8 +39,15 @@ if (isMainThread && /^postgres(ql)?:\/\//i.test(databaseUrl))
 // opens – the moment the opening loaded it before it moved to api – and
 // replaces this registration with its own; nothing failed before it ran.
 if (isMainThread) {
-  const { registerDataSteps } = await import("../../modules/platform/data-steps-registry.ts");
-  registerDataSteps({
+  // Test files select their data directory and metrics before importing db.
+  // Defer the services that import db just like the migrations themselves.
+  const { installOpeningSteps } = await import("../../modules/platform/data-steps-provider.ts");
+  installOpeningSteps({
+    setupStorage: async (d) => (await import("../../modules/platform/storage.ts")).setupStorage(d),
+    ensureStorageTriggers: async () => (await import("../../modules/platform/storage.ts")).ensureStorageTriggers(),
+    restorePendingIntoPostgres: async () => (await import("../../modules/platform/db-restore.ts")).restorePendingIntoPostgres(),
+    ensureSearchStore: async () => (await import("../../modules/platform/search-store.ts")).ensureSearchStore(),
+    ensureVectorStore: async () => (await import("../../modules/platform/vector-store.ts")).ensureVectorStore(),
     runDataSteps: async (only) => (await import("../../modules/api/data-steps.ts")).runDataSteps(only),
     failedDataSteps: () => new Map(),
   });

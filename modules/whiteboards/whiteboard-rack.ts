@@ -17,6 +17,8 @@
 // whole units. Board data comes from every client, so everything here is
 // checked before it is drawn, counted or exported; wrong values are dropped.
 // Client-safe: no server imports.
+import { rackWidths, type RackWidth, portTypes, type PortType, type Face, type RackPort, type RackData, deviceKinds, type DeviceKind, type DeviceData, cableTypes, type CableType, type CableData } from "@/modules/document-model/whiteboard-model-types";
+export { rackWidths, type RackWidth, portTypes, type PortType, type Face, type RackPort, type RackData, deviceKinds, type DeviceKind, type DeviceData, cableTypes, type CableType, type CableData } from "@/modules/document-model/whiteboard-model-types";
 import type { ConnectorEnd, Point, WhiteboardItem } from "./whiteboard-model";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 
@@ -28,15 +30,9 @@ export const RACK_RAIL = 24; // mounting rail with the unit numbers
 export const RACK_HEADER = 42;
 export const RACK_FOOTER = 12;
 export const RACK_MAX_U = 60;
-export const rackWidths = [10, 19, 23] as const;
-export type RackWidth = (typeof rackWidths)[number];
 // Inner width between the rails: 19″ ≈ 10.9 units wide, like real gear.
 export const innerWidth = (width: RackWidth) => (width === 10 ? 130 : width === 23 ? 290 : 240);
 
-// ---- data ----
-
-export const portTypes = ["rj45", "sfp", "sfp+", "sfp28", "qsfp+", "qsfp28", "lc", "sc", "mpo", "console", "usb", "c13", "c14", "c19", "c20", "schuko", "dc"] as const;
-export type PortType = (typeof portTypes)[number];
 export const portCategories = ["network", "fibre", "power"] as const;
 export type PortCategory = (typeof portCategories)[number];
 export const portCategory = (type: PortType): PortCategory =>
@@ -61,24 +57,11 @@ export const portTypeNames: Record<PortType, string> = {
   schuko: "Schuko",
   dc: "DC",
 };
-export type Face = "front" | "rear";
 // A port of a network interface (copper or a transceiver cage) has its own
 // MAC address and may carry an IP address; patch panel connectors, console,
 // USB and power ports do not.
 export const nicPortTypes: readonly PortType[] = ["rj45", "sfp", "sfp+", "sfp28", "qsfp+", "qsfp28"];
 export const nicPort = (type: PortType) => nicPortTypes.includes(type);
-export type RackPort = { id: string; name: string; type: PortType; face: Face; label?: string; vlan?: string; mac?: string; ip?: string };
-export type RackData = {
-  u: number;
-  width: RackWidth;
-  location?: string;
-  // The side shown on the board.
-  face?: Face;
-  maxPowerW?: number;
-  maxWeightKg?: number;
-};
-export const deviceKinds = ["server", "switch", "patch", "router", "firewall", "storage", "ups", "pdu", "blank", "cable", "shelf", "other"] as const;
-export type DeviceKind = (typeof deviceKinds)[number];
 // i18n-table: 1 – names of device kinds
 export const deviceKindNames: Record<DeviceKind, [string, string]> = {
   server: ["Server", "Server"],
@@ -119,34 +102,6 @@ export const roleSuggestions: [string, string][] = [
   ["Test", "Test"],
   ["Produktion", "Production"],
 ];
-export type DeviceData = {
-  kind: DeviceKind;
-  // Height in units (0U devices: their length along the rack).
-  height: number;
-  // Full depth, or half depth mounted at the front or the rear.
-  depth?: "full" | "front" | "rear";
-  // In the rails, or 0U in the left or right side channel (vertical PDUs).
-  mount?: "rack" | "left" | "right";
-  // How the device is reached on the network (#187): its host name, one
-  // or more IP addresses (IPv4/IPv6, optionally with a prefix length) and
-  // the MAC address of its main interface (aa:bb:cc:dd:ee:ff).
-  hostname?: string;
-  ips?: string[];
-  mac?: string;
-  // What it does, as free tags (Docker-Host, Hypervisor, NAS …), kept as typed.
-  roles?: string[];
-  manufacturer?: string;
-  model?: string;
-  serial?: string;
-  powerW?: number;
-  weightKg?: number;
-  // What a PDU or UPS can supply.
-  maxPowerW?: number;
-  notes?: string;
-  ports: RackPort[];
-};
-export const cableTypes = ["cat5e", "cat6", "cat6a", "cat7", "cat8", "om3", "om4", "om5", "os2", "dac", "aoc", "power", "console", "other"] as const;
-export type CableType = (typeof cableTypes)[number];
 // Cable type names (technical, the same in every language).
 export const cableTypeNames: Record<CableType, string> = {
   cat5e: "Cat5e",
@@ -166,7 +121,6 @@ export const cableTypeNames: Record<CableType, string> = {
 };
 export const cableCategory = (type: CableType): PortCategory =>
   type === "power" ? "power" : ["om3", "om4", "om5", "os2", "aoc"].includes(type) ? "fibre" : "network";
-export type CableData = { type: CableType; color?: string; length?: number; label?: string; vlan?: string; notes?: string };
 // Usual jacket colours: OM3 aqua, OM4 violet, OS2 yellow, power black.
 const cableTypeColors: Record<CableType, string> = {
   cat5e: "#868e96",

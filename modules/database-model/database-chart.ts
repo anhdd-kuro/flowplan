@@ -1,45 +1,10 @@
+import type { ChartConfig } from "@/modules/shared/chart-schema";
+export { chartSchema, type ChartConfig } from "@/modules/shared/chart-schema";
 import { isDateFieldType } from "./date-field-types";
-import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
-import { MAX_FLOW_UNIT, cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/document-model/flow-diagram";
+import { cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/document-model/flow-diagram";
 import type { Field, Row, User } from "@/modules/shared/types";
 
-export const chartSchema = z.object({
-  kind: z.enum(["bar", "horizontal", "line", "donut", "flow"]),
-  xField: z.string().min(1).max(500).optional(),
-  yField: z.string().min(1).max(500).optional(),
-  aggregate: z.enum(["count", "sum", "average", "min", "max"]),
-  dateBucket: z.enum(["day", "week", "month", "year"]),
-  order: z.enum(["label_asc", "label_desc", "value_asc", "value_desc"]),
-  includeEmpty: z.boolean(),
-  showValues: z.boolean(),
-  // Optional breakdown of every group into data series.
-  seriesField: z.string().min(1).max(500).optional(),
-  seriesMode: z.enum(["grouped", "stacked"]).optional(),
-  // Further values next to the main one (e.g. costs beside revenue): each
-  // becomes a series. Not combined with seriesField.
-  measures: z
-    .array(
-      z.object({
-        field: z.string().min(1).max(500),
-        aggregate: z.enum(["sum", "average", "min", "max"]),
-      }),
-    )
-    .max(4)
-    .optional(),
-  showLegend: z.boolean().optional(),
-  palette: z.enum(["default", "warm", "cool", "pastel", "mono"]).optional(),
-  showGrid: z.boolean().optional(),
-  // Axis titles and a fixed value range (empty = automatic).
-  groupAxisLabel: z.string().max(80).optional(),
-  valueAxisLabel: z.string().max(80).optional(),
-  valueMin: z.number().finite().optional(),
-  valueMax: z.number().finite().optional(),
-  // Flow diagrams (#427): every record flows from its xField value to its
-  // targetField value, by its amount (count or sum of yField).
-  targetField: z.string().min(1).max(500).optional(),
-  unit: z.string().max(MAX_FLOW_UNIT).optional(),
-});
 // The value range of a chart: configured bounds when valid, otherwise from
 // the data including zero. Values outside are clipped to the plot.
 export function chartDomain(extents: number[], config: ChartConfig) {
@@ -123,7 +88,6 @@ export const chartPaletteNames: Record<keyof typeof chartPalettes, string> = {
   pastel: "Pastell",
   mono: "Einfarbig (Blau)",
 };
-export type ChartConfig = z.infer<typeof chartSchema>;
 export const chartKinds = {
   bar: "Säulen",
   horizontal: "Balken",

@@ -66,8 +66,7 @@
       "names": [
         "deviceIdentity",
         "deviceFromToken",
-        "identityFromDeviceToken",
-        "MobileDevice"
+        "identityFromDeviceToken"
       ]
     },
     {
@@ -529,11 +528,9 @@
       "to": "modules/editor-kit/ui/issue-links-store.tsx",
       "names": [
         "ISSUE_LINK_SCOPE",
-        "issueLinksVersion",
         "subscribeIssueLinks",
         "isIssueLink",
         "issuePreviewOf",
-        "issueStateOf",
         "loadIssuePreview",
         "enableIssueLinks",
         "issueStateLabel",
@@ -611,13 +608,6 @@
       ]
     },
     {
-      "from": "modules/databases/record-template-apply.ts",
-      "to": "modules/database-model/record-placeholders.ts",
-      "names": [
-        "TEMPLATE_UNCARRIED_TYPES"
-      ]
-    },
-    {
       "from": "modules/math/function-plot.ts",
       "to": "modules/math/plot-config.ts",
       "names": [
@@ -650,23 +640,6 @@
       "to": "modules/math/math-action.ts",
       "names": [
         "mathActionResult"
-      ]
-    },
-    {
-      "from": "modules/pdf/ui/pdf-viewer.tsx",
-      "to": "modules/ui/ui/pdf-loader.tsx",
-      "names": [
-        "PDF_INK_EVENT",
-        "PANEL_EVENT",
-        "openPdfPanel",
-        "pdfPanelAvailable"
-      ]
-    },
-    {
-      "from": "modules/pdf/ui/pdf-viewer.tsx",
-      "to": "modules/shared/file-url.ts",
-      "names": [
-        "isPdfName"
       ]
     },
     {
@@ -852,7 +825,6 @@
         "ImportedHistory",
         "importStudyHistory",
         "studyReview",
-        "MAX_OFFLINE_REVIEWS",
         "OfflineReviewResult",
         "studyReviews",
         "studyUndo"
@@ -1839,8 +1811,6 @@
       "from": "modules/calls/breakout-board.ts",
       "to": "modules/calls/breakout-board-options.ts",
       "names": [
-        "BoardOptions",
-        "BreakoutBoard",
         "boardOf",
         "boardOptions"
       ],
@@ -1852,10 +1822,6 @@
       "from": "modules/admin/instance-banners.ts",
       "to": "modules/admin/banners-for.ts",
       "names": [
-        "BANNER_AUDIENCES",
-        "BANNER_SURFACES",
-        "BANNER_TONES",
-        "Banner",
         "bannersFor"
       ],
       "importers": [
@@ -1929,7 +1895,8 @@
       ],
       "importers": [
         "modules/notebooks/ink-export.ts",
-        "modules/notebooks/ink-pictures.ts"
+        "modules/notebooks/ink-pictures.ts",
+        "modules/notebooks/notebook-organize.ts"
       ]
     },
     {
@@ -2496,7 +2463,8 @@
       ],
       "importers": [
         "modules/documents/page-trash-tree.ts",
-        "modules/workspaces/page-purge.ts"
+        "modules/workspaces/page-purge.ts",
+        "modules/databases/row-transfer.ts"
       ]
     },
     {
@@ -2597,7 +2565,6 @@
       "from": "modules/calls/store.ts",
       "to": "modules/calls/media-schema.ts",
       "names": [
-        "STALE_MS",
         "mediaSchema"
       ],
       "importers": [
@@ -2727,9 +2694,6 @@
       "to": "modules/calls/call-context-registry.ts",
       "names": [
         "CALL_CONTEXT_KINDS",
-        "CallContext",
-        "CallContextKind",
-        "CallRight",
         "ContextAccess",
         "registerCallContext"
       ],
@@ -2845,10 +2809,7 @@
         "createNotebook",
         "insertSheet",
         "notebookOutline",
-        "notebookPaper",
-        "notebookSheets",
         "order",
-        "parseBackground",
         "placeSheets",
         "remapLinks",
         "remapOutline",
@@ -2857,8 +2818,6 @@
         "writeOutline",
         "withPaperFiles",
         "writeSheetMeta",
-        "NotebookBackground",
-        "NotebookSheet",
         "SheetPlace"
       ],
       "importers": [
@@ -2897,7 +2856,6 @@
       "from": "modules/api/api.ts",
       "to": "modules/api/page-data.ts",
       "names": [
-        "PageRowsOptions",
         "commentReactions",
         "pageData"
       ],
@@ -3172,14 +3130,6 @@
       ]
     },
     {
-      "from": "modules/publishing/shared-study.ts",
-      "to": "modules/study/public-study-types.ts",
-      "names": [
-        "PublicStudyAnswer",
-        "PublicStudyCard"
-      ]
-    },
-    {
       "from": "modules/import-export/archive.ts",
       "to": "modules/platform/zip-write.ts",
       "names": [
@@ -3335,16 +3285,6 @@
       "importers": [
         "modules/databases/page-open.ts",
         "modules/notebooks/page-ink-store.ts"
-      ]
-    },
-    {
-      "from": "modules/publishing/record-share.ts",
-      "to": "modules/workspaces/record-share-revoke.ts",
-      "names": [
-        "revokeRecordSharesOfRow"
-      ],
-      "importers": [
-        "modules/databases/row-transfer.ts"
       ]
     },
     {
@@ -3798,7 +3738,7 @@
       ]
     },
     {
-      "from": "modules/api/page-data.ts",
+      "from": "modules/api/api.ts",
       "to": "modules/platform/page-data-reader.ts",
       "names": [
         "PageRowsOptions"
@@ -4115,8 +4055,6 @@
       "from": "modules/calls/polls.ts",
       "to": "modules/calls/poll-results.ts",
       "names": [
-        "PollOptionView",
-        "PollView",
         "tally",
         "pollsView",
         "finishPolls",
@@ -4144,6 +4082,772 @@
       "to": "modules/platform/storage-state.ts",
       "names": [
         "stopStorage"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/rights.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "CallContext",
+        "CallContextKind",
+        "CallRight"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/breakout-board.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "BoardOptions",
+        "BreakoutBoard"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/polls.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "PollOptionView",
+        "PollView"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/publishing/shared-study.ts",
+      "to": "modules/document-model/public-study-types.ts",
+      "names": [
+        "PublicStudyAnswer",
+        "PublicStudyCard"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "to": "modules/document-model/notebook-types.ts",
+      "names": [
+        "NotebookBackground",
+        "NotebookSheet"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/admin/instance-banners.ts",
+      "to": "modules/shared/banner-types.ts",
+      "names": [
+        "BANNER_AUDIENCES",
+        "BANNER_SURFACES",
+        "BANNER_TONES",
+        "Banner"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "to": "modules/document-model/mobile-device.ts",
+      "names": [
+        "MobileDevice"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/app-shell/feedback.ts",
+      "to": "modules/shared/feedback-types.ts",
+      "names": [
+        "FEEDBACK_TARGETS",
+        "FeedbackTarget",
+        "FeedbackView"
+      ],
+      "importers": [
+        "modules/admin-console/feedback-target.ts",
+        "modules/settings/ui/admin/feedback.tsx",
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-model.ts",
+      "to": "modules/document-model/whiteboard-model-types.ts",
+      "names": [
+        "whiteboardItemTypes",
+        "WhiteboardItemType",
+        "shapeKinds",
+        "ShapeKind",
+        "AnchorSide",
+        "ConnectorAnchor",
+        "ConnectorEnd",
+        "WhiteboardItem",
+        "WhiteboardMessage"
+      ],
+      "importers": [
+        "modules/calls/breakout-board.ts",
+        "modules/import-export/importers/affine-board.ts",
+        "modules/import-export/importers/obsidian-canvas.ts"
+      ]
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-tables.ts",
+      "to": "modules/document-model/whiteboard-model-types.ts",
+      "names": [
+        "LinkPreview"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-diagram-model.ts",
+      "to": "modules/document-model/whiteboard-diagram-model-types.ts",
+      "names": [
+        "markerKinds",
+        "MarkerKind",
+        "timelineScales",
+        "timelineLaneSchema",
+        "timelineBarSchema",
+        "timelineSourceSchema",
+        "timelineSchema",
+        "TimelineData"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-rack.ts",
+      "to": "modules/document-model/whiteboard-model-types.ts",
+      "names": [
+        "rackWidths",
+        "RackWidth",
+        "portTypes",
+        "PortType",
+        "Face",
+        "RackPort",
+        "RackData",
+        "deviceKinds",
+        "DeviceKind",
+        "DeviceData",
+        "cableTypes",
+        "CableType",
+        "CableData"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/store.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "CallMedia",
+        "DeviceView",
+        "Participant",
+        "Breakout",
+        "RecordingView",
+        "QuestionView",
+        "CallView",
+        "CallState"
+      ],
+      "importers": [
+        "modules/chat/ui/chat-call.tsx"
+      ]
+    },
+    {
+      "from": "modules/calls/media-rules.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "RecordingStatus"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/call-features.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "CallExtrasView"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/captions.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "CaptionsState"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/page-share.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "PageShareView"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/feature-rules.ts",
+      "to": "modules/document-model/call-view.ts",
+      "names": [
+        "PAGE_SHARE_ROLES",
+        "PageShareRole"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-import.ts",
+      "to": "modules/document-model/whiteboard-model-types.ts",
+      "names": [
+        "BoardDraft",
+        "ImportedImage",
+        "BoardFormat",
+        "ImportedBoard"
+      ],
+      "importers": [
+        "modules/import-export/importers/types.ts"
+      ]
+    },
+    {
+      "from": "modules/templates/template-catalog.ts",
+      "to": "modules/document-model/template-catalog-types.ts",
+      "names": [
+        "CatalogRow",
+        "CatalogTemplate"
+      ],
+      "importers": [
+        "modules/offline/offline-create.ts",
+        "modules/offline/offline-local-database.ts",
+        "modules/offline/ui/offline-local-data.ts"
+      ]
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "to": "modules/document-model/notebook-types.ts",
+      "names": [
+        "NotebookSheetData",
+        "NotebookAttachment",
+        "NotebookPayload"
+      ],
+      "importers": [
+        "modules/publishing/ui/shared-canvas.tsx"
+      ]
+    },
+    {
+      "from": "modules/notebooks/notebook-organize-model.ts",
+      "to": "modules/document-model/notebook-types.ts",
+      "names": [
+        "NotebookLinkTarget",
+        "NotebookLink",
+        "OutlineEntry",
+        "TAPE_COLORS",
+        "TapeColor",
+        "NotebookTape"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/admin/diagnostics-text.ts",
+      "to": "modules/shared/about-types.ts",
+      "names": [
+        "DiagnosticsChannel",
+        "BackendDiagnostics"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/update-check.ts",
+      "to": "modules/shared/about-types.ts",
+      "names": [
+        "UpdateStatus"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/admin/user-limits.ts",
+      "to": "modules/shared/user-limit-types.ts",
+      "names": [
+        "USER_LIMIT_FIELDS",
+        "UserLimitField",
+        "LimitAddon",
+        "LimitSource"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/appearance/workspace-theme.ts",
+      "to": "modules/shared/workspace-look.ts",
+      "names": [
+        "Surfaces",
+        "BackgroundPreset",
+        "BACKGROUND_PRESETS",
+        "BackgroundId",
+        "BACKGROUND_IDS",
+        "workspaceThemeSchema",
+        "WorkspaceTheme",
+        "LookChoice",
+        "personalLookSchema",
+        "PersonalLook",
+        "ThemeFont",
+        "WorkspaceLook"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/appearance/theme-fonts.ts",
+      "to": "modules/shared/theme-fonts.ts",
+      "names": [
+        "FontCategory",
+        "BundledFont",
+        "SYSTEM_FONT",
+        "BUNDLED_FONTS",
+        "BUNDLED_FONT_IDS",
+        "CUSTOM_PREFIX"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/calendar-event-text.ts",
+      "to": "modules/shared/event-text-schema.ts",
+      "names": [
+        "ATTENDEE_SOURCES",
+        "eventTextStyles",
+        "eventTextSchema",
+        "EventTextConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-calendar.ts",
+      "to": "modules/shared/calendar-schema.ts",
+      "names": [
+        "calendarSchema",
+        "CalendarConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-chart.ts",
+      "to": "modules/shared/chart-schema.ts",
+      "names": [
+        "chartSchema",
+        "ChartConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/flow-diagram.ts",
+      "to": "modules/shared/flow-unit.ts",
+      "names": [
+        "MAX_FLOW_UNIT"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/database-feed.ts",
+      "to": "modules/shared/feed-schema.ts",
+      "names": [
+        "feedSchema",
+        "FeedConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-filters.ts",
+      "to": "modules/shared/filter-schema.ts",
+      "names": [
+        "filterOperators",
+        "multiValueOperators",
+        "filterSchema"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/database-settings-schema.ts",
+      "to": "modules/shared/database-settings-schema.ts",
+      "names": [
+        "workflowSchema",
+        "automationTrigger",
+        "automationAction",
+        "automationSchema",
+        "sprintSchema",
+        "settingsSchema",
+        "DatabaseSettings"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/relative-dates.ts",
+      "to": "modules/shared/relative-operators.ts",
+      "names": [
+        "relativeDateNames",
+        "isRelativeOperator",
+        "validTimeZone"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/notifications/notify-text.ts",
+      "to": "modules/shared/notify-template.ts",
+      "names": [
+        "NOTIFY_TEXT",
+        "hasNotifyMarkup",
+        "Piece",
+        "templatePieces",
+        "templateRuns",
+        "runsTemplate",
+        "cleanNotifyMessage"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/record-placeholders.ts",
+      "to": "modules/shared/apply-modes.ts",
+      "names": [
+        "APPLY_MODES"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/database-timeline.ts",
+      "to": "modules/shared/timeline-schema.ts",
+      "names": [
+        "timelineSchema",
+        "TimelineConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/field-defaults.ts",
+      "to": "modules/shared/field-default-schema.ts",
+      "names": [
+        "fieldDefaultSchema",
+        "FieldDefault"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/page-open-pref.ts",
+      "to": "modules/shared/page-open-pref-types.ts",
+      "names": [
+        "PAGE_OPEN_PREFS",
+        "PageOpenPref"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/record-layout.ts",
+      "to": "modules/shared/record-layout-schema.ts",
+      "names": [
+        "recordOpenModes",
+        "RecordOpenMode",
+        "recordSubPagesPlaces",
+        "recordLayoutSchema",
+        "RecordLayout"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/database-model/record-sections.ts",
+      "to": "modules/shared/record-sections-schema.ts",
+      "names": [
+        "RECORD_SECTIONS_MAX",
+        "RECORD_SECTION_NAME_MAX",
+        "recordSectionIdPattern",
+        "recordSectionSchema",
+        "recordSectionsSchema"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/database-model/rollups.ts",
+      "to": "modules/shared/rollup-aggregates.ts",
+      "names": [
+        "rollupAggregates",
+        "RollupAggregate"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/database-summary.ts",
+      "to": "modules/shared/column-calculations.ts",
+      "names": [
+        "columnCalculations",
+        "ColumnCalculation",
+        "CalculationChoice"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/comment-content.ts",
+      "to": "modules/shared/comment-content-types.ts",
+      "names": [
+        "CommentMark",
+        "CommentAttachment",
+        "CommentLinkPreview",
+        "CommentNode"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/document-preview.ts",
+      "to": "modules/shared/document-preview-types.ts",
+      "names": [
+        "DocumentPreview"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/drawio.ts",
+      "to": "modules/shared/drawio-types.ts",
+      "names": [
+        "DrawioConfig"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/home/home-layout.ts",
+      "to": "modules/shared/home-layout-types.ts",
+      "names": [
+        "HomeSource",
+        "HomeState"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/instance/about.ts",
+      "to": "modules/shared/about-types.ts",
+      "names": [
+        "ReleaseChannel",
+        "AboutInfo"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/instance/feature-modules.ts",
+      "to": "modules/shared/feature-modules-types.ts",
+      "names": [
+        "FEATURE_MODULES",
+        "FeatureModule",
+        "FeatureModulesBoot"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/document-model/journal-title.ts",
+      "to": "modules/shared/day-title-formats.ts",
+      "names": [
+        "DAY_TITLE_FORMATS",
+        "DayTitleFormat"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "to": "modules/shared/notification-kinds-types.ts",
+      "names": [
+        "WeeklyDigestPrefs"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/platform/notification-kinds.ts",
+      "to": "modules/shared/notification-kinds-types.ts",
+      "names": [
+        "notificationKinds",
+        "NotificationKind",
+        "NotificationChannel",
+        "NotificationChannels",
+        "NotificationPrefs",
+        "incidentThresholds",
+        "IncidentThreshold"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/search/collections.ts",
+      "to": "modules/shared/collections-types.ts",
+      "names": [
+        "CollectionInfo"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/settings-kit/getting-started-items.ts",
+      "to": "modules/shared/getting-started-items-types.ts",
+      "names": [
+        "ONBOARDING_GOALS",
+        "OnboardingGoal",
+        "ONBOARDING_SOURCES",
+        "OnboardingSource",
+        "CHECKLIST_ITEMS",
+        "ChecklistItem",
+        "ChecklistView"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/settings-kit/settings-level.ts",
+      "to": "modules/shared/settings-level-types.ts",
+      "names": [
+        "SETTINGS_LEVELS",
+        "SettingsLevel",
+        "SettingsLevelBoot"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/ui/keymap.ts",
+      "to": "modules/shared/shortcut-actions.ts",
+      "names": [
+        "SHORTCUT_ACTIONS",
+        "ShortcutAction",
+        "DIGIT_ACTIONS",
+        "DigitAction",
+        "AnyShortcut",
+        "KeymapOverrides"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/ui/side-panel.ts",
+      "to": "modules/shared/workspace-navigation-types.ts",
+      "names": [
+        "SidePanelPlace"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/workspace-navigation.ts",
+      "to": "modules/shared/workspace-navigation-types.ts",
+      "names": [
+        "WORKSPACE_PLACES",
+        "WorkspacePlace",
+        "WorkspaceNavigation"
+      ],
+      "importers": [
+        "modules/shared/types.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/ui/call-session.ts",
+      "to": "modules/document-model/call-session-types.ts",
+      "names": [
+        "ChatLine",
+        "ReactionShown",
+        "PointerShown",
+        "SessionStatus",
+        "Broadcast",
+        "SessionView",
+        "Notice",
+        "CallSession"
+      ],
+      "importers": [
+        "modules/whiteboards/ui/breakout-follow.ts"
+      ]
+    },
+    {
+      "from": "modules/calls/video-effects.ts",
+      "to": "modules/document-model/call-session-types.ts",
+      "names": [
+        "BlurStrength",
+        "BACKGROUNDS",
+        "Background",
+        "VideoEffect",
+        "EffectPipeline",
+        "EffectNotice"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/ui/transport.ts",
+      "to": "modules/document-model/call-session-types.ts",
+      "names": [
+        "RemoteMedia",
+        "PeerState"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/ui/media.ts",
+      "to": "modules/document-model/call-session-types.ts",
+      "names": [
+        "DeviceChoice",
+        "Device"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/calls/quality.ts",
+      "to": "modules/document-model/call-session-types.ts",
+      "names": [
+        "LinkQuality"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/databases/row-documents.ts",
+      "to": "modules/document-model/row-documents-types.ts",
+      "names": [
+        "RowTemplate"
+      ],
+      "importers": [
+        "modules/workflows/apply-template-once.ts"
+      ]
+    },
+    {
+      "from": "modules/app-shell/ui/media-target-dialog.tsx",
+      "to": "modules/files/ui/media-library.tsx",
+      "names": [
+        "MediaTargetMode"
       ],
       "importers": []
     }

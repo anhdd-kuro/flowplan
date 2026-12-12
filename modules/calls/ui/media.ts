@@ -7,11 +7,10 @@
 // blurs itself (the camera's own "backgroundBlur" – Windows Studio Effects,
 // macOS, some Chromebooks) that is used for a blur; everything else is drawn
 // in the page (modules/calls/ui/effects.ts, modules/calls/video-effects.ts).
+import type { DeviceChoice, Device } from "@/modules/document-model/call-session-types";
+export type { DeviceChoice, Device } from "@/modules/document-model/call-session-types";
 import { CAMERA_QUALITY, SCREEN_QUALITY, type CallMode } from "@/modules/shared/limits";
 import { NO_EFFECT, parseEffect, type VideoEffect } from "@/modules/calls/video-effects";
-
-export type DeviceChoice = { audioinput?: string; videoinput?: string; audiooutput?: string };
-export type Device = { id: string; kind: "audioinput" | "videoinput" | "audiooutput"; label: string };
 
 const CHOICE_KEY = "flowplan-call-devices";
 export function readDeviceChoice(): DeviceChoice {

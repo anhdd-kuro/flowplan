@@ -13,6 +13,8 @@
 //   notebooks.attachments: PDFs attached to the notebook page that stay
 //                 whole (#392): a list of file ids; they open in the side
 //                 panel beside the sheets.
+import type { NotebookAttachment, NotebookPayload } from "@/modules/document-model/notebook-types";
+export type { NotebookSheetData, NotebookAttachment, NotebookPayload } from "@/modules/document-model/notebook-types";
 import { z } from "zod";
 import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { id } from "@/modules/platform/db";
@@ -21,16 +23,16 @@ import { filesTable } from "@/modules/platform/db-schema/files";
 import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
 import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
 import { HttpError } from "@/modules/platform/http-error";
-import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, SHEET_ID, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
+import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, SHEET_ID, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { copyPageInk, deleteSurface, mayEditInk, pageInkDocs, writeSurface } from "./page-ink-store";
-import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
+import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk } from "@/modules/shared/ink/model";
 import { resolvePaperImage } from "./notebook-library";
 import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
 import { isPdfFile } from "@/modules/shared/file-url";
 import type { Identity, Page } from "@/modules/shared/types";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { copyRecordings, recordingsArchive, recordingsArchiveSchema, restoreRecordings } from "./notebook-audio";
-import { cleanLinks, cleanOutline, cleanTapes, cleanTitle, mergePdfOutline, parseLinks, parseOutline, parseTapes, type NotebookLink, type NotebookTape, type OutlineEntry } from "./notebook-organize-model";
+import { cleanLinks, cleanOutline, cleanTapes, cleanTitle, mergePdfOutline, parseLinks, parseOutline, parseTapes, type NotebookLink, type NotebookTape } from "./notebook-organize-model";
 import { organizeCommand, ORGANIZE_ACTIONS, trashSheets } from "./notebook-organize";
 import { backgroundSchema, parsePaper, SHEET_COLUMNS } from "./notebook-read";
 import {
@@ -77,10 +79,6 @@ export {
 
 export { MAX_SHEETS, MAX_IMPORT_PAGES };
 
-// recognized: the text recognised in the handwriting (search in the overview).
-export type NotebookSheetData = NotebookSheet & { ink: InkDoc; version: number; recognized?: string };
-export type NotebookAttachment = { id: string; name: string };
-export type NotebookPayload = { paper: Paper; sheets: NotebookSheetData[]; canEdit: boolean; outline?: OutlineEntry[]; attachments?: NotebookAttachment[] };
 export const MAX_ATTACHMENTS = 50;
 
 // The stored list: file ids, each once, at most MAX_ATTACHMENTS.

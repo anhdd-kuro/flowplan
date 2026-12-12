@@ -31,10 +31,10 @@ import { deckSettings, documentHtml } from "@/modules/study/study-deck";
 import { choiceCandidates, poolRows, present, withCardInk } from "@/modules/study/study-session";
 import { mapAsync } from "@/modules/shared/each-async";
 import type { StudySettings } from "@/modules/shared/study-schema";
-import type { PublicStudyAnswer } from "@/modules/study/public-study-types";
+import type { PublicStudyAnswer } from "@/modules/document-model/public-study-types";
 import type { Field, Page, View } from "@/modules/shared/types";
 
-export type { PublicStudyAnswer, PublicStudyCard } from "@/modules/study/public-study-types";
+export type { PublicStudyAnswer, PublicStudyCard } from "@/modules/document-model/public-study-types";
 export const PUBLIC_STUDY_PAGE = 2000;
 
 // Whether a deck's cards may be shown publicly: every property its mapping

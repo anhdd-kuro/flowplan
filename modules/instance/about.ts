@@ -4,6 +4,8 @@
 // The source link (AGPL-3.0 §13: whoever runs modified code offers *its*
 // source) is the official repository unless FLOWPLAN_SOURCE_URL names
 // another http(s) address. It is always shown, as is the licence.
+import type { ReleaseChannel, AboutInfo } from "@/modules/shared/about-types";
+export type { ReleaseChannel, AboutInfo } from "@/modules/shared/about-types";
 import { buildInfo } from "@/modules/platform/build-info";
 
 // No server-only imports: the settings page and the sign-in page use the
@@ -13,22 +15,6 @@ export const GITHUB_URL = "https://github.com/anhdd-kuro/flowplan";
 export const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 export const DISCORD_URL = "https://discord.gg/bCEdB6MPrR";
 export const ISSUES_URL = `${GITHUB_URL}/issues`;
-
-export type ReleaseChannel = "beta" | "release" | "";
-
-export type AboutInfo = {
-  version: string;
-  commit: string;
-  builtAt: string;
-  // From the image build (FLOWPLAN_CHANNEL, .github/workflows/docker.yml);
-  // "" when not known (development, own builds).
-  channel: ReleaseChannel;
-  // The source of the running code; `customSource`: FLOWPLAN_SOURCE_URL.
-  sourceUrl: string;
-  customSource: boolean;
-  // Link to the commit, only on the official repository.
-  commitUrl: string;
-};
 
 type Env = Record<string, string | undefined>;
 
@@ -60,4 +46,3 @@ export function aboutInfo(env: Env = process.env): AboutInfo {
     commitUrl: build.commit && !custom ? `${build.repository}/commit/${build.commit}` : "",
   };
 }
-

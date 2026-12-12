@@ -5,7 +5,7 @@
 // in (modules/ui/active-call.ts, written by modules/calls/ui/call-store.ts) – nothing when it is in no call, the
 // call's rooms are not on this board, or the call screen is a guest's.
 import { useMemo, useSyncExternalStore } from "react";
-import type { CallSession, SessionView } from "@/modules/calls/ui/call-session";
+import type { CallSession, SessionView } from "@/modules/document-model/call-session-types";
 import { readActiveCall, serverActiveCall, subscribeActiveCall } from "@/modules/ui/active-call";
 
 export type BreakoutFollow = { room: number; frame: string | null; away: ReadonlySet<string> };

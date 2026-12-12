@@ -2,55 +2,14 @@
 // "items": id → Y.Map of the properties below. Every property is a plain
 // JSON value, so moving, resizing and editing text of the same item by
 // different people merge property by property.
+import type { WhiteboardItemType, ShapeKind, AnchorSide, ConnectorAnchor, ConnectorEnd, WhiteboardItem } from "@/modules/document-model/whiteboard-model-types";
+export { whiteboardItemTypes, type WhiteboardItemType, shapeKinds, type ShapeKind, type AnchorSide, type ConnectorAnchor, type ConnectorEnd, type WhiteboardItem, type WhiteboardMessage } from "@/modules/document-model/whiteboard-model-types";
 import * as Y from "yjs";
-import { diagramText, type MarkerKind, type TimelineData } from "./whiteboard-diagram-model";
+import { diagramText } from "./whiteboard-diagram-model";
 import { plainText } from "./whiteboard-richtext";
-import type { LinkPreview } from "./whiteboard-tables";
 // Rack planning (#90): racks, devices and cables between their ports.
-import { portAnchor, rackItemText, type CableData, type DeviceData, type RackData } from "./whiteboard-rack";
-export const whiteboardItemTypes = [
-  "sticky",
-  "text",
-  "shape",
-  "connector",
-  "pen",
-  "image",
-  "frame",
-  "card",
-  "emoji",
-  "comment",
-  "table",
-  "timeline",
-  // Videos and pages of the embed allowlist, PDFs from the board's files.
-  "embed",
-  // Rack planning: a rack with its units, a device mounted in it (#90).
-  "rack",
-  "device",
-] as const;
-export type WhiteboardItemType = (typeof whiteboardItemTypes)[number];
-export const shapeKinds = [
-  "rectangle",
-  "rounded",
-  "ellipse",
-  "triangle",
-  "diamond",
-  "star",
-  "hexagon",
-  "parallelogram",
-  "arrow",
-  "cloud",
-] as const;
-export type ShapeKind = (typeof shapeKinds)[number];
+import { portAnchor, rackItemText } from "./whiteboard-rack";
 export type Point = { x: number; y: number };
-// port: the end sits on that port of a device (cables, #90).
-// anchor: a fixed end (#942) – the point on a side of the target's box, as
-// fractions of its width and height, that the end keeps when the target
-// moves or changes size. Without one the end floats: it takes the point of
-// the outline facing the other end. Older clients ignore it and draw the
-// end floating.
-export type AnchorSide = "top" | "right" | "bottom" | "left";
-export type ConnectorAnchor = { x: number; y: number; side: AnchorSide };
-export type ConnectorEnd = { id?: string; x: number; y: number; port?: string; anchor?: ConnectorAnchor };
 export const anchorSides: readonly AnchorSide[] = ["top", "right", "bottom", "left"];
 // The anchor of an end as stored, checked (any client can write it): null
 // for a floating end or one that cannot be read.
@@ -76,140 +35,6 @@ export function anchorPoint(target: Pick<WhiteboardItem, "x" | "y" | "w" | "h" |
   const s = outlineScale(target.type === "shape" ? target.shape || "rectangle" : "rectangle", target.w, target.h, dx, dy);
   return { x: cx + dx * s, y: cy + dy * s };
 }
-export type WhiteboardItem = {
-  id: string;
-  type: WhiteboardItemType;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  z: number;
-  rotation?: number;
-  text?: string;
-  fontSize?: number;
-  align?: "left" | "center" | "right";
-  bold?: boolean;
-  fill?: string;
-  stroke?: string;
-  strokeWidth?: number;
-  textColor?: string;
-  shape?: ShapeKind;
-  points?: number[];
-  from?: ConnectorEnd;
-  to?: ConnectorEnd;
-  route?: "straight" | "elbow" | "curved";
-  startArrow?: boolean;
-  endArrow?: boolean;
-  dashed?: boolean;
-  src?: string;
-  pageId?: string;
-  emoji?: string;
-  locked?: boolean;
-  // Covered for everyone until someone uncovers it (workshops: collect
-  // answers hidden, then reveal together). Its content is not rendered.
-  covered?: boolean;
-  author?: string;
-  // Tables: cell texts by row; the first row can be a header, the first
-  // column too (#455). Background colours of whole rows and columns
-  // ("#rrggbb" or "" for none), and the previews of lone addresses in cells
-  // by address (modules/whiteboards/whiteboard-tables.ts).
-  cells?: string[][];
-  header?: boolean;
-  headerCol?: boolean;
-  rowFills?: string[];
-  colFills?: string[];
-  links?: Record<string, LinkPreview>;
-  // Comment pins: the thread, and whether it is done.
-  messages?: WhiteboardMessage[];
-  resolved?: boolean;
-  // Votes by person (voting sessions).
-  votes?: Record<string, boolean>;
-  // Stamps (quick reactions) by person: user id → emoji.
-  stamps?: Record<string, string>;
-  // Cards: a record of a database (pageId is the database) instead of a page.
-  rowId?: string;
-  // Pen strokes drawn with a stylus: pressure 0–1 per point.
-  pressures?: number[];
-  // Images from the image search: author and licence.
-  credit?: string;
-  // Diagrams (modules/whiteboards/whiteboard-diagram-model.ts): a shape of a library
-  // ("flow:decision"), connector ends, a prototype click link ("frame:<id>" or
-  // "back") and the data of a timeline element.
-  lib?: string;
-  startMarker?: MarkerKind;
-  endMarker?: MarkerKind;
-  proto?: string;
-  timeline?: TimelineData;
-  // Groups, outermost first (modules/whiteboards/whiteboard-groups.ts).
-  groups?: string[];
-  italic?: boolean;
-  underline?: boolean;
-  // Stickies: tags shown as coloured chips (modules/whiteboards/whiteboard-tags.ts).
-  tags?: string[];
-  // A link on the element: http(s), mailto or "#item=<id>" on this board.
-  link?: string;
-  // Images: the part shown, as fractions of the whole picture (0–1).
-  crop?: { x: number; y: number; w: number; h: number };
-  // Frames: place in the presentation (frames panel; frames without one
-  // follow in reading order), speaker notes, and whether the presentation
-  // skips the frame.
-  slide?: number;
-  notes?: string;
-  presentHidden?: boolean;
-  // Embeds: the link as pasted, and the PDF page shown. A link card (an
-  // embed without src, #455) shows `url` with the page's preview.
-  url?: string;
-  page?: number;
-  // PDFs (#455, modules/whiteboards/whiteboard-pdf-pages.ts): the pages the element shows
-  // (absent: all), and whether the PDF's annotations stay hidden on it.
-  pages?: number[];
-  hideInk?: boolean;
-  // Comment pins (#455): the badge's colour, a name of modules/document-model/comment-colors.ts
-  // (absent: the orange every pin had before).
-  commentColor?: string;
-  preview?: LinkPreview;
-  // Planning poker: the value taken over for this note (a label on it).
-  estimate?: string;
-  // Rack planning (modules/whiteboards/whiteboard-rack.ts): a rack's units and limits, a
-  // device with its ports and the rack and lowest unit it is mounted at,
-  // the properties of a cable (a connector).
-  rack?: RackData;
-  device?: DeviceData;
-  rackId?: string;
-  u?: number;
-  cable?: CableData;
-  // Pen strokes (#455): opacity 0.1–1 (missing: opaque) and highlighter
-  // strokes, multiplied over what lies under them (modules/whiteboards/whiteboard-pen.ts).
-  opacity?: number;
-  highlight?: boolean;
-  // Frames (#455): collapsed to their title bar, with the ids of what they
-  // hide (modules/whiteboards/whiteboard-collapse.ts).
-  collapsed?: string[];
-  // Colours picked freely with the colour wheel (#455): shown as stored on
-  // the dark canvas too (modules/whiteboards/whiteboard-own-colors.ts).
-  ownColors?: string[];
-  // Text and shapes (#1017, modules/whiteboards/whiteboard-text-fit.ts): how the text fits
-  // the element (absent: "fixed"), and the font size shown in "shrink".
-  textFit?: "grow" | "shrink" | "fixed";
-  fitSize?: number;
-};
-export type WhiteboardMessage = {
-  id: string;
-  author: string;
-  name: string;
-  // The plain text (search, summaries, guests, older clients).
-  text: string;
-  at: number;
-  // Formatted like page comments (#455, modules/whiteboards/whiteboard-comments.ts): marks,
-  // people and pages mentioned, attachments, link previews. Read through
-  // boardMessageContent(); never trusted as stored.
-  content?: unknown;
-  // Edited by its author (#455): when, last ("bearbeitet").
-  edited?: number;
-  // The first message of a pin with replies, deleted by its author: kept
-  // as "Kommentar gelöscht" without text or content.
-  deleted?: boolean;
-};
 // Board-wide state shared by everyone: voting session and timer.
 export type WhiteboardMeta = {
   // hidden: everyone sees only their own votes until the vote ends.

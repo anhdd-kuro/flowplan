@@ -1,6 +1,8 @@
 // The rules of the larger call features (#954), pure – no database, no
 // network (tests/calls-media.test.ts): who speaks and who moderates,
 // recording consent, retention of recordings, breakout room assignment.
+import type { RecordingStatus } from "@/modules/document-model/call-view";
+export type { RecordingStatus } from "@/modules/document-model/call-view";
 import type { CallRight } from "./rights";
 
 // ---- Speaking and moderating ----
@@ -50,7 +52,6 @@ export function consentOutcome(present: readonly string[], answers: ReadonlyMap<
   if (present.length > 0 && present.every((id) => answers.get(id) === true)) return "agreed";
   return now - requestedAt >= CONSENT_MS ? "expired" : "pending";
 }
-export type RecordingStatus = "consent" | "recording" | "stopping" | "processing" | "done" | "failed" | "declined" | "expired";
 // While these, a newcomer must agree before joining.
 export const joinNeedsConsent = (status: RecordingStatus | null | undefined) => status === "consent" || status === "recording";
 

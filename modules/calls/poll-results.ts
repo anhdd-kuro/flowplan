@@ -1,4 +1,6 @@
 // Read poll totals and publish the result when the poll or its call ends.
+import type { PollOptionView, PollView } from "@/modules/document-model/call-view";
+export type { PollOptionView, PollView } from "@/modules/document-model/call-view";
 import { and, asc, eq, getTableColumns, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -8,21 +10,6 @@ import { callPollsTable } from "./db-schema/call-polls";
 import type { Identity } from "@/modules/shared/types";
 import type { CallRow } from "./store";
 import { registeredCallConversation } from "./call-context-registry";
-
-export type PollOptionView = { text: string; votes: number; voters?: string[] };
-
-export type PollView = {
-  id: string;
-  question: string;
-  options: PollOptionView[];
-  multiple: boolean;
-  anonymous: boolean;
-  closed: boolean;
-  by: string | null;
-  // How many voted (a person counts once, whatever they chose).
-  voters: number;
-  at: number;
-};
 
 export type PollRow = { id: string; call_id: string; question: string; options: string; multiple: number; anonymous: number; closed: number; created_by: string | null; created_at: number; closed_at: number | null };
 

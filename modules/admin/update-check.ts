@@ -1,3 +1,5 @@
+import type { UpdateStatus } from "@/modules/shared/about-types";
+export type { UpdateStatus } from "@/modules/shared/about-types";
 import { buildInfo } from "@/modules/platform/build-info";
 import { releaseChannel } from "@/modules/instance/about";
 import { and, eq, like, or, sql } from "drizzle-orm";
@@ -8,33 +10,6 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 
-// Whether a newer Flowplan release than the running one exists, for the
-// instance's administrators (Settings → Instanz auf einen Blick, Instanz →
-// Name & Version, monitoring, the admin app). The server asks GitHub's
-// Releases API for the latest release at most once a day – the time and the
-// last good answer are kept in instance_state, so a restart does not ask
-// again and the replicas of a cluster share one answer (the first to claim
-// the day asks, the others read). The request carries nothing about the
-// instance: no version, no address, no id, no cookie, a fixed User-Agent.
-// GitHub unreachable, rate-limited or answering nonsense: silence, the last
-// good answer stays, nothing fails. Off with FLOWPLAN_UPDATE_CHECK=off (wins)
-// or the setting updateCheck (Administration → Name & Version);
-// FLOWPLAN_UPDATE_URL asks a mirror instead (and the tests a local mock).
-// "Jetzt prüfen" (checkUpdateNow) asks right away, ignoring the day, but at
-// most once a minute per instance – the same stored row is the claim.
-export type UpdateStatus = {
-  current: string;
-  latest: string;
-  // The release's page (its notes) on GitHub; "" when the answer had none.
-  url: string;
-  name: string;
-  publishedAt: string | null;
-  // The lines of the release notes' "Security" section (plain text).
-  security: string[];
-  // A :beta build (FLOWPLAN_CHANNEL=beta): `current` is the release it was
-  // built on, and `latest` a stable release that came out after it.
-  beta: boolean;
-};
 type Release = { version: string; url: string; name: string; publishedAt: string | null; security: string[] };
 type Stored = { checkedAt: number; release: Release | null };
 

@@ -3,7 +3,7 @@
 // type "aliases" (at most one per database), pages in the column
 // pages.aliases (a JSON array). @ mentions, the search and unlinked
 // mentions find an item by its aliases like by its title.
-import type { Frontmatter } from "@/modules/import-export/frontmatter";
+import type { Frontmatter } from "@/modules/shared/frontmatter";
 import type { Field } from "./types";
 
 export const MAX_ALIASES = 10;

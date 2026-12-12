@@ -11,20 +11,9 @@
 //                            conversations with missed calls
 //   modules/calls/page-share.ts  "Seite freigeben": a page with a right for
 //                            everyone in the call while the share runs
+import type { CallExtrasView } from "@/modules/document-model/call-view";
+export type { CallExtrasView } from "@/modules/document-model/call-view";
 import type { CallRow } from "./store";
-import type { CaptionsState } from "./captions";
-import type { PollView } from "./poll-results";
-import type { PageShareView } from "./page-share";
-
-export type CallExtrasView = {
-  // People a moderator made co-moderators of this call.
-  coModerators: string[];
-  // Live captions switched on (null: off) and whether they could be.
-  captions: CaptionsState | null;
-  captionsAvailable: boolean;
-  polls: PollView[];
-  pageShare: PageShareView | null;
-};
 
 export async function callExtrasView(row: CallRow): Promise<CallExtrasView> {
   const { coModeratorsOf } = await import("./call-row");

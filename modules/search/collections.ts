@@ -17,6 +17,8 @@
 // Tables: collections (the queries; deleted_at while in the trash, for
 // "Rückgängig", purged after COLLECTION_TRASH_DAYS) and collection_order (each
 // person's order in the sidebar).
+import type { CollectionInfo } from "@/modules/shared/collections-types";
+export type { CollectionInfo } from "@/modules/shared/collections-types";
 import { tagIdsWithinName } from "@/modules/shared/tag-paths";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
@@ -75,18 +77,6 @@ export const MAX_COLLECTIONS = 100,
   COLLECTION_RESULTS_MAX = 5000,
   COLLECTION_TRASH_DAYS = 30;
 
-export type CollectionInfo = {
-  id: string;
-  name: string;
-  icon: string;
-  query: string;
-  shared: boolean;
-  // Made by the reader.
-  mine: boolean;
-  // May change and delete it.
-  canEdit: boolean;
-  ownerName: string;
-};
 export type CollectionItem = {
   pageId: string;
   rowId?: string;

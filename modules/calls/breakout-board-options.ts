@@ -3,13 +3,12 @@
 // breakout form, modules/calls/store.ts view) and the stored board, checked
 // (it is JSON). Creating the rooms' frames on the board stays in
 // modules/calls/breakout-board.ts (prepareBreakoutBoard).
+import type { BreakoutBoard, BoardOptions } from "@/modules/document-model/call-view";
+export type { BreakoutBoard, BoardOptions } from "@/modules/document-model/call-view";
 import { and, eq, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { chatChannelsTable } from "@/modules/platform/db-schema/chat-channels";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
-
-export type BreakoutBoard = { pageId: string; frames: string[] };
-export type BoardOptions = { context: boolean; create: boolean };
 
 // A board kept in the call's breakout state, checked (it is JSON).
 export function boardOf(value: unknown): BreakoutBoard | null {

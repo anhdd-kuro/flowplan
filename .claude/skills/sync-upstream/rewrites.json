@@ -1277,7 +1277,7 @@
       "to": [
         "tests/helpers/cleanup.mjs"
       ],
-      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale)."
+      "note": "Fork-added lines for the fork's own setup (registries of the api module, German test locale). Defer opening services as well as migrations until after the test selects its data directory and metrics."
     },
     {
       "from": "tests/helpers/cluster-instance.ts",
@@ -3172,20 +3172,11 @@
       "names": [
         "notebookAttachments",
         "writeAttachments",
-        "notebookPaper",
-        "SHEET_COLUMNS",
-        "notebookSheets",
-        "notebookOutline",
-        "writeSheetMeta",
-        "insertSheet",
-        "writeOrder",
-        "createNotebook",
         "sheetOf",
         "sheetCount",
         "upsertPaper",
         "notebookCommand",
         "copyNotebook",
-        "writeOutline",
         "importNotebook"
       ],
       "to": [
@@ -6369,9 +6360,7 @@
         "recordReferenceNames",
         "requireRecordSharer",
         "sharesOf",
-        "recordShareCommand",
-        "revokeRecordSharesOfPage",
-        "revokeRecordSharesOfRow"
+        "recordShareCommand"
       ],
       "to": [
         "modules/publishing/record-share.ts"
@@ -6691,23 +6680,9 @@
         "outcome"
       ],
       "to": [
-        "modules/mobile/widget-push.ts"
-      ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Port an upstream SQL change into the query; the column names are the SQL's. The flush is cut verbatim into modules/mobile/widget-push-flush.ts (redirects.json); widget-push.ts re-exports it, and modules/notifications/push.ts imports the leaf directly."
-    },
-    {
-      "from": "modules/mobile/widget-push.ts",
-      "names": [
-        "widgetPushWaiting",
-        "expandWidgetMarks",
-        "forget",
-        "flushWidgetPushes",
-        "outcome"
-      ],
-      "to": [
         "modules/mobile/widget-push-flush.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Cut verbatim out of modules/mobile/widget-push.ts into modules/mobile/widget-push-flush.ts (redirects.json) so modules/notifications/push.ts need not load mobile-devices.ts; widget-push.ts re-exports the file, and deviceIdentity and openWidgetToken come from ./device-identity.ts and ./widget-token.ts. Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Port an upstream SQL change into the query; the column names are the SQL's. The flush is cut verbatim into modules/mobile/widget-push-flush.ts (redirects.json); widget-push.ts re-exports it, and modules/notifications/push.ts imports the leaf directly. Device identity and token handling come from device-identity.ts and widget-token.ts."
     },
     {
       "from": "modules/mobile/device-session.ts",
@@ -10239,7 +10214,7 @@
         "setPageAliases"
       ],
       "to": [
-        "modules/documents/page-aliases.ts"
+        "modules/document-model/page-aliases.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -10289,7 +10264,7 @@
         "trashPageTree"
       ],
       "to": [
-        "modules/documents/page-trash.ts"
+        "modules/documents/page-trash-tree.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); Raw: the WITH RECURSIVE sub-tree read in trashPageTree. Port an upstream SQL change into the query; the column names are the SQL's. trashPageTree is cut verbatim into modules/documents/page-trash-tree.ts (redirects.json), which pauses workflow pages through pauseWorkflow of modules/workflows/run-control.ts (the store's trashWorkflows loop, whose hasWorkflowRecord check stands in modules/workflows/workflow-exists.ts, loaded with import() as before) instead of loading the workflow store; page-trash.ts re-exports trashPageTree."
     },
@@ -21438,6 +21413,55 @@
         "modules/platform/data-steps-registry.ts"
       ],
       "note": "Storage, PostgreSQL restore and index setup are supplied together with the required data steps, keeping the driver below the services that use it."
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "names": [
+        "notebookOutline",
+        "writeSheetMeta",
+        "insertSheet",
+        "writeOrder",
+        "createNotebook",
+        "writeOutline"
+      ],
+      "to": [
+        "modules/notebooks/notebook-sheet-store.ts"
+      ],
+      "note": "Drizzle queries for these operations moved with their functions. Port changes to the query builder at the destination."
+    },
+    {
+      "from": "modules/publishing/record-share.ts",
+      "names": [
+        "revokeRecordSharesOfRow",
+        "revokeRecordSharesOfPage"
+      ],
+      "to": [
+        "modules/workspaces/record-share-revoke.ts"
+      ],
+      "note": "Drizzle queries for these operations moved with their functions. Port changes to the query builder at the destination."
+    },
+    {
+      "from": "modules/editor-kit/ui/issue-links.tsx",
+      "names": [
+        "issueLinksVersion",
+        "issueStateOf"
+      ],
+      "to": [
+        "modules/editor-kit/ui/issue-links-store.tsx",
+        "modules/shared/issue-types.ts"
+      ],
+      "note": "Untangle: the batch size is MAX_PREVIEW_URLS of issue-types.ts (the route's limit); issueLinksVersion, its version counter and issueStateOf were used nowhere and are gone; ISSUE_LINK_SCOPE is no longer exported."
+    },
+    {
+      "from": "modules/study/study.ts",
+      "names": [
+        "MAX_OFFLINE_REVIEWS"
+      ],
+      "to": [
+        "modules/study/study-offline.ts",
+        "modules/study/study-review.ts"
+      ],
+      "note": "REVIEWS_PER_CALL sets both the offline batch size and the maximum accepted by reviewsInput."
     }
   ]
 }

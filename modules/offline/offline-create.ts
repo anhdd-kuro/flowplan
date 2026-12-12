@@ -15,7 +15,7 @@
 // or discards it. Pure functions here; the sending is the queue's.
 import type { OfflinePageChange, OfflinePageKind, OfflineUploadChange, QueuedChange } from "./offline-queue";
 import type { Field, Page, Row, View } from "@/modules/shared/types";
-import type { CatalogTemplate } from "@/modules/templates/template-catalog";
+import type { CatalogTemplate } from "@/modules/document-model/template-catalog-types";
 import { databaseKinds, type DatabaseKind } from "@/modules/database-model/database-kinds";
 import { pageKindIcon } from "@/modules/shared/page-kind-icon";
 

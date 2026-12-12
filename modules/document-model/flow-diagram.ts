@@ -18,10 +18,11 @@
 // by a few barycentre sweeps. The SVG is a string (escaped throughout, only
 // presentation attributes – no style="", the CSP forbids it), used by the
 // document block, read-only pages, the print export and the chart view.
+import { MAX_FLOW_UNIT } from "@/modules/shared/flow-unit";
+export { MAX_FLOW_UNIT } from "@/modules/shared/flow-unit";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 
 export const MAX_FLOW_SOURCE = 10_000;
-export const MAX_FLOW_UNIT = 16;
 export const MAX_FLOWS = 200;
 export const MAX_FLOW_NAME = 60;
 export const FLOW_COLORS = ["#4f70d5", "#299287", "#d98a2b", "#8d62bb", "#c26373", "#51849b", "#8c853b", "#2f9e44", "#e0644f", "#1098ad"];
