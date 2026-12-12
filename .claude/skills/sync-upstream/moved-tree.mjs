@@ -9,18 +9,24 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 // The fork itself: its typescript for the parser, its files the redirects point at.
 const FORK = path.resolve(HERE, "../../..");
 const git = (args, opts = {}) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28, ...opts }).trim();
-export const upstreamSources = (rev) => git(["ls-tree", "-r", "--name-only", rev, "--", "lib", "components"]).split("\n").filter(Boolean);
+export const upstreamSources = (rev) => git(["ls-tree", "-rz", "--name-only", rev, "--", "lib", "components"]).split("\0").filter(Boolean);
 
 // A temporary folder with copies of the tools, so the run does not depend on the checkout changing under it.
 export function openScratch() {
   const dir = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
-  for (const f of ["move.mjs", "ts-parse.mjs", "redirect-imports.mjs", "redirects.json"]) copyFileSync(path.join(HERE, f), path.join(dir, f));
-  return { dir, worktrees: [] };
+  try {
+    for (const f of ["move.mjs", "ts-parse.mjs", "redirect-imports.mjs", "redirects.json", "modules.json"]) copyFileSync(path.join(HERE, f), path.join(dir, f));
+    return { dir, worktrees: [] };
+  } catch (error) {
+    rmSync(dir, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 export function closeScratch(scratch) {
@@ -35,12 +41,12 @@ export function closeScratch(scratch) {
 // The move of one revision, as a commit in a scratch worktree. Throws with the mover's output when it fails.
 // Returns { sha, moverOut (stdout of move.mjs: its warnings), redirected (stdout of redirect-imports.mjs) }.
 export function movedCommit(rev, name, scratch) {
-  const assigned = JSON.parse(readFileSync(path.join(HERE, "modules.json"), "utf8"));
+  const assigned = JSON.parse(readFileSync(path.join(scratch.dir, "modules.json"), "utf8"));
   const dir = path.join(scratch.dir, name);
   git(["worktree", "add", "--quiet", "--detach", dir, rev]);
   scratch.worktrees.push(dir);
   // The tool refuses map entries for files a tree does not have (app/: the CSS modules.json names).
-  const tracked = new Set([...upstreamSources(rev), ...git(["ls-tree", "--name-only", rev, "--", "app/"]).split("\n")]);
+  const tracked = new Set(git(["ls-tree", "-rz", "--name-only", rev, "--", "lib", "components", "app"]).split("\0"));
   const map = path.join(scratch.dir, `${name}.json`);
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   let moverOut;

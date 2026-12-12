@@ -98,6 +98,15 @@ const analyze = (extra: Record<string, unknown> = {}): Item[] =>
   analyzeFile({ file: "lib/journal-extras.ts", status: "M", forkFile: FROM, baseDecls: parsed.get("base"), tipDecls: parsed.get("tip"), hunks, fork: forkNames(), redirects: REDIRECTS, ...extra });
 const byName = (items: Item[]): Record<string, Item> => Object.fromEntries(items.map((i) => [i.declaration, i]));
 
+test("independent rewrites preserve every destination and note once", () => {
+  const rule = { from: FROM, to: FROM, names: ["journalTitle"], note: "SQL." };
+  const rewrites = [rule, { ...rule, to: [FROM, TO], note: "Permissions." }, rule];
+  const item = byName(analyze({ rewrites })).journalTitle;
+  assert.equal(item.category, "rewritten");
+  assert.equal(item.to, `${FROM}, ${TO}`);
+  assert.equal(item.note, "SQL. Permissions.");
+});
+
 test("parseHunks reads -U0 hunks with omitted counts", () => {
   assert.deepEqual(
     hunks.map((h: { oldStart: number; oldCount: number; newStart: number; newCount: number }) => [h.oldStart, h.oldCount, h.newStart, h.newCount]),
@@ -845,4 +854,41 @@ test("class tokens in class attribute selectors, CSS escapes and @scope preludes
   assert.deepEqual(classesOf(".sm\\:p-2"), ["sm:p-2"]);
   const [scoped] = cssRulesOf("@scope (.html-viewer-frame) {\n  .child { gap: 0; }\n}\n");
   assert.deepEqual(scoped.classes, ["child", "html-viewer-frame"]);
+});
+
+test("each configured split sends a change to the actual declaration, including wrappers and re-exports", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const conf = (name: string) => JSON.parse(readFileSync(`.claude/skills/sync-upstream/${name}.json`, "utf8"));
+  const redirects: { from: string; to: string; implementation?: string; names: string[]; importers?: string[] }[] = conf("redirects").redirects;
+  const rewrites = conf("rewrites").rewrites;
+  const targets = new Set(redirects.map((r) => r.implementation ?? r.to));
+  const files = parseFiles([...targets].map((file) => ({ file, id: file, text: readFileSync(file, "utf8") })));
+  const fork = { names: (file: string) => files.has(file) ? namesIn(files.get(file)) : null };
+  const seen = new Set<string>();
+  for (const { from, to, implementation = to, names, importers } of redirects) {
+    assert.ok(existsSync(to), to);
+    for (const importer of importers ?? []) assert.ok(existsSync(importer), importer);
+    for (const name of names) {
+      const key = `${from}#${name}`;
+      assert.ok(!seen.has(key), `duplicate redirect for ${key}`);
+      seen.add(key);
+      assert.ok(fork.names(implementation)?.has(name), `${key} missing in ${implementation}`);
+      // Probe the classifier too. A stale rewrite takes precedence even when
+      // the redirect itself points at a file that contains the declaration.
+      const decls = [{ key: name, names: [name], ranges: [[1, 1]], nodes: [] }];
+      const hunks = [{ oldStart: 1, newStart: 1, oldCount: 1, newCount: 1, text: "@@ -1 +1 @@" }];
+      const [hit] = analyzeFile({ file: from, forkFile: from, status: "M", baseDecls: decls, tipDecls: decls, hunks, fork, redirects, rewrites }) as Item[];
+      const destinations = hit.to?.split(", ") ?? (hit.category === "auto" ? [from] : []);
+      assert.ok(destinations.includes(implementation), `${key} classified as ${hit.category} at ${destinations}, expected ${implementation}`);
+    }
+  }
+});
+
+test("sync rejects a misspelled dry run or missing revision before checking the repo", async () => {
+  const { spawnSync } = await import("node:child_process");
+  for (const args of [["--ref", "HEAD", "--dryrun"], ["--dry-run", "--ref"]]) {
+    const result = spawnSync(process.execPath, [".claude/skills/sync-upstream/sync-upstream.mjs", ...args], { encoding: "utf8" });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /usage: sync-upstream/);
+  }
 });

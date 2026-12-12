@@ -3143,7 +3143,6 @@
       "from": "modules/contacts/contacts-io.ts",
       "names": [
         "fieldsOf",
-        "rowPhoto",
         "contactsAsVCards",
         "importVCards",
         "contactCard"
@@ -3156,9 +3155,6 @@
     {
       "from": "modules/contacts/contacts-ldap.ts",
       "names": [
-        "storedSettings",
-        "saveContactsLdapSettings",
-        "contactsLdapStatus",
         "directoryAccess",
         "listPeople",
         "importContacts",
@@ -3168,11 +3164,20 @@
         "syncContactsSource",
         "writeCells",
         "storePhoto",
-        "storeContactPhoto",
         "syncAllContactSources"
       ],
       "to": [
         "modules/contacts/contacts-ldap.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sourceOus is the fork's helper for the repeated SELECT ous. Raw: directoryAccess's WITH RECURSIVE chain and subscriberEntitled's SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/contacts/contacts-ldap.ts",
+      "names": [
+        "saveContactsLdapSettings"
+      ],
+      "to": [
+        "modules/contacts/contacts-ldap-settings.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sourceOus is the fork's helper for the repeated SELECT ous. Raw: directoryAccess's WITH RECURSIVE chain and subscriberEntitled's SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
     },
@@ -3211,12 +3216,8 @@
         "pageInkVersion",
         "pageInkDocs",
         "copyPageInk",
-        "writeSurface",
         "deleteSurface",
-        "pageInkSearchText",
-        "copyRecordInk",
-        "moveSurfaces",
-        "purgeRecordInk"
+        "pageInkSearchText"
       ],
       "to": [
         "modules/notebooks/page-ink-store.ts"
@@ -3224,9 +3225,21 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: surfaceOf, versionsOf (the WHERE of one surface), versionData (one stored version), INK_UPDATE (the upsert SET of writePageInk and writeSurface; writeSurface adds row_id); the orphan test of purgeRecordInk is a function over an alias of page_ink. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
+      "from": "modules/notebooks/page-ink-store.ts",
+      "names": [
+        "writeSurface",
+        "copyRecordInk",
+        "moveSurfaces",
+        "purgeRecordInk"
+      ],
+      "to": [
+        "modules/document-model/page-ink-surfaces.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: surfaceOf, versionsOf (the WHERE of one surface), versionData (one stored version), INK_UPDATE (the upsert SET of writePageInk and writeSurface; writeSurface adds row_id); the orphan test of purgeRecordInk is a function over an alias of page_ink. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
       "from": "modules/notebooks/ink-export.ts",
       "names": [
-        "surfaceInk",
         "readableRecords"
       ],
       "to": [
@@ -3279,7 +3292,6 @@
       "names": [
         "notebookPictures",
         "PICTURE_TYPES",
-        "pageFileIds",
         "attach",
         "StickerRow",
         "stickerOf",
@@ -3296,8 +3308,7 @@
         "updateTemplate",
         "deleteTemplate",
         "resolvePaperImage",
-        "libraryFile",
-        "imageDataUrls"
+        "libraryFile"
       ],
       "to": [
         "modules/notebooks/notebook-library.ts"
@@ -4152,7 +4163,6 @@
     {
       "from": "modules/page-locks/protected-pages.ts",
       "names": [
-        "spaceProtection",
         "unlockRow",
         "unlockFor",
         "renewUnlock",
@@ -4165,13 +4175,23 @@
         "setSpaceProtection",
         "markSpaceDirty",
         "setPageProtected",
-        "requireProtectionIn",
-        "requireProtectedMovable",
         "keepProtection",
         "protectedLockInfo"
       ],
       "to": [
         "modules/page-locks/protected-pages.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's. spaceProtection, requireProtectionIn and requireProtectedMovable are cut verbatim into modules/workspaces/protected-move.ts (redirects.json), which modules/databases/record-pages.ts and modules/workspaces/subspace-empty.ts import instead of loading this module; this module re-exports the three."
+    },
+    {
+      "from": "modules/page-locks/protected-pages.ts",
+      "names": [
+        "spaceProtection",
+        "requireProtectionIn",
+        "requireProtectedMovable"
+      ],
+      "to": [
+        "modules/workspaces/protected-move.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); protected_at IS NOT NULL (partial index pages_protected) is the literal protectedPages() of page-locks-indexes.ts; requireProtectedMovable keeps the old row type by assertion (space_id string). Raw: spaceRow's and protectedLockInfo's SELECT * FROM spaces (read as a Space), requireReader's SELECT * FROM pages (read as a Page), the statements checkAttempt and attemptsAlert hand to refuseKeeping (text), TREE with markTreeDirty and reindexIfShielded (WITH RECURSIVE). Port an upstream SQL change into the query; the column names are the SQL's. spaceProtection, requireProtectionIn and requireProtectedMovable are cut verbatim into modules/workspaces/protected-move.ts (redirects.json), which modules/databases/record-pages.ts and modules/workspaces/subspace-empty.ts import instead of loading this module; this module re-exports the three."
     },
@@ -4245,10 +4265,8 @@
       "names": [
         "openTemplateDraft",
         "replaceTemplateContent",
-        "purgeTemplateDrafts",
         "pageExists",
-        "templateDraftInfo",
-        "expireTemplateDrafts"
+        "templateDraftInfo"
       ],
       "to": [
         "modules/templates/template-drafts.ts"
@@ -4929,13 +4947,22 @@
       "from": "modules/database-model/ticket-refs.ts",
       "names": [
         "validateTicketPrefix",
-        "claimTicketPrefix",
-        "prefixes",
         "resolveTicket",
         "storedFields"
       ],
       "to": [
         "modules/database-model/ticket-refs.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedFields (new) is the SELECT fields FROM databases of validateTicketPrefix and resolveTicket; the LIKE '%\"type\":\"id\"%' of prefixes is like() with a bound pattern. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/database-model/ticket-refs.ts",
+      "names": [
+        "claimTicketPrefix",
+        "prefixes"
+      ],
+      "to": [
+        "modules/workspaces/ticket-prefixes.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storedFields (new) is the SELECT fields FROM databases of validateTicketPrefix and resolveTicket; the LIKE '%\"type\":\"id\"%' of prefixes is like() with a bound pattern. Nothing stays raw. Port an upstream SQL change into the query."
     },
@@ -5120,7 +5147,6 @@
       "from": "modules/workflows/store.ts",
       "names": [
         "requireWorkflow",
-        "hasWorkflowRecord",
         "storedDraft",
         "saveDraft",
         "syncDraft",
@@ -5143,6 +5169,16 @@
         "modules/workflows/store.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1) and stands in modules/workflows/workflow-exists.ts (redirects.json), which modules/documents/page-trash-tree.ts imports instead of loading the store; this module re-exports it. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/store.ts",
+      "names": [
+        "hasWorkflowRecord"
+      ],
+      "to": [
+        "modules/document-model/workflow-exists.ts"
+      ],
+      "note": "Drizzle: the workflow existence check selects a single row from workflows in the document model."
     },
     {
       "from": "modules/workflows/store.ts",
@@ -5628,8 +5664,6 @@
         "listPageReminders",
         "processPageReminders",
         "reminderPaused",
-        "shiftTaskReminders",
-        "moveRecordReminders",
         "resumePageReminders",
         "STORED"
       ],
@@ -5706,15 +5740,10 @@
       "names": [
         "HookRow",
         "requireOwner",
-        "hookReader",
-        "readerMaySee",
         "createWebhook",
         "updateWebhook",
         "listWebhooks",
         "deleteWebhook",
-        "queueDelivery",
-        "emitWebhook",
-        "mentionWebhook",
         "deliver",
         "deliverAndRecord",
         "deliveryColumns",
@@ -5722,7 +5751,6 @@
         "testWebhook",
         "processDigests",
         "workflowChatHooks",
-        "queueWorkflowMessage",
         "HOOK_ROW",
         "hookOf",
         "deliveries"
@@ -6495,7 +6523,6 @@
       "names": [
         "ChatFileRow",
         "storeChatUpload",
-        "readableChatFile",
         "chatFileAttachable",
         "purge",
         "purgeChatFilesOfMessages",
@@ -6504,6 +6531,16 @@
       ],
       "to": [
         "modules/chat/chat-files.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ChatFileRow is gone (inferred rows), the attachment check is the new helper attached(). Raw: SELECT * FROM chat_channels (a ChatChannel), chatMediaItems (the caller's kindSql fragment and sql.instr) and chatArchiveFiles (every message of a channel as one JSON list parameter). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat-files.ts",
+      "names": [
+        "readableChatFile"
+      ],
+      "to": [
+        "modules/chat/chat-file-read.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ChatFileRow is gone (inferred rows), the attachment check is the new helper attached(). Raw: SELECT * FROM chat_channels (a ChatChannel), chatMediaItems (the caller's kindSql fragment and sql.instr) and chatArchiveFiles (every message of a channel as one JSON list parameter). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -6578,7 +6615,6 @@
         "notifyMessage",
         "reactionsOf",
         "messageViews",
-        "readableText",
         "attach",
         "readState"
       ],
@@ -6586,6 +6622,16 @@
         "modules/chat/chat-messages.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's. Untangle chat: moved to chat-messages.ts and changed: plainExcerpt/readableText replace tokens via replaceTokens; attachFiles/attach became attachableFiles, which checks every file before the message is inserted (a failing file used to leave a message without it); requireRules is requireChannelRules (no alias export); levelOf/readState read the mute through snoozedUntil and the leave through leftPublic; sendMessage logs a failed comms-stats count."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "readableText"
+      ],
+      "to": [
+        "modules/chat/chat-refs.ts"
+      ],
+      "note": "The chat text reader resolves protected references via replaceTokens in chat-refs.ts."
     },
     {
       "from": "modules/chat/chat.ts",
@@ -7484,11 +7530,20 @@
       "names": [
         "moveSubspace",
         "saveSpaceOverview",
-        "spaceCardValues",
-        "emptyIntoParent"
+        "spaceCardValues"
       ],
       "to": [
         "modules/workspaces/subspaces.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/workspaces/protected-move.ts. emptyIntoParent maps the tags and properties of the moved pages through the same registry (mapForeignMeta in modules/api/space-content-steps.ts: moveForeignMeta, then applyMovePlan with the plan \"auto\", in this order), so subspace-empty.ts does not import meta-scope-server."
+    },
+    {
+      "from": "modules/workspaces/subspaces.ts",
+      "names": [
+        "emptyIntoParent"
+      ],
+      "to": [
+        "modules/workspaces/subspace-empty.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); spaceProperty() and setParent() (new) are the repeated page_property_defs check and parent_id/version update. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages; storedDescendants' sql.jsonValues() list). Port an upstream SQL change into the query; the column names are the SQL's. emptyIntoParent is cut verbatim into modules/workspaces/subspace-empty.ts and storedDescendants into modules/workspaces/subspace-descendants.ts (redirects.json); subspaces.ts re-exports both and imports storedDescendants back for its own walks. emptyIntoParent's protected-pages check reads requireProtectedMovable from modules/workspaces/protected-move.ts. emptyIntoParent maps the tags and properties of the moved pages through the same registry (mapForeignMeta in modules/api/space-content-steps.ts: moveForeignMeta, then applyMovePlan with the plan \"auto\", in this order), so subspace-empty.ts does not import meta-scope-server."
     },
@@ -7568,11 +7623,20 @@
     {
       "from": "modules/workspaces/seed.ts",
       "names": [
-        "createPage",
         "ensureWorkspace"
       ],
       "to": [
         "modules/workspaces/seed.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store. createPage sets a notebook and a workflow page up through modules/workspaces/space-content-registry.ts (modules/api/space-content-steps.ts registers createNotebook and createWorkflowRecord there; the data steps and the job worker load it), so page-create.ts imports neither notebooks nor workflows: port an upstream change of those two calls into space-content-steps.ts."
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "names": [
+        "createPage"
+      ],
+      "to": [
+        "modules/workspaces/page-create.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's. createPage reads createWorkflowRecord from modules/workflows/workflow-record.ts directly (redirects.json), not through the workflow store. createPage sets a notebook and a workflow page up through modules/workspaces/space-content-registry.ts (modules/api/space-content-steps.ts registers createNotebook and createWorkflowRecord there; the data steps and the job worker load it), so page-create.ts imports neither notebooks nor workflows: port an upstream change of those two calls into space-content-steps.ts."
     },
@@ -7602,8 +7666,6 @@
     {
       "from": "modules/workspaces/workspace-lifecycle.ts",
       "names": [
-        "revokePage",
-        "purgePages",
         "purgeOne",
         "keepSpaceTemplates",
         "purgeWorkspace",
@@ -7616,6 +7678,17 @@
       ],
       "to": [
         "modules/workspaces/workspace-lifecycle.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's. revokePage and purgePages are cut verbatim into modules/workspaces/page-purge.ts (redirects.json); workspace-lifecycle.ts imports purgePages back, re-exports it and uses revokePage for trashSpace, and no longer imports storedDescendants or emptyIntoParent from ./subspaces.ts but from ./subspace-descendants.ts and ./subspace-empty.ts. duplicateSpace copies its pages through the registration in modules/workspaces/duplicate-pages.ts (modules/documents/page-tree.ts registers duplicatePages there; redirects.json), so the lifecycle need not import page-tree."
+    },
+    {
+      "from": "modules/workspaces/workspace-lifecycle.ts",
+      "names": [
+        "purgePages",
+        "revokePage"
+      ],
+      "to": [
+        "modules/workspaces/page-purge.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (space_trash_pages in modules/workspaces/db-schema, the others in modules/platform/db-schema); pagesOf(), spacesOf() and bumped() (new) are the id lists of a workspace and the version+1 of a space; resource_id IN (pages UNION spaces) is two IN lists joined by OR; the INSERT … SELECT of pending_file_deletions and space_trash_pages are insert().select(); purgePages' database read selects page_id and fields only. Raw: every SELECT * FROM spaces and pages (read as Spaces and Pages), and the deletes over table names from a list (purgePages, removeFromWorkspace). Port an upstream SQL change into the query; the column names are the SQL's. revokePage and purgePages are cut verbatim into modules/workspaces/page-purge.ts (redirects.json); workspace-lifecycle.ts imports purgePages back, re-exports it and uses revokePage for trashSpace, and no longer imports storedDescendants or emptyIntoParent from ./subspaces.ts but from ./subspace-descendants.ts and ./subspace-empty.ts. duplicateSpace copies its pages through the registration in modules/workspaces/duplicate-pages.ts (modules/documents/page-tree.ts registers duplicatePages there; redirects.json), so the lifecycle need not import page-tree."
     },
@@ -7719,7 +7792,6 @@
       "from": "modules/calls/captions.ts",
       "names": [
         "pageSpace",
-        "encryptedContext",
         "switchCaptions",
         "captionChunk",
         "guestCaption"
@@ -7730,9 +7802,18 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: switchCaptions' SELECT * FROM calls (the whole row goes to announce()). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
+      "from": "modules/calls/captions.ts",
+      "names": [
+        "encryptedContext"
+      ],
+      "to": [
+        "modules/calls/captions-state.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: switchCaptions' SELECT * FROM calls (the whole row goes to announce()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
       "from": "modules/calls/call-guest-link.ts",
       "names": [
-        "callLinkOf",
         "linkOfCall",
         "requireModerator",
         "callGuestLink",
@@ -7741,6 +7822,16 @@
       ],
       "to": [
         "modules/calls/call-guest-link.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/call-guest-link.ts",
+      "names": [
+        "callLinkOf"
+      ],
+      "to": [
+        "modules/calls/call-link.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -7807,16 +7898,25 @@
       "from": "modules/calls/page-share.ts",
       "names": [
         "shareOf",
-        "pageShareView",
         "startPageShare",
         "guestLink",
-        "endPageShare",
-        "guestsChanged",
         "guestShareUnlock",
         "shareCandidates"
       ],
       "to": [
         "modules/calls/page-share.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/page-share.ts",
+      "names": [
+        "pageShareView",
+        "endPageShare",
+        "guestsChanged"
+      ],
+      "to": [
+        "modules/calls/page-share-state.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -7851,11 +7951,20 @@
         "callTokenCaller",
         "bindCallToken",
         "refreshCallToken",
-        "callTokenAlive",
-        "revokeCallTokens"
+        "callTokenAlive"
       ],
       "to": [
         "modules/calls/app-tokens.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: callTokenCaller's SELECT * FROM call_app_tokens (the whole row goes to the route handlers). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/calls/app-tokens.ts",
+      "names": [
+        "revokeCallTokens"
+      ],
+      "to": [
+        "modules/calls/app-token-revoke.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: callTokenCaller's SELECT * FROM call_app_tokens (the whole row goes to the route handlers). Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8058,12 +8167,10 @@
     {
       "from": "modules/ai/access.ts",
       "names": [
-        "AccessContext",
         "setAiRule",
         "ruleTitle",
         "aiRules",
-        "setAiBlock",
-        "allAiBlocks"
+        "setAiBlock"
       ],
       "to": [
         "modules/ai/access.ts"
@@ -8071,9 +8178,19 @@
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); PAGE_LITE (new) is the column list of a PageLite. Raw: the whole-row reads SELECT * FROM pages / spaces (AccessContext.visible and rowsReadable, setAiRule, ruleTitle, managedTarget, aiBlockInfo), read as a Page or Space for pageRole, rowRoleResolver, spaceRole and canManageSpace. Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
+      "from": "modules/ai/access.ts",
+      "names": [
+        "AccessContext",
+        "allAiBlocks"
+      ],
+      "to": [
+        "modules/ai/access-read.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); PAGE_LITE (new) is the column list of a PageLite. Raw: the whole-row reads SELECT * FROM pages / spaces (AccessContext.visible and rowsReadable, setAiRule, ruleTitle, managedTarget, aiBlockInfo), read as a Page or Space for pageRole, rowRoleResolver, spaceRole and canManageSpace. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
       "from": "modules/ai/settings.ts",
       "names": [
-        "instanceRow",
         "saveInstanceRow",
         "setUserAiPolicy",
         "aiAllowedUsers",
@@ -8083,6 +8200,16 @@
       ],
       "to": [
         "modules/ai/settings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_instance and ai_user_policy in modules/ai/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/ai/settings.ts",
+      "names": [
+        "instanceRow"
+      ],
+      "to": [
+        "modules/instance/ai-instance-settings.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ai_instance and ai_user_policy in modules/ai/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -8501,13 +8628,31 @@
         "auditExport",
         "readSetting",
         "writeSetting",
-        "alertSettingsForAdmin",
         "activeAlerts",
-        "checkHealthAlerts",
-        "sendIncidentAlert"
+        "checkHealthAlerts"
       ],
       "to": [
         "modules/admin/admin-ops.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/instance/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "names": [
+        "sendIncidentAlert"
+      ],
+      "to": [
+        "modules/admin/incident-alert.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/instance/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
+    },
+    {
+      "from": "modules/admin/admin-ops.ts",
+      "names": [
+        "alertSettingsForAdmin"
+      ],
+      "to": [
+        "modules/instance/ops-alerts.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (ops_alerts in modules/admin/db-schema, the others in modules/platform/db-schema); countOf() and claimAlert() (new); the alert claim is ON CONFLICT DO NOTHING counted with changes(). Raw: nothing. Port an upstream SQL change into the query; the column names are the SQL's. readSetting, writeSetting, storedAlerts, deliver and sendSecurityAlert are cut verbatim into modules/instance/ops-alerts.ts (redirects.json); admin-ops.ts imports them back and re-exports alertEvents, AlertEvent and sendSecurityAlert for its remaining callers."
     },
@@ -9467,13 +9612,22 @@
         "bytesPerWorkspace",
         "bootstrap",
         "pageTemplatePayload",
-        "pageContent",
         "runCommand",
         "commandWebhooks",
         "createWorkspaceInner"
       ],
       "to": [
         "modules/api/api.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's. The invite-added push dispatch in runCommand() is repointed to modules/notifications/push-dispatch.ts (dispatchPushNow) in the same afterCommit callback; acceptInvite()'s notifications and their queued push_deliveries are written before it, as before."
+    },
+    {
+      "from": "modules/api/api.ts",
+      "names": [
+        "pageContent"
+      ],
+      "to": [
+        "modules/api/page-data.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), each query in the order of the SQL it replaced; version=version+1 and SUMs stay in sql``. Raw: whole-row reads (SELECT * / p.* / w.*) whose rows reach a response, another module or a permission check; UNION ALL reads; INSERT … SELECT (Drizzle's needs every column); updates whose column is a variable; inserts with NOTIFICATION_FIELDS; WITH RECURSIVE (descendants, pageAncestors); the document.sync read with sql.forUpdate(). Port an upstream SQL change into the query; the column names are the SQL's. The invite-added push dispatch in runCommand() is repointed to modules/notifications/push-dispatch.ts (dispatchPushNow) in the same afterCommit callback; acceptInvite()'s notifications and their queued push_deliveries are written before it, as before."
     },
@@ -9670,15 +9824,24 @@
       "names": [
         "sharedContent",
         "issueKeepLink",
-        "takeKeepToken",
-        "auditEntry",
         "mark",
         "cancelUnconfirmed",
-        "keepConfirmed",
         "runUnconfirmedDeletions"
       ],
       "to": [
         "modules/auth/unconfirmed-deletion.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's. takeKeepToken, keepConfirmed, auditEntry, dropKeepTokens and KEEP_KIND are cut verbatim into modules/auth/unconfirmed-keep.ts (redirects.json); unconfirmed-deletion imports them back and re-exports keepConfirmed and takeKeepToken, and local-auth takes them from the leaf. Port an upstream change to them there."
+    },
+    {
+      "from": "modules/auth/unconfirmed-deletion.ts",
+      "names": [
+        "takeKeepToken",
+        "keepConfirmed",
+        "auditEntry"
+      ],
+      "to": [
+        "modules/auth/unconfirmed-keep.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (unconfirmed_deletions in modules/auth/db-schema, the others in modules/platform/db-schema); the conditional upsert of mark() is onConflictDoUpdate with setWhere, cancel() and dropKeepTokens() are shared, sharedContent's EXISTS are Drizzle subqueries (members o aliased). Raw: candidates() (the dialect's textMs()). Port an upstream SQL change into the query; the column names are the SQL's. takeKeepToken, keepConfirmed, auditEntry, dropKeepTokens and KEEP_KIND are cut verbatim into modules/auth/unconfirmed-keep.ts (redirects.json); unconfirmed-deletion imports them back and re-exports keepConfirmed and takeKeepToken, and local-auth takes them from the leaf. Port an upstream change to them there."
     },
@@ -10494,16 +10657,12 @@
     {
       "from": "modules/documents/page-properties-server.ts",
       "names": [
-        "clashMessage",
         "workspaceTaxonomy",
         "pageInfo",
         "pageMeta",
         "parsePropertyValue",
-        "resolveTag",
-        "autoColor",
         "setPageTags",
         "setPageValue",
-        "pageTagNames",
         "touch",
         "pagePropertiesCommand",
         "pageMetaSearchText",
@@ -10523,6 +10682,19 @@
         "modules/document-model/page-meta-read.ts",
         "modules/document-model/page-property-value.ts",
         "modules/document-model/page-meta-search-text.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); fork helpers nextPosition, tagCount, propertyCount, memberNames, tagNamesOf and renamed (the columns of tag.save, the old CASE WHEN ?=1 decided in code) hold the shared reads. Raw: ORDER BY / name comparisons through the dialect (d().nocase, d().ieq, d().insertIgnore) in workspaceTags, workspaceProperties, contextTags, contextProperties, listTags, scopeClash, tagClash, resolveTag's name lookup and the frontmatter lookups; whole tag, definition, space and page rows (TagRow, DefRow, d.*, t.*, spaceRole, pageRole); the reorder with its table named at run time; the copies of copyPageMeta. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/documents/page-properties-server.ts",
+      "names": [
+        "resolveTag",
+        "pageTagNames",
+        "clashMessage",
+        "autoColor"
+      ],
+      "to": [
+        "modules/databases/tag-resolve.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); fork helpers nextPosition, tagCount, propertyCount, memberNames, tagNamesOf and renamed (the columns of tag.save, the old CASE WHEN ?=1 decided in code) hold the shared reads. Raw: ORDER BY / name comparisons through the dialect (d().nocase, d().ieq, d().insertIgnore) in workspaceTags, workspaceProperties, contextTags, contextProperties, listTags, scopeClash, tagClash, resolveTag's name lookup and the frontmatter lookups; whole tag, definition, space and page rows (TagRow, DefRow, d.*, t.*, spaceRole, pageRole); the reorder with its table named at run time; the copies of copyPageMeta. Port an upstream SQL change into the query; the column names are the SQL's."
     },
@@ -14229,8 +14401,6 @@
         "contactToCells",
         "cellsToContact",
         "contactsPageData",
-        "CONTACT_FIELDS",
-        "ContactKey",
         "ensureOptions"
       ],
       "to": [
@@ -14238,6 +14408,26 @@
         "modules/contacts/contacts-ldap-settings.ts"
       ],
       "note": "Untangle contacts: MISSING_TAGS and NEW_CONTACT_TITLES are missingTags() and newContactTitles(), the German/English pair in German, English and every offered language (LOCALES), so texts written in Japanese are recognised. contactsSetup (a wrapper for one test line) and the re-export of CONTACT_FIELDS are gone; isContactsLayout is inlined into isContactsDatabase; contactName is no longer exported. New: requireContactsPage (page read access, journal PIN, kind), contactFields (the one read of the fields), contactValues (the plain values cellsToContact and contactCard share), fullDate (the one full-date check). cellsToContact builds the card from contactValues; contactsPageData reads the kept fields with keptFields of modules/record-access/contact-writable.ts. ContactKey is in contacts-ldap-settings.ts. ensureOptions reads through contactFields."
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "names": [
+        "CONTACT_FIELDS"
+      ],
+      "to": [
+        "modules/shared/database-setup.ts"
+      ],
+      "note": "The contacts layout imports the shared field IDs through the database setup facade."
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "names": [
+        "ContactKey"
+      ],
+      "to": [
+        "modules/shared/database-setup.ts"
+      ],
+      "note": "ContactKey is defined next to CONTACT_FIELDS in the shared database setup."
     },
     {
       "from": "modules/contacts/contacts-io.ts",
@@ -14597,6 +14787,7 @@
         "MAX_DURATION"
       ],
       "to": [
+        "modules/study/ui/focus-core.tsx",
         "modules/ui/ui/format.ts",
         "modules/document-model/study-content.ts",
         "modules/study/ui/flag-color.ts",
@@ -18757,7 +18948,6 @@
     {
       "from": "modules/journal/ui/journal-parts.tsx",
       "names": [
-        "Tracker",
         "DayEntry",
         "EventSource",
         "DayEvent"
@@ -18766,6 +18956,16 @@
         "modules/journal/journal-extras.ts"
       ],
       "note": "The client uses the server types directly; DayEntry is EntryData."
+    },
+    {
+      "from": "modules/journal/ui/journal-parts.tsx",
+      "names": [
+        "Tracker"
+      ],
+      "to": [
+        "modules/document-model/journal-options.ts"
+      ],
+      "note": "The journal tracker type is inferred from trackerSchema in journal-options.ts."
     },
     {
       "from": "modules/journal/ui/journal-parts.tsx",
@@ -21500,6 +21700,46 @@
         "startMailWorker"
       ],
       "note": "The worker entry supplies the lazy weekly digest callback because digest delivery itself uses mail."
+    },
+    {
+      "from": "modules/databases/ui/apply-template.tsx",
+      "names": [
+        "ApplyMode"
+      ],
+      "to": [
+        "modules/database-model/record-placeholders.ts"
+      ],
+      "note": "ApplyMode is derived from the shared APPLY_MODES array."
+    },
+    {
+      "from": "modules/editor-kit/target.ts",
+      "names": [
+        "Relative"
+      ],
+      "to": [
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "The relative selection type is Y.RelativePosition in the shared position helpers."
+    },
+    {
+      "from": "modules/editor-kit/target.ts",
+      "names": [
+        "sync"
+      ],
+      "to": [
+        "modules/editor-kit/yjs-positions.ts"
+      ],
+      "note": "liveBinding now reads the sync plugin state for editor targets."
+    },
+    {
+      "from": "modules/math/calc-hint-plugin.ts",
+      "names": [
+        "Analysis"
+      ],
+      "to": [
+        "modules/math/calc-hint-plugin.ts"
+      ],
+      "note": "The lazy loader infers the module type from the dynamic import."
     }
   ]
 }

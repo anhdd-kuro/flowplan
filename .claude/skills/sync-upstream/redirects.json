@@ -1,5 +1,5 @@
 {
-  "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`. `packages`: npm packages the fork replaced by a file of its own that keeps their API (`from` the package, `to` the fork file, `note` why); redirect-imports.mjs points every import of the package at that file.",
+  "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`. `packages`: npm packages the fork replaced by a file of its own that keeps their API (`from` the package, `to` the fork file, `note` why); redirect-imports.mjs points every import of the package at that file. Optional implementation is the file where the declaration is maintained if imports point to a wrapper or re-export instead.",
   "redirects": [
     {
       "from": "modules/search/ui/collection-view.tsx",
@@ -160,7 +160,7 @@
       ]
     },
     {
-      "from": "modules/document-model/page-properties.ts",
+      "from": "modules/shared/page-properties.ts",
       "to": "modules/shared/fold-name.ts",
       "names": [
         "foldName"
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "from": "modules/document-model/page-properties.ts",
+      "from": "modules/shared/page-properties.ts",
       "to": "modules/shared/tag-field.ts",
       "names": [
         "isTagField"
@@ -916,7 +916,6 @@
       "from": "modules/chat/chat.ts",
       "to": "modules/chat/chat-messages.ts",
       "names": [
-        "userName",
         "reactionEmoji",
         "cipherText",
         "messageText",
@@ -941,6 +940,14 @@
         "messageViews",
         "messageView"
       ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-messages.ts",
+      "names": [
+        "userName"
+      ],
+      "implementation": "modules/chat/chat-refs.ts"
     },
     {
       "from": "modules/chat/chat.ts",
@@ -974,14 +981,16 @@
       "to": "modules/tasks/task-text-max.ts",
       "names": [
         "TASK_TEXT_MAX"
-      ]
+      ],
+      "implementation": "modules/shared/task-text-max.ts"
     },
     {
       "from": "modules/tasks/cross-records.ts",
       "to": "modules/database-model/database-settings-schema.ts",
       "names": [
         "dueField"
-      ]
+      ],
+      "implementation": "modules/shared/done-rule.ts"
     },
     {
       "from": "modules/offline/client-ids.ts",
@@ -1611,7 +1620,8 @@
       "names": [
         "TagChip",
         "TagPicker"
-      ]
+      ],
+      "implementation": "modules/document-model/ui/tag-picker.tsx"
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
@@ -2501,7 +2511,8 @@
       ],
       "importers": [
         "modules/workspaces/workspace-lifecycle.ts"
-      ]
+      ],
+      "implementation": "modules/documents/page-tree.ts"
     },
     {
       "from": "modules/page-locks/protected-pages.ts",
@@ -2774,14 +2785,25 @@
         "databaseSetup",
         "defaultFields",
         "defaultViews",
-        "flashcardsSetup",
+        "flashcardsSetup"
+      ],
+      "importers": [
+        "modules/documents/page-tree.ts",
+        "modules/workflows/store.ts"
+      ]
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "to": "modules/workspaces/page-create.ts",
+      "names": [
         "databaseKinds",
         "DatabaseKind"
       ],
       "importers": [
         "modules/documents/page-tree.ts",
         "modules/workflows/store.ts"
-      ]
+      ],
+      "implementation": "modules/shared/database-kinds.ts"
     },
     {
       "from": "modules/mobile/mobile-widgets.ts",
@@ -3395,7 +3417,8 @@
       ],
       "importers": [
         "modules/databases/record-to-page.ts"
-      ]
+      ],
+      "implementation": "modules/documents/page-properties-server.ts"
     },
     {
       "from": "modules/workflows/automations.ts",
@@ -3407,7 +3430,8 @@
         "modules/databases/database-operations.ts",
         "modules/databases/row-order-server.ts",
         "modules/databases/row-schedule.ts"
-      ]
+      ],
+      "implementation": "modules/workflows/automations.ts"
     },
     {
       "from": "modules/workflows/automations.ts",
@@ -3418,7 +3442,8 @@
       "importers": [
         "modules/databases/page-to-record.ts",
         "modules/databases/row-transfer.ts"
-      ]
+      ],
+      "implementation": "modules/workflows/automations.ts"
     },
     {
       "from": "modules/tasks/doc-tasks.ts",
@@ -3428,7 +3453,8 @@
       ],
       "importers": [
         "modules/databases/row-trash.ts"
-      ]
+      ],
+      "implementation": "modules/tasks/doc-tasks.ts"
     },
     {
       "from": "modules/documents/page-trash-tree.ts",
@@ -3449,7 +3475,8 @@
       ],
       "importers": [
         "modules/databases/record-pages.ts"
-      ]
+      ],
+      "implementation": "modules/documents/meta-scope-server.ts"
     },
     {
       "from": "modules/search/search-index.ts",
@@ -3567,7 +3594,8 @@
         "modules/files/file-trash.ts",
         "modules/files/image-placeholders.ts",
         "modules/files/media-library.ts"
-      ]
+      ],
+      "implementation": "modules/databases/row-files.ts"
     },
     {
       "from": "modules/databases/row-files.ts",
@@ -3636,7 +3664,8 @@
       ],
       "importers": [
         "modules/workspaces/page-share.ts"
-      ]
+      ],
+      "implementation": "modules/notifications/mail.ts"
     },
     {
       "from": "modules/auth/ui/integration-settings.tsx",
@@ -5157,6 +5186,56 @@
       "names": [
         "deviceIdentity"
       ]
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "to": "modules/chat/chat-refs.ts",
+      "names": [
+        "readableText"
+      ],
+      "importers": [
+        "modules/chat/chat-settings.ts"
+      ]
+    },
+    {
+      "from": "modules/databases/ui/apply-template.tsx",
+      "to": "modules/database-model/record-placeholders.ts",
+      "names": [
+        "ApplyMode"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/settings/ui/admin/monitoring-comms.tsx",
+      "to": "modules/settings/ui/admin/monitoring-parts.tsx",
+      "names": [
+        "TONE_ICON"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/settings/ui/user/about.tsx",
+      "to": "modules/settings/ui/diagnostics-copy.tsx",
+      "names": [
+        "noSubscribe"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/templates/ui/template-draft-bar.tsx",
+      "to": "modules/templates/template-drafts.ts",
+      "names": [
+        "TemplateDraftInfo"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/study/study-cards.ts",
+      "to": "modules/study/study-personal.ts",
+      "names": [
+        "zoneInput"
+      ],
+      "importers": []
     }
   ],
   "packages": [

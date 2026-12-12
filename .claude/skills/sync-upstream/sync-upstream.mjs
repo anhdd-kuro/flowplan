@@ -28,14 +28,24 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { portList, render } from "./port-list.mjs";
+import { fileURLToPath } from "node:url";
+import { forkPathOf, portList, render, upstreamCss } from "./port-list.mjs";
 import { compareWarnings } from "./move.mjs";
 import { closeScratch, movedCommit, openScratch, upstreamSources as sources } from "./moved-tree.mjs";
 
 const argv = process.argv.slice(2);
-const dry = argv.includes("--dry-run");
-const ref = argv.includes("--ref") ? argv[argv.indexOf("--ref") + 1] : "upstream/main";
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+let dry = false;
+let ref;
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === "--dry-run") dry = true;
+  else if (argv[i] === "--ref" && !ref && argv[i + 1] && !argv[i + 1].startsWith("-")) ref = argv[++i];
+  else {
+    console.error("usage: sync-upstream.mjs [--ref <revision>] [--dry-run]");
+    process.exit(2);
+  }
+}
+ref ??= "upstream/main";
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const git = (args, opts = {}) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28, ...opts }).trim();
 const die = (msg) => {
   console.error(`sync-upstream: ${msg}`);
@@ -43,29 +53,31 @@ const die = (msg) => {
 };
 
 if (git(["status", "--porcelain", "--untracked-files=no"])) die("the working tree has uncommitted changes");
-const tip = git(["rev-parse", ref]);
-const base = git(["merge-base", "HEAD", tip]);
+const head = git(["rev-parse", "HEAD"]);
+const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]);
+const tip = git(["rev-parse", "--verify", "--end-of-options", `${ref}^{commit}`]);
+const base = git(["merge-base", head, tip]);
 if (base === tip) {
   console.log(`sync-upstream: ${ref} is already merged`);
   process.exit(0);
 }
 
 const assigned = JSON.parse(readFileSync(path.join(HERE, "modules.json"), "utf8"));
-// app/*.css that lib/ or components/ import is a component's style sheet: it moves with the component.
-let cssImports = "";
+// Use the same folder rules and imported CSS detection as the port list.
+// A failed classification must never be treated as a clean merge.
+const importedCss = upstreamCss(tip);
+const missing = [...sources(tip), ...importedCss].filter((file) => forkPathOf(file, assigned, importedCss).unmapped);
+let report;
 try {
-  cssImports = git(["grep", "-hoE", `import[[:space:]]+["'][^"']*app/[^"'/]+\\.css["']`, tip, "--", "lib", "components"]);
-} catch {} // no match
-const css = [...new Set([...cssImports.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]))];
-const missing = [...sources(tip).filter((f) => f.split("/").length === 2), ...css].filter((f) => !assigned[f]);
-if (missing.length) die(`add these upstream files to .claude/skills/sync-upstream/modules.json first:\n  ${missing.join("\n  ")}`);
-
-// What to port by hand (port-list.mjs): the counts and every item the merge does not carry.
-try {
-  console.log(render(portList({ from: base, to: tip }), { skipAuto: true }));
+  report = portList({ from: base, to: tip, importedCss });
 } catch (e) {
-  console.error(`sync-upstream: the port list failed: ${e.message}`);
+  die(`the port list failed: ${e.message}`);
 }
+for (const item of report.items) {
+  if (item.category === "unmapped" && !missing.includes(item.file)) missing.push(item.file);
+}
+if (missing.length) die(`map these upstream paths in modules.json or move.mjs first:\n  ${missing.join("\n  ")}`);
+console.log(render(report, { skipAuto: true }));
 
 const scratch = openScratch();
 const moverOut = {}; // name → stdout of move.mjs (its warnings)
@@ -87,8 +99,9 @@ try {
   for (const line of compareWarnings(moverOut.base, moverOut.tip)) console.log(`sync-upstream: ${line}`);
   let out;
   try {
-    out = git(["merge-tree", "--write-tree", "--name-only", `--merge-base=${movedBase}`, "HEAD", movedTip]);
+    out = git(["merge-tree", "--write-tree", "--name-only", `--merge-base=${movedBase}`, head, movedTip]);
   } catch (e) {
+    if (e.status !== 1 || !e.stdout) throw e;
     console.error(`sync-upstream: conflicts – nothing was changed.\n${e.stdout}`);
     console.error(`Resolve them by hand in a worktree (the commits stay in the object store until gc):\n  git merge-tree --write-tree --merge-base=${movedBase} HEAD ${movedTip}\n  moved base ${movedBase}\n  moved tip  ${movedTip}`);
     code = 1;
@@ -96,11 +109,14 @@ try {
   }
   if (out) {
     const tree = out.split("\n")[0];
-    const count = git(["rev-list", "--count", `${base}..${tip}`]);
+    const count = report.commits;
     console.log(`sync-upstream: ${count} upstream commits (${base.slice(0, 8)}..${tip.slice(0, 8)}) merge without conflicts`);
     if (!dry) {
+      if (git(["rev-parse", "HEAD"]) !== head || git(["rev-parse", "--abbrev-ref", "HEAD"]) !== branch || git(["status", "--porcelain", "--untracked-files=no"])) {
+        throw new Error("checkout changed while preparing the merge; run sync again");
+      }
       const message = `Merge ${ref} (${tip.slice(0, 8)}) into the modules layout\n\n${count} upstream commits, moved with .claude/skills/sync-upstream/move.mjs\nbefore the three-way merge (.claude/skills/sync-upstream/sync-upstream.mjs).\n\nUpstream-Reviewed: ${tip}\n\nCo-Authored-By: anhdd-kuro <13819766+anhdd-kuro@users.noreply.github.com>\nCo-Authored-By: Claude <noreply@anthropic.com>`;
-      const commit = git(["commit-tree", tree, "-p", "HEAD", "-p", tip, "-m", message]);
+      const commit = git(["commit-tree", tree, "-p", head, "-p", tip, "-m", message]);
       git(["merge", "--ff-only", commit]);
       console.log(`sync-upstream: ${commit.slice(0, 8)} – run pnpm install and the checks now`);
       // Mirror branch: one commit per sync with the moved upstream tip as its tree (the moved base first, on the first sync),

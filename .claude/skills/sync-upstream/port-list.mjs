@@ -186,8 +186,18 @@ function identifiers(node, out = new Set()) {
 }
 
 // ---------------------------------------------------------------- classification
+// One declaration can have several independent ports (for example SQL and
+// permissions). Preserve each note and destination, in configuration order.
+function rewriteOf(rules, name) {
+  const matches = rules.filter((r) => r.names.includes(name));
+  if (!matches.length) return null;
+  const to = [...new Set(matches.flatMap((r) => r.to))].join(", ");
+  const note = [...new Set(matches.map((r) => r.note))].join(" ");
+  return { category: "rewritten", to, note };
+}
+
 // One upstream code file (status A, M or D). fork.names(path) → Set of top-level names at HEAD, or null (no such file).
-/** @param {{ file: string, status: string, forkFile: string, baseDecls?: any[], tipDecls?: any[], hunks: any[], fork: { names: (p: string) => Set<string> | null }, redirects?: { from: string, to: string, names: string[] }[], rewrites?: { from: string, to: string | string[], names: string[], note: string }[] }} input */
+/** @param {{ file: string, status: string, forkFile: string, baseDecls?: any[], tipDecls?: any[], hunks: any[], fork: { names: (p: string) => Set<string> | null }, redirects?: { from: string, to: string, implementation?: string, names: string[] }[], rewrites?: { from: string, to: string | string[], names: string[], note: string }[] }} input */
 export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls = [], hunks, fork, redirects = [], rewrites = [] }) {
   const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
   if (status === "A") return [item("auto", { declaration: "(new file)", kind: "added" })];
@@ -196,18 +206,19 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
   const own = fork.names(forkFile);
   // Where a name of this file lives in the fork, when not in forkFile.
   const whereIs = (name) => {
-    const rw = rewritten.find((r) => r.names.includes(name));
-    if (rw) return { category: "rewritten", to: [rw.to].flat().join(", "), note: rw.note };
+    const rw = rewriteOf(rewritten, name);
+    if (rw) return rw;
     const rd = splits.find((r) => r.names.includes(name));
     if (rd) {
       // Moved, then re-implemented at its destination (rewrites.json keys it by the destination).
-      const there = rewrites.find((r) => r.from === rd.to && r.names.includes(name));
-      if (there) return { category: "rewritten", to: [there.to].flat().join(", "), note: there.note };
-      return { category: "moved", to: rd.to };
+      // A wrapper changes the import path without moving the implementation.
+      const destination = rd.implementation ?? rd.to;
+      if (destination === forkFile) return null;
+      return rewriteOf(rewrites.filter((r) => r.from === destination), name) ?? { category: "moved", to: destination };
     }
     if (own?.has(name)) return null;
     // A private helper moved along with the exports: absent here, present in a destination.
-    for (const r of [...splits, ...rewritten]) for (const to of [r.to].flat()) if (fork.names(to)?.has(name)) return { category: "moved", to, derived: true };
+    for (const r of [...splits, ...rewritten]) for (const to of [r.implementation ?? r.to].flat()) if (fork.names(to)?.has(name)) return { category: "moved", to, derived: true };
     return null;
   };
   const named = tipDecls.filter((d) => d.key !== "default");
@@ -234,8 +245,8 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
     const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
     if (c.key === MODULE_SCOPE) {
       // Top-level statements the fork re-implemented: rewrites.json names them "(module scope)".
-      const rw = rewritten.find((r) => r.names.includes(MODULE_SCOPE));
-      items.push(rw ? item("rewritten", { ...decl, to: [rw.to].flat().join(", "), note: rw.note }) : item(own ? "auto" : "gone", decl));
+      const rw = rewriteOf(rewritten, MODULE_SCOPE);
+      items.push(rw ? item("rewritten", { ...decl, to: rw.to, note: rw.note }) : item(own ? "auto" : "gone", decl));
       continue;
     }
     const w = c.names.map(whereIs).find(Boolean);
@@ -278,6 +289,7 @@ export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRule
 
 // ---------------------------------------------------------------- the report
 function blobs(specs, cwd) {
+  if (!specs.length) return new Map();
   const out = execFileSync("git", ["cat-file", "--batch"], { cwd, input: specs.map((s) => `${s}\n`).join(""), maxBuffer: 1 << 30 });
   const map = new Map();
   let i = 0;
@@ -295,7 +307,6 @@ function blobs(specs, cwd) {
   return map;
 }
 
-const readJson = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : fallback);
 
 export function lastReviewed(repo = process.cwd()) {
   const body = git(["log", "-1", "--grep=^Upstream-Reviewed:", "--format=%B", "HEAD"], repo);
@@ -304,22 +315,29 @@ export function lastReviewed(repo = process.cwd()) {
   return sha;
 }
 
-export function portList({ from, to = "upstream/main", repo = process.cwd() } = {}) {
+export function upstreamCss(to, top = process.cwd()) {
+  let cssGrep = "";
+  try {
+    cssGrep = git(["grep", "-hoE", `import[[:space:]]+["'][^"']*app/[^"'/]+\\.css["']`, to, "--", "lib", "components"], top);
+  } catch (error) {
+    if (error.status !== 1) throw error; // git grep exits 1 for no match.
+  }
+  return new Set([...cssGrep.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]));
+}
+
+export function portList({ from, to = "upstream/main", repo = process.cwd(), importedCss } = {}) {
   const top = git(["rev-parse", "--show-toplevel"], repo).trim();
   from = git(["rev-parse", "--verify", `${from ?? lastReviewed(top)}^{commit}`], top).trim();
   to = git(["rev-parse", "--verify", `${to}^{commit}`], top).trim();
   const commits = Number(git(["rev-list", "--count", `${from}..${to}`], top).trim());
   const report = { from, to, commits, counts: Object.fromEntries(CATEGORIES.map((c) => [c, 0])), items: [] };
   if (!commits) return report;
-  const conf = (name, fallback) => readJson(path.join(top, ".claude/skills/sync-upstream", name), fallback);
-  const assigned = conf("modules.json", {});
-  const redirects = conf("redirects.json", { redirects: [] }).redirects;
-  const rewrites = conf("rewrites.json", { rewrites: [] }).rewrites;
-  let cssGrep = "";
-  try {
-    cssGrep = git(["grep", "-hoE", `import[[:space:]]+["'][^"']*app/[^"'/]+\\.css["']`, to, "--", "lib", "components"], top);
-  } catch {} // no match
-  const cssImported = new Set([...cssGrep.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]));
+  // Missing records must not turn manual ports into automatic merges.
+  const conf = (name) => JSON.parse(readFileSync(path.join(top, ".claude/skills/sync-upstream", name), "utf8"));
+  const assigned = conf("modules.json");
+  const { redirects } = conf("redirects.json");
+  const { rewrites } = conf("rewrites.json");
+  const cssImported = importedCss ?? upstreamCss(to, top);
   const changed = git(["-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", from, to], top)
     .split("\n").filter(Boolean).map((l) => l.split("\t")).map(([status, file]) => ({ status, file }));
   for (const c of changed) c.where = forkPathOf(c.file, assigned, cssImported);
@@ -330,12 +348,19 @@ export function portList({ from, to = "upstream/main", repo = process.cwd() } = 
   const diffed = [...code, ...sheets];
   const hunks = diffed.length ? parseHunks(git(["--literal-pathspecs", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", from, to, "--", ...diffed.map((c) => c.file)], top)) : new Map();
   const content = blobs(diffed.flatMap((c) => [`${from}:${c.file}`, `${to}:${c.file}`]), top);
-  const forkFiles = [...new Set([...code.map((c) => c.where.path), ...[...redirects, ...rewrites].flatMap((r) => [r.to].flat())])].filter((p) => CODE.test(p) && existsSync(path.join(top, p)));
+  // Only changed origins and their destinations can be consulted by whereIs().
+  const origins = new Set(code.map((c) => c.where.path));
+  const needed = new Set(origins);
+  for (const r of [...redirects, ...rewrites]) {
+    if (origins.has(r.from)) for (const dest of [r.implementation ?? r.to].flat()) needed.add(dest);
+  }
+  const forkFiles = [...needed].filter((p) => CODE.test(p) && existsSync(path.join(top, p)));
   const parsed = parseFiles([
     ...code.flatMap((c) => [[`b:${c.file}`, content.get(`${from}:${c.file}`)], [`t:${c.file}`, content.get(`${to}:${c.file}`)]].filter(([, text]) => text != null).map(([id, text]) => ({ id, file: c.file, text }))),
     ...forkFiles.map((p) => ({ id: `f:${p}`, file: p, text: readFileSync(path.join(top, p), "utf8") })),
   ]);
-  const fork = { names: (p) => (parsed.has(`f:${p}`) ? new Set(parsed.get(`f:${p}`).flatMap((d) => d.names)) : null) };
+  const forkNames = new Map(forkFiles.map((file) => [file, new Set(parsed.get("f:" + file).flatMap((d) => d.names))]));
+  const fork = { names: (file) => forkNames.get(file) ?? null };
   for (const { status, file, where } of changed) {
     if (where.unmapped) {
       report.items.push({ category: "unmapped", file, status, note: where.unmapped });

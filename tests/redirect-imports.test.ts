@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { exportsOf, redirect, redirectPackages } from "../.claude/skills/sync-upstream/redirect-imports.mjs";
+import { compileRedirects, exportsOf, redirect, redirectPackages } from "../.claude/skills/sync-upstream/redirect-imports.mjs";
 
 const PACKAGES = [{ from: "@radix-ui/react-dropdown-menu", to: "modules/ui/ui/dropdown-menu.tsx" }];
 
@@ -267,4 +267,26 @@ test("redirects.json lists the dropdown menu package and its fork file exists", 
   const entry = map.packages.find((p) => p.from === "@radix-ui/react-dropdown-menu");
   assert.equal(entry?.to, "modules/ui/ui/dropdown-menu.tsx");
   assert.ok(readFileSync(entry!.to, "utf8").includes("@base-ui/react/menu"));
+});
+
+test("compiled redirects follow ordered hops, keep importer scope and avoid importing the destination into itself", () => {
+  const rules = [
+    { from: "modules/a/source.ts", to: "modules/b/facade.ts", names: ["item"] },
+    { from: "modules/b/facade.ts", to: "modules/c/leaf.ts", names: ["item"], importers: ["modules/x/listed.ts"] },
+  ];
+  const run = compileRedirects(rules);
+  const input = 'import { item } from "../a/source";';
+  assert.equal(run("modules/x/listed.ts", input).text, 'import { item } from "@/modules/c/leaf";');
+  assert.equal(run("modules/x/other.ts", input).text, 'import { item } from "@/modules/b/facade";');
+  assert.equal(run("modules/b/facade.ts", input).text, input);
+  assert.equal(run("modules/x/listed.ts", input).notes.length, 2);
+  assert.equal(compileRedirects([...rules].reverse())("modules/x/listed.ts", input).text, 'import { item } from "@/modules/b/facade";');
+});
+
+test("the moved page properties imports use the actual upstream module", () => {
+  const redirects = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")).redirects;
+  const source = 'import { foldName, isTagField } from "@/modules/shared/page-properties";';
+  const { text } = redirect("modules/search/collections.ts", source, redirects);
+  assert.match(text, /foldName \} from "@\/modules\/shared\/fold-name"/);
+  assert.match(text, /isTagField \} from "@\/modules\/shared\/tag-field"/);
 });

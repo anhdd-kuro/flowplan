@@ -49,7 +49,7 @@ import { walk, withSourceFile } from "./ts-parse.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (name, def) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : def);
-const HERE = path.dirname(new URL(import.meta.url).pathname);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(opt("--repo", process.cwd()));
 const MAP = path.resolve(opt("--map", path.join(HERE, "redirects.json")));
 const DRY = argv.includes("--dry-run");
@@ -175,62 +175,87 @@ export function redirectPackages(file, text, packages = [], exported = exportsOf
   return { text: last ? out + text.slice(last) : text, notes };
 }
 
-export function redirect(file, text, redirects, packages = []) {
-  const swapped = redirectPackages(file, text, packages);
-  let out = swapped.text;
-  const notes = [...swapped.notes];
-  for (const { from, to, names, importers } of redirects) {
-    const moved = new Set(names);
+// Compile once per tree. Look up only paths mentioned by this file, including
+// possible next hops. Preserve map order: one split may feed a later one.
+export function compileRedirects(redirects, packages = []) {
+  const bySource = new Map();
+  const rules = redirects.map(({ from, to, names, importers }, index) => {
+    if (importers !== undefined && (!Array.isArray(importers) || importers.some((i) => typeof i !== "string")))
+      throw new Error(`redirects.json: importers of ${from} → ${to} must be an array of fork paths`);
     const fromStem = strip(from), toStem = strip(to);
-    if (strip(file) === fromStem || !out.includes(path.posix.basename(fromStem))) continue;
-    // Optional importer allow-list (fork paths; absent = every importer,
-    // the historical behaviour). A file it does not list is left alone
-    // entirely – no rewrite and no CHECK BY HAND note, because the
-    // facade's re-export is exactly what it imports at HEAD.
-    if (importers !== undefined) {
-      if (!Array.isArray(importers) || importers.some((i) => typeof i !== "string"))
-        throw new Error(`redirects.json: importers of ${from} → ${to} must be an array of fork paths`);
-      if (!importers.some((i) => strip(i) === strip(file))) continue;
-    }
+    if (!bySource.has(fromStem)) bySource.set(fromStem, []);
+    bySource.get(fromStem).push(index);
     const re = new RegExp(
       `(^[ \\t]*)(import\\s+(?:type\\s+)?\\{|(?:const|let)\\s*\\{)([^}]*)(\\}\\s*(?:from\\s*|=\\s*await\\s+import\\s*\\(\\s*))(["'])([^"'\\n]*${esc(path.posix.basename(fromStem))}(?:\\.[a-z]+)?)\\5(\\s*\\)?;?)`,
       "gm",
     );
-    out = out.replace(re, (whole, indent, open, list, close, q, spec, tail) => {
-      if (strip(target(file, spec) ?? "") !== fromStem) return whole;
-      const parts = list.split(",").map((s) => s.trim()).filter(Boolean);
-      const go = parts.filter((p) => moved.has(nameOf(p)));
-      if (!go.length || /\.\.\./.test(list)) return whole;
-      const stay = parts.filter((p) => !moved.has(nameOf(p)));
-      const multi = list.includes("\n");
-      const inner = multi ? (list.match(/\n([ \t]*)\S/)?.[1] ?? `${indent}  `) : "";
-      const build = (group, sp) => {
-        let o = open, g = group;
-        if (/^import\s+\{$/.test(open) && g.every((n) => /^type\s/.test(n))) {
-          o = "import type {";
-          g = g.map((n) => n.replace(/^type\s+/, ""));
-        }
-        const body = multi ? `\n${g.map((n) => `${inner}${n},`).join("\n")}\n${indent}` : ` ${g.join(", ")} `;
-        return `${indent}${o}${body}${close}${q}${sp}${q}${tail}`;
-      };
-      notes.push(`${file}: ${go.map(nameOf).join(", ")} → ${to}`);
-      const next = build(go, specFor(file, toStem) + (spec.match(/\.(tsx?|mjs|js)$/)?.[0] ?? ""));
-      return stay.length ? `${build(stay, spec)}\n${next}` : next;
-    });
-    // Forms left as they are (namespace imports, re-exports, require(),
-    // import("…").Type, a rest element): named for a look by hand when the
-    // file also mentions a moved name.
-    const handled = [];
-    for (const m of out.matchAll(re)) if (!/\.\.\./.test(m[3])) handled.push([m.index, m.index + m[0].length]);
     const any = new RegExp(`(["'])([^"'\\n]*${esc(path.posix.basename(fromStem))}(?:\\.[a-z]+)?)\\1`, "g");
-    for (const m of out.matchAll(any)) {
-      if (strip(target(file, m[2]) ?? "") !== fromStem || handled.some(([a, b]) => m.index >= a && m.index < b)) continue;
-      const used = names.filter((n) => new RegExp(`\\b${esc(n)}\\b`).test(out));
-      if (used.length) notes.push(`${file}: CHECK BY HAND – ${m[2]} is referenced in a form that is not rewritten, and ${used.join(", ")} moved to ${to}`);
-      break;
+    return { from, to, fromStem, toStem, names, moved: new Set(names), allowed: importers && new Set(importers.map(strip)), re, any };
+  });
+  return (file, text) => {
+    const swapped = redirectPackages(file, text, packages);
+    const pending = new Set();
+    const selected = new Set();
+    const self = strip(file);
+    for (const m of swapped.text.matchAll(/["']([.@][^"'\n]*)(?=["'])/g)) {
+      const spec = target(file, m[1]);
+      if (spec) pending.add(strip(spec));
     }
+    for (const stem of pending) {
+      if (stem === self) continue;
+      for (const i of bySource.get(stem) ?? []) {
+        const rule = rules[i];
+        if (rule.toStem === self || (rule.allowed && !rule.allowed.has(self))) continue;
+        selected.add(i);
+        pending.add(rule.toStem);
+      }
+    }
+    let out = swapped.text;
+    for (const i of [...selected].sort((a, b) => a - b)) {
+      out = applyRule(file, out, rules[i], swapped.notes);
+    }
+    return { text: out, notes: swapped.notes };
+  };
+}
+
+export function redirect(file, text, redirects, packages = []) {
+  return compileRedirects(redirects, packages)(file, text);
+}
+
+function applyRule(file, out, { fromStem, toStem, to, names, moved, re, any }, notes) {
+  out = out.replace(re, (whole, indent, open, list, close, q, spec, tail) => {
+    if (strip(target(file, spec) ?? "") !== fromStem) return whole;
+    const parts = list.split(",").map((s) => s.trim()).filter(Boolean);
+    const go = parts.filter((p) => moved.has(nameOf(p)));
+    if (!go.length || /\.\.\./.test(list)) return whole;
+    const stay = parts.filter((p) => !moved.has(nameOf(p)));
+    const multi = list.includes("\n");
+    const inner = multi ? (list.match(/\n([ \t]*)\S/)?.[1] ?? `${indent}  `) : "";
+    const build = (group, sp) => {
+      let o = open, g = group;
+      if (/^import\s+\{$/.test(open) && g.every((n) => /^type\s/.test(n))) {
+        o = "import type {";
+        g = g.map((n) => n.replace(/^type\s+/, ""));
+      }
+      const body = multi ? `\n${g.map((n) => `${inner}${n},`).join("\n")}\n${indent}` : ` ${g.join(", ")} `;
+      return `${indent}${o}${body}${close}${q}${sp}${q}${tail}`;
+    };
+    notes.push(`${file}: ${go.map(nameOf).join(", ")} → ${to}`);
+    const next = build(go, specFor(file, toStem) + (spec.match(/\.(tsx?|mjs|js)$/)?.[0] ?? ""));
+    return stay.length ? `${build(stay, spec)}\n${next}` : next;
+  });
+  // Forms left as they are (namespace imports, re-exports, require(),
+  // import("…").Type, a rest element): named for a look by hand when the
+  // file also mentions a moved name.
+  const handled = [];
+  for (const m of out.matchAll(re)) if (!/\.\.\./.test(m[3])) handled.push([m.index, m.index + m[0].length]);
+  for (const m of out.matchAll(any)) {
+    if (strip(target(file, m[2]) ?? "") !== fromStem || handled.some(([a, b]) => m.index >= a && m.index < b)) continue;
+    const used = names.filter((n) => new RegExp(`\\b${esc(n)}\\b`).test(out));
+    if (used.length) notes.push(`${file}: CHECK BY HAND – ${m[2]} is referenced in a form that is not rewritten, and ${used.join(", ")} moved to ${to}`);
+    break;
   }
-  return { text: out, notes };
+  return out;
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
@@ -241,6 +266,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     .filter(Boolean)
     // tests/redirect-imports.test.ts and tests/no-radix.test.ts: their fixtures are such import lines.
     .filter((f) => !/(^|\/)node_modules\/|^tests\/fixtures\/|^tests\/(redirect-imports|no-radix)\.test\.ts$/.test(f));
+  const redirectFile = compileRedirects(redirects, packages);
   let changed = 0;
   for (const f of files) {
     let text;
@@ -249,7 +275,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     } catch {
       continue;
     }
-    const r = redirect(f, text, redirects, packages);
+    const r = redirectFile(f, text);
     for (const n of r.notes) console.log(`  ${n}`);
     if (r.text === text) continue;
     changed++;
