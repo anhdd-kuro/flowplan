@@ -2,8 +2,8 @@
 // Password and end date of a share link or a publication
 // (modules/publishing/share-access.ts): the state as small badges, changes in two editors
 // the share dialog unfolds (modules/publishing/ui/share-dialog.tsx).
-import { clockOptions } from "@/modules/ui/clock";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { CalendarBlank, LockSimple } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -19,7 +19,7 @@ export function localInputValue(ms: number | null | undefined) {
 }
 export const fromLocalInput = (value: string) => (value ? new Date(value).getTime() : null);
 export const formatExpiry = (ms: number) =>
-  new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+  displayDateTime(new Date(ms));
 
 export function ProtectionChips({ password, expiresAt }: { password: boolean; expiresAt: number | null }) {
   const t = useT();
@@ -80,7 +80,7 @@ export function PasswordEditor({
   return (
     <div className="field-group protection-field">
       {password ? t("Neues Passwort", "New password") : t("Passwort", "Password")}
-      <span className="protection-row">
+      <span className="protection-row flex flex-wrap items-center gap-fixed-6">
         <input
           type="password"
           autoComplete="new-password"
@@ -123,8 +123,8 @@ export function ExpiryEditor({
   return (
     <div className="field-group protection-field">
       {t("Läuft ab am", "Expires on")}
-      <span className="protection-row">
-        <input
+      <span className="protection-row flex flex-wrap items-center gap-fixed-6">
+        <DatePart
           type="datetime-local"
           aria-label={t(`Ablaufdatum für ${label}`, `Expiry date for ${label}`)}
           value={value}

@@ -4,6 +4,7 @@
 // period as CSV or JSON.
 import { useMemo, useState } from "react";
 import { DownloadSimple, ListChecks, MagnifyingGlass } from "@phosphor-icons/react";
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
@@ -61,13 +62,13 @@ export default function AuditSection() {
         {t(`Hier stehen die letzten ${entries.length} Einträge; ältere enthält der Export.`, `The latest ${entries.length} entries are shown here; the export holds older ones.`)}
       </AdminStatus>
       <section className="admin-list-card" aria-labelledby="admin-audit-title">
-        <header className="admin-users-head">
+        <header className="admin-users-head flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)]">
           <h2 id="admin-audit-title">
             {t("Letzte Änderungen", "Latest changes")} <span className="muted">· {filtered ? `${shown.length} / ${entries.length}` : entries.length}</span>
           </h2>
         </header>
-        <div className="admin-filters" role="group" aria-label={t("Filter", "Filter")}>
-          <span className="admin-search">
+        <div className="admin-filters flex flex-wrap items-center gap-fixed-8" role="group" aria-label={t("Filter", "Filter")}>
+          <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
             <MagnifyingGlass size={16} aria-hidden />
             <input
               type="search"
@@ -124,17 +125,17 @@ export default function AuditSection() {
               render: (a) =>
                 // An account an administrator created (#433): with its address.
                 a.action === "admin.createAccount" ? (
-                  <span className="admin-break">
+                  <span className="admin-break wrap-anywhere [word-break:break-word]">
                     {t("Konto angelegt", "Account created")}: {a.detail} <code>{a.action}</code>
                   </span>
                 ) : unconfirmedLabels[a.action] ? (
                   // Accounts with an unconfirmed address (#436): each step with its account.
-                  <span className="admin-break">
+                  <span className="admin-break wrap-anywhere [word-break:break-word]">
                     {unconfirmedLabels[a.action]}
                     {a.detail ? `: ${a.detail}` : ""} <code>{a.action}</code>
                   </span>
                 ) : (
-                  <code className="admin-break">{a.action}</code>
+                  <code className="admin-break wrap-anywhere [word-break:break-word]">{a.action}</code>
                 ),
             },
             {
@@ -145,7 +146,7 @@ export default function AuditSection() {
             {
               key: "when",
               header: t("Zeitpunkt", "Time"),
-              render: (a) => <span className="admin-nowrap">{auditTime(a.created_at)}</span>,
+              render: (a) => <span className="admin-nowrap whitespace-nowrap">{auditTime(a.created_at)}</span>,
             },
             {
               key: "resource",
@@ -156,7 +157,7 @@ export default function AuditSection() {
           ]}
         />
         {shown.length > limit && (
-          <div className="admin-more">
+          <div className="admin-more flex justify-center p-fixed-12 [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
             <button type="button" className="button" onClick={() => setLimit(limit + PAGE)}>
               {t(`Weitere anzeigen (${shown.length - limit})`, `Show more (${shown.length - limit})`)}
             </button>
@@ -187,10 +188,10 @@ function AuditExport() {
       description={t("Das ganze Protokoll eines Zeitraums. Leer = von Anfang an bzw. bis heute.", "The whole log of a period. Empty = from the start or until today.")}
     >
       <SettingRow id="audit-from" label={t("Von (UTC)", "From (UTC)")}>
-        <input id="audit-from" className="control-md" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+        <DatePart id="audit-from" className="control-md" type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
       </SettingRow>
       <SettingRow id="audit-to" label={t("Bis (UTC)", "To (UTC)")}>
-        <input id="audit-to" className="control-md" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+        <DatePart id="audit-to" className="control-md" type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
       </SettingRow>
       <SettingRow label={t("Format", "Format")} description={t("CSV mit Semikolons (für Excel) oder JSON.", "CSV with semicolons (for Excel) or JSON.")}>
         <a className="button" href={href("csv")} download>

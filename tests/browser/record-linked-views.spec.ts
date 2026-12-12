@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { fixedToolbarTest } from "./fixed-toolbar";
+import { expect } from "@playwright/test";
 
-test("record documents embed linked database views", async ({
+fixedToolbarTest("record documents embed linked database views", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];

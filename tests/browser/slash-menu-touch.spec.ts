@@ -121,6 +121,7 @@ async function expectUsable(page: Page, editor: ReturnType<Page["getByLabel"]>) 
 test("iOS keyboard: the / menu lies in the visible area at the caret and scrolls by touch", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "The keyboard of a touch phone.");
   test.setTimeout(180_000);
+  await page.setViewportSize({ width: 320, height: 844 });
   await fakeIosKeyboard(page);
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -134,7 +135,7 @@ test("iOS keyboard: the / menu lies in the visible area at the caret and scrolls
   await page.goto(`/#page=${created.id}`);
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   await expect(editor).toBeVisible();
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await page.waitForTimeout(300);
   if (await welcome.isVisible()) {
     await page.keyboard.press("Escape");
@@ -149,6 +150,9 @@ test("iOS keyboard: the / menu lies in the visible area at the caret and scrolls
   await expect(page.locator(".app-shell")).toHaveClass(/keyboard-open/);
   await page.keyboard.type("/");
   await expectUsable(page, editor);
+  const bounds = await menu.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(8);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320 - 8);
   // A tap on an entry still chooses it.
   await menu.getByRole("option", { name: /Überschrift 1/ }).tap();
   await expect(menu).toHaveCount(0);
@@ -195,7 +199,7 @@ test("toolbar \"+\": the block menu with its search field scrolls by touch while
   await page.goto(`/#page=${created.id}`);
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   await expect(editor).toBeVisible();
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await page.waitForTimeout(300);
   if (await welcome.isVisible()) {
     await page.keyboard.press("Escape");

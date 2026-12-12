@@ -48,7 +48,7 @@ export function CommsCard() {
           <h2 id="chat-calls-title">{t("Chat & Anrufe", "Chat & calls")}</h2>
           <p>{t("Was gerade läuft und wie es sich entwickelt – nur Zahlen, nie Namen oder Inhalte.", "What runs now and how it develops – numbers only, never names or content.")}</p>
         </div>
-        <div className="setting-group-actions">
+        <div className="setting-group-actions flex flex-wrap gap-fixed-8">
           <LiveBadge state={live.state} label={live.updatedAt ? t(`aktualisiert ${clock(live.updatedAt)}`, `updated ${clock(live.updatedAt)}`) : undefined} />
         </div>
       </header>
@@ -150,7 +150,7 @@ function LiveNumbers({ s }: { s: CommsStats }) {
   const t = useT();
   const l = s.live;
   return (
-    <div className="ai-stats-totals" role="group" aria-label={t("Jetzt", "Now")}>
+    <div className="ai-stats-totals display-grid grid-cols-stats gap-y-fixed-12 gap-x-fixed-16" role="group" aria-label={t("Jetzt", "Now")}>
       <Kpi label={t("Laufende Anrufe", "Running calls")} value={num(l.calls)} note={l.calls ? t(`${num(l.peerToPeer)} Peer-to-Peer · ${num(l.mediaServer)} über den Medienserver`, `${num(l.peerToPeer)} peer to peer · ${num(l.mediaServer)} through the media server`) : undefined} />
       <Kpi label={t("Personen in Anrufen", "People in calls")} value={num(l.people)} note={l.guests ? t(`davon ${num(l.guests)} Gäste`, `of which ${num(l.guests)} guests`) : undefined} />
       <Kpi label={t("Aufzeichnungen laufen", "Recordings running")} value={num(l.recordings)} note={l.recordingBytes ? t(`${bytes(l.recordingBytes)} gespeichert`, `${bytes(l.recordingBytes)} stored`) : undefined} />
@@ -185,7 +185,7 @@ function History({ s, range }: { s: CommsStats; range: CommsRange }) {
   );
   return (
     <>
-      <div className="ai-stats-totals mt-3" role="group" aria-label={t(`Summe, ${span}`, `Total, ${span}`)}>
+      <div className="ai-stats-totals display-grid grid-cols-stats gap-y-fixed-12 gap-x-fixed-16 mt-3" role="group" aria-label={t(`Summe, ${span}`, `Total, ${span}`)}>
         <Kpi label={t("Anrufe", "Calls")} value={num(tot.calls)} note={span} />
         <Kpi label={t("Gesprächsminuten", "Call minutes")} value={compact(tot.minutes)} note={tot.calls ? t(`im Mittel ${num(tot.minutes / tot.calls, 0)} Min.`, `${num(tot.minutes / tot.calls, 0)} min on average`) : undefined} />
         <Kpi label={t("Personen je Anruf", "People per call")} value={tot.avgSize === null ? "–" : num(tot.avgSize, 1)} note={tot.guests ? t(`${num(tot.guests)} Gäste`, `${num(tot.guests)} guests`) : t("im Mittel, größte Zahl gleichzeitig", "on average, most at once")} />

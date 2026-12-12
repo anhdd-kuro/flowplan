@@ -6,11 +6,11 @@
 import { ListSkeleton, SettingsSkeleton } from "@/modules/ui/ui/skeleton";
 import { PageSkeleton } from "@/modules/ui/ui/ui";
 
-export function RoutePendingPlaceholder() {
+export function RoutePendingPlaceholder({ inlineIcon }: { inlineIcon: boolean }) {
   return (
     <div className="route-pending">
       <div className="route-pending-page page-content">
-        <PageSkeleton />
+        <PageSkeleton inlineIcon={inlineIcon} />
       </div>
       <div className="route-pending-settings settings-loading">
         <SettingsSkeleton />

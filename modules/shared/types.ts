@@ -463,6 +463,7 @@ export type Bootstrap = {
   sampleSpace?: { spaceId: string; name: string; pages: number; trashed: boolean; createdAt: number } | null;
   instance?: {
     name: string;
+    displayTimeZone?: string | null;
     announcement: string;
     // Banners to click away once (modules/admin/instance-banners.ts).
     banners?: import("@/modules/shared/banner-types").Banner[];

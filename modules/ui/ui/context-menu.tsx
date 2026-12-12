@@ -62,7 +62,7 @@ export function ContextMenu({ x, y, label, items, onClose }: { x: number; y: num
           >
             {item.icon}
             <span>{item.label}</span>
-            {item.hint && <span className="dropdown-item-hint">{item.hint}</span>}
+            {item.hint && <span className="dropdown-item-hint ml-auto pl-fixed-16 text-muted-foreground [font-size:var(--text-xs)] [font-variant-numeric:tabular-nums] whitespace-nowrap">{item.hint}</span>}
           </button>
         ),
       )}

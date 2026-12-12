@@ -71,7 +71,7 @@ export function TemplateDraftBar({
   }
   return (
     <>
-      <div className="page-review-banner template-draft-bar" role="status">
+      <div className="page-review-banner flex flex-wrap items-center gap-y-fixed-8 gap-x-fixed-10 mt-0 mx-0 mb-fixed-16 py-fixed-8 pr-fixed-10 pl-fixed-12 bg-draft text-md template-draft-bar" role="status">
         <SquaresFour aria-hidden />
         <span>
           {draft.deleted

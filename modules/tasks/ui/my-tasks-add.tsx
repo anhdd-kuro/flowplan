@@ -11,10 +11,10 @@
 // #1024: the due date the text names ("morgen", "Freitag 15:00", or the
 // first day of a repeat) shows as a 📅 chip before the 🔁 and 🔔 ones
 // (modules/tasks/task-draft-due.ts).
+import { displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MagnifyingGlass, Plus, Tray } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { clockOptions } from "@/modules/ui/clock";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { ChipPopover } from "@/modules/ui/ui/chip-popover";
 import { dueLabel, dueState } from "@/modules/document-model/task-due";
@@ -223,19 +223,9 @@ export function MyTasksAdd({
     const found = draftDue(draft, { today: now, locale });
     if (!found) return "";
     const days = Math.round((Date.parse(`${found.date}T00:00:00Z`) - Date.parse(`${now}T00:00:00Z`)) / 864e5);
-    const date = new Date(`${found.date}T00:00:00Z`).toLocaleDateString(locale, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      ...(found.date.slice(0, 4) === now.slice(0, 4) ? {} : { year: "numeric" }),
-      timeZone: "UTC",
-    });
+    const date = displayWeekdayDate(new Date(`${found.date}T00:00:00Z`), locale, "short", "UTC");
     const relative = days === 0 ? t("Heute", "Today") : days === 1 ? t("Morgen", "Tomorrow") : "";
-    let time = "";
-    if (found.time) {
-      const [h, m] = found.time.split(":").map(Number);
-      time = ` ${new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit", timeZone: "UTC" }))}`;
-    }
+    const time = found.time ? ` ${found.time}` : "";
     return `${relative ? `${relative}, ` : ""}${date}${time}`;
   }, [draft, locale, t]);
   // #973: the reminder the text asks for, shown as a chip before saving.
@@ -244,8 +234,8 @@ export function MyTasksAdd({
     if (!found) return "";
     const at = reminderLocalDate(found.wall, 0);
     if (!at) return "";
-    const time = at.toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" }));
-    return found.wall.slice(0, 10) === today() ? time : `${at.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" })} ${time}`;
+    const time = displayTime(at);
+    return found.wall.slice(0, 10) === today() ? time : `${displayWeekdayDate(at, locale, "short")} ${time}`;
   }, [draft, locale]);
   // #978: the repeat the text names ("jeden Montag"), shown as a chip
   // before saving – a database's record counts from its date, without
@@ -443,7 +433,7 @@ export function MyTasksAdd({
     <>
       {personal.canAdd && (
         <form
-          className={`my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 ${compact ? "mb-2" : "mb-3"} py-0 pr-1.5 pl-3 border border-border rounded-md bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 ${compact ? "[&_input]:py-2 [&_input]:text-md" : "[&_input]:py-[0.6875rem] [&_input]:text-base"} [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:shadow-off`}
+          className={`my-tasks-add relative display-grid grid-cols-[auto_1fr_auto] items-center gap-x-2.5 gap-y-1 mt-0 mx-0 ${compact ? "mb-2" : "mb-3"} py-0 pr-1.5 pl-3 border border-border rounded-control bg-surface text-muted-foreground focus-within:border-primary focus-within:shadow-field-glow [&_input]:min-w-0 ${compact ? "[&_input]:py-2 [&_input]:text-md" : "[&_input]:py-[0.6875rem] [&_input]:text-base"} [&_input]:px-0 [&_input]:[border:0] [&_input]:[outline:0] [&_input]:[background:transparent] [&_input]:text-foreground [&_input]:shadow-off`}
           // The hint shows while there is text: not on focus alone, which
           // would move the filter below away from a click that blurs the field.
           data-typing={draft.length > 0 || undefined}
@@ -560,7 +550,7 @@ export function MyTasksAdd({
                       id={`my-tasks-similar-${index}`}
                       role="option"
                       aria-selected={index === similarActive}
-                      className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-h-9 py-1.5 px-2 rounded-[0.4375rem] cursor-pointer hover-any:bg-hover aria-selected:bg-hover aria-selected:outline-2 aria-selected:outline-primary aria-selected:-outline-offset-2"
+                      className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-h-9 py-1.5 px-2 rounded-control cursor-pointer hover-any:bg-hover aria-selected:bg-hover aria-selected:outline-2 aria-selected:outline-primary aria-selected:-outline-offset-2"
                       // The field keeps the focus.
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => show(entry.key)}

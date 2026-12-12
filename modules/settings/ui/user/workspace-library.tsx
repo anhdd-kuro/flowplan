@@ -90,7 +90,7 @@ export function WorkspaceLibrarySettings() {
       {asking && (
         <Modal sheet open title={label} onClose={() => setAsking(null)}>
           <form
-            className="ws-library-confirm"
+            className="ws-library-confirm [display:grid] gap-fixed-12"
             onSubmit={(e) => {
               e.preventDefault();
               save({ library: true, hidden: asking });

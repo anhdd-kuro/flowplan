@@ -78,7 +78,9 @@ test("guests on edit links get changes at once and see members' cursors, and mem
         if (body.presence) seen.carried++;
       }
     });
-    await guest.keyboard.press("End");
+    // End can scroll the document on macOS. Put the caret after the
+    // first paragraph's text, independent of platform and line wrapping.
+    await editor.locator("p").first().evaluate((line) => window.getSelection()!.collapse(line, line.childNodes.length));
     for (const char of " neu") {
       await guest.keyboard.type(char);
       await guest.waitForTimeout(400);

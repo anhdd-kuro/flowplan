@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, exist
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
+import { hasGitHttpBackend } from "./helpers/git-http-backend";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-git-export-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -88,11 +89,10 @@ test("a chosen page that went to the trash drops out of the choice instead of bl
 });
 
 // A Git server for the test, in a process of its own (needs git's
-// http-backend, which comes with git on Linux).
-const backend = "/usr/lib/git-core/git-http-backend";
+// http-backend).
 const repos = mkdtempSync(join(tmpdir(), "flowplan-git-remote-"));
 let port = 0;
-if (existsSync(backend)) {
+if (hasGitHttpBackend) {
   execFileSync("git", ["init", "--bare", "-q", "-b", "main", join(repos, "notes.git")]);
   execFileSync("git", ["config", "--file", join(repos, "notes.git", "config"), "http.receivepack", "true"]);
   const gitServer = spawn(process.execPath, [join(import.meta.dirname, "helpers", "git-http-server.mjs"), repos, "secret-token"]);
@@ -100,7 +100,7 @@ if (existsSync(backend)) {
   after(() => gitServer.kill());
 }
 
-test("exports are pushed to Git, and changes made there come back", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("exports are pushed to Git, and changes made there come back", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   // https only in production; the test server speaks http on localhost.
   process.env.EXPORT_GIT_URL = `http://127.0.0.1:${port}/notes.git`;
   process.env.EXPORT_GIT_TOKEN = "secret-token";
@@ -138,7 +138,7 @@ test("exports are pushed to Git, and changes made there come back", { skip: !exi
   assert.match(log, /Flowplan export/);
 });
 
-test("a repository cannot read server files or reach pages it was not given", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("a repository cannot read server files or reach pages it was not given", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   const other = String((await act({ action: "page.create", spaceId: space, title: "Nicht exportiert", kind: "document" })).id);
   await write(other, "<p>Bleibt so.</p>");
   const otherDb = String((await act({ action: "page.create", spaceId: space, title: "Andere Datenbank", kind: "database" })).id);

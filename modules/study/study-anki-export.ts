@@ -190,7 +190,7 @@ export async function buildAnkiPackage(deckName: string, notes: AnkiExportNote[]
     const db = new DatabaseSync(path);
     try {
       db.exec(SCHEMA);
-      const name = deckName.replace(/::+/g, ":").trim() || "Flowplan";
+      const name = deckName.replace(/::+/g, ":").trim() || "K-Note";
       // Ids are milliseconds in Anki; models and decks get their own range.
       const baseId = now - (now % 1000);
       const decks: Record<string, unknown> = { 1: deckJson(1, "Default", now) };

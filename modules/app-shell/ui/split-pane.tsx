@@ -17,11 +17,13 @@
 // narrow screens. Loaded on demand with the first split view or page in
 // the middle; the share's hook and the drop zones at the edges stay in the
 // shell (modules/app-shell/ui/split-edge.tsx).
+import { cn } from "@/modules/ui/cn";
 import dynamic from "next/dynamic";
 import { PageCardDocument } from "@/modules/documents/ui/page-card-lazy";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
 import { api, ApiError, PageSkeleton, reportError } from "@/modules/ui/ui/ui";
 import type { DatabaseData } from "@/modules/database-model/database-data";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
@@ -108,7 +110,7 @@ export function SplitDivider({
   const limits = measure();
   return (
     <div
-      className={`split-divider${stacked ? " stacked" : ""}${className ? ` ${className}` : ""}`}
+      className={`split-divider${stacked ? " stacked" : ""} ${cn("flex-[0_0_theme(--spacing-fixed-8)] touch-none", className)}`}
       style={style}
       role="separator"
       aria-orientation={stacked ? "horizontal" : "vertical"}
@@ -311,6 +313,7 @@ export function SplitPane({
     },
     [mutate],
   );
+  const iconPlace = usePageIconPref();
   const page = data?.page || pages.find((p) => p.id === pageId);
   // Read-only while its kind is switched off for the instance (#386).
   const kindOff = !!data && featureModules().off.some((m) => m === (data.page.journal_date ? "journal" : PAGE_KIND_MODULE[data.page.kind]));
@@ -383,8 +386,8 @@ export function SplitPane({
     </>
   );
   let body: React.ReactNode;
-  if (failed) body = <div className="loading-content">{t("Seite nicht verfügbar.", "Page not available.")}</div>;
-  else if (!data) body = <PageSkeleton kind={page?.kind === "database" ? "database" : "document"} />;
+  if (failed) body = <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Seite nicht verfügbar.", "Page not available.")}</div>;
+  else if (!data) body = <PageSkeleton knownTitle={page?.title} inlineIcon={iconPlace === "inline"} cover={!!page?.cover} kind={page?.kind === "database" ? "database" : "document"} />;
   // Locked (#950, a journal PIN): the lock screen, whatever the kind – a
   // locked database comes without its rows.
   else if (data.locked?.protected) body = <ProtectedLockScreen info={data.locked.protected} onUnlocked={reload} />;
@@ -479,7 +482,7 @@ export function SplitPane({
     );
   else
     body = (
-      <div className="split-unsupported">
+      <div className="split-unsupported justify-items-start gap-fixed-12">
         <p>{t("Diese Seite lässt sich nur in der Hauptansicht öffnen.", "This page can only be opened in the main view.")}</p>
         <button type="button" className="button" onClick={() => onOpenMain(pageId)}>
           {t("In der Hauptansicht öffnen", "Open in the main view")}
@@ -500,7 +503,7 @@ export function SplitPane({
         {/* The same layout and classes as the main frame's page (#652). */}
         <div className={`page-layout${boardFull ? " board-full" : ""}`}>
           {!data ? (
-            <article className="page-content">
+            <article className={page ? pageContentClass(page, { fullWidth: showsFullWidth(page.full_width, allPagesWide), blockRoom: page.kind === "document" && !page.locked }) : "page-content"}>
               <ViewBoundary key={pageId}>{body}</ViewBoundary>
             </article>
           ) : (
@@ -559,7 +562,7 @@ export function SplitUnsupported({
     <section className="split-pane" aria-label={t(`Geteilte Ansicht: ${title}`, `Split view: ${title}`)}>
       {tabBar}
       <div className="split-pane-scroll" id={panelId} role="tabpanel">
-        <div className="page-content split-unsupported">
+        <div className="page-content split-unsupported justify-items-start gap-fixed-12">
           <p>
             {stacked
               ? t(`„${title}“ lässt sich nur in der oberen Ansicht zeigen.`, `“${title}” can only be shown in the top view.`)

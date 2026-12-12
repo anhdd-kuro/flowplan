@@ -46,7 +46,7 @@ export function PageIconPicker({
           image={{ pageId: page.id, images }}
           onRemove={hasOwnIcon(page.icon) ? () => void choose("") : undefined}
         >
-          <label className="icon-size">
+          <label className="icon-size flex flex-row items-center gap-fixed-8 m-[theme(--spacing-fixed-8)_0]">
             {t("Größe", "Size")}
             <Select
               aria-label={t("Symbolgröße", "Icon size")}

@@ -271,8 +271,8 @@ export function CalendarWizard({
         setDone(
           <DoneView onDone={() => void close()}>
             {t(
-              `Die Termine (${ok.events}) erscheinen in der Tagesleiste von „${journal}“ – Flowplan holt sie höchstens alle ${ICS_REFRESH_MIN} Minuten neu. Ändern oder entfernen kannst du den Link in den Journal-Einstellungen unter „Termine aus“.`,
-              `The events (${ok.events}) appear in the day bar of “${journal}” – Flowplan fetches them again at most every ${ICS_REFRESH_MIN} minutes. Change or remove the link in the journal settings under “Appointments from”.`,
+              `Die Termine (${ok.events}) erscheinen in der Tagesleiste von „${journal}“ – K-Note holt sie höchstens alle ${ICS_REFRESH_MIN} Minuten neu. Ändern oder entfernen kannst du den Link in den Journal-Einstellungen unter „Termine aus“.`,
+              `The events (${ok.events}) appear in the day bar of “${journal}” – K-Note fetches them again at most every ${ICS_REFRESH_MIN} minutes. Change or remove the link in the journal settings under “Appointments from”.`,
             )}
           </DoneView>,
         );
@@ -309,8 +309,8 @@ export function CalendarWizard({
       <DoneView onDone={() => void close()} failed={first}>
         {first
           ? t(
-              `Verbunden – die erste Synchronisierung ist fehlgeschlagen. Flowplan versucht es alle ${SYNC_INTERVAL_MIN} Minuten wieder; den Stand siehst du in der Datenbank unter „Kalender-Sync“.`,
-              `Connected – the first sync failed. Flowplan tries again every ${SYNC_INTERVAL_MIN} minutes; the database's “Calendar sync” shows where it stands.`,
+              `Verbunden – die erste Synchronisierung ist fehlgeschlagen. K-Note versucht es alle ${SYNC_INTERVAL_MIN} Minuten wieder; den Stand siehst du in der Datenbank unter „Kalender-Sync“.`,
+              `Connected – the first sync failed. K-Note tries again every ${SYNC_INTERVAL_MIN} minutes; the database's “Calendar sync” shows where it stands.`,
             )
           : t(
               `Verbunden und synchronisiert. Ab jetzt alle ${SYNC_INTERVAL_MIN} Minuten in beide Richtungen; beenden kannst du es in der Datenbank unter „Kalender-Sync“ oder in den Einstellungen.`,
@@ -370,11 +370,11 @@ export function CalendarWizard({
       aside={current !== "summary" && current !== "kind" ? <Choices draft={draft} journals={journals} databases={databases} status={status} connected={connected} calendars={draft.kind === "caldav" ? (connected?.calendars ?? null) : calendars} /> : undefined}
       note={
         error || loadError ? (
-          <p className="step-dialog-failed" role="alert">
+          <p className="step-dialog-failed m-0 py-fixed-10 px-fixed-12 bg-danger-soft text-danger text-sm-plus" role="alert">
             {error || loadError}
           </p>
         ) : missing.length ? (
-          <p className="step-dialog-failed" role="alert">
+          <p className="step-dialog-failed m-0 py-fixed-10 px-fixed-12 bg-danger-soft text-danger text-sm-plus" role="alert">
             {[...new Set(missing)].map((p) => problemText(t, p)).join(" ")}
           </p>
         ) : null
@@ -425,27 +425,27 @@ function KindStep({
   return (
     <div className={STEP}>
       <fieldset className="m-0 display-grid min-w-0 gap-2.5 border-0 p-0">
-        <legend className="wizard-hint mb-2.5 p-0">{t("Welche Art von Kalender?", "What kind of calendar?")}</legend>
-        <div className="assistant-tiles wizard-tiles calendar-narrow:grid-cols-1">
+        <legend className="wizard-hint text-secondary-text text-sm-plus leading-body mb-2.5 p-0">{t("Welche Art von Kalender?", "What kind of calendar?")}</legend>
+        <div className="assistant-tiles display-grid gap-fixed-10 wizard-tiles calendar-narrow:grid-cols-1">
           {tiles.map((tile) => {
             const value = tileValue(tile);
             const on = chosen === value;
             return (
-              <label key={value} className="assistant-tile wizard-tile data-disabled:cursor-default data-disabled:opacity-60" data-checked={on || undefined} data-kind={tile.kind} data-disabled={tile.disabled || undefined}>
+              <label key={value} className="assistant-tile relative gap-fixed-10 wizard-tile data-disabled:cursor-default data-disabled:opacity-60" data-checked={on || undefined} data-kind={tile.kind} data-disabled={tile.disabled || undefined}>
                 <input type="radio" name={name} value={value} checked={on} disabled={tile.disabled} onChange={() => choose(tile)} />
                 {icon(tile, on)}
-                <span className="wizard-tile-text">
+                <span className="wizard-tile-text display-grid gap-fixed-2 min-w-0">
                   <span>{tileName(t, tile)}</span>
                   <small>{text(tile)}</small>
                 </span>
-                <span className="assistant-tile-check" aria-hidden>
+                <span className="assistant-tile-check flex" aria-hidden>
                   {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
                 </span>
               </label>
             );
           })}
         </div>
-        {loading && <p className="wizard-hint">{t("Lädt die Konten …", "Loading the accounts …")}</p>}
+        {loading && <p className="wizard-hint text-secondary-text text-sm-plus leading-body">{t("Lädt die Konten …", "Loading the accounts …")}</p>}
       </fieldset>
       {draft.kind === "ics" && !tiles[0]?.disabled && (
         <div className="display-grid gap-2 pt-1">
@@ -466,7 +466,7 @@ function KindStep({
               onChange={(e) => change({ icsUrl: e.target.value })}
             />
           </label>
-          <p id={hint} className="wizard-hint">
+          <p id={hint} className="wizard-hint text-secondary-text text-sm-plus leading-body">
             {t(
               `Z. B. die „Geheime Adresse im iCal-Format“ aus Google Kalender. „Verbinden“ prüft den Link und zeigt die Termine im Journal „${journals.find((j) => j.id === draft.journalId)?.title || journals[0]?.title || ""}“ – „Weiter einrichten“ lässt dich das Journal wählen.`,
               `E.g. the “Secret address in iCal format” from Google Calendar. “Connect” checks the link and shows the events in the journal “${journals.find((j) => j.id === draft.journalId)?.title || journals[0]?.title || ""}” – “Continue setting up” lets you choose the journal.`,
@@ -497,7 +497,7 @@ function IcsStep({ draft, change, busy, tested, onTest, missing }: StepProps & {
           onChange={(e) => change({ icsUrl: e.target.value })}
         />
       </label>
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text text-sm-plus leading-body">
         {t(
           "Google Kalender: Einstellungen des Kalenders → „Geheime Adresse im iCal-Format“. Outlook: Kalender veröffentlichen → ICS-Link. Apple: Kalender teilen → Öffentlicher Kalender. Wer den Link hat, sieht die Termine – teile ihn sonst mit niemandem.",
           "Google Calendar: the calendar's settings → “Secret address in iCal format”. Outlook: publish a calendar → ICS link. Apple: share a calendar → public calendar. Whoever has the link sees the events – share it with nobody else.",
@@ -536,7 +536,7 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
           placeholder="https://cloud.example.org"
           onChange={(e) => change({ server: e.target.value, connectionId: "", calendarId: "" })}
         />
-        <small className="wizard-hint font-normal">
+        <small className="wizard-hint text-secondary-text text-sm-plus leading-body font-normal">
           {t(
             "Die Adresse des Servers genügt meist (z. B. caldav.icloud.com, caldav.fastmail.com, dav.mailbox.org oder deine Nextcloud) – die Kalender werden gesucht.",
             "The server's address is usually enough (e.g. caldav.icloud.com, caldav.fastmail.com, dav.mailbox.org or your Nextcloud) – the calendars are looked up.",
@@ -567,10 +567,10 @@ function CaldavStep({ draft, change, busy, connected, onConnect, missing }: Step
           placeholder={ok ? t("Gespeichert – nur zum Ändern neu eingeben", "Saved – enter again only to change it") : undefined}
           onChange={(e) => change({ password: e.target.value, ...(ok ? {} : { connectionId: "", calendarId: "" }) })}
         />
-        <small className="wizard-hint font-normal">
+        <small className="wizard-hint text-secondary-text text-sm-plus leading-body font-normal">
           {t(
-            "Lege dafür beim Anbieter ein eigenes App-Passwort an (bei iCloud Pflicht). Flowplan speichert es verschlüsselt und nutzt es nur für die Synchronisierung.",
-            "Create an app password of its own for this at your provider (required for iCloud). Flowplan stores it encrypted and only uses it for the sync.",
+            "Lege dafür beim Anbieter ein eigenes App-Passwort an (bei iCloud Pflicht). K-Note speichert es verschlüsselt und nutzt es nur für die Synchronisierung.",
+            "Create an app password of its own for this at your provider (required for iCloud). K-Note stores it encrypted and only uses it for the sync.",
           )}
         </small>
       </label>
@@ -593,13 +593,13 @@ function SignInStep({ kind }: { kind: CalendarDraft["kind"] }) {
   const name = kind === "google" || kind === "microsoft" ? providerName(kind) : "";
   return (
     <div className={STEP}>
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text text-sm-plus leading-body">
         {t(
-          `Du meldest dich bei ${name} an und erlaubst den Zugriff auf deine Kalender. Danach bist du zurück in Flowplan: Öffne „Kalender verbinden“ noch einmal, wähle das neue Konto und dann, welcher Kalender mit welcher Ansicht synchronisiert wird.`,
-          `You sign in with ${name} and allow access to your calendars. Then you are back in Flowplan: open “Connect a calendar” again, choose the new account and then which calendar is synced with which view.`,
+          `Du meldest dich bei ${name} an und erlaubst den Zugriff auf deine Kalender. Danach bist du zurück in K-Note: Öffne „Kalender verbinden“ noch einmal, wähle das neue Konto und dann, welcher Kalender mit welcher Ansicht synchronisiert wird.`,
+          `You sign in with ${name} and allow access to your calendars. Then you are back in K-Note: open “Connect a calendar” again, choose the new account and then which calendar is synced with which view.`,
         )}
       </p>
-      <p className="wizard-hint">{t("Flowplan sieht dein Passwort dort nie.", "Flowplan never sees your password there.")}</p>
+      <p className="wizard-hint text-secondary-text text-sm-plus leading-body">{t("K-Note sieht dein Passwort dort nie.", "K-Note never sees your password there.")}</p>
     </div>
   );
 }
@@ -623,7 +623,7 @@ function SyncStep({ draft, change, calendars, status }: StepProps & { calendars:
             <dd className="m-0">{t("Alle Termine des Links, auch Wiederholungen – in der Tagesleiste des jeweiligen Tages", "All events of the link, repeats included – in the day bar of their day")}</dd>
           </div>
         </dl>
-        <p className="wizard-hint">{t("Termine in beide Richtungen synchronisierst du mit einem CalDAV-, Google- oder Microsoft-Konto.", "To sync events both ways, use a CalDAV, Google or Microsoft account.")}</p>
+        <p className="wizard-hint text-secondary-text text-sm-plus leading-body">{t("Termine in beide Richtungen synchronisierst du mit einem CalDAV-, Google- oder Microsoft-Konto.", "To sync events both ways, use a CalDAV, Google or Microsoft account.")}</p>
       </div>
     );
   const taken = status?.mappings.find((m) => m.connectionId === draft.connectionId && sameCalendar(m.calendarId, draft.calendarId) && !(m.pageId === draft.pageId && m.viewId === draft.viewId));
@@ -710,7 +710,7 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
             ))}
           </Select>
         </label>
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text text-sm-plus leading-body">
           {t(
             "Die Termine erscheinen in der Tagesleiste jedes Tages, für alle, die das Journal bearbeiten dürfen. Ein Journal hat einen iCal-Link – ein neuer ersetzt den bisherigen.",
             "The events appear in each day's day bar, for everyone who may edit the journal. A journal has one iCal link – a new one replaces the one before.",
@@ -746,7 +746,7 @@ function PlaceStep({ draft, change, journals, databases }: StepProps & { journal
       )}
       {views && !dated.length && <p className={NOTE}>{t("Diese Datenbank hat keine Ansicht mit Datum – füg erst eine Datumseigenschaft hinzu.", "This database has no view with a date – add a date property first.")}</p>}
       {error && <p className={NOTE}>{error}</p>}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text text-sm-plus leading-body">
         {t(
           "Die Termine erscheinen in allen Ansichten dieser Datenbank mit Datum – Kalender, Zeitleiste, Tabelle – und in deinem Kalender-Programm. Die Synchronisierung gehört dir: andere verbinden ihren eigenen Kalender.",
           "The events appear in every view of this database with a date – calendar, timeline, table – and in your calendar app. The sync is yours: others connect their own calendar.",
@@ -796,14 +796,14 @@ function Choices({
         { key: "place", icon: <DatabaseIcon size={15} />, label: t("Datenbank", "Database"), value: databases.find((d) => d.id === draft.pageId)?.title || "–" },
       ];
   return (
-    <aside className={cn("mw-summary", full && "full")} aria-label={full ? undefined : t("Deine Auswahl", "Your choices")}>
+    <aside className={cn("mw-summary display-grid gap-fixed-6 min-w-0", full && "full")} aria-label={full ? undefined : t("Deine Auswahl", "Your choices")}>
       {!full && (
-        <p className="wizard-preview-caption" aria-hidden>
+        <p className="wizard-preview-caption m-0 text-muted-foreground text-xs font-semibold tracking-label uppercase" aria-hidden>
           {t("Auswahl", "Choices")}
         </p>
       )}
-      <div className="mw-card">
-        <strong className="mw-card-title">{ics ? t("iCal-Link abonnieren", "Subscribe to an iCal link") : t("Kalender synchronisieren", "Sync a calendar")}</strong>
+      <div className="mw-card display-grid gap-fixed-10 bg-surface min-w-0">
+        <strong className="mw-card-title text-md wrap-anywhere">{ics ? t("iCal-Link abonnieren", "Subscribe to an iCal link") : t("Kalender synchronisieren", "Sync a calendar")}</strong>
         <dl>
           {rows.map((r) => (
             <div key={r.key} data-row={r.key}>
@@ -815,7 +815,7 @@ function Choices({
             </div>
           ))}
         </dl>
-        {full && <p className="mw-note">{t("„Verbinden“ speichert das und holt die Termine zum ersten Mal.", "“Connect” saves this and fetches the events for the first time.")}</p>}
+        {full && <p className="mw-note m-0 text-muted-foreground text-sm">{t("„Verbinden“ speichert das und holt die Termine zum ersten Mal.", "“Connect” saves this and fetches the events for the first time.")}</p>}
       </div>
     </aside>
   );
@@ -824,12 +824,12 @@ function Choices({
 function DoneView({ children, failed, onDone }: { children: ReactNode; failed?: string; onDone: () => void }) {
   const t = useT();
   return (
-    <div className="wizard-created">
+    <div className="wizard-created display-grid gap-fixed-12">
       <p>
         <CheckCircle className="mt-0.5 flex-none" size={20} weight="fill" aria-hidden /> {children}
       </p>
       {failed && (
-        <p className="step-dialog-failed flex items-start gap-2" role="alert">
+        <p className="step-dialog-failed m-0 py-fixed-10 px-fixed-12 bg-danger-soft text-danger text-sm-plus flex items-start gap-2" role="alert">
           {failed}
         </p>
       )}

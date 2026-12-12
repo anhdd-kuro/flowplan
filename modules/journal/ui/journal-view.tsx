@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/modules/shared/display-date";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { isAutoDayTitle } from "@/modules/journal/journal-title";
 import { todayRollFailure } from "@/modules/journal/journal-offline";
@@ -70,12 +71,7 @@ const weekday = new Intl.DateTimeFormat(LOCALE_TAG, {
   weekday: "long",
   timeZone: "UTC",
 });
-const longDate = new Intl.DateTimeFormat(LOCALE_TAG, {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
+const longDate = (date: Date) => displayDate(date, "UTC");
 const shortMonth = new Intl.DateTimeFormat(LOCALE_TAG, {
   month: "short",
   timeZone: "UTC",
@@ -276,7 +272,7 @@ export function JournalView({
 
   return (
     <div className="journal">
-      <div className="journal-toolbar">
+      <div className="journal-toolbar items-center flex-wrap">
         <div className="journal-layout" role="group" aria-label={t("Darstellung", "Display")}>
           <button
             type="button"
@@ -295,7 +291,7 @@ export function JournalView({
             <SquaresFour size={16} /> {t("Kalender", "Calendar")}
           </button>
         </div>
-        <span className="journal-toolbar-gap" />
+        <span className="journal-toolbar-gap flex-[1]" />
         <button type="button" className="button" onClick={() => setReview(true)}>
           <ClockCounterClockwise size={16} /> {t("Rückblick", "Review")}
         </button>
@@ -331,17 +327,17 @@ export function JournalView({
       </div>
       <button
         type="button"
-        className={`journal-today${(!current && todayId) || offlineToday ? " draft" : ""}`}
+        className={`journal-today [display:grid] items-center w-full text-left${(!current && todayId) || offlineToday ? " draft" : ""}`}
         disabled={!todayId && !offlineToday}
         // Not written yet: the way "Heute" everywhere goes (onToday) – a
         // draft online, the entry on this device offline.
         onClick={() => (current ? onOpen(current.id) : onToday ? onToday() : todayId && onOpen(todayId))}
       >
-        <span className="journal-today-date" aria-hidden="true">
+        <span className="journal-today-date [display:grid] place-items-center w-fixed-58 h-fixed-62 [background:var(--bg)] overflow-hidden [font-variant-numeric:tabular-nums]" aria-hidden="true">
           <small>{shortMonth.format(utc(today))}</small>
           <strong>{Number(today.slice(8))}</strong>
         </span>
-        <span className="journal-today-text">
+        <span className="journal-today-text [display:grid] gap-fixed-2 min-w-[0]">
           <small>{t("Heute", "Today")}</small>
           <strong>{weekday.format(utc(today))}</strong>
           <span>
@@ -359,14 +355,14 @@ export function JournalView({
           </span>
         </span>
         {(todayId || offlineToday) && (
-          <span className="journal-today-open">
+          <span className="journal-today-open items-center gap-fixed-6 text-primary [font-weight:600] [font-size:var(--text-md)]">
             {current ? t("Öffnen", "Open") : t("Schreiben", "Write")}{" "}<ArrowRight size={16} />
           </span>
         )}
       </button>
 
       {!current && trashed && editable && (
-        <div className="journal-trashed" role="status">
+        <div className="journal-trashed flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] -mt-fixed-12 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)] [font-size:var(--text-md)] text-secondary-text" role="status">
           <span>{t("Du hast die heutige Seite gelöscht.", "You deleted today's page.")}</span>
           <button
             type="button"
@@ -409,21 +405,21 @@ export function JournalView({
         </div>
       )}
       {days.length > 0 && (
-        <section className="journal-stats" aria-label={t("Schreibstatistik", "Writing statistics")}>
-          <div className="journal-stat">
+        <section className="journal-stats [display:grid] gap-fixed-10" aria-label={t("Schreibstatistik", "Writing statistics")}>
+          <div className="journal-stat [display:grid] grid-cols-[auto_1fr] items-baseline gap-x-fixed-6 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-variant-numeric:tabular-nums]">
             <Fire size={18} weight={streak ? "fill" : "regular"} className={streak ? "hot" : ""} />
             <strong>{streak}</strong>
             <span>{streak === 1 ? t("Tag in Folge", "day in a row") : t("Tage in Folge", "days in a row")}</span>
           </div>
-          <div className="journal-stat">
+          <div className="journal-stat [display:grid] grid-cols-[auto_1fr] items-baseline gap-x-fixed-6 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-variant-numeric:tabular-nums]">
             <strong>{best}</strong>
             <span>{t("längste Serie", "longest streak")}</span>
           </div>
-          <div className="journal-stat">
+          <div className="journal-stat [display:grid] grid-cols-[auto_1fr] items-baseline gap-x-fixed-6 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-variant-numeric:tabular-nums]">
             <strong>{written.length}</strong>
             <span>{written.length === 1 ? t("Eintrag", "entry") : t("Einträge", "entries")}</span>
           </div>
-          <div className="journal-stat">
+          <div className="journal-stat [display:grid] grid-cols-[auto_1fr] items-baseline gap-x-fixed-6 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-variant-numeric:tabular-nums]">
             <strong>{totalWords.toLocaleString(LOCALE_TAG)}</strong>
             <span>{t("Wörter", "words")}</span>
           </div>
@@ -434,16 +430,16 @@ export function JournalView({
       {memories.length > 0 && (
         <section className="journal-memories" aria-label={t("An diesem Tag", "On this day")}>
           <h2>{t("An diesem Tag", "On this day")}</h2>
-          <div className="journal-memory-list">
+          <div className="journal-memory-list [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-220),_1fr))] gap-fixed-10">
             {memories.map(({ label, day }) => (
-              <button key={day.id} type="button" className="journal-memory" onClick={() => onOpen(day.id)}>
+              <button key={day.id} type="button" className="journal-memory [display:grid] grid-cols-[auto_1fr] gap-fixed-10 [align-items:start] p-fixed-10 text-left" onClick={() => onOpen(day.id)}>
                 {day.image && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={day.image} alt="" loading="lazy" />
                 )}
                 <span>
                   <small>{label}</small>
-                  <strong>{longDate.format(utc(day.journal_date))}</strong>
+                  <strong>{longDate(utc(day.journal_date))}</strong>
                   {day.excerpt && <em>{day.excerpt}</em>}
                 </span>
               </button>
@@ -469,7 +465,7 @@ export function JournalView({
                 return (
                   <li key={day.id}>
                     <button type="button" onClick={() => onOpen(day.id)}>
-                      <span className="journal-day-number">
+                      <span className="journal-day-number [font-size:var(--text-section-title)] [font-weight:650] text-right">
                         {Number(day.journal_date.slice(8))}
                       </span>
                       <span className="journal-day-name">
@@ -477,19 +473,19 @@ export function JournalView({
                         {!isAutoDayTitle(day.title, day.journal_date, settings?.options?.dayTitleCustom) && (
                           <small>{day.title}</small>
                         )}
-                        {day.excerpt && <span className="journal-day-excerpt">{day.excerpt}</span>}
+                        {day.excerpt && <span className="journal-day-excerpt block text-muted-foreground [font-size:var(--text-md)] overflow-hidden text-ellipsis whitespace-nowrap max-w-full">{day.excerpt}</span>}
                         {day.place && (
-                          <span className="journal-day-place">
+                          <span className="journal-day-place inline-flex items-center gap-fixed-3 [font-size:var(--text-sm)] text-secondary-text">
                             <MapPin size={12} /> {day.place}
                           </span>
                         )}
                       </span>
                       {day.image && (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img className="journal-day-thumb" src={day.image} alt="" loading="lazy" />
+                        <img className="journal-day-thumb w-fixed-44 h-fixed-44 object-cover rounded-[theme(--spacing-fixed-8)]" src={day.image} alt="" loading="lazy" />
                       )}
                       <span className="journal-day-when">
-                        {face && <span className="journal-day-mood" title={t("Stimmung", "Mood")}>{face}</span>}
+                        {face && <span className="journal-day-mood text-[length:theme(--spacing-fixed-16)]" title={t("Stimmung", "Mood")}>{face}</span>}
                         {relative(day.journal_date, today)}
                       </span>
                     </button>
@@ -560,19 +556,19 @@ function Heatmap({
     cells.push({ date, day: byDate.get(date) });
   }
   return (
-    <div className="journal-heatmap" role="group" aria-label={t("Einträge im letzten Jahr", "Entries in the last year")}>
+    <div className="journal-heatmap col-span-full [display:grid] grid-flow-col grid-rows-[repeat(7,_auto)] [grid-auto-columns:minmax(0,_1fr)] gap-fixed-3 p-[theme(--spacing-fixed-2)_0_theme(--spacing-fixed-4)]" role="group" aria-label={t("Einträge im letzten Jahr", "Entries in the last year")}>
       {cells.map(({ date, day }) =>
         day ? (
           <button
             key={date}
             type="button"
             className={`level-${level(day.words || 0)}`}
-            title={t(`${longDate.format(utc(date))} · ${(day.words || 0).toLocaleString(LOCALE_TAG)} Wörter`, `${longDate.format(utc(date))} · ${(day.words || 0).toLocaleString(LOCALE_TAG)} words`)}
-            aria-label={t(`${longDate.format(utc(date))} öffnen`, `Open ${longDate.format(utc(date))}`)}
+            title={t(`${longDate(utc(date))} · ${(day.words || 0).toLocaleString(LOCALE_TAG)} Wörter`, `${longDate(utc(date))} · ${(day.words || 0).toLocaleString(LOCALE_TAG)} words`)}
+            aria-label={t(`${longDate(utc(date))} öffnen`, `Open ${longDate(utc(date))}`)}
             onClick={() => onOpen(day.id)}
           />
         ) : (
-          <span key={date} className={date > today ? "future" : ""} title={longDate.format(utc(date))} />
+          <span key={date} className={date > today ? "future" : ""} title={longDate(utc(date))} />
         ),
       )}
     </div>
@@ -602,7 +598,7 @@ function TrackerTrends({
     .filter((t) => t.numbers.length || t.checks);
   if (!shown.length) return null;
   return (
-    <section className="journal-trends" aria-label={t("Tracker der letzten 30 Tage", "Trackers of the last 30 days")}>
+    <section className="journal-trends [display:grid] gap-fixed-8" aria-label={t("Tracker der letzten 30 Tage", "Trackers of the last 30 days")}>
       <h2>{t("Letzte 30 Tage", "Last 30 days")}</h2>
       {shown.map(({ tracker, values, numbers, checks }) => {
         const max =
@@ -611,8 +607,8 @@ function TrackerTrends({
           ? numbers.reduce((a, b) => a + b, 0) / numbers.length
           : 0;
         return (
-          <div className="journal-trend" key={tracker.id}>
-            <span className="journal-trend-name">
+          <div className="journal-trend [display:grid] [align-items:end]" key={tracker.id}>
+            <span className="journal-trend-name [display:grid] [font-size:var(--text-md)] [font-weight:550]">
               {tracker.name}
               <small>
                 {tracker.kind === "check"
@@ -622,11 +618,11 @@ function TrackerTrends({
                     : `Ø ${average.toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })}${tracker.unit ? ` ${tracker.unit}` : ""}`}
               </small>
             </span>
-            <span className="journal-trend-bars" aria-hidden="true">
+            <span className="journal-trend-bars [display:grid] grid-cols-[repeat(30,_1fr)] [align-items:end] gap-fixed-2 h-fixed-34" aria-hidden="true">
               {values.map((value, i) => (
                 <i
                   key={span[i]}
-                  title={`${longDate.format(utc(span[i]))}: ${value === undefined ? "–" : value === true ? t("ja", "yes") : value === false ? t("nein", "no") : value}`}
+                  title={`${longDate(utc(span[i]))}: ${value === undefined ? "–" : value === true ? t("ja", "yes") : value === false ? t("nein", "no") : value}`}
                   className={tracker.kind === "check" ? (value === true ? "yes" : "no") : value === undefined ? "none" : ""}
                   style={
                     tracker.kind === "check" || typeof value !== "number"
@@ -677,9 +673,9 @@ function JournalCalendar({
           <CaretRight size={16} />
         </button>
       </header>
-      <div className="journal-calendar-grid">
+      <div className="journal-calendar-grid [display:grid] grid-cols-[repeat(7,_minmax(0,_1fr))] gap-fixed-4">
         {weekdays.map((d) => (
-          <span key={d} className="journal-calendar-head">{d}</span>
+          <span key={d} className="journal-calendar-head [font-size:var(--text-sm)] text-muted-foreground text-center pb-fixed-2">{d}</span>
         ))}
         {cells.map((date, i) => {
           if (!date) return <span key={`gap-${i}`} />;
@@ -697,7 +693,7 @@ function JournalCalendar({
               type="button"
               className={`has-entry${date === today ? " today" : ""}${day.image ? " has-image" : ""}`}
               style={day.image ? { backgroundImage: `url(${day.image})` } : undefined}
-              aria-label={t(`${longDate.format(utc(date))} öffnen`, `Open ${longDate.format(utc(date))}`)}
+              aria-label={t(`${longDate(utc(date))} öffnen`, `Open ${longDate(utc(date))}`)}
               onClick={() => onOpen(day.id)}
             >
               {content}
@@ -707,7 +703,7 @@ function JournalCalendar({
               key={date}
               type="button"
               className={`can-create${date === today ? " today" : ""}`}
-              aria-label={t(`Eintrag für ${longDate.format(utc(date))} anlegen`, `Create an entry for ${longDate.format(utc(date))}`)}
+              aria-label={t(`Eintrag für ${longDate(utc(date))} anlegen`, `Create an entry for ${longDate(utc(date))}`)}
               title={t("Eintrag anlegen", "Create entry")}
               onClick={() => onCreate(date)}
             >

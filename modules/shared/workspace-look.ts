@@ -12,8 +12,8 @@ export type BackgroundPreset = { id: string; light: Surfaces; dark: Surfaces };
 export const BACKGROUND_PRESETS = [
   {
     id: "standard",
-    light: { bg: "#fcfbf8", surface: "#f6f4ef", sidebar: "#f3f1eb", hover: "#ebe8e0", border: "#e4e0d6" },
-    dark: { bg: "#16151b", surface: "#1d1c23", sidebar: "#121117", hover: "#29272f", border: "#2e2c35" },
+    light: { bg: "#ffffff", surface: "#f6f5f4", sidebar: "#f8f8f7", hover: "#efefee", border: "#e6e6e6" },
+    dark: { bg: "#202020", surface: "#262626", sidebar: "#252525", hover: "#313131", border: "#383838" },
   },
   {
     id: "neutral",

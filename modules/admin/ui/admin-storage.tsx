@@ -181,7 +181,7 @@ export function StorageUsage({ storage }: { storage: Awaited<ReturnType<typeof u
           description={
             s3.cache.limitBytes
               ? t(
-                  `Die Dateien liegen im Bucket; lokal bleiben die zuletzt benutzten, bis zu ${bytes(s3.cache.limitBytes)} (S3_LOCAL_CACHE). Fehlt eine Datei, holt Flowplan sie beim Aufruf aus dem Bucket.`,
+                  `Die Dateien liegen im Bucket; lokal bleiben die zuletzt benutzten, bis zu ${bytes(s3.cache.limitBytes)} (S3_LOCAL_CACHE). Fehlt eine Datei, holt K-Note sie beim Aufruf aus dem Bucket.`,
                   `The files are in the bucket; the most recently used stay local, up to ${bytes(s3.cache.limitBytes)} (S3_LOCAL_CACHE). A missing file is fetched from the bucket when it is opened.`,
                 )
               : t("Die Dateien liegen im Bucket; lokal bleiben die benutzten, ohne Grenze.", "The files are in the bucket; the ones in use stay local, without a limit.")

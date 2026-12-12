@@ -321,7 +321,7 @@ export function MyTasksFilterRow({
             ["board", t("Board", "Board"), t("Eine Spalte je Fälligkeit; zum Verschieben ziehen oder „Verschieben nach …“", "A column per due date; drag or use “Move to …” to move a task")],
           ]}
           onPick={onLayout}
-          className="my-tasks-layout ml-auto phone-sheet:w-auto"
+          className="my-tasks-layout ml-auto bg-transparent p-0 phone-sheet:w-auto [&>label]:min-h-8 [&>label]:px-2.5 [&>label]:py-1 [&>label]:text-base [&>label]:font-normal [&>label[data-active=true]]:bg-surface [&>label[data-active=true]]:font-semibold [&>label[data-active=true]]:shadow-none hover-any:[&>label[data-active=false]:hover]:bg-hover hover-any:[&>label[data-active=false]:hover]:text-foreground tasks-touch:[&>label]:min-h-11"
         />
       </div>
       {active.length > 0 && (

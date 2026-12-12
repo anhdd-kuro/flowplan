@@ -28,7 +28,7 @@ import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
 
 export const EMBED_BAR = "wb-embed-bar flex h-7 flex-none cursor-move items-center gap-1.5 pr-1.5 pl-2.5 text-sm pointer-coarse:h-8";
-export const EMBED_BAR_BUTTON = "inline-flex cursor-pointer rounded-[0.375rem] p-0.75 text-inherit";
+export const EMBED_BAR_BUTTON = "inline-flex cursor-pointer rounded-control p-0.75 text-inherit";
 const PDF_BUTTON = `${EMBED_BAR_BUTTON} hover-any:enabled:bg-wb-pdf-edge hover-any:enabled:bg-position-[initial]`;
 
 const BAR = 28;

@@ -37,8 +37,8 @@ import { AccentPicker, BackgroundPicker, SWATCHES } from "./look-pickers";
 
 // Flowplan's own colours (app/globals.css), for the preview of the default.
 const DEFAULT_COLOURS: Record<Mode, { text: string; muted: string; blue: string; blueLight: string; onAccent: string }> = {
-  light: { text: "#1d1c22", muted: "#6f6b78", blue: "#3b3fd8", blueLight: "#ecebfc", onAccent: "#ffffff" },
-  dark: { text: "#ecebf1", muted: "#8e8a98", blue: "#959bff", blueLight: "#2a2a55", onAccent: "#121117" },
+  light: { text: "#252522", muted: "#696660", blue: "#0069c4", blueLight: "#e5f2ff", onAccent: "#ffffff" },
+  dark: { text: "#f0efed", muted: "#a39f99", blue: "#62aef0", blueLight: "#22394e", onAccent: "#202020" },
 };
 
 const sameTheme = (a: WorkspaceTheme | null, b: WorkspaceTheme | null) => JSON.stringify(normalizeTheme(a ?? {})) === JSON.stringify(normalizeTheme(b ?? {}));
@@ -106,12 +106,12 @@ export default function WorkspaceLookSection() {
         description={
           owner
             ? t(
-                "Gilt für alle in diesem Arbeitsbereich, für seine veröffentlichten Seiten und Formulare. Hell oder dunkel wählt jede Person selbst, und jede kann für sich Flowplans eigene Darstellung oder eigene Farben wählen.",
-                "Applies to everyone in this workspace and to its published pages and forms. Light or dark stays each person's choice, and anyone can choose Flowplan's own look or their own colours for themselves.",
+                "Gilt für alle in diesem Arbeitsbereich, für seine veröffentlichten Seiten und Formulare. Hell oder dunkel wählt jede Person selbst, und jede kann für sich K-Notes eigene Darstellung oder eigene Farben wählen.",
+                "Applies to everyone in this workspace and to its published pages and forms. Light or dark stays each person's choice, and anyone can choose K-Note's own look or their own colours for themselves.",
               )
             : t(
-                "Nur Eigentümer ändern das Erscheinungsbild. Für dich selbst kannst du unter Darstellung & Sprache Flowplans eigene Darstellung oder eigene Farben wählen.",
-                "Only owners change the appearance. For yourself, you can choose Flowplan's own look or your own colours under Appearance & language.",
+                "Nur Eigentümer ändern das Erscheinungsbild. Für dich selbst kannst du unter Darstellung & Sprache K-Notes eigene Darstellung oder eigene Farben wählen.",
+                "Only owners change the appearance. For yourself, you can choose K-Note's own look or your own colours under Appearance & language.",
               )
         }
         actions={
@@ -122,7 +122,7 @@ export default function WorkspaceLookSection() {
           )
         }
       >
-        <div className="look-preview-row">
+        <div className="look-preview-row [display:grid] gap-fixed-14 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-22)_theme(--spacing-fixed-18)]">
           <LookPreview theme={draft} fonts={look.fonts} mode="light" label={t("Hell", "Light")} />
           <LookPreview theme={draft} fonts={look.fonts} mode="dark" label={t("Dunkel", "Dark")} />
         </div>
@@ -198,9 +198,9 @@ function LogoColorRow({ draft, owner, onChange }: { draft: WorkspaceTheme; owner
   const label = t("Logo-Farbe", "Logo colour");
   return (
     <SettingRow label={label} description={t("Für das Logo oben in der Seitenleiste und im Browser-Tab.", "For the logo at the top of the sidebar and in the browser tab.")} wide>
-      <div className="look-accent">
-        <div className="look-swatches" role="radiogroup" aria-label={label}>
-          <span className="look-logo-preview" style={preview} aria-hidden>
+      <div className="look-accent [display:grid] gap-fixed-12">
+        <div className="look-swatches flex flex-wrap items-center gap-fixed-8" role="radiogroup" aria-label={label}>
+          <span className="look-logo-preview inline-flex me-fixed-4" style={preview} aria-hidden>
             <BrandMark size={28} />
           </span>
           <button type="button" role="radio" aria-checked={!own} className={`button compact look-logo-follow${!own ? " active" : ""}`} disabled={!owner} onClick={() => onChange(null)}>
@@ -235,7 +235,7 @@ function LogoColorRow({ draft, owner, onChange }: { draft: WorkspaceTheme; owner
           </button>
         </div>
         {pickerOpen && owner && (
-          <div className="look-picker">
+          <div className="look-picker w-[min(theme(--spacing-fixed-280),_100%)]">
             <ColorPicker value={own ?? shown ?? "#3b3fd8"} onChange={(c) => onChange(c)} />
           </div>
         )}
@@ -314,22 +314,22 @@ function LookPreview({ theme, fonts, mode, label }: { theme: WorkspaceTheme; fon
     colorScheme: mode,
   } as CSSProperties;
   return (
-    <figure className="look-preview" style={style} aria-label={t(`Vorschau: ${label}`, `Preview: ${label}`)}>
-      <div className="look-preview-sidebar" aria-hidden>
-        <span className="look-preview-item active">
+    <figure className="look-preview relative [display:grid] grid-cols-[theme(--spacing-fixed-96)_minmax(0,_1fr)] min-h-fixed-168 m-[0] overflow-hidden [background:var(--bg)] text-foreground [font-family:var(--font-ui)] text-[length:theme(--spacing-fixed-13)] [line-height:1.45]" style={style} aria-label={t(`Vorschau: ${label}`, `Preview: ${label}`)}>
+      <div className="look-preview-sidebar flex flex-col gap-fixed-2 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-6)] [border-right:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--sidebar)]" aria-hidden>
+        <span className="look-preview-item items-center gap-fixed-5 text-[length:theme(--spacing-fixed-12)] wrap-anywhere active">
           <TextAa size={13} /> {t("Projekte", "Projects")}
         </span>
-        <span className="look-preview-item">{t("Journal", "Journal")}</span>
-        <span className="look-preview-item">{t("Aufgaben", "Tasks")}</span>
+        <span className="look-preview-item items-center gap-fixed-5 text-[length:theme(--spacing-fixed-12)] wrap-anywhere">{t("Journal", "Journal")}</span>
+        <span className="look-preview-item items-center gap-fixed-5 text-[length:theme(--spacing-fixed-12)] wrap-anywhere">{t("Aufgaben", "Tasks")}</span>
       </div>
-      <div className="look-preview-page">
-        <span className="look-preview-title">{t("Frühjahrsplanung", "Spring planning")}</span>
+      <div className="look-preview-page flex flex-col items-start gap-fixed-7 min-w-[0] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)_theme(--spacing-fixed-26)]">
+        <span className="look-preview-title [font-family:var(--font-display)] text-[length:theme(--spacing-fixed-23)] [line-height:1.1] [letter-spacing:-0.01em]">{t("Frühjahrsplanung", "Spring planning")}</span>
         <p>{t("Nächste Schritte und Termine", "Next steps and dates")}</p>
-        <span className="look-preview-link">{t("Zur Roadmap", "Open the roadmap")}</span>
+        <span className="look-preview-link text-primary [text-decoration:underline] [text-underline-offset:theme(--spacing-fixed-2)]">{t("Zur Roadmap", "Open the roadmap")}</span>
         <code>{"const ready = true;"}</code>
-        <span className="look-preview-actions">
-          <span className="look-preview-button">{t("Teilen", "Share")}</span>
-          <span className="look-preview-tag">{t("In Arbeit", "In progress")}</span>
+        <span className="look-preview-actions flex flex-wrap items-center gap-fixed-8">
+          <span className="look-preview-button p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-11)] rounded-[var(--radius-control)] [background:var(--blue)] text-primary-foreground [font-weight:500]">{t("Teilen", "Share")}</span>
+          <span className="look-preview-tag p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-primary text-[length:theme(--spacing-fixed-11.5)] [font-weight:600]">{t("In Arbeit", "In progress")}</span>
         </span>
       </div>
       <figcaption>{label}</figcaption>
@@ -392,7 +392,7 @@ function FontUploads({ workspaceId, owner, fonts, theme, onLook }: { workspaceId
         <ul className="look-uploads">
           {fonts.map((f) => (
             <li key={f.id}>
-              <span className="look-upload-name" style={{ fontFamily: fontStack("ui", `${CUSTOM_PREFIX}${f.id}`) ?? undefined }}>
+              <span className="look-upload-name overflow-hidden [font-size:var(--text-base)] text-ellipsis whitespace-nowrap" style={{ fontFamily: fontStack("ui", `${CUSTOM_PREFIX}${f.id}`) ?? undefined }}>
                 {f.name}
               </span>
               <small>

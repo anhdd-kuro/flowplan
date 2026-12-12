@@ -58,7 +58,7 @@ test("moving from Notion: guide, import, terms, starters, sample space and the c
     }
   }
   await page.goto("/");
-  const dialog = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const dialog = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await expect(dialog.getByRole("heading", { name: "Hallo Nora!" })).toBeVisible({ timeout: 30_000 });
   await expect(dialog.getByRole("heading", { name: "Hallo Nora!" })).toBeFocused();
   await dialog.getByRole("button", { name: "Weiter", exact: true }).click();
@@ -90,7 +90,7 @@ test("moving from Notion: guide, import, terms, starters, sample space and the c
 
   // What it's called here.
   await expect(dialog.getByRole("heading", { name: "So heißt das hier" })).toBeFocused();
-  const table = dialog.getByRole("table", { name: "Begriffe aus Notion und in Flowplan" });
+  const table = dialog.getByRole("table", { name: "Begriffe aus Notion und in K-Note" });
   await expect(table.getByRole("row", { name: /^Teamspace/ })).toContainText("Bereich");
   await expect(table.getByRole("row", { name: /^Synced block/ })).toContainText("Synchronisierter Block");
   await expect(table.getByRole("row", { name: /^Notion Calendar/ })).toContainText("Gibt es nicht");
@@ -112,7 +112,7 @@ test("moving from Notion: guide, import, terms, starters, sample space and the c
   // "Was brauchst du?" (#838): a new account's feature step, skipped here.
   await expect(dialog.getByRole("heading", { name: "Was brauchst du?" })).toBeVisible({ timeout: 15_000 });
   await dialog.getByRole("button", { name: "Schritt überspringen" }).click();
-  await expect(dialog.getByRole("heading", { name: "Das kann Flowplan" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Das kann K-Note" })).toBeVisible();
   await dialog.getByRole("button", { name: "Weiter", exact: true }).click();
   await expect(dialog.getByRole("heading", { name: "Wie möchtest du benachrichtigt werden?" })).toBeVisible();
   await dialog.getByRole("button", { name: "Weiter", exact: true }).click();

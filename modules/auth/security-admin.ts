@@ -525,7 +525,7 @@ async function links() {
     id: l.token.slice(0, 12),
     name: l.kind === "publication" ? ct("Veröffentlichter Eintrag", "Published record") : l.name,
     role: l.role,
-    page: `${l.title} · ${ct("Eintrag", "Record")}`,
+    page: `${l.title} · ${ct("Eintrag", "Record||database noun")}`,
     pageId: l.page_id,
     createdAt: new Date(l.created_at).toISOString().replace("T", " ").slice(0, 19),
     creator: l.creator,

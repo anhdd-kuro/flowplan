@@ -98,7 +98,7 @@ export function CommentHub({
             <button
               key={value}
               className={cn(
-                "chip rounded-full border border-border bg-transparent px-2.5 py-0.75 text-sm text-secondary-text",
+                "chip rounded-control border border-border bg-transparent px-2.5 py-0.75 text-sm text-secondary-text",
                 kind === value && "border-transparent [background:var(--blue-light)] text-primary",
               )}
               aria-pressed={kind === value}
@@ -119,7 +119,7 @@ export function CommentHub({
         </Select>
       </div>
       {error && (
-        <p className="inline-comment-error" role="alert">
+        <p className="inline-comment-error text-comment-error" role="alert">
           {error}
         </p>
       )}
@@ -209,7 +209,7 @@ export function CommentHub({
         ),
       )}
       {!items.length && (
-        <div className="empty-state small">
+        <div className="empty-state text-center items-center small">
           <ChatCircle size={30} />
           <p>
             {status === "open" && (comments.length || threads.length)

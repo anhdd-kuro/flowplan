@@ -101,6 +101,7 @@ export function InlineComments({
   rowId,
   generation,
   userId,
+  onMove,
   onMargin,
 }: {
   editor: Editor | null;
@@ -108,6 +109,7 @@ export function InlineComments({
   rowId?: string;
   generation: string;
   userId: string;
+  onMove: (id: string, anchor: CommentAnchor) => void;
   // Whether the margin with open text comments is shown beside the text
   // (the editor makes room for it and the table of contents gives way).
   onMargin?: (shown: boolean) => void;
@@ -401,7 +403,7 @@ export function InlineComments({
   }
   // Blocks moved up, down or by dragging take their comments along (#314):
   // Yjs inserts a moved block anew, so the passage gets a fresh anchor,
-  // here at once and on the server (thread.reanchor).
+  // here at once and on the server in the same transaction as the text.
   function relocate(transaction: Transaction) {
     if (!editor) return;
     let moved = relocatedCommentAnchors(editor, transaction, generation);
@@ -426,23 +428,9 @@ export function InlineComments({
         return anchor ? { ...t, anchor: { ...anchor, quote: t.anchor.quote } } : t;
       }),
     );
-    void (async () => {
-      try {
-        await flushOpenDocuments();
-        for (const m of moved)
-          await api("/api/command", {
-            action: "thread.reanchor",
-            pageId,
-            rowId,
-            threadId: m.id,
-            anchor: m.anchor,
-          });
-      } catch (error) {
-        // The next refresh shows what the server kept.
-        console.warn(`Text comments: ${moved.length} passages could not be moved on the server.`, (error as Error).message);
-      }
-      void refresh(true);
-    })();
+    for (const m of moved) onMove(m.id, m.anchor);
+    // The editor also carries pending moves on retries and when leaving.
+    void flushOpenDocuments().then(() => refresh(true), () => {});
   }
   const relocateRef = useRef(relocate);
   relocateRef.current = relocate;
@@ -634,7 +622,7 @@ export function InlineComments({
   }
   const loadingThread = <p role="status">{t("Thread wird geladen …", "Loading thread …")}</p>;
   const errorLine = error && (
-    <p className="inline-comment-error" role="alert">
+    <p className="inline-comment-error text-comment-error" role="alert">
       {error}
     </p>
   );

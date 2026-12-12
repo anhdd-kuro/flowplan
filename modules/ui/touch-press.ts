@@ -19,7 +19,7 @@ export const PRESSABLE =
 
 /** Rows by their class or role: always dimmed, whatever their width. */
 export const ROW =
-  '.dropdown-item, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], .page-nav-title, .page-nav, .home-page-row, .recent-card, .record-card, .notification-item, .notification-row, .setting-row, .settings-row, .main-nav > button:not(.main-nav-toggle), .page-menu-quick-item, tr';
+  '.dropdown-item, [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"], .page-nav-title, .page-nav, .home-page-row, .recent-card, .record-card, .notification-item, .notification-row, .setting-row, .settings-row, .main-nav > button, .page-menu-quick-item, tr';
 
 /** Where nothing gets press feedback: text fields (editable content is
  *  left out by isContentEditable, which also knows the islands of a node

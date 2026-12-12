@@ -53,7 +53,7 @@ const n = notificationsTable;
 const unread = async (user: Identity) =>
   Number((await orm.select({ n: count() }).from(n).where(and(eq(n.user_id, user.id), isNull(n.read_at), isNull(n.push_only))))[0]?.n || 0);
 const gone = () => new HttpError(404, ct("Benachrichtigung nicht gefunden.", "Notification not found."));
-const changed = () => new HttpError(409, ct("Die Aufgabe gibt es so nicht mehr. Bitte in Flowplan öffnen.", "The task no longer exists as it was. Please open it in Flowplan."));
+const changed = () => new HttpError(409, ct("Die Aufgabe gibt es so nicht mehr. Bitte in K-Note öffnen.", "The task no longer exists as it was. Please open it in K-Note."));
 
 // The day after `today` (the phone's day; without it the server's).
 export function nextDay(today?: string) {

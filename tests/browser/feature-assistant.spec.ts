@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { showSidebarTools } from "./sidebar-tools";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
@@ -117,13 +118,13 @@ test("a new account: questions, the proposal with reasons, Übernehmen – setti
   const { context, page, errors } = await signedIn(browser, lea.token, info);
   try {
     await page.goto(`${origin}/`);
-    const intro = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+    const intro = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
     await expect(intro.getByRole("heading", { name: "Hallo Lea!" })).toBeVisible({ timeout: LOAD });
     await intro.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(intro.getByRole("heading", { name: "Woher kommst du?" })).toBeVisible();
     await intro.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(intro.getByRole("heading", { name: "Womit möchtest du starten?" })).toBeVisible();
-    await intro.getByRole("radiogroup", { name: "Wofür nutzt du Flowplan vor allem?" }).getByText("Studium & Schreiben").click();
+    await intro.getByRole("radiogroup", { name: "Wofür nutzt du K-Note vor allem?" }).getByText("Studium & Schreiben").click();
     await intro.getByRole("button", { name: "Weiter", exact: true }).click();
 
     // The step: its heading first, then the questions.
@@ -200,7 +201,7 @@ test("a new account: questions, the proposal with reasons, Übernehmen – setti
       await expect(ask).toContainText("trotzdem ausblenden?");
       await ask.getByRole("button", { name: "Ausblenden" }).click();
     }
-    await expect(intro.getByRole("heading", { name: "Das kann Flowplan" })).toBeVisible();
+    await expect(intro.getByRole("heading", { name: "Das kann K-Note" })).toBeVisible();
     // Chat and calls are locked while the workspace has them off: their
     // stored value stays (nothing hidden), whatever the proposal says.
     const expected = personChange({ chosenOff: off.filter((m) => m !== "journal"), hidden: [], workspaceOff }).hidden;
@@ -240,13 +241,13 @@ test("skipped: nothing changes, and the introduction opened again has no such st
   const { context, page, errors } = await signedIn(browser, max.token, info);
   try {
     await page.goto(`${origin}/`);
-    const intro = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+    const intro = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
     await expect(intro.getByRole("heading", { name: "Hallo Max!" })).toBeVisible({ timeout: LOAD });
     for (let i = 0; i < 3; i++) await intro.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(intro.getByRole("heading", { name: "Was brauchst du?" })).toBeVisible();
     await intro.locator(".assistant-tile", { hasText: "Persönliches" }).click();
     await intro.getByRole("button", { name: "Schritt überspringen" }).click();
-    await expect(intro.getByRole("heading", { name: "Das kann Flowplan" })).toBeVisible();
+    await expect(intro.getByRole("heading", { name: "Das kann K-Note" })).toBeVisible();
     // Back: the step is still there, with the answer.
     await intro.getByRole("button", { name: "Zurück" }).click();
     await expect(intro.getByRole("checkbox", { name: "Persönliches" })).toBeChecked();
@@ -261,7 +262,7 @@ test("skipped: nothing changes, and the introduction opened again has no such st
     await page.getByRole("button", { name: "Einführung starten" }).click();
     await expect(intro.getByRole("heading", { name: /^Hallo / })).toBeVisible();
     for (let i = 0; i < 3; i++) await intro.getByRole("button", { name: "Weiter", exact: true }).click();
-    await expect(intro.getByRole("heading", { name: "Das kann Flowplan" })).toBeVisible();
+    await expect(intro.getByRole("heading", { name: "Das kann K-Note" })).toBeVisible();
     await expect(intro.getByRole("heading", { name: "Was brauchst du?" })).toHaveCount(0);
     expect(errors).toEqual([]);
   } finally {
@@ -328,7 +329,7 @@ test("Settings → Funktionen → Assistent öffnen: locked blocks greyed, conte
       await expect(more.getByRole("button", { name: "Papierkorb", exact: true })).toBeVisible();
       await expect(more.getByRole("button", { name: "Lernen", exact: true })).toHaveCount(0);
     } else {
-      const tools = page.locator("aside.sidebar .sidebar-tools");
+      const tools = await showSidebarTools(page);
       await expect(tools.getByRole("button", { name: "Papierkorb", exact: true })).toBeVisible({ timeout: LOAD });
       await expect(tools.getByRole("button", { name: "Lernen", exact: true })).toHaveCount(0);
     }
@@ -348,7 +349,7 @@ test("a new administrator: the instance's step, hidden for new accounts, only th
     before = pick(await adminSettings(page));
     await command(page, { action: "admin.settings", settings: { allowSignup: false, publicMinAgeDays: 0, publicDailyLimit: 0, modulesDefault: [] } });
     await page.goto(`${origin}/`);
-    const intro = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+    const intro = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
     await expect(intro.getByRole("heading", { name: "Hallo Ada!" })).toBeVisible({ timeout: LOAD });
     await intro.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect(intro.getByRole("heading", { name: "Instanz einrichten" })).toBeVisible();
@@ -506,7 +507,7 @@ test("AI free text: a proposal from the stub, marked as the AI's, applied only w
     await counted;
     await page.locator("#modules").getByRole("button", { name: "Assistent öffnen" }).click();
     const assistant = page.getByRole("dialog", { name: "Was brauchst du?" });
-    const field = assistant.getByRole("textbox", { name: "Beschreib kurz, wofür du Flowplan nutzt" });
+    const field = assistant.getByRole("textbox", { name: "Beschreib kurz, wofür du K-Note nutzt" });
     await expect(field).toBeVisible();
     await field.fill("Ich studiere Medizin und lerne mit Karteikarten. Automatische Abläufe brauche ich nicht.");
     await shot(page, info, "838-ai-field");
@@ -536,7 +537,7 @@ test("AI free text: a proposal from the stub, marked as the AI's, applied only w
     // An unusable answer: an error, the questions keep working.
     mock.answer = () => "Das weiß ich leider nicht.";
     await page.locator("#modules").getByRole("button", { name: "Assistent öffnen" }).click();
-    await assistant.getByRole("textbox", { name: "Beschreib kurz, wofür du Flowplan nutzt" }).fill("Irgendwas mit Notizen.");
+    await assistant.getByRole("textbox", { name: "Beschreib kurz, wofür du K-Note nutzt" }).fill("Irgendwas mit Notizen.");
     await assistant.getByRole("button", { name: "Mit KI vorschlagen" }).click();
     await expect(assistant.getByRole("alert")).toContainText("Die KI hat keine verwertbare Antwort geliefert");
     await assistant.locator(".assistant-tile", { hasText: "Lernen" }).click();
@@ -564,12 +565,12 @@ test("English: the person's step in English", async ({ browser }, info) => {
   const { context, page, errors } = await signedIn(browser, eve.token, info, "en");
   try {
     await page.goto(`${origin}/`);
-    const intro = page.getByRole("dialog", { name: "Welcome to Flowplan" });
+    const intro = page.getByRole("dialog", { name: "Welcome to K-Note" });
     await expect(intro.getByRole("heading", { name: "Hello Eve!" })).toBeVisible({ timeout: LOAD });
     await shot(page, info, "838-en-welcome");
     await intro.getByRole("button", { name: "Continue", exact: true }).click();
     await intro.getByRole("button", { name: "Continue", exact: true }).click();
-    await intro.getByRole("radiogroup", { name: "What do you mainly use Flowplan for?" }).getByText("Team & knowledge").click();
+    await intro.getByRole("radiogroup", { name: "What do you mainly use K-Note for?" }).getByText("Team & knowledge").click();
     await intro.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(intro.getByRole("heading", { name: "What do you need?", level: 2 })).toBeFocused();
     await expect(intro.getByRole("checkbox", { name: "Work & projects" })).toBeChecked();
@@ -587,7 +588,7 @@ test("English: the person's step in English", async ({ browser }, info) => {
     await intro.locator('[data-block="flashcards"]').scrollIntoViewIfNeeded();
     await shot(page, info, "838-en-cards");
     await intro.getByRole("button", { name: "Apply" }).click();
-    await expect(intro.getByRole("heading", { name: "What Flowplan does" })).toBeVisible();
+    await expect(intro.getByRole("heading", { name: "What K-Note does" })).toBeVisible();
     await expect.poll(() => modulesOf(page)).toEqual(expect.objectContaining({ own: true, hidden: off }));
     expect(errors).toEqual([]);
   } finally {

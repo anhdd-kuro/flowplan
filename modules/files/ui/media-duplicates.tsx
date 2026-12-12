@@ -8,6 +8,7 @@
 // Annotated PDFs: the annotated file is the one that stays (the others'
 // "Behalten" is off); two or more annotated files are never merged, the
 // group names the pages that show them.
+import { displayDate } from "@/modules/shared/display-date";
 import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowsMerge, File as FileIcon, FilePdf, LockSimple, PencilSimple } from "@phosphor-icons/react";
@@ -25,7 +26,7 @@ const size = (bytes: number) =>
   bytes < 1024 * 1024
     ? `${Math.max(1, Math.round(bytes / 1024))} KB`
     : `${(bytes / 1024 / 1024).toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })} MB`;
-const day = (value: string) => new Date(value.replace(" ", "T") + "Z").toLocaleDateString(LOCALE_TAG);
+const day = (value: string) => displayDate(new Date(value.replace(" ", "T") + "Z"));
 
 export function MediaDuplicates({
   workspaceId,
@@ -111,7 +112,7 @@ export function MediaDuplicates({
   if (!result) return <p className="muted">{t("Duplikate werden gesucht …", "Looking for duplicates …")}</p>;
   if (!result.exact.length && !result.maybe.length)
     return (
-      <div className="empty-state">
+      <div className="empty-state text-center items-center">
         <ArrowsMerge size={38} />
         <h3>{t("Keine Duplikate", "No duplicates")}</h3>
         <p>{t("Keine Datei ist doppelt da.", "No file is there twice.")}</p>
@@ -130,14 +131,14 @@ export function MediaDuplicates({
           </p>
           {result.exact.map((group) => (
             <Group key={group.key} group={group} keepId={kept(group)} onKeep={(id) => setKeep((k) => ({ ...k, [group.key]: id }))} onOpen={onOpen}>
-              <div className="media-duplicate-actions">
+              <div className="media-duplicate-actions flex flex-wrap items-center gap-fixed-8">
                 {group.blocked === "annotations" ? (
                   <>
                     <span className="muted">
                       <LockSimple size={14} aria-hidden="true" />{" "}
                       {t("Unterschiedliche Anmerkungen, nicht zusammenführbar:", "Different annotations, can't be merged:")}
                     </span>
-                    <ul className="media-duplicate-blockers">
+                    <ul className="media-duplicate-blockers m-0 pl-fixed-18 text-sm text-secondary-text">
                       {(group.annotationPages || []).map((p) => (
                         <li key={p.pageId}>
                           <button type="button" className="text-button" onClick={() => onOpen(p.pageId)}>
@@ -164,7 +165,7 @@ export function MediaDuplicates({
                     <span className="muted">
                       <LockSimple size={14} aria-hidden="true" /> {t("Zusammenführen geht nicht:", "Can't merge:")}
                     </span>
-                    <ul className="media-duplicate-blockers">
+                    <ul className="media-duplicate-blockers m-0 pl-fixed-18 text-sm text-secondary-text">
                       {(group.blockers || [])
                         .filter((b, i, all) => b.reason !== "unreadable" || all.findIndex((x) => x.reason === "unreadable") === i)
                         .map((b, i) => (
@@ -252,10 +253,10 @@ function Group({
   // One annotated file: it stays, no other may be chosen.
   const fixed = group.canMerge && annotated.size === 1;
   return (
-    <div className="media-duplicate-group" role="group" aria-label={group.files[0].name}>
-      <ul className="media-duplicate-files">
+    <div className="media-duplicate-group p-fixed-10 display-grid gap-fixed-8 min-w-0" role="group" aria-label={group.files[0].name}>
+      <ul className="media-duplicate-files list-none m-0 p-0 display-grid grid-cols-duplicates gap-fixed-10">
         {group.files.map((file: MediaItem) => (
-          <li key={file.id} className="media-duplicate-file">
+          <li key={file.id} className="media-duplicate-file display-grid gap-fixed-3 min-w-0">
             <a className="media-thumb" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={t(`${file.name} öffnen`, `Open ${file.name}`)}>
               {file.kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -276,7 +277,7 @@ function Group({
               {file.pageTitle || t("Ohne Titel", "Untitled")}
             </button>
             {annotated.has(file.id) && (
-              <small className="media-duplicate-annotated">
+              <small className="media-duplicate-annotated inline-flex items-center gap-fixed-4 text-secondary-text">
                 <PencilSimple size={13} aria-hidden="true" /> {t("Mit Anmerkungen", "Annotated")}
               </small>
             )}

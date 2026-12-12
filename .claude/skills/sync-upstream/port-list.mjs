@@ -264,10 +264,17 @@ export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls =
 // One upstream style sheet (status A, M or D), rule by rule. forkExists: the fork file is there;
 // forkRules: its rules (null: not read), so a changed rule the fork deleted is gone.
 // A new file is one auto item unless a rule of it uses a converted class prefix.
-/** @param {{ file: string, status: string, forkFile: string, baseRules?: any[], tipRules?: any[], hunks: any[], forkExists: boolean, forkRules?: any[] | null, rewrites?: any[] }} input */
-export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, forkRules = null, rewrites = [] }) {
+/** @param {{ file: string, status: string, forkFile: string, baseRules?: any[], tipRules?: any[], hunks: any[], forkExists: boolean, forkRules?: any[] | null, rewrites?: any[], partials?: any[] }} input */
+export function analyzeCssFile({ file, status, forkFile, baseRules = [], tipRules = [], hunks, forkExists, forkRules = null, rewrites = [], partials = [] }) {
   const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
   const css = rewrites.filter(isCssEntry);
+  // Partial rules still live in CSS. Only the port list treats them as manual ports.
+  for (const { from, selector, to, properties } of partials) {
+    if (from === forkFile) css.push({
+      from, selectors: [selector], to: [from, ...to],
+      note: `Keep native CSS and review ${selector} in JSX (${to.join(", ")}): ${properties.join(", ")}`,
+    });
+  }
   const base = new Map(baseRules.map((r) => [r.key, r]));
   const tip = new Map(tipRules.map((r) => [r.key, r]));
   const forkKeys = new Set(forkRules?.map((r) => r.key));
@@ -337,6 +344,7 @@ export function portList({ from, to = "upstream/main", repo = process.cwd(), imp
   const assigned = conf("modules.json");
   const { redirects } = conf("redirects.json");
   const { rewrites } = conf("rewrites.json");
+  const partials = conf("css-partials.json");
   const cssImported = importedCss ?? upstreamCss(to, top);
   const changed = git(["-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", from, to], top)
     .split("\n").filter(Boolean).map((l) => l.split("\t")).map(([status, file]) => ({ status, file }));
@@ -378,10 +386,10 @@ export function portList({ from, to = "upstream/main", repo = process.cwd(), imp
         if (forkExists) forkRules = cssRulesOf(readFileSync(path.join(top, forkFile), "utf8"));
       } catch {}
       try {
-        report.items.push(...analyzeCssFile({ file, status, forkFile, baseRules: rulesAt(from), tipRules: rulesAt(to), hunks: hunks.get(file) ?? [], forkExists, forkRules, rewrites }));
+        report.items.push(...analyzeCssFile({ file, status, forkFile, baseRules: rulesAt(from), tipRules: rulesAt(to), hunks: hunks.get(file) ?? [], forkExists, forkRules, rewrites, partials }));
       } catch (e) {
         // A style sheet postcss cannot read: listed whole, so it is looked at by hand.
-        report.items.push({ category: "other", file, forkFile, status, note: `not read by rule (${e.message}): check it against rewrites.json by hand` });
+        report.items.push({ category: "other", file, forkFile, status, note: `not read by rule (${e.message}): check it against rewrites.json and css-partials.json by hand` });
       }
       continue;
     }

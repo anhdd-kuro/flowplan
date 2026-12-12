@@ -33,11 +33,6 @@ export const dateFormats: Record<string, string> = {
   iso: "ISO (2026-09-24)",
   us: "US (09/24/2026)",
 };
-export const timeFormats: Record<string, string> = {
-  "24": "24 Stunden",
-  "12": "12 Stunden",
-};
-
 // `decimals` fixes the number of fraction digits for every format.
 // `tag` formats in another language than the page's (server-side texts).
 export function formatNumber(value: number, format = "", decimals?: number, tag: string = LOCALE_TAG) {
@@ -117,17 +112,15 @@ export function stripUnit(text: string, field?: Pick<Field, "format" | "unit">) 
 }
 export function formatFieldDate(
   value: unknown,
-  field?: Pick<Field, "format" | "timeFormat">,
+  _field?: Pick<Field, "format" | "timeFormat">,
   zone?: string,
 ) {
-  return formatDateValue(value, zone, {
-    date: field?.format || "",
-    time: field?.timeFormat || "24",
-  });
+  // Keep legacy format metadata intact, but use the app's date and clock in the UI.
+  return formatDateValue(value, zone);
 }
 // "Created time" and "Edited time": SQLite CURRENT_TIMESTAMP text in UTC
 // ("2026-11-05 17:39:02"), shown like a date property with time – in the
-// viewer's time zone and the field's date format.
+// viewer's time zone and the app's standard format.
 export function formatTimestamp(
   value: unknown,
   field?: Pick<Field, "format" | "timeFormat">,

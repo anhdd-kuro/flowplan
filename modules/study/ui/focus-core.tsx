@@ -882,7 +882,7 @@ export function FocusSession({
                 <div className="study-typed flex flex-col gap-2.5 items-stretch w-[min(30rem,100%)] mx-auto my-0">
                   <input
                     ref={typedRef}
-                    className="study-typed-input text-[1.125rem] py-2.5 px-3 text-center rounded-md"
+                    className="study-typed-input text-[1.125rem] py-2.5 px-3 text-center rounded-control"
                     value={shown.typed}
                     readOnly={shown.revealed}
                     aria-label={t("Deine Antwort", "Your answer")}
@@ -1095,7 +1095,7 @@ export function FocusSession({
                   {spread.map((s) => (
                     <li
                       key={s.rating}
-                      className={`rating-${s.rating} flex flex-col items-center gap-0.5 py-2 px-1 rounded-md ${s.n ? "[background:color-mix(in_srgb,var(--rating)_10%,transparent)]" : "[background:none]"}`}
+                      className={`rating-${s.rating} flex flex-col items-center gap-0.5 py-2 px-1 rounded-control ${s.n ? "[background:color-mix(in_srgb,var(--rating)_10%,transparent)]" : "[background:none]"}`}
                     >
                       <strong className={`text-[1.125rem] ${s.n ? "font-semibold text-foreground" : "font-medium text-secondary-text"}`}>{format(s.n)}</strong>
                       <span className={`text-sm ${s.n ? "font-semibold text-rating" : "font-medium text-secondary-text"}`}>{labels[s.rating]}</span>

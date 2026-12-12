@@ -3,7 +3,7 @@
 // Flowplan. Chosen pages and databases go as Markdown ZIPs next to the
 // backups; space owners can push their space into a Git repository; the
 // instance-wide Git export (EXPORT_GIT_*) is deprecated.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useState } from "react";
 import { FileText, MagnifyingGlass } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -55,13 +55,7 @@ type Choice = {
 };
 
 const when = (at: number) =>
-  new Date(at).toLocaleString(LOCALE_TAG, clockOptions({
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }));
+  displayDateTime(new Date(at));
 const size = (n: number) => (n < 1048576 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 
 export function MarkdownExportSettings({
@@ -117,16 +111,16 @@ export function MarkdownExportSettings({
         }
       >
         {status.pages.length > 0 ? (
-          <ul className="markdown-export-pages">
+          <ul className="markdown-export-pages m-[0] p-[0] [list-style:none]">
             {status.pages.map((p) => {
               const last = status.runs.find((r) => r.pageId === p.id);
               return (
                 <li key={p.id} className="setting-row">
-                  <div className="setting-text">
+                  <div className="setting-text [display:grid] min-w-[0]">
                     <span className="setting-label">{p.title ?? t("(gelöscht)", "(deleted)")}</span>
                     {last && <small>{`${when(last.at)}: ${last.error ? serverMessage(last.error) : `${last.name} (${size(last.bytes)})`}`}</small>}
                   </div>
-                  <div className="setting-control">
+                  <div className="setting-control min-w-[0]">
                     {p.title === null || p.title === undefined ? (
                       <StatusBadge tone="warn">{t("Gelöscht", "Deleted")}</StatusBadge>
                     ) : last ? (
@@ -176,11 +170,11 @@ export function MarkdownExportSettings({
               }
             }}
           >
-            <span className="admin-search">
+            <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
               <MagnifyingGlass size={16} aria-hidden />
               <input type="search" placeholder={t("Seite suchen …", "Search page …")} aria-label={t("Seite suchen", "Search page")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </span>
-            <div className="markdown-export-choices">
+            <div className="markdown-export-choices [display:grid] gap-fixed-6 max-h-fixed-320 overflow-auto p-fixed-8">
               {shown.map((c) => (
                 <label key={c.id} className="checkbox-label">
                   <input type="checkbox" checked={chosen.includes(c.id)} onChange={(e) => setChosen((list) => (e.target.checked ? [...list, c.id] : list.filter((x) => x !== c.id)))} />
@@ -227,7 +221,7 @@ export function MarkdownExportSettings({
         {spaceGit.enabled ? (
           <>
             <SettingRow label={t("Bereiche", "Spaces")} description={t("Bereiche mit eigenem Git-Export.", "Spaces with their own Git export.")}>
-              <span className="setting-value">{spaceGit.spaces}</span>
+              <span className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{spaceGit.spaces}</span>
             </SettingRow>
             <SettingRow
               label={t("Erlaubte Git-Server", "Allowed Git servers")}
@@ -240,11 +234,11 @@ export function MarkdownExportSettings({
                   : "")
               }
             >
-              <span className="setting-value admin-break">{spaceGit.allowedHosts.length ? spaceGit.allowedHosts.join(", ") : t("alle", "all")}</span>
+              <span className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums] admin-break wrap-anywhere [word-break:break-word]">{spaceGit.allowedHosts.length ? spaceGit.allowedHosts.join(", ") : t("alle", "all")}</span>
             </SettingRow>
             {spaceGit.failing.length > 0 && (
               <SettingRow wide label={t("Fehler", "Errors")}>
-                <ul className="space-git-errors">
+                <ul className="space-git-errors m-[theme(--spacing-fixed-6)_0] pl-fixed-18">
                   {spaceGit.failing.map((f, index) => (
                     <li key={index}>
                       <small className="error">
@@ -275,7 +269,7 @@ export function MarkdownExportSettings({
         description={
           git.configured
             ? t("Läuft weiter, wird aber durch den Git-Export der Bereiche ersetzt.", "Keeps working but is replaced by the Git export of spaces.")
-            : `${t("Nicht eingerichtet. Mit EXPORT_GIT_URL und EXPORT_GIT_TOKEN überträgt Flowplan jeden Export in ein Git-Repository (Forgejo, Gitea, GitHub, GitLab).", "Not set up. With EXPORT_GIT_URL and EXPORT_GIT_TOKEN Flowplan pushes every export into a Git repository (Forgejo, Gitea, GitHub, GitLab).")} ${t("Besser ist der Git-Export der Bereiche.", "The Git export of spaces is the better choice.")}`
+            : `${t("Nicht eingerichtet. Mit EXPORT_GIT_URL und EXPORT_GIT_TOKEN überträgt K-Note jeden Export in ein Git-Repository (Forgejo, Gitea, GitHub, GitLab).", "Not set up. With EXPORT_GIT_URL and EXPORT_GIT_TOKEN K-Note pushes every export into a Git repository (Forgejo, Gitea, GitHub, GitLab).")} ${t("Besser ist der Git-Export der Bereiche.", "The Git export of spaces is the better choice.")}`
         }
         actions={
           git.configured ? <StatusBadge tone={git.problem || git.last?.error ? "error" : "warn"}>{t("Veraltet", "Deprecated")}</StatusBadge> : <StatusBadge tone="off">{t("Aus", "Off")}</StatusBadge>
@@ -293,7 +287,7 @@ export function MarkdownExportSettings({
               description={
                 git.importChanges
                   ? t(
-                      "Änderungen im Repository übernimmt Flowplan vorher (Einträge über ihre flowplan.id, Dokumente über die Kennung im Dateinamen; der vorige Stand bleibt als Version).",
+                      "Änderungen im Repository übernimmt K-Note vorher (Einträge über ihre flowplan.id, Dokumente über die Kennung im Dateinamen; der vorige Stand bleibt als Version).",
                       "Changes made in the repository are taken over first (records by their flowplan.id, documents by the id in their file name; the previous state stays as a version).",
                     )
                   : t(
@@ -302,7 +296,7 @@ export function MarkdownExportSettings({
                     )
               }
             >
-              <code className="admin-break">
+              <code className="admin-break wrap-anywhere [word-break:break-word]">
                 {git.url} ({git.branch})
               </code>
             </SettingRow>
@@ -315,7 +309,7 @@ export function MarkdownExportSettings({
                     : `${git.last.pushed ? t("übertragen", "pushed") : t("keine Änderungen", "no changes")}${git.last.commit ? ` (${git.last.commit.slice(0, 7)})` : ""}${git.last.imported ? t(` · ${git.last.imported} aus Git übernommen`, ` · ${git.last.imported} taken over from Git`) : ""}`
                 }
               >
-                <span className="setting-value">{when(git.last.at)}</span>
+                <span className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{when(git.last.at)}</span>
               </SettingRow>
             )}
           </>

@@ -62,7 +62,7 @@ export const DEVICE_REASON_TEXT: Record<DeviceUnavailableReason | "available" | 
   "model-not-ready": ["wird noch geladen – bitte später erneut versuchen", "still downloading – please try again later"],
   "unsupported-language": ["spricht die Sprache der Oberfläche nicht", "does not speak the interface language"],
   error: ["nicht verfügbar", "not available"],
-  "no-app": ["nur in den Flowplan-Apps auf iPhone, iPad und Mac", "only in the Flowplan apps on iPhone, iPad and Mac"],
+  "no-app": ["nur in den K-Note-Apps auf iPhone, iPad und Mac", "only in the K-Note apps on iPhone, iPad and Mac"],
 };
 
 export class DeviceAiError extends Error {

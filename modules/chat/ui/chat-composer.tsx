@@ -6,6 +6,7 @@
 // selection, files of the media library (and, where the conversation takes
 // them, from the device), and video clips recorded right here (modules/calls/clips.ts,
 // modules/files/ui/clip-recorder.tsx). Used for new messages, replies and edits.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { At, Clock, Code, FilmStrip, Hash, Paperclip, PaperPlaneRight, TextB, TextItalic, VideoCamera, X } from "@phosphor-icons/react";
@@ -21,7 +22,7 @@ import { cn } from "@/modules/ui/cn";
 // being edited, or in the card that starts a channel's call (one bordered
 // field there, the "@" list below it).
 export type ComposerPlace = "conversation" | "message" | "call";
-const BOX = "rounded-md border border-border bg-surface focus-within:border-ring focus-within:shadow-field-focus";
+const BOX = "rounded-control border border-border bg-surface focus-within:border-ring focus-within:shadow-field-focus";
 
 const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
 const ClipRecorder = dynamic(() => import("@/modules/files/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
@@ -320,7 +321,7 @@ export function ChatComposer({
                 id={`${listId}-${i}`}
                 role="option"
                 aria-selected={i === active}
-                className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5", i === active && "bg-hover")}
+                className={cn("flex cursor-pointer items-center gap-2 rounded-control px-2 py-1.5", i === active && "bg-hover")}
                 onMouseDown={(e) => {
                   e.preventDefault();
                   choose(o);
@@ -376,8 +377,8 @@ export function ChatComposer({
         {schedule && later !== null && (
           <label className="flex flex-row items-center gap-1.5 text-sm text-secondary-text">
             <span>{t("Senden am", "Send on")}</span>
-            <input
-              className="w-auto rounded-md border border-border [background:var(--bg)] px-1 py-0.5 font-inherit text-foreground"
+            <DatePart
+              className="w-auto rounded-control border border-border [background:var(--bg)] px-1 py-0.5 font-inherit text-foreground"
              type="datetime-local" value={later} min={localInput(Date.now() + 60_000)} onChange={(e) => setLater(e.target.value)} />
           </label>
         )}
@@ -442,7 +443,7 @@ export function ChatComposer({
     </div>
   );
 }
-// A time for <input type="datetime-local"> (local, to the minute).
+// A time for <DatePart type="datetime-local"> (local, to the minute).
 function localInput(ms: number) {
   const d = new Date(ms);
   const two = (n: number) => String(n).padStart(2, "0");

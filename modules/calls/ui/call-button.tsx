@@ -48,8 +48,8 @@ export function CallButton({ pageId, self }: { pageId: string; self: { id: strin
   const people = state.call?.people.length ?? 0;
   if (mine)
     return (
-      <button type="button" className="call-running mine" onClick={() => showCall(true)} title={t("Zum Anruf", "Go to the call")}>
-        <span className="call-running-dot" aria-hidden />
+      <button type="button" className="call-running inline-flex items-center gap-fixed-6 h-fixed-30 py-0 pr-fixed-10 pl-fixed-8 whitespace-nowrap mine" onClick={() => showCall(true)} title={t("Zum Anruf", "Go to the call")}>
+        <span className="call-running-dot w-fixed-8 h-fixed-8 rounded-[50%]" aria-hidden />
         <span>{t("Im Anruf", "In the call")}</span>
       </button>
     );
@@ -57,12 +57,12 @@ export function CallButton({ pageId, self }: { pageId: string; self: { id: strin
     return (
       <button
         type="button"
-        className="call-running"
+        className="call-running inline-flex items-center gap-fixed-6 h-fixed-30 py-0 pr-fixed-10 pl-fixed-8 whitespace-nowrap"
         onClick={() => void joinCall({ kind: "page", id: pageId }, self, undefined, undefined, { check: true })}
         title={state.call.people.map((p) => p.name).join(", ")}
         aria-label={t("Anruf läuft – beitreten", "Call running – join")}
       >
-        <span className="call-running-dot" aria-hidden />
+        <span className="call-running-dot w-fixed-8 h-fixed-8 rounded-[50%]" aria-hidden />
         <span className="max-phone:hidden">{t(`Anruf läuft · ${people}`, `Call running · ${people}`)}</span>
         <span className="font-semibold">{t("Beitreten", "Join")}</span>
       </button>

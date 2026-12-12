@@ -38,7 +38,7 @@ export function ViewerBar({ icon, name, format, children }: { icon: ReactNode; n
       <strong className="min-w-0 truncate text-base" title={name}>
         {name}
       </strong>
-      <span className="viewer3d-format shrink-0 py-px px-1.75 border border-border rounded-full text-secondary-text text-xs font-semibold tracking-[0.03em] max-sm:hidden">{format}</span>
+      <span className="viewer3d-format shrink-0 py-px px-1.75 border border-border rounded-control text-secondary-text text-xs font-semibold tracking-[0.03em] max-sm:hidden">{format}</span>
       <span className="no-select flex items-center gap-0.5 ml-auto">{children}</span>
     </header>
   );
@@ -137,7 +137,7 @@ export function ViewerProblem({ problem, text, src, name }: { problem: PreviewPr
 export function ViewerHint({ children }: { children: ReactNode }) {
   return (
     <p
-      className="absolute top-3 left-1/2 max-w-[calc(100%-2*(var(--viewcube-size)*1.75+0.75rem))] m-0 py-1.5 px-3 border border-border rounded-full bg-background text-foreground text-md shadow-hint [transform:translateX(-50%)] whitespace-nowrap pointer-events-none max-sm:top-auto max-sm:bottom-3 max-sm:max-w-[calc(100%-2rem)] max-sm:whitespace-normal max-sm:w-max max-sm:text-center"
+      className="absolute top-3 left-1/2 max-w-[calc(100%-2*(var(--viewcube-size)*1.75+0.75rem))] m-0 py-1.5 px-3 border border-border rounded-control bg-background text-foreground text-md shadow-hint [transform:translateX(-50%)] whitespace-nowrap pointer-events-none max-sm:top-auto max-sm:bottom-3 max-sm:max-w-[calc(100%-2rem)] max-sm:whitespace-normal max-sm:w-max max-sm:text-center"
       role="status"
     >
       {children}

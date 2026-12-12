@@ -11,6 +11,7 @@
 // (remembered on this device). Refreshed every 15 seconds while visible
 // (/api/admin/monitoring?view=live, modules/admin-console/admin-monitoring.ts monitoringStart;
 // the slower facts are cached a minute on the server).
+import { displayDate, displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   CaretDown,
@@ -58,7 +59,7 @@ export const INSTANCE_STRIP = {
   },
   headline: "block text-lg font-[620]",
   items: "mx-0 mt-0.5 mb-0 flex list-none flex-wrap gap-x-2.5 gap-y-0.5 p-0 text-sm-plus",
-  link: "text-secondary-text underline decoration-border underline-offset-3 main-narrow:inline-flex main-narrow:min-h-11 main-narrow:items-center",
+  link: "text-secondary-text underline decoration-border underline-offset-3 main-narrow:inline-flex main-narrow:min-h-11 main-narrow:min-w-11 main-narrow:items-center",
 };
 
 const EXPANDED_KEY = "flowplan-admin-live-expanded";
@@ -81,8 +82,8 @@ const featureName = (id: string, t: T) => {
   const f = AI_FEATURES.find((x) => x.id === id);
   return f ? t(f.label[0], f.label[1]) : id;
 };
-const shortAt = (at: number) => new Date(at).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "numeric" });
-const longAt = (at: number) => new Date(at).toLocaleDateString(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long" });
+const shortAt = (at: number) => displayDate(at);
+const longAt = (at: number) => displayWeekdayDate(at, LOCALE_TAG, "long");
 const when = (at: number) => (Date.now() - at < 86_400_000 ? clock(at) : dateTime(at));
 
 function Off({ children }: { children: ReactNode }) {
@@ -153,7 +154,7 @@ export function livePanels(d: MonitoringStart, t: T): Panel[] {
     wide: true,
     line: [
       on ? t(`${num(k.activeToday)} heute · ${num(k.active24h)} in 24 Std.`, `${num(k.activeToday)} today · ${num(k.active24h)} in 24 h`) : "",
-      rss !== null ? t(`Flowplan belegt ${bytes(rss)} Arbeitsspeicher${memoryScope}`, `Flowplan uses ${bytes(rss)} of memory${memoryScope}`) : "",
+      rss !== null ? t(`K-Note belegt ${bytes(rss)} Arbeitsspeicher${memoryScope}`, `K-Note uses ${bytes(rss)} of memory${memoryScope}`) : "",
     ]
       .filter(Boolean)
       .join(" · "),
@@ -605,7 +606,7 @@ export function InstanceLive({ problems, notices: tileNotices, version, uptimeSe
                 aria-labelledby={`sv-glance-${panel.id}`}
               >
                 <h3 className="mx-0 mt-0 mb-0.5 text-base font-semibold" id={`sv-glance-${panel.id}`}>
-                  <a className="-mx-1.5 -mt-1 flex min-h-9 min-w-0 items-center gap-2.5 rounded-md px-1.5 py-0.5 text-foreground no-underline hover-any:bg-hover main-narrow:min-h-11" href={settingsHash({ area: "admin", section: panel.section, anchor: panel.anchor })} onClick={markOpenedFromHome}>
+                  <a className="-mx-1.5 -mt-1 flex min-h-9 min-w-0 items-center gap-2.5 rounded-control px-1.5 py-0.5 text-foreground no-underline hover-any:bg-hover main-narrow:min-h-11" href={settingsHash({ area: "admin", section: panel.section, anchor: panel.anchor })} onClick={markOpenedFromHome}>
                     <span className={LIVE_ICON} aria-hidden>
                       <panel.Icon size={17} />
                     </span>

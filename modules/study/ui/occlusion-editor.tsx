@@ -441,7 +441,7 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
           </div>
         </div>
         <div className="display-grid grid-cols-[minmax(0,1fr)_16.25rem] gap-3.5 [align-items:start] occlusion-narrow:grid-cols-[minmax(0,1fr)]">
-          <div className="annotator-stage min-h-60">
+          <div className="annotator-stage display-grid place-items-center p-fixed-8 rounded-fixed-10 [background:var(--surface)] overflow-auto touch-none overscroll-contain select-none min-h-60">
             {failed ? (
               <p role="alert" className="field-error">
                 {t("Das Bild konnte nicht geladen werden.", "The image could not be loaded.")}
@@ -557,10 +557,10 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
             {masks.length > 0 && (
               <ol className="occlusion-list list-none m-0 p-0 display-grid gap-1 max-h-65 overflow-auto occlusion-narrow:max-h-45" aria-label={t("Masken", "Masks")}>
                 {masks.map((m, i) => (
-                  <li key={m.id} className={`display-grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-0.75 rounded-[0.5rem] ${selected.includes(m.id) ? "selected [background:var(--blue-light)]" : ""}`}>
+                  <li key={m.id} className={`display-grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1.5 p-0.75 rounded-control ${selected.includes(m.id) ? "selected [background:var(--blue-light)]" : ""}`}>
                     <button
                       type="button"
-                      className="occlusion-pick p-0 rounded-full"
+                      className="occlusion-pick p-0 rounded-control"
                       aria-pressed={selected.includes(m.id)}
                       aria-label={t(`Karte ${number.get(m.id)}: ${shapeName(m)} auswählen`, `Card ${number.get(m.id)}: select ${shapeName(m)}`)}
                       title={t("Auswählen (mehrere zum Gruppieren)", "Select (several to group them)")}
@@ -568,7 +568,7 @@ export function OcclusionEditor({ src, alt, value, onSave, onClose }: { src: str
                       // screens too (to group them).
                       onClick={() => setSelected((ids) => (ids.includes(m.id) ? ids.filter((i) => i !== m.id) : [...ids, m.id]))}
                     >
-                      <span className={`no-select inline-grid place-items-center min-w-6.5 h-6.5 px-1.5 rounded-full font-bold text-md ${selected.includes(m.id) ? "[background:var(--occlusion-asked)] text-white" : "[background:var(--occlusion-other)] text-occlusion-badge-ink"}`}>{number.get(m.id)}</span>
+                      <span className={`no-select inline-grid place-items-center min-w-6.5 h-6.5 px-1.5 rounded-control font-bold text-md ${selected.includes(m.id) ? "[background:var(--occlusion-asked)] text-white" : "[background:var(--occlusion-other)] text-occlusion-badge-ink"}`}>{number.get(m.id)}</span>
                       <span className="sr-only">{m.group ? t(" (Gruppe)", " (group)") : ""}</span>
                     </button>
                     <input

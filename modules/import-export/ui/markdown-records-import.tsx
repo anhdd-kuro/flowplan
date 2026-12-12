@@ -109,7 +109,7 @@ export function MarkdownRecordsImport({
                 <input type="checkbox" checked={createMissing} onChange={(e) => setCreateMissing(e.target.checked)} />
                 {t("Fehlende Eigenschaften anlegen", "Create missing properties")}
               </label>
-              <ul className="markdown-import-missing">
+              <ul className="markdown-import-missing flex flex-wrap gap-fixed-6 m-[theme(--spacing-fixed-8)_0_theme(--spacing-fixed-12)] p-[0] [list-style:none]">
                 {plan.missing.map((m) => (
                   <li key={m.name}>
                     {m.name} <small className="muted">{typeNames[m.type] || m.type}</small>

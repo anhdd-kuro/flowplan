@@ -32,6 +32,36 @@ export function validZone(value: string) {
 export function browserZone() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
+// Instance display zone, set from the bootstrap in the browser only. Keeping
+// this state out of the server module instance prevents one request's setting
+// from leaking into another request during SSR.
+let instanceDisplayZone: string | null | undefined;
+const displayZoneEvent = "flowplan:display-time-zone";
+export function setDisplayTimeZone(zone: string | null | undefined) {
+  if (typeof window === "undefined") return;
+  const next = typeof zone === "string" && validZone(zone) ? zone : null;
+  if (instanceDisplayZone === next) return;
+  instanceDisplayZone = next;
+  window.dispatchEvent(new Event(displayZoneEvent));
+}
+export function displayTimeZone() {
+  return typeof window !== "undefined" && instanceDisplayZone
+    ? instanceDisplayZone
+    : browserZone();
+}
+export function hasManagedDisplayTimeZone() {
+  return typeof window !== "undefined" && instanceDisplayZone !== undefined && instanceDisplayZone !== null;
+}
+export function subscribeDisplayTimeZone(onChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(displayZoneEvent, onChange);
+  return () => window.removeEventListener(displayZoneEvent, onChange);
+}
+// A stable primitive for useSyncExternalStore and a server snapshot that
+// always uses the host's local zone until the browser bootstrap arrives.
+export function displayTimeZoneSnapshot() {
+  return `${hasManagedDisplayTimeZone() ? "managed" : "local"}|${displayTimeZone()}`;
+}
 // Records keep "Created time" and "Edited time" as SQLite CURRENT_TIMESTAMP
 // text ("2026-11-05 17:39:02", UTC without a zone). Formulas and rollups read
 // them as ISO instants ("2026-11-05T17:39:02Z", issue #129); other values
@@ -100,7 +130,7 @@ export function fieldValue(value: unknown, zone: string) {
 }
 export function formatDateValue(
   value: unknown,
-  zone = browserZone(),
+  zone = displayTimeZone(),
   style: { date?: string; time?: string } = {},
 ) {
   if (!validDateValue(value)) return String(value ?? "");
@@ -108,7 +138,7 @@ export function formatDateValue(
   const day = Temporal.PlainDate.from(local.slice(0, 10));
   const pad = (n: number, size = 2) => String(n).padStart(size, "0");
   const date =
-    style.date === "iso"
+    !style.date || style.date === "iso"
       ? day.toString()
       : style.date === "eu"
         ? `${pad(day.day)}.${pad(day.month)}.${pad(day.year, 4)}`
@@ -126,12 +156,15 @@ export function formatDateValue(
     style.time === "12"
       ? `${hours % 12 || 12}:${minutes} ${hours < 12 ? "AM" : "PM"}`
       : local.slice(11, 16);
+  const text = `${date}${style.date || style.time ? ", " : " "}${time}`;
   try {
-    const offset = instantOf(value, zone).toZonedDateTimeISO(zone).offset;
-    return `${date}, ${time} (UTC${offset})`;
+    // Validate that a timestamp can be interpreted in this zone, but keep
+    // its offset out of the visible value. The stored instant remains intact.
+    instantOf(value, zone);
+    return text;
   } catch {
     // Old imports can contain a floating, ambiguous or nonexistent wall time.
-    return `${date}, ${time} (${tr("Zeitzone prüfen", "check time zone")})`;
+    return `${text} (${tr("Zeitzone prüfen", "check time zone")})`;
   }
 }
 export function dateInZone(zone: string) {

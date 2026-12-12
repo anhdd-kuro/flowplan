@@ -124,7 +124,7 @@ export default function TrashView({
         <h1>{t("Papierkorb", "Trash")}</h1>
         <p>{t("Gelöschte Seiten, Bereiche, Einträge und Dateien kannst du wiederherstellen.", "You can restore deleted pages, spaces, records and files.")}</p>
       </div>
-      <div className="trash-toolbar">
+      <div className="trash-toolbar flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] mb-fixed-20">
         <p className="muted trash-retention">
           {days > 0
             ? days === 1
@@ -141,7 +141,7 @@ export default function TrashView({
       </div>
       {/* A sub-space in the trash with its parent comes back with it (#818). */}
       {(boot.trashedSpaces || []).filter((space) => !space.parent_id || !(boot.trashedSpaces || []).some((s) => s.id === space.parent_id)).map((space) => (
-        <div className="utility-row trash-row trash-space" key={space.id}>
+        <div className="utility-row flex items-center trash-row trash-space" key={space.id}>
           <span className="trash-icon">
             <SpaceIcon icon={space.icon} color={space.icon_color} />
           </span>
@@ -152,7 +152,7 @@ export default function TrashView({
               {space.deleted_at && left(space.deleted_at) && ` · ${left(space.deleted_at)}`}
             </small>
           </strong>
-          <div className="lifecycle-buttons">
+          <div className="lifecycle-buttons flex gap-fixed-8">
             <button
               className="button compact"
               onClick={() => act({ action: "space.restore", spaceId: space.id, version: space.version })}
@@ -166,7 +166,7 @@ export default function TrashView({
         </div>
       ))}
       {trashed.map((p) => (
-        <div className="utility-row trash-row" key={p.id} data-page-id={p.id}>
+        <div className="utility-row flex items-center trash-row" key={p.id} data-page-id={p.id}>
           <span className="trash-icon">
             <PageIcon name={p.icon} />
           </span>
@@ -177,7 +177,7 @@ export default function TrashView({
               {left(p.deleted_at!) && ` · ${left(p.deleted_at!)}`}
             </small>
           </strong>
-          <div className="lifecycle-buttons">
+          <div className="lifecycle-buttons flex gap-fixed-8">
             <button className="button compact" onClick={() => act({ action: "page.restore", pageId: p.id })}>
               <ArrowCounterClockwise />
               {t("Wiederherstellen", "Restore")}
@@ -202,7 +202,7 @@ export default function TrashView({
       />
       <FileTrash key={`files-${rowsVersion}`} workspaceId={boot.workspace.id} act={act} left={left} onCount={setFileCount} />
       {empty && (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <Trash size={38} />
           {/* One line, not "Alles aufgeräumt" saying the same (#586). */}
           <h3>{t("Dein Papierkorb ist leer.", "Your trash is empty.")}</h3>
@@ -295,7 +295,7 @@ function RowTrash({
     <section className="row-trash" aria-label={t("Gelöschte Einträge", "Deleted records")}>
       <h2>{t("Gelöschte Einträge", "Deleted records")}</h2>
       {entries.map((e) => (
-        <div className="utility-row trash-row" key={e.id}>
+        <div className="utility-row flex items-center trash-row" key={e.id}>
           <span className="trash-icon">
             <PageIcon name="file" />
           </span>
@@ -306,7 +306,7 @@ function RowTrash({
               {left(e.deletedAt) && ` · ${left(e.deletedAt)}`}
             </small>
           </strong>
-          <div className="lifecycle-buttons">
+          <div className="lifecycle-buttons flex gap-fixed-8">
             <button
               className="button compact"
               onClick={async () => {
@@ -394,7 +394,7 @@ function FileTrash({
       {entries.map((e) => {
         const Icon = fileIcon(e.mime);
         return (
-          <div className="utility-row trash-row" key={e.id} data-file-id={e.id}>
+          <div className="utility-row flex items-center trash-row" key={e.id} data-file-id={e.id}>
             <span className="trash-icon">
               <Icon size={18} />
             </span>
@@ -405,7 +405,7 @@ function FileTrash({
                 {left(e.deletedAt) && ` · ${left(e.deletedAt)}`}
               </small>
             </strong>
-            <div className="lifecycle-buttons">
+            <div className="lifecycle-buttons flex gap-fixed-8">
               <button
                 className="button compact"
                 onClick={async () => {

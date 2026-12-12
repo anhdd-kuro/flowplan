@@ -145,11 +145,18 @@ test("computed titles and editor-only types are not typed", () => {
 test("edit and display text: dates and numbers as the table shows them", () => {
   const date = field("date");
   assert.equal(titleEditText(date, "2026-11-23"), "23.11.2026");
-  assert.equal(titleEditText(date, "2026-11-23T13:30:00Z", { zone: "Europe/Berlin" }), "23.11.2026 14:30");
+  const instant = "2026-11-23T13:30:00Z";
+  const berlin = { zone: "Europe/Berlin" };
+  const edited = titleEditText(date, instant, berlin);
+  const displayed = titleDisplayText(date, instant, berlin);
+  assert.equal(edited, "23.11.2026 14:30");
+  assert.equal(displayed, "2026-11-23 14:30");
+  assert.equal(value(date, edited), instant);
+  assert.equal(value(date, displayed), instant);
   assert.equal(titleEditText(field("date", { format: "iso" }), "2026-11-23"), "2026-11-23");
   assert.equal(titleEditText(field("date", { format: "us" }), "2026-11-23"), "11/23/2026");
   assert.equal(titleEditText(field("date", { format: "eu" }), "2026-11-23"), "23.11.2026");
-  assert.equal(titleDisplayText(field("date", { format: "eu" }), "2026-11-23"), "23.11.2026");
+  assert.equal(titleDisplayText(field("date", { format: "eu" }), "2026-11-23"), "2026-11-23");
   assert.equal(titleDisplayText(date, ""), "");
   // What is shown reads back as the same value.
   for (const v of ["2026-11-23", "2026-01-05"]) {

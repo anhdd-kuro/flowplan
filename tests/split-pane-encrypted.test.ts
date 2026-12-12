@@ -17,7 +17,7 @@ test("the split pane does not mount the plaintext editor for an encrypted docume
   assert.match(pane, /const blockRoom = [^\n]*!data\.encrypted;/);
   assert.match(pane, /closed=\{!!data\.locked \|\| !!data\.encrypted\}/);
   // It falls through to the fallback that opens the main view.
-  assert.match(pane, /<div className="split-unsupported">[\s\S]*?onOpenMain\(pageId\)/);
+  assert.match(pane, /<div className="(?:[^"]*\s)?split-unsupported(?:\s[^"]*)?">[\s\S]*?onOpenMain\(pageId\)/);
 });
 
 test("the center peek is the same pane", () => {

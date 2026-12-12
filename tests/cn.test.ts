@@ -32,8 +32,10 @@ test("conflicts: the later class wins", () => {
   assert.equal(cn("bg-surface", "bg-primary"), "bg-primary");
   assert.equal(cn("hover:bg-surface hover:bg-primary"), "hover:bg-primary");
   assert.equal(cn("hover:bg-surface bg-primary"), "hover:bg-surface bg-primary");
-  // The theme has one radius (--radius-md); rounded-full is built in.
+  // Both theme radii and Tailwind's rounded-full share a conflict group.
   assert.equal(cn("rounded-full rounded-md"), "rounded-md");
+  assert.equal(cn("rounded-md rounded-control"), "rounded-control");
+  assert.equal(cn("rounded-control rounded-full"), "rounded-full");
   // A class named like a utility is merged as one: do not mix old classes with utilities.
   assert.equal(cn("inline flex"), "flex");
 });

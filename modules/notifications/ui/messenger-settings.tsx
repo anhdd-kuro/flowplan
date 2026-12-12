@@ -4,7 +4,7 @@
 // per connection, whether messages carry the text or only a hint, and – for
 // administrators – operations alerts. Tokens are written, never read back:
 // a stored one shows as "…abcd"; an empty field keeps it.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowSquareOut, PaperPlaneTilt, Plus, Trash } from "@phosphor-icons/react";
 import {
@@ -17,7 +17,7 @@ import {
   type MessengerTarget,
   type TelegramLink,
 } from "@/modules/notifications/messenger-services";
-import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
@@ -92,13 +92,13 @@ export function MessengerSettings({ overview, onChange }: { overview: MessengerO
                 )}
               </span>
               {notes[target.id] ? (
-                <span className="messenger-note" data-tone={notes[target.id]!.tone} role={notes[target.id]!.tone === "error" ? "alert" : "status"}>
+                <span className="messenger-note m-0 text-sm-plus" data-tone={notes[target.id]!.tone} role={notes[target.id]!.tone === "error" ? "alert" : "status"}>
                   {notes[target.id]!.text}
                 </span>
               ) : (
                 target.lastError &&
                 target.enabled && (
-                  <span className="messenger-note" data-tone="error">
+                  <span className="messenger-note m-0 text-sm-plus" data-tone="error">
                     {t("Zuletzt:", "Last time:")} {messengerErrorText(target.lastError, t)}
                   </span>
                 )
@@ -106,7 +106,7 @@ export function MessengerSettings({ overview, onChange }: { overview: MessengerO
             </span>
           }
         >
-          <div className="messenger-actions">
+          <div className="messenger-actions flex flex-wrap gap-fixed-8">
             {!target.enabled && (
               <button type="button" className="button compact" disabled={!!busy} onClick={() => void act(target.id, { action: "enable", id: target.id })}>
                 {t("Wieder einschalten", "Switch on again")}
@@ -179,11 +179,11 @@ export function MessengerSettings({ overview, onChange }: { overview: MessengerO
             description={
               <>
                 {t(
-                  "An: Art, kurzer Auszug und Link – wie bei Push. Aus: nur „Neue Benachrichtigung in Flowplan“ mit dem Link. Seiten in Ende-zu-Ende-verschlüsselten Bereichen kommen immer ohne Inhalt.",
-                  "On: kind, a short excerpt and the link – as with push. Off: only “New notification in Flowplan” with the link. Pages in end-to-end encrypted spaces always arrive without content.",
+                  "An: Art, kurzer Auszug und Link – wie bei Push. Aus: nur „Neue Benachrichtigung in K-Note“ mit dem Link. Seiten in Ende-zu-Ende-verschlüsselten Bereichen kommen immer ohne Inhalt.",
+                  "On: kind, a short excerpt and the link – as with push. Off: only “New notification in K-Note” with the link. Pages in end-to-end encrypted spaces always arrive without content.",
                 )}
                 {notes.preview && (
-                  <span className="messenger-note" data-tone={notes.preview.tone} role="alert">
+                  <span className="messenger-note m-0 text-sm-plus" data-tone={notes.preview.tone} role="alert">
                     {" "}
                     {notes.preview.text}
                   </span>
@@ -275,13 +275,13 @@ function ConnectForm({
   };
   if (form.service === "telegram" && form.mode === "bot" && overview.bot)
     return (
-      <div className="messenger-form">
+      <div className="messenger-form display-grid gap-fixed-12 pt-fixed-14 px-fixed-22 pb-fixed-18 border-t border-t-border">
         <TelegramModes mode="bot" bot={overview.bot.username} onMode={onMode} />
         <TelegramBotLink onLinked={onLinked} onCancel={onCancel} />
       </div>
     );
   return (
-    <form method="post" action="/api/auth/no-script" className="messenger-form" onSubmit={(e) => void submit(e)} aria-label={t(`${name} verbinden`, `Connect ${name}`)}>
+    <form method="post" action="/api/auth/no-script" className="messenger-form display-grid gap-fixed-12 pt-fixed-14 px-fixed-22 pb-fixed-18 border-t border-t-border" onSubmit={(e) => void submit(e)} aria-label={t(`${name} verbinden`, `Connect ${name}`)}>
       {form.service === "telegram" && overview.bot && <TelegramModes mode="own" bot={overview.bot.username} onMode={onMode} />}
       {form.service === "telegram" && (
         <>
@@ -376,16 +376,16 @@ function ConnectForm({
         </>
       )}
       {overview.allowedHosts.length > 0 && form.service !== "telegram" && (
-        <p className="messenger-note">
+        <p className="messenger-note m-0 text-sm-plus">
           {t(`Erlaubte Server auf dieser Instanz: ${overview.allowedHosts.join(", ")}`, `Servers allowed on this instance: ${overview.allowedHosts.join(", ")}`)}
         </p>
       )}
       {error && (
-        <p className="messenger-note" data-tone="error" role="alert">
+        <p className="messenger-note m-0 text-sm-plus" data-tone="error" role="alert">
           {error}
         </p>
       )}
-      <div className="messenger-actions">
+      <div className="messenger-actions flex flex-wrap gap-fixed-8">
         <button className="button primary" disabled={saving} aria-busy={saving}>
           {existing ? t("Speichern", "Save") : t(`${name} verbinden`, `Connect ${name}`)}
         </button>
@@ -415,7 +415,6 @@ function TelegramModes({ mode, bot, onMode }: { mode: "bot" | "own"; bot: string
 // seconds until the chat is bound (or the code expires).
 function TelegramBotLink({ onLinked, onCancel }: { onLinked: (next: MessengerOverview) => void; onCancel: () => void }) {
   const t = useT();
-  const locale = useLocale();
   const [link, setLink] = useState<TelegramLink | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -451,13 +450,13 @@ function TelegramBotLink({ onLinked, onCancel }: { onLinked: (next: MessengerOve
   }, [link, linked]);
   if (linked)
     return (
-      <p className="messenger-note" data-tone="ok" role="status">
+      <p className="messenger-note m-0 text-sm-plus" data-tone="ok" role="status">
         {t("Verbunden – Telegram bekommt ab jetzt deine Benachrichtigungen.", "Connected – Telegram now gets your notifications.")}
       </p>
     );
   return (
     <>
-      <p className="messenger-note">
+      <p className="messenger-note m-0 text-sm-plus">
         {t(
           "Erzeuge einen Link, öffne ihn auf dem Gerät mit Telegram und tippe auf „Starten“. Der Code gilt 15 Minuten und nur einmal.",
           "Create a link, open it on the device with Telegram and tap “Start”. The code is valid for 15 minutes and only once.",
@@ -473,18 +472,18 @@ function TelegramBotLink({ onLinked, onCancel }: { onLinked: (next: MessengerOve
           </small>
           <small className="muted" role="status">
             {t(
-              `Wartet auf Telegram … gültig bis ${new Date(link.expires).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" }))}`,
-              `Waiting for Telegram … valid until ${new Date(link.expires).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" }))}`,
+              `Wartet auf Telegram … gültig bis ${displayTime(link.expires)}`,
+              `Waiting for Telegram … valid until ${displayTime(link.expires)}`,
             )}
           </small>
         </div>
       )}
       {error && (
-        <p className="messenger-note" data-tone="error" role="alert">
+        <p className="messenger-note m-0 text-sm-plus" data-tone="error" role="alert">
           {error}
         </p>
       )}
-      <div className="messenger-actions">
+      <div className="messenger-actions flex flex-wrap gap-fixed-8">
         <button type="button" className="button" disabled={busy} aria-busy={busy} onClick={() => void create()}>
           {link ? t("Neuen Link erzeugen", "Create a new link") : t("Verbindungslink erzeugen", "Create a connection link")}
         </button>

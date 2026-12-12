@@ -18,7 +18,7 @@ import { derivePalette, lookChoiceOf, parsePersonalLook, parseTheme, type Person
 import type { Identity } from "@/modules/shared/types";
 
 export type WidgetTheme = { workspaceId: string | null; accent: string; accentDark: string; onAccent: string; onAccentDark: string };
-export const FLOWPLAN_THEME = { accent: "#3b3fd8", accentDark: "#959bff", onAccent: "#ffffff", onAccentDark: "#121117" } as const;
+export const FLOWPLAN_THEME = { accent: "#0069c4", accentDark: "#62aef0", onAccent: "#ffffff", onAccentDark: "#202020" } as const;
 
 // `plain`: Flowplan's own look; a personal look (#796) replaces the workspace's.
 export function themeOf(workspaceId: string | null, raw: unknown, plain: boolean, own: PersonalLook | null = null): WidgetTheme {

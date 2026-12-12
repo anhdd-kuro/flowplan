@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import postcss from "postcss";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-theme-"));
 const { run, id, one } = await import("../modules/platform/db");
@@ -85,13 +86,13 @@ test("a readable accent stays as picked in light mode; unreadable ones are adjus
 test("dark mode uses a light version of the accent with dark text on it", () => {
   const navy = theme.derivePalette("#000080", "dark");
   assert.ok(theme.hexToOklch(navy.blue).l >= 0.72);
-  assert.equal(navy.onAccent, "#121117");
+  assert.equal(navy.onAccent, theme.backgroundPreset("standard").dark.bg);
   assert.equal(theme.derivePalette("#ffff00", "dark").blue, "#ffff00", "a light accent stays as it is");
   const white = theme.derivePalette("#ffffff", "dark");
   assert.equal(white.blue, "#ffffff");
   assert.equal(white.adjusted, false);
   const black = theme.derivePalette("#000000", "dark");
-  assert.ok(theme.contrast(black.blue, "#16151b") >= 4.5);
+  assert.ok(theme.contrast(black.blue, theme.backgroundPreset("standard").dark.bg) >= 4.5);
   // Each preset's own darkest background is the text on the accent.
   assert.equal(theme.derivePalette("#3b3fd8", "dark", "sepia").onAccent, theme.backgroundPreset("sepia").dark.sidebar);
 });
@@ -154,7 +155,7 @@ test("OKLCH round trip and the WCAG contrast formula", () => {
 });
 
 test("the text colours keep their contrast on every background preset", () => {
-  const text = { light: { text: "#1d1c22", muted: "#6f6b78", secondary: "#5e5a66" }, dark: { text: "#ecebf1", muted: "#8e8a98", secondary: "#b3afbd" } };
+  const text = { light: { text: "#252522", muted: "#696660", secondary: "#514f4b" }, dark: { text: "#f0efed", muted: "#a39f99", secondary: "#c4c1bd" } };
   for (const preset of theme.BACKGROUND_PRESETS)
     for (const mode of ["light", "dark"] as const)
       for (const [name, colour] of Object.entries(text[mode]))
@@ -170,11 +171,15 @@ test("the text colours keep their contrast on every background preset", () => {
 
 test("inline code's accent keeps 4.5:1 on its tint over every background preset, light and dark (#241)", () => {
   const css = readFileSync("app/globals.css", "utf8");
-  const dark = css.slice(css.indexOf('[data-theme="dark"] {'));
-  const token = (part: string, name: string) => {
-    const m = new RegExp(`--${name}: ([^;]+);`).exec(part);
-    assert.ok(m, name);
-    return m[1].trim();
+  const sheet = postcss.parse(css);
+  const token = (selector: string, name: string) => {
+    const values: string[] = [];
+    sheet.walkRules(selector, (rule) => {
+      if (rule.parent?.type === "root" && rule.selector === selector)
+        rule.walkDecls(`--${name}`, (decl) => { values.push(decl.value); });
+    });
+    assert.ok(values.length, `${selector} --${name}`);
+    return values[values.length - 1];
   };
   // rgba(r, g, b, a) laid over a background.
   const over = (rgba: string, bg: string) => {
@@ -182,7 +187,7 @@ test("inline code's accent keeps 4.5:1 on its tint over every background preset,
     const base = theme.parseHex(bg).map((v) => v * 255);
     return theme.toHex([r, g, b].map((c, i) => (c * a + base[i] * (1 - a)) / 255) as [number, number, number]);
   };
-  const modes = { light: css.slice(0, 3000), dark: dark.slice(0, 1200) };
+  const modes = { light: ":root", dark: '[data-theme="dark"]' };
   for (const mode of ["light", "dark"] as const) {
     const fg = token(modes[mode], "code-inline-fg"),
       tint = token(modes[mode], "code-inline-bg");
@@ -244,13 +249,13 @@ test("the default look writes no CSS; a look sets variables for light and dark a
   assert.ok(!theme.themeCss({ theme: { fonts: { ui: `custom:${id()}` } }, fonts: [] }, theme.appFontUrl).includes("wsf-"));
 });
 
-test("the default look of app/globals.css is unchanged by the new variables", () => {
+test("the default focus and cell selection colours are declared at the root", () => {
   const css = readFileSync("app/globals.css", "utf8");
   const defaults = css.match(/^:root\s*\{[^}]*\}/m);
   assert.ok(defaults, "default :root declarations exist");
-  for (const declaration of ["--focus-border: #8ab4f4;", "--focus-ring: #3b3fd81a;", "--cell-selection: #3b3fd81f;", "--primary-hover: var(--accent-strong);", "--font-page-serif: Georgia, serif;"])
+  for (const declaration of ["--focus-border: #8ab4f4;", "--focus-ring: #0069c41a;", "--cell-selection: #0069c41f;", "--primary-hover: var(--accent-strong);", "--font-page-serif: Georgia, serif;"])
     assert.ok(defaults[0].includes(declaration), declaration);
-  assert.ok(!/#8ab4f4|#3b3fd81a|#3b3fd81f|#2468cf/.test(css.replace(defaults[0], "")), "the old literals are variables now");
+  assert.ok(!/#8ab4f4|#0069c41a|#0069c41f|#2468cf/.test(css.replace(defaults[0], "")), "the old literals are variables now");
 });
 
 test("every bundled face has its files and licence; nothing else lies in public/fonts/theme", () => {

@@ -49,6 +49,7 @@ import {
   CodeBlock,
   MathOperations,
   Note,
+  Smiley,
   Sparkle,
   TextAa,
   BookOpen,
@@ -184,6 +185,13 @@ export function TextMenu({
   const keyHints = useKeyboardHints();
   const locale = useLocale();
   const [place, setPlace] = useState<Place | null>(null);
+  const [, setEditorVersion] = useState(0);
+  useEffect(() => {
+    if (!editor || !place) return;
+    const update = () => setEditorVersion((version) => version + 1);
+    editor.on("transaction", update);
+    return () => { editor.off("transaction", update); };
+  }, [editor, !!place]);
   // Results for a selected calculation ("3/4 + 1/6", "(a + b)²", "2x = 8").
   const [calc, setCalc] = useState<MathAction[]>([]);
   // The selection as a function of x, for "Graph zeichnen".
@@ -211,9 +219,6 @@ export function TextMenu({
     // decides with it whether selecting shows the menu).
     const coarse = !!window.matchMedia?.("(pointer: coarse)").matches;
     let lastInput: SelectionInput = pointerInput(null, coarse);
-    const onPointerDown = (event: PointerEvent) => {
-      lastInput = pointerInput(event.pointerType, coarse);
-    };
     // A finger on the screen: a touch selection is still being made (#917).
     let touching = false;
     // A long press that asked for the menu (Android reports it as a right
@@ -277,6 +282,16 @@ export function TextMenu({
     };
     // In this editor (its element can be replaced while the editor lives).
     const inEditor = (event: Event) => mounted() && editor.view.dom.contains(event.target as Node);
+    const onPointerDown = (event: PointerEvent) => {
+      // Comment controls preserve the selection and editor focus. A pending
+      // selection menu must not reopen over the control just pressed.
+      if (!inEditor(event)) {
+        clearTimeout(timer);
+        longPress = null;
+        return;
+      }
+      lastInput = pointerInput(event.pointerType, coarse);
+    };
     // Only for presses that began in the text: a click elsewhere (a dialog
     // button that hands the focus back, a block handle) selects no text.
     let pressedInEditor = false;
@@ -387,7 +402,7 @@ export function TextMenu({
     const typing = (event: KeyboardEvent) => {
       // Not for keys in the menu's own lists (their type-ahead).
       if (menu.current?.contains(event.target as Node) || (event.target as HTMLElement | null)?.closest?.(".text-menu-sub")) return;
-      if (place.mode === "selection" && !event.shiftKey && event.key.length === 1) close();
+      if (place.mode === "selection" && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey && event.key.length === 1) close();
     };
     document.addEventListener("mousedown", outside, true);
     document.addEventListener("keydown", key);
@@ -561,6 +576,7 @@ export function TextMenu({
   // full set: "Umwandeln in", every mark, colour, formula, clearing, and
   // the toolbar's rarer actions in "…".
   const full = !toolbarOf(editor);
+  const compact = editable && full && !!tools && place.mode === "selection" && !place.touch;
   const marks = new Set(textMenuMarks(!full, toolbarLayout().hidden));
   const run = (fn: () => void) => () => {
     fn();
@@ -668,11 +684,16 @@ export function TextMenu({
       {active && <Check size={14} className="text-menu-sub-check" aria-hidden />}
     </Dropdown.Item>
   );
+  const clearFormatting = () => {
+    let c = chain();
+    for (const name of CLEARED_MARKS) if (editor.schema.marks[name]) c = c.unsetMark(name);
+    c.run();
+  };
   // A result's row: inserting it after the selection; the button at its
   // end copies it (a sibling, so Tab reaches it and Enter on either does
   // only its own thing).
   const calcRow = (action: MathAction) => (
-    <div key={action.kind + action.text} className="text-menu-calc-row">
+    <div key={action.kind + action.text} className="text-menu-calc-row flex items-center gap-fixed-2 min-w-[0]">
       <button
         type="button"
         role="menuitem"
@@ -705,7 +726,7 @@ export function TextMenu({
     <div
       ref={menu}
       // Below the selection it unfolds from its top edge (app/globals.css).
-      className={`text-menu ${place.mode}${(place.mode === "selection" || place.touch) && shift.y > 0 ? " below" : ""}${place.touch ? " touch" : ""}`}
+      className={`text-menu ${place.mode}${compact ? " compact-selection" : ""}${(place.mode === "selection" || place.touch) && shift.y > 0 ? " below" : ""}${place.touch ? " touch" : ""}`}
       role="menu"
       aria-label={t("Textmenü", "Text menu")}
       style={{
@@ -717,7 +738,7 @@ export function TextMenu({
       }}
     >
       {editable && place.mode === "context" && spelling && (
-        <div className="text-menu-calc text-menu-spelling" role="group" aria-label={t("Rechtschreibung", "Spelling")}>
+        <div className="text-menu-calc [display:grid] gap-fixed-1 p-[theme(--spacing-fixed-4)_0] basis-full text-menu-spelling" role="group" aria-label={t("Rechtschreibung", "Spelling")}>
           {spelling.suggestions.length ? (
             spelling.suggestions.map((suggestion) => (
               <button
@@ -738,7 +759,7 @@ export function TextMenu({
               </button>
             ))
           ) : (
-            <span className="text-menu-note">{t("Keine Vorschläge", "No suggestions")}</span>
+            <span className="text-menu-note p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-9)] [font-size:var(--text-fixed-md)]">{t("Keine Vorschläge", "No suggestions")}</span>
           )}
           <button type="button" role="menuitem" onClick={run(() => void desktopApp()?.spelling?.addWord(spelling.word))}>
             <BookOpen size={15} />
@@ -746,7 +767,7 @@ export function TextMenu({
           </button>
         </div>
       )}
-      {editable && block !== null && userId && (
+      {!compact && editable && block !== null && userId && (
         <div className="text-menu-reactions" role="group" aria-label={t("Auf den Absatz reagieren", "React to the paragraph")}>
           {reactions.map((emoji) => (
             <button
@@ -773,6 +794,7 @@ export function TextMenu({
               className: "text-menu-turn-button",
               trigger: (
                 <>
+                  {compact && <TextAa size={16} className="text-menu-type-icon" aria-hidden />}
                   <span>{currentLabel}</span>
                   <CaretDown size={11} weight="bold" aria-hidden />
                 </>
@@ -811,8 +833,8 @@ export function TextMenu({
               trigger: <Palette size={16} />,
               children: (
                 <div className="color-menu">
-                  <div className="color-menu-label">{t("Textfarbe", "Text colour")}</div>
-                  <div className="color-swatches">
+                  <div className="color-menu-label [font-size:var(--text-fixed-sm)] text-secondary-text m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]">{t("Textfarbe", "Text colour")}</div>
+                  <div className="color-swatches [display:grid] grid-cols-[repeat(9,_theme(--spacing-fixed-26))] gap-fixed-5 mb-fixed-8">
                     {textColors.map(([name, color]) => (
                       <Dropdown.Item
                         key={color}
@@ -829,8 +851,8 @@ export function TextMenu({
                       </Dropdown.Item>
                     ))}
                   </div>
-                  <div className="color-menu-label">{t("Hintergrund", "Background")}</div>
-                  <div className="color-swatches">
+                  <div className="color-menu-label [font-size:var(--text-fixed-sm)] text-secondary-text m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]">{t("Hintergrund", "Background")}</div>
+                  <div className="color-swatches [display:grid] grid-cols-[repeat(9,_theme(--spacing-fixed-26))] gap-fixed-5 mb-fixed-8">
                     {highlightColors.map(([name, color]) => (
                       <Dropdown.Item
                         key={color}
@@ -862,7 +884,15 @@ export function TextMenu({
           <button type="button" aria-label="Link" title="Link" onClick={run(onLink)}>
             <LinkSimple size={16} />
           </button>
-          {full && tools && (
+          {compact && block !== null && userId &&
+            subMenu({
+              label: t("Auf den Absatz reagieren", "React to the paragraph"),
+              trigger: <Smiley size={16} />,
+              children: reactions.map((emoji) =>
+                subItem(t(`Mit ${emoji} reagieren`, `React with ${emoji}`), null, () => setReactions(editor.view, block, emoji, userId), mine.has(emoji)),
+              ),
+            })}
+          {full && tools && !compact && (
             <button
               type="button"
               aria-label={t("Inline-Formel", "Inline formula")}
@@ -872,16 +902,12 @@ export function TextMenu({
               <FunctionIcon size={16} />
             </button>
           )}
-          {full && (
+          {full && !compact && (
             <button
               type="button"
               aria-label={t("Formatierung entfernen", "Clear formatting")}
               title={t("Formatierung entfernen", "Clear formatting")}
-              onClick={run(() => {
-                let c = chain();
-                for (const name of CLEARED_MARKS) if (editor.schema.marks[name]) c = c.unsetMark(name);
-                c.run();
-              })}
+              onClick={run(clearFormatting)}
             >
               <TextTSlash size={16} />
             </button>
@@ -893,6 +919,13 @@ export function TextMenu({
               trigger: <DotsThree size={16} weight="bold" />,
               children: (
                 <>
+                  {compact && (
+                    <>
+                      {subItem(t("Inline-Formel", "Inline formula"), <FunctionIcon size={16} />, () => tools.inlineMath())}
+                      {subItem(t("Formatierung entfernen", "Clear formatting"), <TextTSlash size={16} />, clearFormatting)}
+                      <Dropdown.Separator className="dropdown-separator" />
+                    </>
+                  )}
                   {subItem(t("Hochgestellt", "Superscript"), <TextSuperscript size={16} />, () => chain().toggleSuperscript().run(), editor.isActive("superscript"))}
                   {subItem(t("Tiefgestellt", "Subscript"), <TextSubscript size={16} />, () => chain().toggleSubscript().run(), editor.isActive("subscript"))}
                   {subItem(t("Verdecken (Spoiler)", "Hide (spoiler)"), <EyeSlash size={16} />, () => chain().toggleMark("spoiler").run(), editor.isActive("spoiler"))}
@@ -965,7 +998,7 @@ export function TextMenu({
         </div>
       )}
       {editable && latex && (
-        <div className="text-menu-calc" role="group" aria-label={t("Formeln", "Formulas")}>
+        <div className="text-menu-calc [display:grid] gap-fixed-1 p-[theme(--spacing-fixed-4)_0] basis-full" role="group" aria-label={t("Formeln", "Formulas")}>
           <button
             type="button"
             role="menuitem"
@@ -982,7 +1015,7 @@ export function TextMenu({
         </div>
       )}
       {bulk.length > 0 && (
-        <div className="text-menu-calc text-menu-tasks" role="group" aria-label={t("Aufgaben", "Tasks")}>
+        <div className="text-menu-calc [display:grid] gap-fixed-1 p-[theme(--spacing-fixed-4)_0] basis-full text-menu-tasks" role="group" aria-label={t("Aufgaben", "Tasks")}>
           <button type="button" role="menuitem" disabled={!canBulkTasks(editor.state.doc, bulk, "open")} onClick={run(() => setAllTasks("open"))}>
             <Square size={15} />
             <span>{t("Alle als offen markieren", "Mark all as open")}</span>
@@ -998,7 +1031,7 @@ export function TextMenu({
         </div>
       )}
       {(calc.length > 0 || analysis.length > 0 || graph || arrows) && (
-        <div className="text-menu-calc" role="group" aria-label={t("Rechnen", "Calculate")}>
+        <div className="text-menu-calc [display:grid] gap-fixed-1 p-[theme(--spacing-fixed-4)_0] basis-full" role="group" aria-label={t("Rechnen", "Calculate")}>
           {graph && (
             <button
               type="button"
@@ -1055,7 +1088,7 @@ export function TextMenu({
           {analysisOpen && analysis.map(calcRow)}
         </div>
       )}
-      <div className="text-menu-actions" role="group">
+      <div className="text-menu-actions flex" role="group">
         {editable && ai !== "hidden" && onAi && (
           <button
             type="button"
@@ -1069,29 +1102,31 @@ export function TextMenu({
               onAi();
             }}
           >
-            <Sparkle size={15} weight="fill" /> {t("KI", "AI")}
+            <Sparkle size={15} weight="fill" /> <span className={compact ? "sr-only" : undefined}>{t("KI", "AI")}</span>
           </button>
         )}
         {task && (
           <button
             type="button"
             role="menuitem"
+            title={task.node.attrs.due ? t("Fälligkeit ändern", "Change due date") : t("Fälligkeit", "Due date")}
             onClick={(e) => {
               // The picker opens where the menu was (read before it closes).
               pickTaskDue(editor.view, e.currentTarget);
               close();
             }}
           >
-            <CalendarBlank size={15} /> {task.node.attrs.due ? t("Fälligkeit ändern", "Change due date") : t("Fälligkeit", "Due date")}
+            <CalendarBlank size={15} /> <span className={compact ? "sr-only" : undefined}>{task.node.attrs.due ? t("Fälligkeit ändern", "Change due date") : t("Fälligkeit", "Due date")}</span>
           </button>
         )}
         {comments && (
           <button
             type="button"
             role="menuitem"
+            title={t("Kommentieren", "Comment")}
             onClick={run(() => editor.view.dom.dispatchEvent(new CustomEvent("comment-create")))}
           >
-            <ChatCircle size={15} /> {t("Kommentieren", "Comment")}
+            <ChatCircle size={15} /> <span className={compact ? "sr-only" : undefined}>{t("Kommentieren", "Comment")}</span>
           </button>
         )}
         {editable && editor.can().openFootnote() && (
@@ -1101,13 +1136,14 @@ export function TextMenu({
             title={t("Fußnote einfügen", "Insert footnote") + keyHints.suffix("Mod+Alt+F")}
             onClick={run(() => editor.commands.openFootnote())}
           >
-            <Note size={15} /> {t("Fußnote", "Footnote")}
+            <Note size={15} /> <span className={compact ? "sr-only" : undefined}>{t("Fußnote", "Footnote")}</span>
           </button>
         )}
         {!empty && (
           <button
             type="button"
             role="menuitem"
+            title={t("Kopieren", "Copy")}
             onClick={run(() => {
               // Feedback like "Copy result" above (#707); no clipboard at
               // all (an insecure context) counts as a failure.
@@ -1118,7 +1154,7 @@ export function TextMenu({
                 .catch(() => showToast({ text: t("Kopieren nicht möglich.", "Copying failed."), tone: "error" }));
             })}
           >
-            <Copy size={15} /> {t("Kopieren", "Copy")}
+            <Copy size={15} /> <span className={compact ? "sr-only" : undefined}>{t("Kopieren", "Copy")}</span>
           </button>
         )}
         {!empty && cards !== "hidden" && onCards && (
@@ -1137,7 +1173,7 @@ export function TextMenu({
               onCards(text);
             }}
           >
-            <Cards size={15} /> {t("Lernkarten", "Flashcards")}
+            <Cards size={15} /> <span className={compact ? "sr-only" : undefined}>{t("Lernkarten", "Flashcards")}</span>
           </button>
         )}
       </div>

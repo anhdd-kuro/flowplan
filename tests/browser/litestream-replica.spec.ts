@@ -68,7 +68,7 @@ test("a stuck replica: warning, rebuild on the next start, restart now", async (
   let question = "";
   await warning.getByRole("button", { name: "Replik jetzt neu aufbauen" }).click();
   const ask = page.getByRole("alertdialog");
-  await expect(ask).toContainText("löscht Flowplan den Ordner db/");
+  await expect(ask).toContainText("löscht K-Note den Ordner db/");
   await ask.getByRole("button", { name: "Neu aufbauen" }).click();
   await expect(warning).toContainText("wird beim nächsten Neustart repariert");
   expect(posted).toEqual(["litestream.rebuild"]);
@@ -97,7 +97,7 @@ test("a stuck replica: warning, rebuild on the next start, restart now", async (
   await expect(ask).toContainText("Neustart-Richtlinie");
   question = (await ask.textContent()) ?? "";
   await ask.getByRole("button", { name: "Neu starten" }).click();
-  await expect(page.getByText("Flowplan startet neu und repariert dabei die Litestream-Replik.")).toBeVisible();
+  await expect(page.getByText("K-Note startet neu und repariert dabei die Litestream-Replik.")).toBeVisible();
   expect(question).toContain("Neustart-Richtlinie");
   expect(posted).toEqual(["litestream.rebuild", "litestream.restart"]);
   await page.unrouteAll({ behavior: "ignoreErrors" });

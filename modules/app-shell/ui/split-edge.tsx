@@ -17,7 +17,7 @@ export function PageEdgeDrop({ canStack, onDrop }: { canStack: boolean; onDrop: 
   const zone = (direction: SplitDirection) => (
     <div
       key={direction}
-      className={`split-dropzone${direction === "stacked" ? " bottom" : ""}${over === direction ? " over" : ""}`}
+      className={`split-dropzone absolute z-40 flex-col items-center justify-center gap-fixed-8 p-fixed-12 [font-size:var(--text-sm)] text-center${direction === "stacked" ? " bottom" : ""}${over === direction ? " over" : ""}`}
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("application/x-flowplan-page")) return;
         e.preventDefault();

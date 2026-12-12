@@ -71,7 +71,7 @@ const ROW = "flex w-full flex-wrap items-center gap-2";
 const TEST_RESULT = "text-sm-plus text-secondary-text";
 // A model of the provider's list.
 const MODEL_OPTION =
-  "cursor-pointer rounded-[0.375rem] px-2 py-1.25 wrap-anywhere aria-selected:font-semibold [&:hover]:bg-hover [&:hover]:[outline:none] focus-visible:bg-hover focus-visible:[outline:none]";
+  "cursor-pointer rounded-control px-2 py-1.25 wrap-anywhere aria-selected:font-semibold [&:hover]:bg-hover [&:hover]:[outline:none] focus-visible:bg-hover focus-visible:[outline:none]";
 
 // Administration → KI → Preise: per model the price per million input and
 // output tokens, as the provider bills them – only for the estimated costs
@@ -253,10 +253,10 @@ function ProviderFields({
         }
       >
         {keyInfo.fromEnv && !typing && !keyInfo.stored ? (
-          <span className="setting-value">{t("aus Umgebungsvariable", "from environment variable")}</span>
+          <span className="setting-value text-md-plus tabular-nums">{t("aus Umgebungsvariable", "from environment variable")}</span>
         ) : keyInfo.stored && !moved && !replacing && keyChange.apiKey !== null ? (
           <>
-            <span className="setting-value">
+            <span className="setting-value text-md-plus tabular-nums">
               {keyInfo.unreadable
                 ? t("gespeichert, aber nicht lesbar – bitte ersetzen", "stored but unreadable – please replace")
                 : keyInfo.hint
@@ -272,7 +272,7 @@ function ProviderFields({
           </>
         ) : (
           <>
-            {keyChange.apiKey === null && keyInfo.stored && <span className="setting-value">{t("wird beim Speichern entfernt", "removed when saving")}</span>}
+            {keyChange.apiKey === null && keyInfo.stored && <span className="setting-value text-md-plus tabular-nums">{t("wird beim Speichern entfernt", "removed when saving")}</span>}
             <input
               id={`${idPrefix}-key`}
               type="password"
@@ -666,8 +666,8 @@ export function AdminAi({ onError, onChange, part = "provider" }: { onError: (me
             id="ai-device"
             title={t("KI auf dem Gerät (Apple)", "On-device AI (Apple)")}
             description={t(
-              "Optional und standardmäßig erlaubt: In den Flowplan-Apps für iPhone, iPad und Mac mit Apple Intelligence laufen der Schreibassistent und Zusammenfassungen offener Seiten auf dem Gerät – ohne Anbieter, der Text verlässt das Gerät nicht. Jede Person kann es für sich ausschalten; für die KI gesperrte Seiten und Bereiche bleiben gesperrt, die Schalter der Funktionen und „Wer darf KI nutzen“ gelten auch hier. Ausgeschaltet fragt Flowplan die Geräte nie.",
-              "Optional and allowed by default: in the Flowplan apps for iPhone, iPad and Mac with Apple Intelligence the writing assistant and summaries of open pages run on the device – no provider, the text does not leave the device. Everyone can switch it off for themselves; pages and spaces closed to the AI stay closed, the feature switches and “Who may use AI” apply here too. When off, Flowplan never asks the devices.",
+              "Optional und standardmäßig erlaubt: In den K-Note-Apps für iPhone, iPad und Mac mit Apple Intelligence laufen der Schreibassistent und Zusammenfassungen offener Seiten auf dem Gerät – ohne Anbieter, der Text verlässt das Gerät nicht. Jede Person kann es für sich ausschalten; für die KI gesperrte Seiten und Bereiche bleiben gesperrt, die Schalter der Funktionen und „Wer darf KI nutzen“ gelten auch hier. Ausgeschaltet fragt K-Note die Geräte nie.",
+              "Optional and allowed by default: in the K-Note apps for iPhone, iPad and Mac with Apple Intelligence the writing assistant and summaries of open pages run on the device – no provider, the text does not leave the device. Everyone can switch it off for themselves; pages and spaces closed to the AI stay closed, the feature switches and “Who may use AI” apply here too. When off, K-Note never asks the devices.",
             )}
           >
             <SwitchRow label={t("KI auf Apple-Geräten erlauben", "Allow AI on Apple devices")} checked={draft.device !== false} onChange={(device) => set({ device })} />
@@ -721,7 +721,7 @@ export function AdminAi({ onError, onChange, part = "provider" }: { onError: (me
                 label={t("Aus der Umgebung", "From the environment")}
                 description={t("FLOWPLAN_AI_PROVIDER / OLLAMA_URL geben die Voreinstellung vor; gespeicherte Werte haben Vorrang. Ein Schlüssel aus FLOWPLAN_AI_API_KEY gilt nur für genau diesen Anbieter und diese Adresse.", "FLOWPLAN_AI_PROVIDER / OLLAMA_URL set the defaults; saved values take precedence. A key from FLOWPLAN_AI_API_KEY only applies to exactly this provider and address.")}
               >
-                <span className="setting-value">
+                <span className="setting-value text-md-plus tabular-nums">
                   {t(AI_PROVIDER_NAMES[view.env.provider.kind], AI_PROVIDER_NAMES_EN[view.env.provider.kind])} · {view.env.provider.baseUrl}
                 </span>
               </SettingRow>
@@ -797,7 +797,7 @@ export function AdminAi({ onError, onChange, part = "provider" }: { onError: (me
             />
             {view.semantic && (view.semantic.active || view.semantic.chunks > 0) && (
               <SettingRow label={t("Gespeichert", "Stored")}>
-                <span className="setting-value">
+                <span className="setting-value text-md-plus tabular-nums">
                   {view.semantic.pending
                     ? t(
                         `${view.semantic.chunks} Abschnitte aus ${view.semantic.sources} Seiten und Einträgen · ${mb(view.semantic.bytes)} MB · ${view.semantic.pending} warten`,
@@ -829,8 +829,8 @@ export function AdminAi({ onError, onChange, part = "provider" }: { onError: (me
           id="ai-prices"
           title={t("Preise für die Kostenschätzung", "Prices for the cost estimate")}
           description={t(
-            "Trag für jedes Modell ein, was dein Anbieter je eine Million Tokens berechnet. Die KI-Statistik schätzt damit die Kosten; ohne Preis zeigt sie nur Tokens. Flowplan lädt keine Preisliste.",
-            "Enter for each model what your provider charges per million tokens. The AI statistics estimate the costs with it; without a price they show tokens only. Flowplan fetches no price list.",
+            "Trag für jedes Modell ein, was dein Anbieter je eine Million Tokens berechnet. Die KI-Statistik schätzt damit die Kosten; ohne Preis zeigt sie nur Tokens. K-Note lädt keine Preisliste.",
+            "Enter for each model what your provider charges per million tokens. The AI statistics estimate the costs with it; without a price they show tokens only. K-Note fetches no price list.",
           )}
         >
           <PriceRows prices={draft.prices || []} currency={draft.currency || "EUR"} model={provider?.model} onChange={(prices, currency) => set({ prices, currency })} />
@@ -928,7 +928,7 @@ export function UserAiSettings({ boot, onError, onRefresh }: { boot: Bootstrap; 
       <>
         <SettingGroup title={t("Künstliche Intelligenz", "Artificial intelligence")}>
           <SettingRow label={t("Status", "Status")} description={t("Die Administration hat KI über den Server auf dieser Instanz nicht eingeschaltet.", "The administration has not turned on AI through the server on this instance.")}>
-            <span className="setting-value">{t("aus", "off")}</span>
+            <span className="setting-value text-md-plus tabular-nums">{t("aus", "off")}</span>
           </SettingRow>
           {!settings.enabled && <SwitchRow label={t("KI-Funktionen verwenden", "Use AI features")} checked={false} onChange={(enabled) => void command({ action: "ai.settings", enabled })} />}
         </SettingGroup>
@@ -951,7 +951,7 @@ export function UserAiSettings({ boot, onError, onRefresh }: { boot: Bootstrap; 
         }
       >
         <SettingRow label={t("Verwendeter Anbieter", "Provider in use")}>
-          <span className="setting-value">
+          <span className="setting-value text-md-plus tabular-nums">
             {aiProviderLabel(status.provider, t)}
             {status.provider && ` · ${status.provider.source === "user" ? t("dein eigener", "your own") : t("der Instanz", "the instance's")}`}
           </span>
@@ -961,7 +961,7 @@ export function UserAiSettings({ boot, onError, onRefresh }: { boot: Bootstrap; 
             label={t("Modell", "Model")}
             description={status.provider.assigned ? t("Von der Administration festgelegt.", "Set by the administration.") : t("Der Standard der Instanz.", "The instance default.")}
           >
-            <span className="setting-value">{status.provider.model}</span>
+            <span className="setting-value text-md-plus tabular-nums">{status.provider.model}</span>
           </SettingRow>
         )}
         {status.provider?.source === "instance" && status.provider.choice && (
@@ -987,7 +987,7 @@ export function UserAiSettings({ boot, onError, onRefresh }: { boot: Bootstrap; 
         )}
         {blocked?.reason && (
           <SettingRow label={t("Status", "Status")}>
-            <span className="setting-value">{aiReasonText(blocked.reason, t)}</span>
+            <span className="setting-value text-md-plus tabular-nums">{aiReasonText(blocked.reason, t)}</span>
           </SettingRow>
         )}
         <SwitchRow label={t("KI-Funktionen verwenden", "Use AI features")} checked={settings.enabled} onChange={(enabled) => void command({ action: "ai.settings", enabled })} />
@@ -1037,18 +1037,18 @@ function DeviceAiSettings({
       title={t("Auf diesem Gerät (Apple)", "On this device (Apple)")}
       actions={readOnly ? undefined : <SaveState status={saving} />}
       description={t(
-        "Optional: In den Flowplan-Apps für iPhone, iPad und Mac kann Apple Intelligence den Schreibassistenten und Zusammenfassungen offener Seiten direkt auf dem Gerät ausführen – der Text verlässt das Gerät nicht, auch nicht in verschlüsselten Bereichen. Fragen an den Arbeitsbereich, KI in Datenbanken und KI-Aktionen laufen weiter auf dem Server.",
-        "Optional: in the Flowplan apps for iPhone, iPad and Mac, Apple Intelligence can run the writing assistant and summaries of open pages right on the device – the text does not leave the device, also in encrypted spaces. Asking the workspace, AI in databases and AI actions keep running on the server.",
+        "Optional: In den K-Note-Apps für iPhone, iPad und Mac kann Apple Intelligence den Schreibassistenten und Zusammenfassungen offener Seiten direkt auf dem Gerät ausführen – der Text verlässt das Gerät nicht, auch nicht in verschlüsselten Bereichen. Fragen an den Arbeitsbereich, KI in Datenbanken und KI-Aktionen laufen weiter auf dem Server.",
+        "Optional: in the K-Note apps for iPhone, iPad and Mac, Apple Intelligence can run the writing assistant and summaries of open pages right on the device – the text does not leave the device, also in encrypted spaces. Asking the workspace, AI in databases and AI actions keep running on the server.",
       )}
     >
       {!view.instance.device ? (
         <SettingRow label={t("Status", "Status")} description={t("Die Administration hat KI auf dem Gerät für diese Instanz ausgeschaltet.", "The administration has switched off on-device AI for this instance.")}>
-          <span className="setting-value">{t("aus", "off")}</span>
+          <span className="setting-value text-md-plus tabular-nums">{t("aus", "off")}</span>
         </SettingRow>
       ) : (
         <>
           <SettingRow label={t("Apple Intelligence auf diesem Gerät", "Apple Intelligence on this device")}>
-            <span className="setting-value" data-device-ai={reason || "available"}>
+            <span className="setting-value text-md-plus tabular-nums" data-device-ai={reason || "available"}>
               {t(lineDe, lineEn)}
             </span>
           </SettingRow>
@@ -1064,7 +1064,7 @@ function DeviceAiSettings({
                     ? t("Standard. Schreibassistent und Zusammenfassungen laufen auf dem Gerät, wenn es kann – sonst auf dem Server, falls dort KI verfügbar ist.", "Default. The writing assistant and summaries run on the device when it can – otherwise on the server, if AI is available there.")
                     : mode === "fallback"
                       ? t("Auf dem Gerät nur, wenn der Server keine KI anbietet (und in verschlüsselten Bereichen).", "On the device only when the server offers no AI (and in encrypted spaces).")
-                      : t("Aus: Flowplan fragt das Gerät nie nach KI.", "Off: Flowplan never asks the device for AI.")
+                      : t("Aus: K-Note fragt das Gerät nie nach KI.", "Off: K-Note never asks the device for AI.")
             }
           >
             <Select id="ai-device-mode" value={mode} disabled={readOnly || off} onChange={(e) => void command({ action: "ai.settings", device: e.target.value })}>
@@ -1208,7 +1208,7 @@ function AiAccessRules({ boot, view, command, saving }: { boot: Bootstrap; view:
           label={rule.title || t("Ohne Titel", "Untitled")}
           description={rule.kind === "workspace" ? t("Arbeitsbereich", "Workspace") : rule.kind === "space" ? t("Bereich", "Space") : t("Seite mit Unterseiten", "Page with sub-pages")}
         >
-          <span className="setting-value">{rule.mode === "include" ? t("erlaubt", "allowed") : t("ausgeschlossen", "excluded")}</span>
+          <span className="setting-value text-md-plus tabular-nums">{rule.mode === "include" ? t("erlaubt", "allowed") : t("ausgeschlossen", "excluded")}</span>
           <button type="button" className="button compact" onClick={() => void command({ action: "ai.rule", targetId: rule.targetId, mode: null })}>
             {t("Entfernen", "Remove")}
           </button>

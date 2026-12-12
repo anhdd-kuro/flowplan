@@ -51,7 +51,7 @@ export function Reactions({
       ))}
       <span
         ref={wrap}
-        className="reaction-add"
+        className="reaction-add relative inline-flex"
         // data-layer: inside a record's dialog, Escape closes the picker
         // first, not the dialog (modules/ui/ui/layer-host.ts).
         data-layer={open ? "" : undefined}
@@ -77,7 +77,7 @@ export function Reactions({
           <Smiley size={16} />
         </button>
         {open && (
-          <span className="reaction-picker" role="group" aria-label={t("Emoji wählen", "Choose emoji")}>
+          <span className="reaction-picker flex gap-fixed-2 p-fixed-4 [background:var(--bg)] [box-shadow:var(--shadow)] [transform-origin:bottom_left]" role="group" aria-label={t("Emoji wählen", "Choose emoji")}>
             {quickReactions.map((emoji) => (
               <button
                 type="button"

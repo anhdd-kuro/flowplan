@@ -7,6 +7,7 @@
 // over all decks – and "Aus Anki importieren" (modules/study/ui/anki-import.tsx).
 // Also the daily study reminder ("Lernerinnerung", modules/study/study-reminders.ts):
 // on or off and its time, saved with study.reminder for all workspaces.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { BellRinging, Cards, ChartBar, DownloadSimple, Fire, Play } from "@phosphor-icons/react";
@@ -63,7 +64,7 @@ function StudyReminder({ value, onSaved }: { value: string | null; onSaved: (val
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Switch checked={!!value} disabled={busy} label={t("Täglich an fällige Karten erinnern", "Remind me daily of due cards")} onChange={(on) => void save(on ? draft : null)} />
         <span>{t("Täglich erinnern um", "Remind me daily at")}</span>
-        <input
+        <DatePart
           type="time"
           className="font-time"
           step={300}
@@ -155,7 +156,7 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
           </button>
         )}
         {due && due.streak > 0 && (
-          <span className="inline-flex items-center gap-1.25 font-semibold py-0.75 px-2.5 rounded-full border border-border [&_svg]:text-study-learning" title={t(`${due.streak} Lerntage in Folge`, `${due.streak} study days in a row`)}>
+          <span className="inline-flex items-center gap-1.25 font-semibold py-0.75 px-2.5 rounded-control border border-border [&_svg]:text-study-learning" title={t(`${due.streak} Lerntage in Folge`, `${due.streak} study days in a row`)}>
             <Fire aria-hidden weight="fill" /> {due.streak === 1 ? t("Serie: 1 Tag", "Streak: 1 day") : t(`Serie: ${due.streak} Tage`, `Streak: ${due.streak} days`)}
           </span>
         )}
@@ -202,7 +203,7 @@ export function StudyScreen({ workspaceId, userId, spaces = [], onOpenPage }: { 
           <ul className="study-deck-list mx-0 mt-4 mb-2 display-grid list-none gap-0.5 p-0">
             {decks.map((d) => (
               <li key={d.pageId} className={cn("display-grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2.5 border-b border-b-border px-1 py-1.5 study-phone:grid-cols-[minmax(0,1fr)_auto]", !left(d) && "opacity-72")}>
-                <button type="button" className="font-deck-name flex min-w-0 [&_span]:truncate cursor-pointer items-center justify-start gap-2 rounded-[0.375rem] [border:0] [background:none] p-1 text-left text-foreground [&:hover]:[background:var(--hover)]" onClick={() => onOpenPage(d.pageId)} title={t("Stapel öffnen", "Open the deck")}>
+                <button type="button" className="font-deck-name flex min-w-0 [&_span]:truncate cursor-pointer items-center justify-start gap-2 rounded-control [border:0] [background:none] p-1 text-left text-foreground [&:hover]:[background:var(--hover)]" onClick={() => onOpenPage(d.pageId)} title={t("Stapel öffnen", "Open the deck")}>
                   <PageIcon name={shownPageIcon(d.icon, "database")} size={16} />
                   <span className="truncate">{d.title || t("Ohne Titel", "Untitled")}</span>
                 </button>

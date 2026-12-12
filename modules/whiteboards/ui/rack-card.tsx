@@ -119,7 +119,7 @@ export function cardPosition(box: ScreenBox, card: { w: number; h: number }, vie
 }
 
 // The card's buttons (close, copy), its lists of facts and the addresses.
-const CARD_BUTTON = "inline-flex p-1 rounded-[0.375rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+const CARD_BUTTON = "inline-flex p-1 rounded-control text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
 const FACTS = "display-grid gap-0.75 m-0";
 const FACT = "display-grid grid-cols-[4.75rem_minmax(0,1fr)] gap-2 items-center";
 const FACT_NAME = "text-muted-foreground";
@@ -234,7 +234,7 @@ export function DeviceCard({
       {!!device.roles?.length && (
         <ul className="wb-device-card-roles flex flex-wrap gap-1 m-0 p-0 list-none" aria-label={t("Rollen", "Roles")}>
           {device.roles.map((r) => (
-            <li key={r} className="inline-flex items-center gap-0.5 max-w-full py-px px-2 rounded-full bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
+            <li key={r} className="inline-flex items-center gap-0.5 max-w-full py-px px-2 rounded-control bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
               {r}
             </li>
           ))}

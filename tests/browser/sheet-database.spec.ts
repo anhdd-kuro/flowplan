@@ -41,7 +41,7 @@ async function signIn(page: Page) {
   return { boot, command };
 }
 const dismissWelcome = async (page: Page) => {
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
 };
 

@@ -1,8 +1,9 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDate } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { Play, Stop, Trash, Timer } from "@phosphor-icons/react";
-import { useT, useLocale } from "@/modules/i18n/ui/i18n";
-import { localeTag } from "@/modules/i18n/i18n";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { clockText, entrySeconds, formatDuration, parseMinutes, timeEntryDay } from "@/modules/shared/durations";
 import { TIMER_CHANGED, offerUndoStart, timerChanged } from "@/modules/ui/ui/row-timer";
@@ -33,7 +34,6 @@ export function RecordTime({
   onError: (message: string) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const [data, setData] = useState<Data | null>(null);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -76,13 +76,13 @@ export function RecordTime({
   const running = data.running ? entrySeconds(data.running, null, now) : 0;
   const total = data.entries.filter((e) => e.end !== null).reduce((s, e) => s + e.seconds, 0) + running;
   const over = estimate !== null && total > estimate * 3600;
-  const day = (ms: number) => new Date(ms).toLocaleDateString(localeTag(locale), { day: "2-digit", month: "short" });
+  const day = (ms: number) => displayDate(ms);
   return (
     <section className="settings-section record-time" aria-label={field.name}>
       <h3>
         <Timer aria-hidden /> {field.name}
       </h3>
-      <div className="record-time-head">
+      <div className="record-time-head flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] mb-fixed-8">
         <strong className={over ? "over" : ""}>{formatDuration(total)}</strong>
         {estimate !== null && (
           <span className="muted">
@@ -92,7 +92,7 @@ export function RecordTime({
         {editable &&
           (data.running ? (
             <button className="button compact danger" disabled={busy} onClick={() => void send({ action: "time.stop" })}>
-              <Stop weight="fill" /> {t("Stopp", "Stop")} <span className="record-time-clock">{clockText(running)}</span>
+              <Stop weight="fill" /> {t("Stopp", "Stop")} <span className="record-time-clock [font-family:var(--font-mono)] [font-variant-numeric:tabular-nums]">{clockText(running)}</span>
             </button>
           ) : (
             <button className="button compact primary" disabled={busy} onClick={() => void send({ action: "time.start" })}>
@@ -101,7 +101,7 @@ export function RecordTime({
           ))}
       </div>
       {estimate !== null && (
-        <div className="progress-track wide" aria-hidden>
+        <div className="progress-track overflow-hidden [background:var(--hover)] wide" aria-hidden>
           <span className={over ? "over" : ""} style={{ width: `${Math.min(100, (total / (estimate * 3600 || 1)) * 100)}%` }} />
         </div>
       )}
@@ -112,7 +112,7 @@ export function RecordTime({
       )}
       {editable && (
         <form
-          className="record-time-add"
+          className="record-time-add mb-fixed-10"
           onSubmit={(e) => {
             e.preventDefault();
             const value = parseMinutes(manual.minutes);
@@ -129,7 +129,7 @@ export function RecordTime({
             inputMode="numeric"
             onChange={(e) => setManual({ ...manual, minutes: e.target.value })}
           />
-          <input type="date" aria-label={t("Datum", "Date")} value={timeEntryDay(manual.date)} onChange={(e) => setManual({ ...manual, date: e.target.value })} />
+          <DatePart type="date" aria-label={t("Datum", "Date")} value={timeEntryDay(manual.date)} onChange={(e) => setManual({ ...manual, date: e.target.value })} />
           <input aria-label={t("Notiz", "Note")} placeholder={t("Notiz (optional)", "Note (optional)")} maxLength={300} value={manual.note} onChange={(e) => setManual({ ...manual, note: e.target.value })} />
           <button className="button compact" disabled={busy || !manual.minutes}>
             {t("Nachtragen", "Add")}
@@ -137,7 +137,7 @@ export function RecordTime({
         </form>
       )}
       {data.entries.length > 0 && (
-        <ul className="record-time-entries">
+        <ul className="record-time-entries [display:grid] m-[0] p-[0] [list-style:none] [font-size:var(--text-md)]">
           {data.entries.map((e) => (
             <li key={e.id}>
               <span>{day(e.start)}</span>

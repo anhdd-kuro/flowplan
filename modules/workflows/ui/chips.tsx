@@ -70,7 +70,7 @@ export function ChipText({ value, picker, disabled, onChange, onEdit, label }: {
   return (
     <div className="no-select min-w-0 flex-1" role="group" aria-label={t(`${label} (mit Platzhaltern)`, `${label} (with placeholders)`)}>
       <div
-        className="no-select box-border min-h-16 cursor-text rounded-[0.4375rem] border border-border bg-background px-2.25 py-1.5 text-md-plus leading-[1.75] whitespace-pre-wrap wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        className="no-select box-border min-h-16 cursor-text rounded-control border border-border bg-background px-2.25 py-1.5 text-md-plus leading-[1.75] whitespace-pre-wrap wrap-anywhere focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         tabIndex={disabled ? -1 : 0}
         aria-label={t("Text bearbeiten", "Edit the text")}
         onClick={(e) => !disabled && !(e.target as HTMLElement).closest("button, .wf-filter-pop") && onEdit()}

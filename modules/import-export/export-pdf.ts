@@ -5,10 +5,10 @@
 // server. Pictures stay at /api/files/…, which the browser loads with the
 // session; renderers that know `target-counter` (Prince, Paged.js) also
 // fill in the page numbers of the table of contents.
+import { displayDate } from "@/modules/shared/display-date";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { ct, contentLocale } from "@/modules/platform/content-locale";
-import { localeTag } from "@/modules/i18n/i18n";
 import { exportName } from "@/modules/shared/export-name";
 import { exportUrl, collectExportContent, withExportLookups, type ExportContent } from "./export-content";
 import { creditHtml, documentXhtml, xml } from "./export-xhtml";
@@ -170,7 +170,7 @@ export function printHtml(content: ExportContent, author: string, options: Print
   });
   if (depth >= 0) toc += "</li></ol>".repeat(depth + 1);
   const title = content.name || ct("Ohne Titel", "Untitled");
-  const date = new Date().toLocaleDateString(localeTag(locale), { year: "numeric", month: "long", day: "numeric" });
+  const date = displayDate(new Date());
   const cover = options.cover && content.root?.cover && content.pages[0]?.cover ? `<p class="cover-image"><img src="${xml(content.pages[0].cover)}" alt="">${creditHtml(content.pages[0].coverCredit, ct)}</p>` : "";
   // The workspace's typefaces only when chosen (Flowplan's own from
   // fonts.css, the look's from its rules).

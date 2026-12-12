@@ -84,7 +84,7 @@ export function SpaceExportDialog({ spaces, initial, onClose }: { spaces: SpaceC
           </Select>
         </label>
         {format === "zip" && (
-          <label className="export-children">
+          <label className="export-children flex flex-row items-center gap-fixed-9 m-[theme(--spacing-fixed-18)_0]">
             <input type="checkbox" checked={history} disabled={busy} onChange={(event) => setHistory(event.target.checked)} />
             {t("Kommentare und frühere Versionen einschließen", "Include comments and earlier versions")}
           </label>
@@ -116,7 +116,7 @@ export function SpaceExportDialog({ spaces, initial, onClose }: { spaces: SpaceC
           </p>
         )}
         {error && (
-          <p role="alert" className="math-validation">
+          <p role="alert" className="math-validation text-danger wrap-anywhere [font-size:var(--text-md)]">
             {error}
           </p>
         )}

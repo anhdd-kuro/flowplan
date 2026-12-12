@@ -58,21 +58,21 @@ export function NotebookOutline({
   return (
     <div className="notebook-outline">
       <section aria-labelledby="notebook-outline-heading">
-        <div className="notebook-outline-head">
+        <div className="notebook-outline-head flex flex-wrap items-center justify-between gap-fixed-8 mb-fixed-8">
           <h3 id="notebook-outline-heading">{t("Inhaltsverzeichnis", "Table of contents")}</h3>
           {canEdit && current && (
-            <button type="button" className="notebook-chip" onClick={() => onAddChapter(current)}>
+            <button type="button" className="notebook-chip items-center gap-fixed-6 min-h-fixed-32" onClick={() => onAddChapter(current)}>
               <Plus size={15} /> {t(`Blatt ${number.get(current) ?? 1} als Kapitel`, `Sheet ${number.get(current) ?? 1} as a chapter`)}
             </button>
           )}
         </div>
         {outline.length ? (
-          <ol className="notebook-outline-list">
+          <ol className="notebook-outline-list m-[0] p-[0] [list-style:none] max-w-fixed-760">
             {outline.map((entry, i) => (
               <li key={entry.id} className={`notebook-outline-entry level-${entry.level}`}>
                 {editing?.id === entry.id ? (
                   <input
-                    className="notebook-outline-input"
+                    className="notebook-outline-input flex-[1] min-h-fixed-36 m-[theme(--spacing-fixed-2)_0]"
                     autoFocus
                     value={editing.title}
                     maxLength={OUTLINE_TITLE_MAX}
@@ -90,17 +90,17 @@ export function NotebookOutline({
                 ) : (
                   <button
                     type="button"
-                    className="notebook-outline-open"
+                    className="notebook-outline-open flex items-center gap-fixed-8 flex-[1] min-w-[0] min-h-fixed-40 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] text-left"
                     onClick={() => onShow(entry.sheet, entry.y)}
                     onKeyDown={(e) => keys(e, entry)}
                     title={canEdit ? t("Springen; Alt+Pfeile verschieben, Alt+Tab rückt ein, F2 benennt um", "Jump; Alt+arrows move, Alt+Tab indents, F2 renames") : undefined}
                   >
-                    <span className="notebook-outline-title">{entry.title}</span>
-                    <span className="notebook-outline-page">{number.get(entry.sheet)}</span>
+                    <span className="notebook-outline-title flex-[1] min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{entry.title}</span>
+                    <span className="notebook-outline-page text-secondary-text [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums]">{number.get(entry.sheet)}</span>
                   </button>
                 )}
                 {canEdit && editing?.id !== entry.id && (
-                  <span className="notebook-outline-tools">
+                  <span className="notebook-outline-tools flex gap-[var(--action-gap)]">
                     <button type="button" className="icon-button" aria-label={t(`${entry.title} umbenennen`, `Rename ${entry.title}`)} title={t("Umbenennen", "Rename")} onClick={() => setEditing({ id: entry.id, title: entry.title })}>
                       <PencilSimpleLine size={15} />
                     </button>
@@ -131,7 +131,7 @@ export function NotebookOutline({
             ))}
           </ol>
         ) : (
-          <p className="notebook-overview-empty">
+          <p className="notebook-overview-empty m-[theme(--spacing-fixed-24)_auto] max-w-fixed-420 text-secondary-text [font-size:var(--text-base)] text-center">
             {canEdit
               ? t(
                   "Noch kein Inhalt. Markiere ein Blatt als Kapitel (Menü des Blatts) oder eine Auswahl mit dem Lasso als Überschrift.",
@@ -144,19 +144,19 @@ export function NotebookOutline({
       <section aria-labelledby="notebook-bookmarks-heading">
         <h3 id="notebook-bookmarks-heading">{t("Lesezeichen", "Bookmarks")}</h3>
         {bookmarks.length ? (
-          <ol className="notebook-outline-list">
+          <ol className="notebook-outline-list m-[0] p-[0] [list-style:none] max-w-fixed-760">
             {bookmarks.map((sheet) => (
               <li key={sheet.id} className="notebook-outline-entry level-0">
-                <button type="button" className="notebook-outline-open" onClick={() => onShow(sheet.id)}>
+                <button type="button" className="notebook-outline-open flex items-center gap-fixed-8 flex-[1] min-w-[0] min-h-fixed-40 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] text-left" onClick={() => onShow(sheet.id)}>
                   <BookmarkSimple size={15} weight="fill" className="notebook-outline-ribbon" aria-hidden="true" />
-                  <span className="notebook-outline-title">{sheet.title || t(`Blatt ${number.get(sheet.id)}`, `Sheet ${number.get(sheet.id)}`)}</span>
-                  <span className="notebook-outline-page">{number.get(sheet.id)}</span>
+                  <span className="notebook-outline-title flex-[1] min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{sheet.title || t(`Blatt ${number.get(sheet.id)}`, `Sheet ${number.get(sheet.id)}`)}</span>
+                  <span className="notebook-outline-page text-secondary-text [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums]">{number.get(sheet.id)}</span>
                 </button>
               </li>
             ))}
           </ol>
         ) : (
-          <p className="notebook-overview-empty">{t("Keine Lesezeichen.", "No bookmarks.")}</p>
+          <p className="notebook-overview-empty m-[theme(--spacing-fixed-24)_auto] max-w-fixed-420 text-secondary-text [font-size:var(--text-base)] text-center">{t("Keine Lesezeichen.", "No bookmarks.")}</p>
         )}
       </section>
     </div>

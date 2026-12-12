@@ -1,6 +1,7 @@
 "use client";
 // The frame of the pages before signing in (sign-in, registration, password
-// reset, second factor, linking an account): on wide screens split in two –
+// reset, second factor, linking an account). The login form has one column.
+// Other screens split in two on wide screens –
 // on the left a panel in Flowplan's colours with the logo and one line, on
 // the right the page's own column. Phones and narrow windows show only the
 // column (app/globals.css, "Sign-in: split layout").
@@ -13,25 +14,30 @@ export function AuthLayout({
   instanceName = "",
   className = "",
   signedOut = false,
-  busy = false,
+  login = false,
 }: {
   children: ReactNode;
   instanceName?: string;
   className?: string;
+  login?: boolean;
   // data-signed-out: the offline service worker (public/sw.js) does not
   // store this page as the app.
   signedOut?: boolean;
-  // Signing in is under way: the panel's mark flows (#851); the page says
-  // so in its own status.
-  busy?: boolean;
 }) {
   const t = useT();
+  if (login) {
+    return (
+      <main className={`login auth-login${className ? ` ${className}` : ""}`} data-signed-out={signedOut ? "" : undefined}>
+        {children}
+      </main>
+    );
+  }
   return (
     <main className={`login auth-split${className ? ` ${className}` : ""}`} data-signed-out={signedOut ? "" : undefined}>
       <div className="auth-panel">
         <div className="auth-panel-brand">
-          <BrandMark size={34} animation={busy ? "flow" : undefined} />
-          flowplan
+          <BrandMark size={34} />
+          K-Note
           {instanceName && <span className="auth-panel-instance"> · {instanceName}</span>}
         </div>
         <p className="auth-panel-line">
@@ -40,7 +46,7 @@ export function AuthLayout({
           {t("nächste große Idee.", "next big idea.")}
         </p>
       </div>
-      <div className="auth-side">{children}</div>
+      <div className="auth-side min-w-[0] flex items-center">{children}</div>
     </main>
   );
 }

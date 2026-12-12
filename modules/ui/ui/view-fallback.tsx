@@ -34,7 +34,7 @@ export function ViewUnavailable({ onRetry, busy = false }: { onRetry: () => void
     };
   }, [onRetry]);
   return (
-    <div className="empty-state small view-unavailable" role="alert" data-offline={offline || undefined}>
+    <div className="empty-state text-center items-center small view-unavailable" role="alert" data-offline={offline || undefined}>
       {offline ? <CloudSlash size={28} aria-hidden /> : <WarningCircle size={28} aria-hidden />}
       <p>
         {offline
@@ -88,7 +88,10 @@ export function loadView<M extends { default: ComponentType<never> }>(load: () =
       const [busy, setBusy] = useState(false);
       const retry = useCallback(() => {
         setBusy(true);
-        again()
+        // A reconnect may arrive while the offline request is still settling.
+        // If that request fails, give the restored connection its own attempt.
+        const attempt = pending && online() ? pending.catch(again) : again();
+        attempt
           .catch(() => {})
           .finally(() => {
             setBusy(false);

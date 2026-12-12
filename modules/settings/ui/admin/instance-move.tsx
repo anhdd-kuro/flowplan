@@ -4,10 +4,9 @@
 // to" banner); on the new one "Von anderer Instanz übernehmen" – first
 // copy with progress, pre-flight check, last state with the source
 // read-only, and the hand-over to the restore on the next start.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowsClockwise, Truck } from "@phosphor-icons/react";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { PreflightItem } from "@/modules/admin/instance-move";
 import type { MoveProgress } from "@/modules/admin/instance-move-pull";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -33,7 +32,7 @@ type TargetStatus = {
 };
 type Status = { source: SourceStatus; target: TargetStatus; stepUp: "password" | "recent-sign-in" };
 
-const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }));
+const when = (ms: number) => displayDateTime(ms);
 
 export function InstanceMove({ onChange, onError }: { onChange: () => Promise<void>; onError: (message: string) => void }) {
   const t = useT();
@@ -157,7 +156,7 @@ function SourceSide({ status, act, onError }: { status: Status; act: Act; onErro
           }}
         >
           <label htmlFor="move-password">{t("Passwort bestätigen", "Confirm password")}</label>
-          <div className="move-inline">
+          <div className="move-inline flex-wrap items-center mt-fixed-4">
             <input id="move-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.currentTarget.value)} autoFocus />
             <button type="submit" className="button primary" disabled={busy || !password}>
               {t("Token erzeugen", "Create token")}
@@ -170,7 +169,7 @@ function SourceSide({ status, act, onError }: { status: Status; act: Act; onErro
       )}
       {fresh && (
         <div className="setting-row wide move-fresh">
-          <dl className="move-facts">
+          <dl className="move-facts [display:grid] grid-cols-[max-content_minmax(0,_1fr)] gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] m-[0] [font-size:var(--text-md)]">
             <dt>{t("Übertragungsadresse", "Transfer address")}</dt>
             <dd>
               <code>{fresh.url}</code>
@@ -267,12 +266,12 @@ function ProgressView({ progress, kind }: { progress: MoveProgress | null; kind:
   const eta = progress?.etaSeconds ?? null;
   const left = eta === null || eta <= 0 ? "" : eta >= 3600 ? `${Math.floor(eta / 3600)} h ${Math.round((eta % 3600) / 60)} min` : eta >= 60 ? `${Math.round(eta / 60)} min` : `${eta} s`;
   return (
-    <div className="move-progress" role="status" aria-live="polite">
-      <div className="move-progress-head">
+    <div className="move-progress [display:grid] gap-fixed-6 [font-size:var(--text-md)]" role="status" aria-live="polite">
+      <div className="move-progress-head flex flex-wrap justify-between gap-fixed-8">
         <strong>{kind === "copy" ? t("Erste Kopie", "First copy") : t("Letzter Stand", "Last state")}</strong>
         <span>{phase}</span>
       </div>
-      <span className="admin-usage-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={t("Fortschritt", "Progress")}>
+      <span className="admin-usage-bar block rounded-[theme(--spacing-fixed-999)] [background:var(--hover)] overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={t("Fortschritt", "Progress")}>
         <span style={{ width: `${Math.max(2, share * 100)}%` }} />
       </span>
       {progress && progress.phase !== "manifest" && (
@@ -350,7 +349,7 @@ function TargetSide({ status, act, load, onChange, onError }: { status: Status; 
               </span>
             </label>
           )}
-          <div className="move-inline">
+          <div className="move-inline flex-wrap items-center mt-fixed-4">
             <button type="submit" className="button danger" disabled={busy || !url || !token || (!target.content.fresh && !confirm)}>
               {busy ? t("Verbindet …", "Connecting …") : t("Übernahme starten", "Start the takeover")}
             </button>
@@ -584,18 +583,18 @@ function PreflightList({ items }: { items: PreflightItem[] }) {
   const counts = { error: items.filter((i) => i.level === "error").length, warn: items.filter((i) => i.level === "warn").length };
   return (
     <div className="setting-row wide">
-      <p className="move-summary" role="status">
+      <p className="move-summary m-[0_0_theme(--spacing-fixed-8)] [font-size:var(--text-md)] [font-weight:600]" role="status">
         {counts.error
           ? t(`${counts.error} Fehler – vor dem Umschalten beheben.`, `${counts.error} errors – fix them before switching.`)
           : counts.warn
             ? t(`Keine Fehler, ${counts.warn} Warnungen.`, `No errors, ${counts.warn} warnings.`)
             : t("Alles in Ordnung.", "Everything is fine.")}
       </p>
-      <ul className="move-checks">
+      <ul className="move-checks [display:grid] gap-fixed-6 m-[0] p-[0] [list-style:none]">
         {items.map((item) => {
           const [title, detail] = text(item);
           return (
-            <li key={item.id} className={`move-check ${item.level}`}>
+            <li key={item.id} className={`move-check flex items-start p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [font-size:var(--text-md)] ${item.level}`}>
               <StatusBadge tone={tone[item.level]}>{label[item.level]}</StatusBadge>
               <div>
                 <strong>{title}</strong>

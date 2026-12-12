@@ -34,7 +34,7 @@ export function Sparkline({ values, label, tone = 1, height = 32, area = true }:
     <svg className="sparkline" viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ height }} role="img" aria-label={label}>
       {runs.map((r) => (
         <g key={r.from}>
-          {area && r.to > r.from && <path d={`${r.d}L${x(r.to).toFixed(2)},${height}L${x(r.from).toFixed(2)},${height}Z`} fill={color} className="vz-area" />}
+          {area && r.to > r.from && <path d={`${r.d}L${x(r.to).toFixed(2)},${height}L${x(r.from).toFixed(2)},${height}Z`} fill={color} className="vz-area [fill-opacity:var(--chart-wash)]" />}
           <path d={r.d} fill="none" stroke={color} strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
         </g>
       ))}

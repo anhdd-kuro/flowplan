@@ -27,7 +27,7 @@ import { CHECK, CHECKS, DIALOG, FIELD, FIELD_CAPTION, FIELD_ERROR, FIELD_LABEL, 
 // A bordered box of the form: a block, a case, a condition.
 const BOX = cn("flex gap-1.5 rounded-[0.5rem] border border-border p-2");
 const CHIPS = cn("no-select m-0 flex list-none flex-wrap gap-1.5 p-0");
-const CHIP = cn("inline-flex items-center gap-0.5 rounded-[62.4375rem] border border-border bg-surface py-px pr-0.5 pl-2.25 text-sm-plus");
+const CHIP = cn("inline-flex items-center gap-0.5 rounded-control border border-border bg-surface py-px pr-0.5 pl-2.25 text-sm-plus");
 const CHIP_REMOVE = cn("icon-button h-5.5 w-5.5 p-0.75");
 const LIST_ITEM = cn("flex items-start gap-1.5 [&>:first-child]:min-w-0 [&>:first-child]:flex-1");
 

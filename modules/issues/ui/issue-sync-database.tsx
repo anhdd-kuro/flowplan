@@ -321,7 +321,7 @@ export function IssueSyncChip({ pageId, rowId }: { pageId: string; rowId: string
   if (!link) return null;
   return (
     <a
-      className="no-select inline-flex w-fit items-center gap-1 rounded-full border border-border px-2 py-0.5 text-sm text-secondary-text no-underline hover:border-accent-strong hover:text-accent-strong touch-hover:border-accent-strong touch-hover:text-accent-strong"
+      className="no-select inline-flex w-fit items-center gap-1 rounded-control border border-border px-2 py-0.5 text-sm text-secondary-text no-underline hover:border-accent-strong hover:text-accent-strong touch-hover:border-accent-strong touch-hover:text-accent-strong"
       href={link.url}
       target="_blank"
       rel="noreferrer"

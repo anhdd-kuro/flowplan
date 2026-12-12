@@ -333,7 +333,7 @@ export default function SavedTemplates({
         {t("Vorlagen-Papierkorb (", "Template trash (")}{items.filter((item) => item.deleted_at).length})
       </label>
       {deleted && (
-        <div className="trash-toolbar">
+        <div className="trash-toolbar flex flex-wrap items-center justify-between gap-y-fixed-8 gap-x-fixed-12 mb-fixed-20">
           <p className="muted">
             {trashDays > 0
               ? t(`Vorlagen im Papierkorb werden nach ${trashDays} Tagen endgültig gelöscht.`, `Templates in the trash are deleted permanently after ${trashDays} days.`)
@@ -356,7 +356,7 @@ export default function SavedTemplates({
         </p>
       ) : (
         shown.map((template) => (
-          <div className="utility-row saved-template-row flex-wrap gap-2.5" key={template.id}>
+          <div className="utility-row flex items-center saved-template-row flex-wrap gap-2.5" key={template.id}>
             <PageIcon name={template.icon || (template.kind === "database" ? "table" : "file")} />
             <div className="flex-1 min-w-30 wrap-anywhere">
               <strong>{template.name}</strong>

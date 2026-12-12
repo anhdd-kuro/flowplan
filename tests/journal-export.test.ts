@@ -8,6 +8,7 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, mkdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
+import { hasGitHttpBackend } from "./helpers/git-http-backend";
 import type { Identity, Page } from "../modules/shared/types";
 import { findAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-export-"));
@@ -131,10 +132,9 @@ test("the ZIP import turns exported days into the days of a journal again", asyn
 });
 
 // A Git server for the test (git's http-backend).
-const backend = "/usr/lib/git-core/git-http-backend";
 const repos = mkdtempSync(join(tmpdir(), "flowplan-journal-remote-"));
 let port = 0;
-if (existsSync(backend)) {
+if (hasGitHttpBackend) {
   execFileSync("git", ["init", "--bare", "-q", "-b", "main", join(repos, "notes.git")]);
   execFileSync("git", ["config", "--file", join(repos, "notes.git", "config"), "http.receivepack", "true"]);
   const gitServer = spawn(process.execPath, [join(import.meta.dirname, "helpers", "git-http-server.mjs"), repos, "secret-token"]);
@@ -149,7 +149,7 @@ const clone = () => {
   return dir;
 };
 
-test("Git: a repository with the old day paths keeps working, the new paths come back too", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("Git: a repository with the old day paths keeps working, the new paths come back too", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   process.env.EXPORT_GIT_URL = `http://127.0.0.1:${port}/notes.git`;
   process.env.EXPORT_GIT_TOKEN = "secret-token";
   process.env.EXPORT_GIT_IMPORT = "true";

@@ -1,4 +1,5 @@
 "use client";
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { JournalDaysPanel } from "./journal-days-settings";
 import { useAiAvailability, useAiBlockedHint } from "@/modules/ui/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -87,12 +88,7 @@ function templateHeadings(html: string) {
   return texts;
 }
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
-const longDate = new Intl.DateTimeFormat(LOCALE_TAG, {
-  weekday: "short",
-  day: "numeric",
-  month: "long",
-  timeZone: "UTC",
-});
+const longDate = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "short", "UTC");
 const monthName = new Intl.DateTimeFormat(LOCALE_TAG, {
   month: "long",
   year: "numeric",
@@ -409,16 +405,16 @@ export function JournalSettingsDialog({
             <SettingsBlock>
               {current.template ? (
                 <div
-                  className="journal-template-preview"
+                  className="journal-template-preview max-h-fixed-180 overflow-auto p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-14)] text-[length:theme(--spacing-fixed-13)]"
                   // Stored templates are sanitized by the server's document schema.
                   dangerouslySetInnerHTML={{ __html: current.template }}
                 />
               ) : (
-                <p className="journal-template-empty">{t("Keine Vorlage – neue Tage beginnen leer.", "No template – new days start empty.")}</p>
+                <p className="journal-template-empty text-muted-foreground [font-size:var(--text-md)] m-[0]">{t("Keine Vorlage – neue Tage beginnen leer.", "No template – new days start empty.")}</p>
               )}
             </SettingsBlock>
             <SettingsBlock className="js-current-head">
-              <span className="js-current-actions">
+              <span className="js-current-actions inline-flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)]">
                 {todayId && (
                   <button
                     type="button"
@@ -453,7 +449,7 @@ export function JournalSettingsDialog({
                   )}
                 </small>
                 {saved.length ? (
-                  <div className="journal-presets">
+                  <div className="journal-presets [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-200),_1fr))] gap-fixed-8">
                     {saved.map((item) => (
                       <button
                         key={item.id}
@@ -472,7 +468,7 @@ export function JournalSettingsDialog({
                     ))}
                   </div>
                 ) : (
-                  <p className="journal-template-empty">{t("Keine gespeicherten Dokumentvorlagen für diesen Bereich.", "No saved document templates for this space.")}</p>
+                  <p className="journal-template-empty text-muted-foreground [font-size:var(--text-md)] m-[0]">{t("Keine gespeicherten Dokumentvorlagen für diesen Bereich.", "No saved document templates for this space.")}</p>
                 )}
               </SettingsBlock>
             </SettingsGroup>
@@ -519,7 +515,7 @@ export function JournalSettingsDialog({
           </SettingsGroup>
           <SettingsGroup title={t("Fertige Vorlagen", "Ready-made templates")}>
             <SettingsBlock>
-              <div className="journal-presets">
+              <div className="journal-presets [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-200),_1fr))] gap-fixed-8">
                 {templatePresets.map((preset) => (
                   <button
                     key={preset.name}
@@ -546,7 +542,7 @@ export function JournalSettingsDialog({
           <SettingsGroup>
             <SettingsBlock>
               {trackers.length ? (
-                <ul className="js-trackers">
+                <ul className="js-trackers [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-6">
                   {trackers.map((tracker, i) => (
                     <li key={tracker.id}>
                       <input
@@ -590,9 +586,9 @@ export function JournalSettingsDialog({
                   ))}
                 </ul>
               ) : (
-                <p className="journal-template-empty">{t("Noch keine Tracker.", "No trackers yet.")}</p>
+                <p className="journal-template-empty text-muted-foreground [font-size:var(--text-md)] m-[0]">{t("Noch keine Tracker.", "No trackers yet.")}</p>
               )}
-              <div className="journal-tracker-add">
+              <div className="journal-tracker-add flex flex-wrap gap-fixed-6">
                 {trackerSuggestions
                   .filter((suggestion) => !trackers.some((t) => t.name === suggestion.name))
                   .map((suggestion) => (
@@ -684,7 +680,7 @@ export function JournalSettingsDialog({
                 hint={t("iCal-Link, z. B. die „Geheime Adresse im iCal-Format“ aus Google Kalender.", "iCal link, e.g. the “Secret address in iCal format” from Google Calendar.")}
                 wide
               >
-                <div className="journal-inline-form">
+                <div className="journal-inline-form flex flex-wrap gap-fixed-6">
                   <input type="url" placeholder="https://… .ics" value={ics} onChange={(e) => setIcs(e.target.value)} aria-label="iCal-Adresse" />
                   <button
                     type="button"
@@ -713,10 +709,10 @@ export function JournalSettingsDialog({
                 ) : !sources.length && !current.icsUrl ? (
                   <small className="muted">{t("Noch keine Datenbank mit Datum und kein Kalender.", "No database with a date and no calendar yet.")}</small>
                 ) : (
-                  <ul className="js-sources-list">
+                  <ul className="js-sources-list [display:grid] gap-fixed-2 m-[0] p-[0] [list-style:none] min-w-[0]">
                     {current.icsUrl && (
                       <li>
-                        <label className="js-source">
+                        <label className="js-source flex flex-[1_1_theme(--spacing-fixed-200)] items-start gap-fixed-10 min-w-[0] m-[0] [font-weight:400]">
                           <input type="checkbox" checked={!eventsOff.includes(EVENTS_ICS)} disabled={busy} onChange={(e) => void setEventSource(EVENTS_ICS, e.target.checked)} />
                           <span>
                             <strong>{t("Kalender (iCal-Link)", "Calendar (iCal link)")}</strong>
@@ -729,7 +725,7 @@ export function JournalSettingsDialog({
                       const on = !eventsOff.includes(source.id);
                       return (
                         <li key={source.id}>
-                          <label className="js-source">
+                          <label className="js-source flex flex-[1_1_theme(--spacing-fixed-200)] items-start gap-fixed-10 min-w-[0] m-[0] [font-weight:400]">
                             <input type="checkbox" checked={on} disabled={busy} onChange={(e) => void setEventSource(source.id, e.target.checked)} />
                             <span>
                               <strong>
@@ -809,11 +805,11 @@ export function JournalSettingsDialog({
             </SettingsBlock>
             {dayTitleFormat === "custom" && (
               <SettingsBlock>
-                <div className="js-field">
-                  <strong className="js-label" id="journal-day-pattern-label">
+                <div className="js-field [display:grid] gap-fixed-6">
+                  <strong className="js-label [font-size:var(--text-sm)] [font-weight:650] [letter-spacing:0.04em] uppercase text-muted-foreground" id="journal-day-pattern-label">
                     {t("Muster", "Pattern")}
                   </strong>
-                  <div className="journal-inline-form">
+                  <div className="journal-inline-form flex flex-wrap gap-fixed-6">
                     <input
                       type="text"
                       value={dayPattern}
@@ -868,17 +864,17 @@ export function JournalSettingsDialog({
         <SettingsSection title={t("Sperre", "Lock||setting")} hint={t("Eine PIN schützt das Journal vor Blicken.", "A PIN protects the journal from prying eyes.")}>
           <SettingsGroup title={t("PIN", "PIN")}>
             <SettingsBlock>
-              <p className="js-status">
+              <p className="js-status flex items-center gap-fixed-8 m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] [font-weight:550]">
                 <LockKey size={18} weight={current.locked ? "fill" : "regular"} />
                 {current.locked ? t("Das Journal ist mit einer PIN geschützt.", "The journal is protected with a PIN.") : t("Das Journal ist nicht gesperrt.", "The journal is not locked.")}
               </p>
-              <p className="js-intro">
+              <p className="js-intro m-[0] [font-size:var(--text-md)] text-secondary-text [line-height:1.5]">
                 {t(
                   "Mit PIN zeigt das Journal seine Tage erst nach Eingabe – für alle, die es öffnen dürfen. Nach 15 Minuten sperrt es sich wieder. Nach fünf falschen Versuchen folgt eine Pause, und du bekommst eine Benachrichtigung, wenn jemand anderes rät. Das schützt vor Blicken, ist aber keine Verschlüsselung.",
                   "With a PIN the journal shows its days only after entering it – for everyone allowed to open it. After 15 minutes it locks again. Five wrong attempts cause a pause, and you get a notification when someone else keeps guessing. This protects against prying eyes but is not encryption.",
                 )}
               </p>
-              <p className="js-intro">
+              <p className="js-intro m-[0] [font-size:var(--text-md)] text-secondary-text [line-height:1.5]">
                 {t(
                   "Eine PIN macht das Journal privat: Beim Sperren werden seine Freigabelinks, Veröffentlichungen und öffentlichen Formulare widerrufen, und neue lassen sich nicht anlegen.",
                   "A PIN makes the journal private: locking it revokes its share links, publications and public forms, and no new ones can be created.",
@@ -886,7 +882,7 @@ export function JournalSettingsDialog({
               </p>
             </SettingsBlock>
             <SettingsBlock>
-              <div className="js-pin">
+              <div className="js-pin flex flex-wrap gap-fixed-6">
                 {current.locked && (
                   <input
                     type="password"
@@ -1063,7 +1059,7 @@ export function JournalReview({
   }, [pageId, range.from, range.to, onError]);
   const label =
     mode === "week"
-      ? t(`Woche vom ${longDate.format(utc(range.from))} bis ${longDate.format(utc(range.to))}`, `Week from ${longDate.format(utc(range.from))} to ${longDate.format(utc(range.to))}`)
+      ? t(`Woche vom ${longDate(utc(range.from))} bis ${longDate(utc(range.to))}`, `Week from ${longDate(utc(range.from))} to ${longDate(utc(range.to))}`)
       : monthName.format(utc(range.from));
   const move = (n: number) => {
     if (mode === "week") setAnchor(shiftDay(range.from, 7 * n));
@@ -1074,7 +1070,7 @@ export function JournalReview({
   };
   return (
     <Modal open onClose={onClose} title={t("Rückblick", "Review")} wide sheet className="journal-review">
-      <div className="journal-review-head">
+      <div className="journal-review-head flex items-center gap-fixed-8 flex-wrap mb-fixed-12">
         <div className="journal-layout" role="group" aria-label={t("Zeitraum", "Period")}>
           <button type="button" className={mode === "week" ? "active" : ""} aria-pressed={mode === "week"} onClick={() => setMode("week")}>
             {t("Woche", "Week")}
@@ -1100,7 +1096,7 @@ export function JournalReview({
       {!review ? (
         <p className="muted">{t("Wird zusammengestellt …", "Compiling …")}</p>
       ) : !review.days.length ? (
-        <div className="sd-empty journal-review-empty">
+        <div className="sd-empty [display:grid] justify-items-center gap-fixed-6 text-center journal-review-empty">
           <CalendarBlank size={28} aria-hidden />
           <strong>{t("In diesem Zeitraum gibt es keine Einträge.", "There are no entries in this period.")}</strong>
           <p className="muted">
@@ -1113,7 +1109,7 @@ export function JournalReview({
           </button>
         </div>
       ) : (
-        <div className="journal-review-body">
+        <div className="journal-review-body [display:grid] gap-fixed-4">
           <div className="journal-review-numbers">
             <span><strong>{review.days.length}</strong> {review.days.length === 1 ? t("Tag", "day") : t("Tage", "days")}</span>
             <span><strong>{review.words.toLocaleString(LOCALE_TAG)}</strong> {t("Wörter", "words")}</span>
@@ -1140,12 +1136,12 @@ export function JournalReview({
             </div>
           )}
           {review.places.length > 0 && (
-            <p className="journal-review-places">
+            <p className="journal-review-places flex items-center gap-fixed-6 text-secondary-text m-[0_0_theme(--spacing-fixed-8)]">
               <MapPin size={14} /> {review.places.join(" · ")}
             </p>
           )}
           {review.images.length > 0 && (
-            <div className="journal-review-photos">
+            <div className="journal-review-photos [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-84),_1fr))] gap-fixed-6 mb-fixed-8">
               {review.images.map((image) => (
                 <button key={image.src} type="button" onClick={() => onOpen(image.dayId)} aria-label={t(`Tag ${image.date} öffnen`, `Open day ${image.date}`)}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1157,13 +1153,13 @@ export function JournalReview({
           {review.done.length > 0 && (
             <section>
               <h3>{t("Erledigt", "Done")}</h3>
-              <ul className="journal-review-done">
+              <ul className="journal-review-done [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-4 max-h-fixed-260 overflow-auto">
                 {review.done.map((task, i) => (
                   <li key={`${task.dayId}-${i}`}>
                     <Check size={14} />
                     <span>{task.text}</span>
                     <button type="button" className="text-button" onClick={() => onOpen(task.dayId)}>
-                      {longDate.format(utc(task.date))}
+                      {longDate(utc(task.date))}
                     </button>
                   </li>
                 ))}
@@ -1172,16 +1168,16 @@ export function JournalReview({
           )}
           <section>
             <h3>{t("Tage", "days")}</h3>
-            <div className="journal-review-days">
+            <div className="journal-review-days flex flex-wrap gap-fixed-6">
               {review.days.map((day) => (
                 <button key={day.id} type="button" className="chip" onClick={() => onOpen(day.id)}>
-                  {longDate.format(utc(day.date))}
+                  {longDate(utc(day.date))}
                 </button>
               ))}
             </div>
           </section>
           {mode === "month" && editable && review.summaryId && (
-            <p className="journal-summary-exists" role="status">
+            <p className="journal-summary-exists flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] m-[0] text-secondary-text [font-size:var(--text-md)]" role="status">
               {t(`Für ${label} gibt es schon eine Monatszusammenfassung.`, `There already is a monthly summary for ${label}.`)}
               <button type="button" className="text-button" disabled={creating} onClick={() => void summarize(true)}>
                 {t("Trotzdem neu erstellen", "Create a new one anyway")}

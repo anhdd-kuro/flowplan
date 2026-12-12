@@ -79,7 +79,7 @@ function AxisTitles({
     <>
       {across && (
         <text
-          className="chart-axis-title"
+          className="chart-axis-title fill-secondary-text text-[length:theme(--spacing-fixed-12)] [font-weight:600]"
           x={(plotLeft + plotRight) / 2}
           y={height - 6}
           textAnchor="middle"
@@ -89,7 +89,7 @@ function AxisTitles({
       )}
       {up && (
         <text
-          className="chart-axis-title"
+          className="chart-axis-title fill-secondary-text text-[length:theme(--spacing-fixed-12)] [font-weight:600]"
           transform={`translate(14,${(plotTop + plotBottom) / 2}) rotate(-90)`}
           textAnchor="middle"
         >
@@ -311,7 +311,7 @@ export function ChartGraphic({
             x2={width - 20}
             y1={bottom - t * plot}
             y2={bottom - t * plot}
-            className="chart-grid"
+            className="chart-grid stroke-border"
           />
           <text x={left - 8} y={bottom - t * plot + 4} textAnchor="end">
             {short(format((lo + span * t) * magnitude))}
@@ -554,7 +554,7 @@ function SeriesGraphic({
             x2={width - 20}
             y1={bottom - t * plot}
             y2={bottom - t * plot}
-            className="chart-grid"
+            className="chart-grid stroke-border"
           />
           <text x={left - 8} y={bottom - t * plot + 4} textAnchor="end">
             {short(format((lo + span * t) * magnitude))}
@@ -687,7 +687,7 @@ function ChartSettings({
         }
       }}
     >
-      <fieldset className="schema-settings sd-fieldset chart-settings" disabled={busy || !editable}>
+      <fieldset className="schema-settings sd-fieldset chart-settings gap-fixed-16" disabled={busy || !editable}>
         <SettingsGroup title={t("Daten", "Data")}>
           <SettingsRow label={t("Diagrammtyp", "Chart type")} htmlFor={`${id}-kind`}>
             <Select
@@ -830,9 +830,9 @@ function ChartSettings({
               wide={!!draft.measures?.length}
             >
               {(draft.measures?.length || 0) > 0 && (
-                <div className="chart-measures">
+                <div className="chart-measures [display:grid] gap-fixed-8">
                   {(draft.measures || []).map((m, i) => (
-                    <div key={i} className="chart-measure">
+                    <div key={i} className="chart-measure [display:grid] grid-cols-[minmax(0,_1fr)_minmax(0,_1.4fr)_auto] gap-fixed-6 items-center">
                       <Select
                         aria-label={t(`Weiterer Wert ${i + 1}: Berechnung`, `Extra value ${i + 1}: calculation`)}
                         value={m.aggregate}
@@ -991,7 +991,7 @@ function ChartSettings({
                 />
               </SettingsRow>
               <SettingsRow label={t("Werteachse", "Value axis")} hint={t("Leer: automatisch", "Empty: automatic")}>
-                <div className="chart-range">
+                <div className="chart-range flex items-center gap-fixed-8">
                   <input
                     aria-label={t("Werteachse von", "Value axis from")}
                     type="number"
@@ -1088,7 +1088,7 @@ function FlowGraphic({ data, config }: { data: NonNullable<ReturnType<typeof cha
   return (
     <>
       <div
-        className="chart-flow"
+        className="chart-flow min-w-fixed-520 p-[theme(--spacing-fixed-4)_0]"
         dangerouslySetInnerHTML={{
           __html: flowSvg(data.graph, { unit: chartFlowUnit(config), palette: paletteOf(config), t, label: t("Sankey-Diagramm", "Sankey diagram") }),
         }}
@@ -1203,7 +1203,7 @@ export default function DatabaseChart({
   };
   return (
     <section className="database-chart" aria-label={t("Datenbankdiagramm", "Database chart")}>
-      <div className="chart-heading">
+      <div className="chart-heading flex justify-between items-start mb-fixed-24 flex-wrap">
         <div>
           <h3>{title}</h3>
           <p className="muted">
@@ -1246,7 +1246,7 @@ export default function DatabaseChart({
           )}
           <div
             ref={setBox}
-            className={`chart-scroll ${config.showGrid === false ? "no-grid" : ""}`}
+            className={`chart-scroll p-[theme(--spacing-fixed-10)_0] ${config.showGrid === false ? "no-grid" : ""}`}
             tabIndex={0}
             role="region"
             aria-label={t("Diagramm, bei Bedarf horizontal scrollen", "Chart, scroll horizontally if needed")}
@@ -1267,11 +1267,11 @@ export default function DatabaseChart({
             )}
           </div>
           {withSeries && config.showLegend !== false && (
-            <ul className="chart-legend" aria-label={t("Legende", "Legend")}>
+            <ul className="chart-legend flex flex-wrap gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] [list-style:none] p-[0] m-[theme(--spacing-fixed-6)_0_theme(--spacing-fixed-10)] [font-size:var(--text-sm)] text-secondary-text" aria-label={t("Legende", "Legend")}>
               {series.map((x, i) => (
                 <li key={x.key}>
                   <span
-                    className="chart-swatch"
+                    className="chart-swatch w-fixed-9 h-fixed-9 rounded-[theme(--spacing-fixed-2)] shrink-0"
                     style={{ background: colors[i % colors.length] }}
                   />
                   {x.label}
@@ -1288,7 +1288,7 @@ export default function DatabaseChart({
             {t("Datenpunkt oder Gruppe auswählen, um Einträge zu öffnen. Mehrfachzuordnungen zählen in jeder Gruppe. Leere oder nicht numerische Messwerte werden ausgelassen; „–“ bedeutet kein berechenbarer Wert.", "Select a data point or group to open its records. Records in several groups count in each. Empty or non-numeric measures are left out; “–” means no computable value.")}
           </p>
           <div className="chart-table-scroll">
-            <table className="chart-data">
+            <table className="chart-data w-full border-collapse [font-size:var(--text-md)]">
               <caption>{t("Wertetabelle ·", "Value table ·")}{" "}{title}</caption>
               <thead>
                 <tr>
@@ -1306,7 +1306,7 @@ export default function DatabaseChart({
                     <td>
                       <button onClick={() => select(p.key)}>
                         <span
-                          className="chart-swatch"
+                          className="chart-swatch w-fixed-9 h-fixed-9 rounded-[theme(--spacing-fixed-2)] shrink-0"
                           style={{
                             background: colors[(page * 50 + i) % colors.length],
                           }}
@@ -1332,7 +1332,7 @@ export default function DatabaseChart({
             </table>
           </div>
           {points.length > 50 && (
-            <div className="chart-pagination">
+            <div className="chart-pagination mt-fixed-16 justify-end [font-size:var(--text-sm)]">
               <button
                 className="button compact"
                 disabled={!page}
@@ -1380,7 +1380,7 @@ export default function DatabaseChart({
           {selectedPoint?.rows.length || 0} {t("Einträge ·", "records ·")}{" "}{title}:{" "}
           {format(selectedPoint?.value ?? null)}
         </p>
-        <div className="chart-entry-list">
+        <div className="chart-entry-list [display:grid] gap-fixed-4 mt-fixed-15">
           {selectedPoint?.rows
             .slice(detailPage * 50, detailPage * 50 + 50)
             .map((r) => (
@@ -1404,7 +1404,7 @@ export default function DatabaseChart({
           </p>
         )}
         {selectedPoint && selectedPoint.rows.length > 50 && (
-          <div className="chart-pagination">
+          <div className="chart-pagination mt-fixed-16 justify-end [font-size:var(--text-sm)]">
             <button
               className="button compact"
               disabled={!detailPage}

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Flowplan on any server with Ubuntu 24.04 or Debian 12 – one command:
 #
-#   curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
+#   curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/knote/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
 #
 # Without a domain, Flowplan starts at http://<server address> without HTTPS
 # (for trying out only). Run the script again with a domain later to switch
@@ -282,7 +282,7 @@ use (passwords cross the network unencrypted; passkeys, push and the apps
 need HTTPS). To switch to a domain:
   1. Point the domain's DNS A (and AAAA) record to this server.
   2. Run the install script again with the domain:
-     curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
+     curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/knote/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
      Data and secrets stay. Do this before creating accounts if you can:
      passkeys are bound to the address.
 

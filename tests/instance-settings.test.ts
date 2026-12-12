@@ -69,6 +69,7 @@ test("admins configure the instance; stored values override the environment", as
   assert.deepEqual((await bootstrap(person, wid)).instance, {
     name: "Muster GmbH",
     announcement: "Wartung am Samstag",
+    displayTimeZone: null,
     // No banners to click away (modules/admin/instance-banners.ts).
     banners: [],
     allowWorkspaceCreation: false,

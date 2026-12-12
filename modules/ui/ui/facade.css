@@ -31,7 +31,7 @@
  * over var()) stay as they are. */
 
 .modal-overlay {
-  --modal-overlay-tint: #17243845;
+  --modal-overlay-tint: var(--dialog-scrim);
   position: fixed;
   inset: 0;
   background: var(--modal-overlay-tint);
@@ -73,11 +73,11 @@
    indicator; --modal-margin (app/globals.css :root) is the gap to the
    room's edge. */
 .modal {
-  --modal-pad: --spacing(5.75);
+  --modal-pad: --spacing(5);
   --modal-edge: 0rem;
   --modal-pad-top: calc(var(--modal-pad) - var(--modal-edge));
   --modal-pad-bottom: calc(var(--modal-pad) - var(--modal-edge));
-  --modal-bg: var(--bg);
+  --modal-bg: var(--popover-bg);
   position: fixed;
   z-index: var(--z-modal);
   inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
@@ -150,7 +150,7 @@
   margin-top: calc(-1 * var(--modal-pad-top));
   padding-top: var(--modal-pad-top);
   padding-bottom: --spacing(2);
-  margin-bottom: --spacing(3.5);
+  margin-bottom: --spacing(3);
   background: var(--modal-bg);
   box-shadow:
     var(--modal-heading-cover),
@@ -158,9 +158,6 @@
     -5rem 0.0625rem 0 transparent,
     5rem 0.0625rem 0 transparent;
   transition: box-shadow 0.15s ease;
-  @variant max-phone {
-    margin-bottom: --spacing(3);
-  }
   @variant motion-reduce {
     transition: none;
   }
@@ -201,7 +198,7 @@
   pointer-events: none;
 }
 .modal-heading h2 {
-  font-size: 1.125rem;
+  font-size: var(--text-section-title);
   margin: 0;
   font-weight: 600;
 }
@@ -211,8 +208,8 @@
 .dialog-actions {
   display: flex;
   justify-content: flex-end;
-  gap: --spacing(2.25);
-  margin-top: --spacing(6);
+  gap: --spacing(2);
+  margin-top: --spacing(5);
 }
 /* Menus unfold from where they open: opacity and scale only. Never taller
    than the room Radix measured beside the trigger (long menus opened near
@@ -220,10 +217,10 @@
    or the notch (modules/ui/ui/safe-area.ts adds the insets to the
    collision padding, here the height follows). */
 .dropdown {
-  background: var(--bg);
-  padding: --spacing(1.25);
+  background: var(--popover-bg);
+  padding: --spacing(1);
   border: 1px solid var(--border);
-  border-radius: 0.5625rem;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
   z-index: 60;
   min-width: --spacing(52.5);
@@ -239,10 +236,11 @@
 .dropdown-item {
   display: flex;
   align-items: center;
-  gap: --spacing(2.25);
-  padding: --spacing(2) --spacing(2.5);
-  border-radius: 0.3125rem;
-  font-size: var(--text-sm);
+  gap: --spacing(2);
+  padding: --spacing(1.25) --spacing(2);
+  min-height: --spacing(8);
+  border-radius: var(--radius-control);
+  font-size: var(--text-base);
   outline: none;
   cursor: pointer;
   color: var(--secondary);
@@ -251,14 +249,24 @@
   width: --spacing(4);
   height: --spacing(4);
 }
-.dropdown-item[data-highlighted] {
+.dropdown-item[data-highlighted],
+.dropdown-item:focus-visible {
   background: var(--hover);
   color: var(--text);
+}
+.dropdown-item:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .dropdown-item {
+    min-height: --spacing(11);
+  }
 }
 .dropdown-separator {
   height: 1px;
   background: var(--border);
-  margin: --spacing(1.25);
+  margin: --spacing(1) --spacing(2);
 }
 /* A record as a full page across the whole width (issue #25). */
 .modal.modal-full.modal-full-wide {
@@ -275,22 +283,14 @@
   margin: 0 auto;
   border-radius: 0;
   animation: fade-in var(--motion-base) ease both;
-  --modal-pad-top: calc(--spacing(5.75) + var(--safe-top));
-  padding-top: var(--modal-pad-top);
-  padding-bottom: calc(--spacing(5.75) + var(--safe-bottom));
-  padding-right: calc(--spacing(5.75) + var(--safe-right));
-  padding-left: calc(--spacing(5.75) + var(--safe-left));
-  @variant max-phone {
-    --modal-pad-top: calc(--spacing(5) + var(--safe-top));
-    padding: var(--modal-pad-top) calc(--spacing(5) + var(--safe-right)) calc(--spacing(5) + var(--safe-bottom))
-      calc(--spacing(5) + var(--safe-left));
-  }
+  --modal-pad-top: calc(var(--modal-pad) + var(--safe-top));
+  padding: var(--modal-pad-top) calc(var(--modal-pad) + var(--safe-right)) calc(var(--modal-pad) + var(--safe-bottom))
+    calc(var(--modal-pad) + var(--safe-left));
 }
 /* Phones: a little less room around the dialog and its content. After
    .modal-wide: on a phone a wide dialog is as wide as any. */
 @variant max-phone {
   .modal {
-    --modal-pad: --spacing(5);
     width: calc(100% - --spacing(6));
   }
 }
@@ -308,15 +308,9 @@
   margin: 0;
   border-radius: 0;
   animation: side-in var(--motion-slow) var(--ease-standard) backwards;
-  --modal-pad-top: calc(--spacing(5.75) + var(--safe-top));
-  padding-top: var(--modal-pad-top);
-  padding-bottom: calc(--spacing(5.75) + var(--safe-bottom));
-  padding-right: calc(--spacing(5.75) + var(--safe-right));
-  @variant max-phone {
-    --modal-pad-top: calc(--spacing(5) + var(--safe-top));
-    padding: var(--modal-pad-top) calc(--spacing(5) + var(--safe-right)) calc(--spacing(5) + var(--safe-bottom))
-      calc(--spacing(5) + var(--safe-left));
-  }
+  --modal-pad-top: calc(var(--modal-pad) + var(--safe-top));
+  padding: var(--modal-pad-top) calc(var(--modal-pad) + var(--safe-right)) calc(var(--modal-pad) + var(--safe-bottom))
+    calc(var(--modal-pad) + var(--safe-left));
 }
 /* Record header: how it opens, favorite, permissions and layout as quiet
    icon buttons next to the close button. Phones: the actions get a row of
@@ -326,7 +320,7 @@
 .modal-heading-actions {
   display: flex;
   align-items: center;
-  gap: --spacing(0.5);
+  gap: var(--action-gap);
   margin-left: auto;
   min-width: 0;
   @media (width <= 37.5rem) {

@@ -85,7 +85,7 @@ export default function DatabaseChecklist({
   const fold = usePhoneGroupFolds(databaseId, view.id, folds, checklistFoldedByDefault);
   if (!rule)
     return (
-      <div className="empty-state checklist-no-rule" role="note">
+      <div className="empty-state text-center items-center checklist-no-rule" role="note">
         <p>
           {t(
             "Eine Checkliste hakt Einträge ab: Dafür braucht die Datenbank ein Kontrollkästchen „Erledigt“ oder einen Status mit einer Option wie „Erledigt“.",
@@ -117,11 +117,11 @@ export default function DatabaseChecklist({
       <li
         key={row.id}
         {...events}
-        className={`checklist-item${ticked ? " checklist-item-done" : ""} ${events.className || ""}`}
+        className={`checklist-item flex items-center gap-fixed-2 min-h-fixed-48 [border-bottom:theme(--spacing-fixed-1)_solid_color-mix(in_srgb,_var(--border)_60%,_transparent)]${ticked ? " checklist-item-done" : ""} ${events.className || ""}`}
         data-row-id={row.id}
         {...(groupKey !== undefined ? { "data-row-group": groupKey } : {})}
       >
-        <label className="checklist-check">
+        <label className="checklist-check inline-flex flex-[none] items-center justify-center w-fixed-48 h-fixed-48">
           <input
             type="checkbox"
             checked={ticked}
@@ -130,12 +130,12 @@ export default function DatabaseChecklist({
             onChange={(e) => onTick(row, e.target.checked)}
           />
         </label>
-        <button type="button" className="checklist-title" onClick={() => onOpen(row.id)}>
-          <span className="checklist-title-text">{title}</span>
+        <button type="button" className="checklist-title flex justify-center min-w-[0] min-h-fixed-48 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-start" onClick={() => onOpen(row.id)}>
+          <span className="checklist-title-text wrap-anywhere">{title}</span>
           {shown.length > 0 && (
-            <span className="checklist-meta">
+            <span className="checklist-meta flex flex-wrap gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-10)] text-muted-foreground [font-size:var(--text-sm)]">
               {shown.map((f) => (
-                <span key={f.id} className="checklist-meta-value" title={f.name}>
+                <span key={f.id} className="checklist-meta-value inline-flex max-w-full overflow-hidden whitespace-nowrap text-ellipsis" title={f.name}>
                   {display(row, f)}
                 </span>
               ))}
@@ -151,10 +151,10 @@ export default function DatabaseChecklist({
     const open = !fold.folded(doneFoldKey(key));
     const id = `checklist-done-${view.id}-${sections.findIndex((s) => s.key === key)}`;
     return (
-      <div className="checklist-done">
+      <div className="checklist-done mt-fixed-2">
         <button
           type="button"
-          className="checklist-done-toggle"
+          className="checklist-done-toggle items-center gap-fixed-6 min-h-fixed-40 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)]"
           aria-expanded={open}
           aria-controls={id}
           onClick={() => fold.setFolded(doneFoldKey(key), open)}
@@ -163,7 +163,7 @@ export default function DatabaseChecklist({
           {label} ({list.length})
         </button>
         {open && (
-          <ul id={id} className="checklist-items" aria-label={label}>
+          <ul id={id} className="checklist-items m-[0] p-[0] [list-style:none]" aria-label={label}>
             {list.map((r) => line(r, groupKey, true))}
           </ul>
         )}
@@ -172,12 +172,12 @@ export default function DatabaseChecklist({
   };
   return (
     <section className="database-checklist" aria-label={t("Checkliste", "Checklist")}>
-      <div className="checklist-toolbar">
+      <div className="checklist-toolbar flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] mb-fixed-8">
         <p className="checklist-count muted" role="status">
           {t(`${openCount} offen · ${allDone.length} erledigt`, `${openCount} open · ${allDone.length} completed`)}
         </p>
         {(changeable.length > 0 || deletable.length > 0) && (
-          <div className="checklist-bulk">
+          <div className="checklist-bulk flex flex-wrap gap-fixed-6">
             {changeable.length > 0 && (
               <button type="button" className="button compact" onClick={() => onBulk("reopen", changeable)}>
                 <ArrowCounterClockwise size={14} aria-hidden /> {t("Alle wieder öffnen", "Mark all as open")}
@@ -214,7 +214,7 @@ export default function DatabaseChecklist({
             {!folded && (
               <div id={bodyId}>
                 {section.open.length > 0 && (
-                  <ul className="checklist-items" aria-label={grouped ? section.label : t("Offen", "Open")}>
+                  <ul className="checklist-items m-[0] p-[0] [list-style:none]" aria-label={grouped ? section.label : t("Offen", "Open")}>
                     {section.open.map((r) => line(r, groupKey, false))}
                   </ul>
                 )}
@@ -244,7 +244,7 @@ function AddLine({ label, onAdd }: { label: string; onAdd: (title: string) => vo
   const input = useRef<HTMLInputElement>(null);
   return (
     <form
-      className="checklist-add"
+      className="checklist-add flex items-center gap-fixed-2 min-h-fixed-48 ps-fixed-15 text-muted-foreground"
       onSubmit={(e) => {
         e.preventDefault();
         const title = text.trim();

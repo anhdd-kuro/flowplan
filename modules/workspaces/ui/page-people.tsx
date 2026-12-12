@@ -94,7 +94,7 @@ export function PagePeople({
   const you = <span className="muted sh-you">{t("(du)", "(you)")}</span>;
   return (
     <div className="page-people">
-      <div className="sh-label-row">
+      <div className="sh-label-row relative flex items-center gap-fixed-4 mb-fixed-8 [font-size:var(--text-md)] [font-weight:600] text-secondary-text">
         <span id="page-people-title">{t("Personen mit Zugriff", "People with access")}</span>
         <Hint
           text={t(
@@ -105,7 +105,7 @@ export function PagePeople({
       </div>
       {shares?.manage && (
         <form
-          className="page-people-add"
+          className="page-people-add [display:grid] gap-fixed-8"
           onSubmit={async (e) => {
             e.preventDefault();
             const value = email.trim();
@@ -152,23 +152,23 @@ export function PagePeople({
         </p>
       )}
       {shares?.manage && <ShareRequests requests={shares.requests || []} busy={busy} command={command} />}
-      <ul className="sh-list sh-people" aria-labelledby="page-people-title">
+      <ul className="sh-list [list-style:none] p-[0] sh-people" aria-labelledby="page-people-title">
         {shares && !listed && (
-          <li className="sh-row">
+          <li className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)]">
             <Avatar name={me.name} userId={me.id} />
-            <span className="sh-who">
+            <span className="sh-who flex min-w-[0]">
               <strong>
                 {me.name} {you}
               </strong>
               {me.email && <small>{me.email}</small>}
             </span>
-            <span className="sh-role-fixed">{roleLabel(myRole)}</span>
+            <span className="sh-role-fixed flex-[none] p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-8)] [font-size:var(--text-md)] text-muted-foreground">{roleLabel(myRole)}</span>
           </li>
         )}
         {shares?.people.map((p) => (
-          <li className="sh-row" key={p.id}>
+          <li className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)]" key={p.id}>
             <Avatar name={p.name} userId={p.id} />
-            <span className="sh-who">
+            <span className="sh-who flex min-w-[0]">
               <strong>
                 {p.name}
                 {p.id === me.id && <> {you}</>}
@@ -179,14 +179,14 @@ export function PagePeople({
             {shares.manage ? (
               roleSelect(p.role, t(`Seitenrechte für ${p.name}`, `Page permissions for ${p.name}`), (value) => void command({ action: "page.shareUpdate", userId: p.id, role: value }))
             ) : (
-              <span className="sh-role-fixed">{roleLabel(p.role)}</span>
+              <span className="sh-role-fixed flex-[none] p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-8)] [font-size:var(--text-md)] text-muted-foreground">{roleLabel(p.role)}</span>
             )}
           </li>
         ))}
         {shares?.pending.map((p) => (
-          <li className="sh-row" key={p.email}>
+          <li className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)]" key={p.email}>
             <Avatar name={p.email} userId={null} />
-            <span className="sh-who">
+            <span className="sh-who flex min-w-[0]">
               <strong>{p.email}</strong>
               <small>{t("Eingeladen, noch kein Konto", "Invited, no account yet")}</small>
             </span>
@@ -195,7 +195,7 @@ export function PagePeople({
         ))}
       </ul>
       {shares && !shares.people.length && !shares.pending.length && (
-        <p className="sh-empty">{t("Noch niemand eigens hinzugefügt.", "Nobody added specifically yet.")}</p>
+        <p className="sh-empty p-fixed-14 text-center">{t("Noch niemand eigens hinzugefügt.", "Nobody added specifically yet.")}</p>
       )}
       {shares?.mayRequest && <ShareRequestForm mine={shares.mine || []} members={members} busy={busy} command={command} />}
       {shares && !shares.manage && !shares.mayRequest && (

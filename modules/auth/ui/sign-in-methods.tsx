@@ -5,8 +5,8 @@
 // Each of these is confirmed once more (modules/auth/step-up.ts) in a small dialog:
 // the password, a code from the authenticator app or a passkey, whatever the
 // account has; without any of them a sign-in within the last ten minutes.
+import { displayDate } from "@/modules/shared/display-date";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Fingerprint, IdentificationCard, Key, LinkSimple, Plus, SpinnerGap, Trash } from "@phosphor-icons/react";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
@@ -62,7 +62,7 @@ export function SignInMethods({ onChanged }: { onChanged?: () => unknown }) {
     }
   }, [load, t]);
   if (!data) return null;
-  const date = (ms: number) => new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short", year: "numeric" });
+  const date = (ms: number) => displayDate(ms);
   const others = (data.password ? 1 : 0) + (data.ldap ? 1 : 0);
   const done = (result: Overview & { ok?: boolean }, text: string) => {
     setData(result);
@@ -73,8 +73,8 @@ export function SignInMethods({ onChanged }: { onChanged?: () => unknown }) {
     setPending({
       title: t("SSO-Konto verbinden", "Connect SSO identity"),
       text: t(
-        "Danach meldest du dich bei deinem Identitätsanbieter an. Das SSO-Konto wird mit diesem Flowplan-Konto verbunden – du kannst dich dann mit beidem anmelden.",
-        "You then sign in with your identity provider. The SSO identity is connected to this Flowplan account – you can then sign in with either.",
+        "Danach meldest du dich bei deinem Identitätsanbieter an. Das SSO-Konto wird mit diesem K-Note-Konto verbunden – du kannst dich dann mit beidem anmelden.",
+        "You then sign in with your identity provider. The SSO identity is connected to this K-Note account – you can then sign in with either.",
       ),
       button: t("Weiter zum Anbieter", "Continue to provider"),
       link: true,
@@ -181,7 +181,7 @@ export function SignInMethods({ onChanged }: { onChanged?: () => unknown }) {
       </SettingRow>
       {data.list.length > 0 && (
         <div className="setting-row wide setting-sublist">
-          <ul className="passkey-list identity-list" aria-label={t("Verbundene SSO-Konten", "Connected SSO identities")}>
+          <ul className="passkey-list [display:grid] gap-fixed-6 p-[0] [list-style:none] identity-list" aria-label={t("Verbundene SSO-Konten", "Connected SSO identities")}>
             {data.list.map((identity) => {
               const last = data.identities <= 1 && others === 0;
               return (
@@ -292,7 +292,7 @@ export function StepUpDialog({ pending, methods, onClose, onDone }: { pending: P
             </label>
           </>
         )}
-        <fieldset className="step-up-confirm">
+        <fieldset className="step-up-confirm [display:grid] gap-fixed-10 min-w-[0] m-[0] p-fixed-12">
           <legend>{t("Zur Sicherheit bestätigen", "Confirm for security")}</legend>
           {methods.password && !useCode && (
             <label>
@@ -324,7 +324,7 @@ export function StepUpDialog({ pending, methods, onClose, onDone }: { pending: P
             {error}
           </p>
         )}
-        <div className="account-form-actions">
+        <div className="account-form-actions flex flex-wrap gap-fixed-8">
           {(asks || methods.recentOk || ((pending.newPassword || pending.newEmail) && !passkeys)) && (
             <button className={`button ${pending.danger ? "danger-solid" : "primary"}`} disabled={!!busy}>
               {busy === "form" ? <SpinnerGap className="spin" aria-hidden /> : pending.link ? <LinkSimple size={16} aria-hidden /> : null} {pending.button}

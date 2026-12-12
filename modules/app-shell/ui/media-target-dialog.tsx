@@ -110,7 +110,7 @@ export function MediaTargetDialog({
         </>
       }
     >
-      <div className="media-target">
+      <div className="media-target [display:grid] gap-fixed-10 min-w-[0]">
         <p className="muted">
           {mode === "record"
             ? t(

@@ -90,11 +90,11 @@ for (const inApp of [true, false])
     const shell = page.locator(".app-shell");
     await expect(shell).not.toHaveClass(/desktop-collapsed/);
     const shown = await titleState(page);
-    await page.keyboard.press("Control+Alt+B");
+    await page.keyboard.press("ControlOrMeta+Alt+b");
     await expect(shell).toHaveClass(/desktop-collapsed/);
     await expect.poll(async () => (await titleState(page)).lines).toBeGreaterThanOrEqual(1);
     const hidden = await titleState(page);
-    expect(shown.fontSize).toBe(31);
+    expect(shown.fontSize).toBe(32);
     expect(hidden.fontSize).toBe(shown.fontSize);
     for (const state of [shown, hidden]) {
       // Not cut off: wrapped onto further lines within the column.
@@ -106,7 +106,7 @@ for (const inApp of [true, false])
     const icon = (await page.locator(".split-primary .document-header .large-page-icon").boundingBox())!;
     expect(icon.height).toBeGreaterThan(hidden.fontSize);
     expect(icon.height).toBeLessThan(hidden.fontSize * 1.5);
-    await page.keyboard.press("Control+Alt+B");
+    await page.keyboard.press("ControlOrMeta+Alt+b");
     await f.command({ action: "page.delete", pageId: f.id });
     await f.command({ action: "profile.pageIcon", pageIcon: "above" });
     await context.close();
@@ -116,7 +116,7 @@ test("desktop: a long title wraps within the column (#643)", async ({ page }, in
   test.skip(info.project.name !== "desktop", "The phone has its own test.");
   const f = await openPage(page, "above", `${LONG_TITLE} – ${"Notstromversorgung ".repeat(4)}`);
   const state = await titleState(page);
-  expect(state.fontSize).toBe(38);
+  expect(state.fontSize).toBe(40);
   expect(state.overflow).toBeLessThanOrEqual(0);
   expect(state.inside).toBe(true);
   expect(state.lines).toBeGreaterThanOrEqual(2);
@@ -130,7 +130,7 @@ for (const place of ["above", "inline"] as const)
     await asApp(page);
     const f = await openPage(page, place);
     const title = await titleState(page);
-    expect(title.fontSize).toBe(31);
+    expect(title.fontSize).toBe(32);
     expect(title.overflow).toBeLessThanOrEqual(0);
     expect(title.inside).toBe(true);
     const insets = await page.evaluate(() => {

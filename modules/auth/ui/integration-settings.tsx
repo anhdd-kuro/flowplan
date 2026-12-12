@@ -2,7 +2,7 @@
 // Settings → API & KI-Assistenten: personal API tokens (modules/auth/api-tokens.ts)
 // and how AI assistants connect over MCP (modules/mcp/mcp.ts). The workspace's
 // webhooks have their own section (modules/notifications/ui/webhook-settings.tsx).
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { useCallback, useEffect, useState } from "react";
@@ -77,12 +77,12 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
       id="mcp"
       title={t("KI-Assistenten (MCP)", "AI assistants (MCP)")}
       description={t(
-        "Verbinde Claude, ChatGPT oder andere MCP-Clients mit deinem Flowplan. Sie suchen, lesen und – mit einem Schreib-Token – legen Seiten und Datensätze an, immer nur mit deinen Rechten. Lege dafür oben ein eigenes Token an.",
-        "Connect Claude, ChatGPT or other MCP clients to your Flowplan. They search, read and – with a write token – create pages and records, always with your permissions only. Create a dedicated token above.",
+        "Verbinde Claude, ChatGPT oder andere MCP-Clients mit deinem K-Note. Sie suchen, lesen und – mit einem Schreib-Token – legen Seiten und Datensätze an, immer nur mit deinen Rechten. Lege dafür oben ein eigenes Token an.",
+        "Connect Claude, ChatGPT or other MCP clients to your K-Note. They search, read and – with a write token – create pages and records, always with your permissions only. Create a dedicated token above.",
       )}
     >
       <SettingRow label={t("Adresse", "Address")} description={t("Streamable HTTP; das Token kommt in die Kopfzeile Authorization.", "Streamable HTTP; the token goes into the Authorization header.")}>
-        <code className="api-code" aria-label={t("MCP-Adresse", "MCP address")}>
+        <code className="api-code p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--hover)] [font-family:var(--font-mono)] [font-size:var(--text-md)] wrap-anywhere" aria-label={t("MCP-Adresse", "MCP address")}>
           {url}
         </code>
         <button className="button" onClick={() => void navigator.clipboard.writeText(url).catch(() => {})}>
@@ -90,13 +90,13 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
         </button>
       </SettingRow>
       <div className="setting-row wide">
-        <div className="setting-text">
+        <div className="setting-text [display:grid] min-w-[0]">
           <span className="setting-label" id="mcp-client-label">
             {t("Client", "Client")}
           </span>
           <small>{hints[client]}</small>
         </div>
-        <div className="setting-control mcp-client-control">
+        <div className="setting-control min-w-[0] mcp-client-control">
           <div className="segmented mcp-clients" role="tablist" aria-labelledby="mcp-client-label">
             {(
               [
@@ -114,7 +114,7 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
           <pre className="mcp-config" aria-label={t("Beispielkonfiguration", "Example configuration")}>
             {config}
           </pre>
-          <div className="api-row-actions">
+          <div className="api-row-actions flex flex-wrap gap-fixed-8">
             <button className="button" onClick={() => void navigator.clipboard.writeText(config).catch(() => {})}>
               <Copy size={14} aria-hidden /> {t("Konfiguration kopieren", "Copy configuration")}
             </button>
@@ -131,7 +131,7 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
   );
 }
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("nie", "never");
+  ms ? displayDateTime(ms) : tr("nie", "never");
 
 // Settings → API & KI-Assistenten: personal tokens and MCP.
 export function IntegrationSettings({ onError }: { onError: (message: string) => void }) {
@@ -186,7 +186,7 @@ export function IntegrationSettings({ onError }: { onError: (message: string) =>
               {t("Lege unten ein Token an, z. B. für Home Assistant oder einen KI-Assistenten.", "Create a token below, e.g. for Home Assistant or an AI assistant.")}
             </EmptyState>
           ) : (
-            <div className="integration-list">
+            <div className="integration-list [list-style:none] m-[0] p-[0]">
               <ResponsiveTable
                 label={t("Persönliche API-Tokens", "Personal API tokens")}
                 rows={tokens || []}
@@ -197,14 +197,14 @@ export function IntegrationSettings({ onError }: { onError: (message: string) =>
                     header: t("Name", "Name"),
                     primary: true,
                     render: (token) => (
-                      <span className="api-token-name">
+                      <span className="api-token-name [display:grid] gap-fixed-2 min-w-[0]">
                         <strong>{token.name}</strong>
                         <code>{token.prefix}…</code>
                       </span>
                     ),
                   },
                   { key: "scope", header: t("Rechte", "Permissions"), render: (token) => (
-                      <span className="api-token-badges">
+                      <span className="api-token-badges inline-flex flex-wrap gap-fixed-4">
                         <StatusBadge tone={scopes[token.scope].tone}>{scopes[token.scope].label}</StatusBadge>
                         {!!token.ai && <StatusBadge tone="info">{t("KI und Transkription", "AI and transcription")}</StatusBadge>}
                         {!!token.marketplace_check && <StatusBadge tone="info">{t("Marketplace-Prüfung", "Marketplace check")}</StatusBadge>}

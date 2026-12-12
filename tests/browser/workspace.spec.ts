@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 import { openSidebarTool } from "./sidebar-tools";
 import { openShare } from "./page-top-bar";
@@ -12,7 +13,7 @@ async function databaseSearch(page: Page) {
     await page.locator("button.toolbar-chip", { hasText: "Suchen" }).first().click();
   return field;
 }
-test("workspace, documents, databases and mobile navigation", async ({
+fixedToolbarTest("workspace, documents, databases and mobile navigation", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -2953,7 +2954,7 @@ test("grouped tables and lists collapse independently, select visible rows and m
   await command({ action: "page.delete", pageId: p.id });
 });
 
-test("inline math edits in sentences, validates, supports undo and renders on shared pages", async ({
+fixedToolbarTest("inline math edits in sentences, validates, supports undo and renders on shared pages", async ({
   page,
   browser,
 }, testInfo) => {

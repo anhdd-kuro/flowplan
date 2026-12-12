@@ -150,7 +150,7 @@ export type RecommendationInput = {
   now: number;
   days: DayLoad[];
   limits: { cpu: number; cpuLimited: boolean; memory: number; memoryLimited: boolean };
-  disk: { total: number | null; free: number | null; growthPerDay: number | null /* Flowplan's own data, bytes a day */; uploads: number | null; database: number | null; trashedPages: number; versions: number };
+  disk: { total: number | null; free: number | null; growthPerDay: number | null /* K-Note's own data, bytes a day */; uploads: number | null; database: number | null; trashedPages: number; versions: number };
   database: { backend: "sqlite" | "postgres"; commandP95: number | null; transactionMaxSeconds: number | null };
   setup: {
     backup: { enabled: boolean; lastAt: number | null; error: string | null };
@@ -288,7 +288,7 @@ export const scaleUp: Rule = (x, t) => {
     reasons.push(say(["CPU über ", pct(t.cpuHigh), " des Limits an ", n(cpuDays), " der letzten ", n(days.length), " Tage zu Stoßzeiten"], ["CPU above ", pct(t.cpuHigh), " of the limit on ", n(cpuDays), " of the last ", n(days.length), " days at peak times"]));
   if (memDays >= t.highDays || (slower && memDays))
     reasons.push(say(["Arbeitsspeicher über ", pct(t.memHigh), " an ", n(memDays), " Tagen"], ["memory above ", pct(t.memHigh), " on ", n(memDays), " days"]));
-  if (slower) reasons.push(say(["an Tagen mit mehr Personen antwortet Flowplan langsamer (p95 ", seconds(slower.many), " statt ", seconds(slower.few), ")"], ["on days with more people Flowplan answers more slowly (p95 ", seconds(slower.many), " instead of ", seconds(slower.few), ")"]));
+  if (slower) reasons.push(say(["an Tagen mit mehr Personen antwortet K-Note langsamer (p95 ", seconds(slower.many), " statt ", seconds(slower.few), ")"], ["on days with more people K-Note answers more slowly (p95 ", seconds(slower.many), " instead of ", seconds(slower.few), ")"]));
   const big = x.days.some((d) => (d.activePeak ?? 0) >= t.sqliteActive);
   return make(
     "scale-up",
@@ -337,7 +337,7 @@ export const disk: Rule = (x, t) => {
   if (x.disk.versions >= 50_000) extras.push(say([n(x.disk.versions), " alte Versionen"], [n(x.disk.versions), " old versions"]));
   if (x.disk.trashedPages >= 1000) extras.push(say([n(x.disk.trashedPages), " Seiten im Papierkorb"], [n(x.disk.trashedPages), " pages in the trash"]));
   const head = soon
-    ? say(["Wachsen Flowplans Daten weiter um ", size(growthPerDay!), " pro Tag, ist der Speicherplatz in etwa ", n(Math.max(0, Math.floor(daysLeft!))), " Tagen voll (", pct(used), " belegt)"], ["If Flowplan's data keeps growing by ", size(growthPerDay!), " a day, the disk is full in about ", n(Math.max(0, Math.floor(daysLeft!))), " days (", pct(used), " used)"])
+    ? say(["Wachsen K-Notes Daten weiter um ", size(growthPerDay!), " pro Tag, ist der Speicherplatz in etwa ", n(Math.max(0, Math.floor(daysLeft!))), " Tagen voll (", pct(used), " belegt)"], ["If K-Note's data keeps growing by ", size(growthPerDay!), " a day, the disk is full in about ", n(Math.max(0, Math.floor(daysLeft!))), " days (", pct(used), " used)"])
     : say(["Der Speicherplatz ist zu ", pct(used), " belegt (", size(free), " frei)"], ["The disk is ", pct(used), " used (", size(free), " free)"]);
   return make(
     "disk",
@@ -561,8 +561,8 @@ export const memoryGrowth: Rule = (x, t) => {
     "warn",
     ["Arbeitsspeicher wächst ohne mehr Nutzung", "Memory grows without more use"],
     say(
-      ["Flowplan belegt seit ", n(days.length), " Tagen immer mehr Arbeitsspeicher (", size(first.rssFirst), " → ", size(last.rssLast), ", +", pct(growth), "), die Zahl der Personen blieb gleich – vielleicht ein Speicherleck."],
-      ["Flowplan has used more and more memory for ", n(days.length), " days (", size(first.rssFirst), " → ", size(last.rssLast), ", +", pct(growth), "), while the number of people stayed the same – possibly a memory leak."],
+      ["K-Note belegt seit ", n(days.length), " Tagen immer mehr Arbeitsspeicher (", size(first.rssFirst), " → ", size(last.rssLast), ", +", pct(growth), "), die Zahl der Personen blieb gleich – vielleicht ein Speicherleck."],
+      ["K-Note has used more and more memory for ", n(days.length), " days (", size(first.rssFirst), " → ", size(last.rssLast), ", +", pct(growth), "), while the number of people stayed the same – possibly a memory leak."],
     ),
     ["Kopier die Debug-Daten in einen Fehlerbericht; ein Neustart gibt den Speicher bis dahin frei.", "Copy the debug data into a bug report; a restart frees the memory until then."],
     docs("monitoring"),
@@ -595,8 +595,8 @@ export const restarts: Rule = (x, t) => {
     "warn",
     ["Häufige Neustarts", "Frequent restarts"],
     count === 1
-      ? say("Flowplan war in den letzten 7 Tagen einmal für mehr als 5 Minuten weg (Neustarts oder Ausfälle).", "Flowplan was gone for more than 5 minutes once in the last 7 days (restarts or outages).")
-      : say(`Flowplan war in den letzten 7 Tagen ${n(count)[0]} Mal für mehr als 5 Minuten weg (Neustarts oder Ausfälle).`, `Flowplan was gone for more than 5 minutes ${n(count)[1]} times in the last 7 days (restarts or outages).`),
+      ? say("K-Note war in den letzten 7 Tagen einmal für mehr als 5 Minuten weg (Neustarts oder Ausfälle).", "K-Note was gone for more than 5 minutes once in the last 7 days (restarts or outages).")
+      : say(`K-Note war in den letzten 7 Tagen ${n(count)[0]} Mal für mehr als 5 Minuten weg (Neustarts oder Ausfälle).`, `K-Note was gone for more than 5 minutes ${n(count)[1]} times in the last 7 days (restarts or outages).`),
     ["Prüf, ob der Container wegen zu wenig Arbeitsspeicher beendet wird (OOM); die Debug-Daten helfen in einem Fehlerbericht.", "Check whether the container is stopped for lack of memory (OOM); the debug data help in a bug report."],
     docs("monitoring"),
     { gaps: x.days.map((d) => ({ day: new Date(d.day).toISOString().slice(0, 10), gaps: d.gaps, memPeak: Math.round(d.memPeak * 100) / 100 })) },

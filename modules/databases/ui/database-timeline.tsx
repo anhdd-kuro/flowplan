@@ -1,4 +1,6 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDate } from "@/modules/shared/display-date";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
@@ -451,14 +453,7 @@ export default function DatabaseTimeline({
     const row = rows.find((r) => r.id === id);
     return row ? title(row) : "";
   };
-  const label = (
-    day: number,
-    options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" },
-  ) =>
-    new Date(day * DAY).toLocaleDateString(LOCALE_TAG, {
-      ...options,
-      timeZone: "UTC",
-    });
+  const label = (day: number) => displayDate(day * DAY, "UTC");
   useEffect(() => {
     const current = dragging.current;
     if (
@@ -950,13 +945,13 @@ export default function DatabaseTimeline({
     if (!box) return null;
     return (
       <span
-        className={`timeline-ghost${placing.hint ? " is-hint" : ""}`}
+        className={`timeline-ghost absolute top-fixed-10 h-fixed-28 min-w-fixed-6 flex items-center overflow-visible box-border z-1${placing.hint ? " is-hint" : ""}`}
         aria-hidden="true"
         data-start={dayKey(placing.range.start)}
         data-end={dayKey(placing.range.end)}
         style={{ left: box.left, width: box.width }}
       >
-        {!placing.hint && <span className="timeline-ghost-text">{title(placing.row)}</span>}
+        {!placing.hint && <span className="timeline-ghost-text p-[0_theme(--spacing-fixed-8)] text-foreground [font-size:var(--text-sm)] [font-weight:600] whitespace-nowrap [text-shadow:0_0_theme(--spacing-fixed-2)_var(--bg),_0_0_theme(--spacing-fixed-4)_var(--bg)]">{title(placing.row)}</span>}
       </span>
     );
   }
@@ -969,7 +964,7 @@ export default function DatabaseTimeline({
     const name = row ? title(row) : line.type === "group" ? line.label : "";
     const linkHover = !!hoveredLink && (hoveredLink.from === id || hoveredLink.to === id);
     const todayLine = today >= period.start && today < period.end && (
-      <span className="timeline-today" aria-hidden="true" style={{ left: (today - period.start) * period.dayWidth }} />
+      <span className="timeline-today absolute [inset-block:0] w-fixed-2 [background:var(--blue)] pointer-events-none" aria-hidden="true" style={{ left: (today - period.start) * period.dayWidth }} />
     );
     if (summary) {
       const box = barPlacement(summary, false, period, true).box;
@@ -986,7 +981,7 @@ export default function DatabaseTimeline({
           {ghost(id)}
           {baseline && (
             <span
-              className="timeline-baseline"
+              className="timeline-baseline absolute bottom-fixed-8 h-fixed-3 rounded-[theme(--spacing-fixed-2)] [background:color-mix(in_srgb,_var(--muted)_45%,_transparent)]"
               aria-hidden="true"
               title={t(`Eigene Daten: ${dayKey(own!.start)} – ${dayKey(own!.end)}`, `Own dates: ${dayKey(own!.start)} – ${dayKey(own!.end)}`)}
               style={{ left: baseline.left, width: baseline.width }}
@@ -996,7 +991,7 @@ export default function DatabaseTimeline({
             <div
               className={`timeline-range summary label-${side}${box.clippedStart ? " clipped-start" : ""}${box.clippedEnd ? " clipped-end" : ""}${linkHover ? " link-hover" : ""}`}
               style={{ left: box.left, width: box.width, "--bar-left": `${box.left}px` } as React.CSSProperties}
-              title={`${label(summary.start, { day: "numeric", month: "short", year: "numeric" })} – ${label(summary.end, { day: "numeric", month: "short", year: "numeric" })}`}
+              title={`${label(summary.start)} – ${label(summary.end)}`}
               onPointerEnter={() => setHoverLine(id)}
               onPointerLeave={() => setHoverLine((h) => (h === id ? null : h))}
             >
@@ -1069,7 +1064,7 @@ export default function DatabaseTimeline({
           <div
             className={`timeline-range${preview.changed.has(row.id) || drag?.row.id === row.id ? " is-dragging" : ""}${drag?.row.id === row.id && drag.unschedule ? " is-unscheduling" : ""}${critical.has(row.id) ? " critical" : ""}${color ? ` colored opt-${color}` : ""}${linkHover ? " link-hover" : ""}${linking && linking.from !== row.id ? " link-target" : ""}${outside ? ` label-${outside}` : ""}${bar.clippedStart ? " clipped-start" : ""}${bar.clippedEnd ? " clipped-end" : ""}${milestone ? " milestone" : ""}`}
             style={{ left: bar.left, width: bar.width, "--bar-left": `${bar.left}px` } as React.CSSProperties}
-            title={`${label(range!.start, { day: "numeric", month: "short", year: "numeric" })} – ${label(range!.end, { day: "numeric", month: "short", year: "numeric" })}`}
+            title={`${label(range!.start)} – ${label(range!.end)}`}
             onPointerEnter={() => setHoverLine(id)}
             onPointerLeave={() => setHoverLine((h) => (h === id ? null : h))}
           >
@@ -1117,7 +1112,7 @@ export default function DatabaseTimeline({
                 (operation === "resize-start" ? bar.clippedStart : bar.clippedEnd) ? null : (
                   <button
                     key={operation}
-                    className={`timeline-resize ${operation}`}
+                    className={`timeline-resize absolute w-fixed-11 p-[0] touch-none z-3 ${operation}`}
                     aria-label={operation === "resize-start" ? t(`Beginn von ${name} ziehen`, `Drag start of ${name}`) : t(`Ende von ${name} ziehen`, `Drag end of ${name}`)}
                     aria-disabled={busy}
                     onPointerDown={(event) => begin(event, row, operation)}
@@ -1134,7 +1129,7 @@ export default function DatabaseTimeline({
               )}
             {canEdit && dependencyField && !bar.clippedEnd && (
               <button
-                className="timeline-link-handle"
+                className="timeline-link-handle absolute w-fixed-12 h-fixed-12 p-[0] [translate:0_-50%] touch-none z-2"
                 aria-label={t(`Abhängigkeit von ${name} auf einen anderen Eintrag ziehen`, `Drag a dependency from ${name} onto another record`)}
                 title={t("Auf einen anderen Balken ziehen: Er wartet dann auf diesen.", "Drag onto another bar: it then waits for this one.")}
                 disabled={busy}
@@ -1149,7 +1144,7 @@ export default function DatabaseTimeline({
           <OffscreenChip frame={frame} tag={LOCALE_TAG} range={range} label={t("Zum Zeitraum springen", "Jump to the period")} text={t("Zum Zeitraum springen", "Jump to the period")} />
         ) : (
           <button
-            className="timeline-unscheduled"
+            className="timeline-unscheduled [position:sticky] left-[calc(var(--timeline-label)_+_theme(--spacing-fixed-6))] top-fixed-11 m-[theme(--spacing-fixed-10)_theme(--spacing-fixed-6)]"
             disabled={!canEdit}
             aria-description={open ? t("oder die Zeile auf die Timeline ziehen", "or drag the row onto the timeline") : undefined}
             title={open ? t("Zeitraum wählen – oder die Zeile auf die Timeline ziehen", "Choose a period – or drag the row onto the timeline") : undefined}
@@ -1163,7 +1158,7 @@ export default function DatabaseTimeline({
           <button
             key={l.key}
             type="button"
-            className={`timeline-unlink${toStart ? " at-start" : " at-end"}`}
+            className={`timeline-unlink absolute top-[50%] z-3 inline-flex items-center justify-center w-fixed-18 h-fixed-18 p-[0] [translate:0_-50%]${toStart ? " at-start" : " at-end"}`}
             style={{ left: toStart ? bar!.left - 22 - i * 22 : bar!.left + bar!.width + 4 + i * 22 }}
             aria-label={t(`Abhängigkeit ${titleOf(l.real.from)} → ${name} entfernen`, `Remove dependency ${titleOf(l.real.from)} → ${name}`)}
             title={t(`Abhängigkeit „${titleOf(l.real.from)}“ → „${name}“ entfernen`, `Remove dependency “${titleOf(l.real.from)}” → “${name}”`)}
@@ -1193,10 +1188,10 @@ export default function DatabaseTimeline({
       return (
         <div className="timeline-entry-label timeline-outline" style={indent}>
           {toggle}
-          <strong className="timeline-group-name" title={line.label}>
+          <strong className="timeline-group-name flex-[1] min-w-[0] text-ellipsis [font-size:var(--text-sm)]" title={line.label}>
             {line.label}
           </strong>
-          <span className="timeline-group-count">{line.count}</span>
+          <span className="timeline-group-count flex-[none] p-[0_theme(--spacing-fixed-6)] text-muted-foreground [font-size:var(--text-sm)]">{line.count}</span>
         </div>
       );
     const r = row!;
@@ -1213,7 +1208,7 @@ export default function DatabaseTimeline({
       <div className={`timeline-entry-label${outlined ? " timeline-outline" : ""}`} style={outlined ? indent : undefined}>
         {outlined && (toggle || <span className="timeline-outline-spacer" aria-hidden="true" />)}
         <button
-          className={`timeline-name${placeable(r) ? " is-placeable" : ""}`}
+          className={`timeline-name flex-[1] justify-start text-left text-ellipsis${placeable(r) ? " is-placeable" : ""}`}
           onClick={() => onOpen(r.id)}
           // Without a valid period: dragged onto the timeline (#869).
           onPointerDown={placeable(r) ? (event) => dragFromOutline(event, r) : undefined}
@@ -1225,7 +1220,7 @@ export default function DatabaseTimeline({
         </button>
         {(loop || shift > 0) && (
           <span
-            className="timeline-conflict"
+            className="timeline-conflict inline-flex shrink-0 text-[#cf4850]"
             role="img"
             aria-label={loop ? t(`${name}: zyklische Abhängigkeit`, `${name}: circular dependency`) : `${name} ${dependencyConflict(dependencyType)} ${blockers.join(", ")}`}
             title={
@@ -1276,11 +1271,11 @@ export default function DatabaseTimeline({
     >
       {/* One header line (#390): ‹ Heute ›, what is visible, scale, period,
           zoom; everything else in the settings. */}
-      <div className="timeline-controls">
+      <div className="timeline-controls relative flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)] p-[theme(--spacing-fixed-10)_0]">
         <TimelineNavigation frame={frame} t={t} />
         <VisibleRange frame={frame} tag={LOCALE_TAG} />
         <label title={t("Maßstab", "Scale")}>
-          <span className="timeline-control-name">{t("Maßstab", "Scale")}</span>
+          <span className="timeline-control-name absolute w-fixed-1 h-fixed-1 overflow-hidden [clip-path:inset(50%)] whitespace-nowrap">{t("Maßstab", "Scale")}</span>
           <Select
             aria-label={t("Timeline: Maßstab", "Timeline: scale")}
             value={shownScale || ""}
@@ -1302,7 +1297,7 @@ export default function DatabaseTimeline({
           </Select>
         </label>
         <label title={t("Zeitraum", "Period")}>
-          <span className="timeline-control-name">{t("Zeitraum", "Period")}</span>
+          <span className="timeline-control-name absolute w-fixed-1 h-fixed-1 overflow-hidden [clip-path:inset(50%)] whitespace-nowrap">{t("Zeitraum", "Period")}</span>
           <Select
             aria-label={t("Timeline: Zeitraum", "Timeline: period")}
             value={rangeMode}
@@ -1326,7 +1321,7 @@ export default function DatabaseTimeline({
         </label>
         {rangeMode === "custom" && (
           <span className="timeline-range-fields">
-            <input
+            <DatePart
               aria-label={t("Timeline: von", "Timeline: from")}
               title={t("Von", "From")}
               type="date"
@@ -1340,7 +1335,7 @@ export default function DatabaseTimeline({
               }}
             />
             <span aria-hidden="true">–</span>
-            <input
+            <DatePart
               aria-label={t("Timeline: bis", "Timeline: to")}
               title={t("Bis", "To")}
               type="date"
@@ -1387,7 +1382,7 @@ export default function DatabaseTimeline({
         {settingsOpen && (
           <div
             id={`${view.id}-timeline-settings`}
-            className="timeline-settings"
+            className="timeline-settings basis-full [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-220),_1fr))] [align-items:start] gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)] p-fixed-12 [background:var(--surface)]"
             role="group"
             aria-label={t("Timeline-Einstellungen", "Timeline settings")}
             onKeyDown={(event) => {
@@ -1464,7 +1459,7 @@ export default function DatabaseTimeline({
               />
               {t("Eintägige Einträge als Balken", "One-day records as bars")}
             </label>
-            <fieldset className="timeline-label-fields">
+            <fieldset className="timeline-label-fields flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] m-[0] p-[0] [border:0] [font-size:var(--text-sm)]">
               <legend>{t("Neben dem Titel zeigen", "Show beside the title")}</legend>
               {fields
                 .filter((f, i) => i > 0 && f.id !== start?.id && f.id !== end?.id && f.type !== "relation")
@@ -1709,7 +1704,7 @@ export default function DatabaseTimeline({
                   </Select>
                 </label>
                 {redundant.length > 0 && (
-                  <div className="timeline-redundant" role="note">
+                  <div className="timeline-redundant col-span-full p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] rounded-[var(--radius-control)] [background:color-mix(in_srgb,_var(--blue)_6%,_transparent)] text-secondary-text [font-size:var(--text-sm)]" role="note">
                     <p>
                       {redundant.length === 1
                         ? t("Eine Verknüpfung ergibt sich schon aus anderen:", "One link already follows from others:")
@@ -1741,7 +1736,7 @@ export default function DatabaseTimeline({
         )}
       </div>
       {!start || invalidEnd ? (
-        <p className="timeline-notice">
+        <p className="timeline-notice p-fixed-15 text-secondary-text [font-size:var(--text-md)]">
           {t("In den Ansichtseinstellungen gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.", "Choose valid, different date fields for start and end in the view settings.")}
         </p>
       ) : (
@@ -1752,7 +1747,7 @@ export default function DatabaseTimeline({
             </p>
           )}
           {dragConflicts.length > 0 && (
-            <p className="timeline-drag-warning" role="status">
+            <p className="timeline-drag-warning flex items-center gap-fixed-6 m-[theme(--spacing-fixed-6)_0] text-[#cf4850] [font-size:var(--text-md)]" role="status">
               <Warning size={15} weight="fill" />{" "}
               {(() => {
                 const name = (id: string) => title(preview.rows.find((r) => r.id === id) || rows.find((r) => r.id === id)!);
@@ -1776,14 +1771,14 @@ export default function DatabaseTimeline({
               <div className="timeline-heading">
                 <strong>
                   {unscheduleTarget ? (
-                    <span className="timeline-unschedule-hint" role="status">
+                    <span className="timeline-unschedule-hint min-w-[0] overflow-hidden text-primary [font-size:var(--text-sm)] [font-weight:600] [line-height:1.2] whitespace-normal" role="status">
                       {t("Hier ablegen, um Termin zu entfernen", "Drop here to unschedule")}
                     </span>
                   ) : (
-                    <span>{t("Eintrag", "Record")}</span>
+                    <span>{t("Eintrag", "Record||database noun")}</span>
                   )}
                   {!unscheduleTarget && collapsible.length > 0 && (
-                    <span className="timeline-outline-all">
+                    <span className="timeline-outline-all inline-flex ml-auto [font-weight:400]">
                       <button
                         type="button"
                         className="icon-button"
@@ -1846,7 +1841,7 @@ export default function DatabaseTimeline({
         </>
       )}
       {error && !draft && (
-        <p className="lifecycle-error" role="alert">
+        <p className="lifecycle-error text-danger wrap-anywhere" role="alert">
           {error}
         </p>
       )}
@@ -1877,7 +1872,7 @@ export default function DatabaseTimeline({
             </p>
             <label>
               {t("Beginn", "Start")}
-              <input
+              <DatePart
                 required
                 type="date"
                 min="0001-01-01"
@@ -1892,7 +1887,7 @@ export default function DatabaseTimeline({
             {end && (
               <label>
                 {t("Ende", "End")}
-                <input
+                <DatePart
                   type="date"
                   min={draft.start || "0001-01-01"}
                   max="9999-12-31"
@@ -1911,7 +1906,7 @@ export default function DatabaseTimeline({
             ) : (
               // No end date property in this view (#1021): the record can only
               // be on one day until one is chosen or added – here.
-              <div className="timeline-end-setup">
+              <div className="timeline-end-setup [display:grid] gap-fixed-8 justify-items-start [margin-block-end:theme(--spacing-fixed-12)]">
                 <p className="muted">
                   {t(
                     "Diese Ansicht hat kein Enddatum: Einträge stehen an einem Tag. Für einen Zeitraum braucht sie eine zweite Datumseigenschaft als Ende.",
@@ -1952,7 +1947,7 @@ export default function DatabaseTimeline({
               </div>
             )}
             {error && (
-              <p role="alert" className="lifecycle-error">
+              <p role="alert" className="lifecycle-error text-danger wrap-anywhere">
                 {error}
               </p>
             )}

@@ -31,36 +31,25 @@
   padding: 0 8px;
 }
 .ink-text-font-name {
-  overflow: hidden;
-  font-size: 15px;
-  line-height: 1.1;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: var(--text-base);
 }
 .ink-text-font-name.is-mixed {
-  font-size: 14px;
+  font-size: var(--text-base);
   color: #b3afbd;
 }
 .ink-selection-bar .ink-text-size {
   width: auto;
   min-width: 46px;
   padding: 0 8px;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .ink-text-size-label small {
   margin-left: 2px;
-  font-size: 10px;
+  font-size: var(--text-sm);
   font-weight: 500;
   opacity: 0.7;
-}
-.ink-text-sep {
-  flex-shrink: 0;
-  width: 1px;
-  height: 20px;
-  margin: 0 3px;
-  background: #ffffff2e;
 }
 .ink-selection-bar .ink-text-toggle.active,
 .ink-selection-bar .ink-text-toggle.active:hover {
@@ -71,20 +60,12 @@
 .ink-selection-bar .ink-text-toggle.is-mixed {
   box-shadow: inset 0 -3px 0 -1px #ecebf180;
 }
-.ink-text-mixed {
-  font-size: 15px;
-  font-weight: 600;
-}
 
 /* The menus: face, size, alignment and line height. */
 /* The page surface may set line-height: 0 (PDF pages, sheets). */
 .ink-text-menu,
 .ink-text-bar {
   line-height: 1.3;
-}
-.ink-text-menu {
-  display: grid;
-  gap: 10px;
 }
 .ink-text-menu .ink-panel-sec-head {
   min-height: 18px;
@@ -98,7 +79,7 @@
   height: 40px;
   padding: 0 10px 0 12px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 .ink-selection-bar .ink-text-menu .ink-panel-fonts button:hover {
@@ -117,9 +98,9 @@
   min-width: 0;
   height: 34px;
   padding: 0 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--secondary);
-  font-size: 12.5px;
+  font-size: var(--text-md);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -145,11 +126,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-.ink-text-size-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .ink-selection-bar .ink-text-size-field button,
 .ink-text-size-field button {
   display: grid;
@@ -158,7 +134,7 @@
   width: 36px;
   height: 34px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 .ink-text-size-field button:disabled {
@@ -175,9 +151,9 @@
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--secondary);
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 .ink-text-size-field label:focus-within {
   border-color: var(--blue);
@@ -192,7 +168,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--text-field);
   font-variant-numeric: tabular-nums;
   text-align: right;
   appearance: textfield;
@@ -205,10 +181,6 @@
 }
 
 /* The text tool's panel: style of new text (modules/notebooks/ui/ink/ink-panel.tsx). */
-.ink-panel-text-toggles {
-  display: flex;
-  gap: 6px;
-}
 .ink-toolbar .ink-panel .ink-text-toggle {
   display: grid;
   place-items: center;
@@ -216,7 +188,7 @@
   height: 34px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 .ink-toolbar .ink-panel .ink-text-toggle.active,

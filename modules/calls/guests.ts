@@ -319,7 +319,8 @@ export async function hostGuests(host: GuestHost, now = Date.now()) {
       .select({ id: schedGuestsTable.id, name: schedGuestsTable.name, created_at: schedGuestsTable.created_at, state: sql<GuestRow["state"]>`${schedGuestsTable.state}` })
       .from(schedGuestsTable)
       .where(and(guestsOf(host), inArray(schedGuestsTable.state, ["waiting", "admitted", "incall"]), gte(schedGuestsTable.seen_at, now - GUEST_STALE_MS)))
-      .orderBy(asc(schedGuestsTable.created_at))
+      // Match guestState when several guests knock in the same millisecond.
+      .orderBy(asc(schedGuestsTable.created_at), asc(schedGuestsTable.id))
   ).map((g) => ({
     id: g.id,
     name: g.name,

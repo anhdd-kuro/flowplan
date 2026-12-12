@@ -223,9 +223,9 @@ const POPOVER =
   "math-popover position-fixed top-[var(--popover-top,0rem)] left-[var(--popover-left,0rem)] z-60 max-h-[var(--popover-max-height,70vh)] w-[min(27.5rem,calc(100vw-1rem))] overflow-y-auto overscroll-contain rounded-md border border-border bg-background px-3 pt-2.5 pb-3 text-left text-md text-foreground shadow-raised not-data-side:invisible";
 const PREVIEW = "math-preview max-w-full overflow-x-auto rounded-[0.375rem] border border-border [&_.katex-display]:m-0";
 const SNIPPET =
-  "h-7.5 min-w-8.5 rounded-[0.4375rem] border border-border [background:var(--bg)] px-2 py-0 text-base text-foreground hover:bg-hover touch-hover:bg-hover";
+  "h-7.5 min-w-8.5 rounded-control border border-border [background:var(--bg)] px-2 py-0 text-base text-foreground hover:bg-hover touch-hover:bg-hover";
 const RESULT =
-  "justify-start gap-2.5 rounded-[0.5rem] border border-border px-2.5 py-1.75 text-md text-secondary-text hover:bg-hover hover:text-foreground touch-hover:bg-hover touch-hover:text-foreground";
+  "justify-start gap-2.5 rounded-control border border-border px-2.5 py-1.75 text-md text-secondary-text hover:bg-hover hover:text-foreground touch-hover:bg-hover touch-hover:text-foreground";
 export function MathEditorDialog({
   editor,
   target,
@@ -452,7 +452,7 @@ export function MathEditorDialog({
         </div>
       )}
       {error && !empty && (
-        <p className="math-validation" role="status">
+        <p className="math-validation text-danger wrap-anywhere text-md" role="status">
           {error}
         </p>
       )}
@@ -462,7 +462,7 @@ export function MathEditorDialog({
         </p>
       )}
       {conflict && (
-        <p className="math-validation" role="alert">
+        <p className="math-validation text-danger wrap-anywhere text-md" role="alert">
           {conflict}
         </p>
       )}

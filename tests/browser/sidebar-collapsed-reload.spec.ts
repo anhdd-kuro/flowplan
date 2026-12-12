@@ -83,7 +83,7 @@ test("the shortcut's choice is kept as well", async ({ page }, info) => {
   // for keys: pressed again until it took effect.
   const press = (collapsed: boolean) =>
     expect(async () => {
-      await page.keyboard.press("Control+Alt+B");
+      await page.keyboard.press("ControlOrMeta+Alt+B");
       if (collapsed) await expect(shell(page)).toHaveClass(/\bdesktop-collapsed\b/, { timeout: 1000 });
       else await expect(shell(page)).not.toHaveClass(/\bdesktop-collapsed\b/, { timeout: 1000 });
     }).toPass();

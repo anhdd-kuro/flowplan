@@ -69,7 +69,7 @@ test("placeholders are filled with escaped values; unknown ones stay", () => {
   assert.match(toMatrixHtml(text), /<a href="https:\/\/flowplan\.example\.test\/#page=p&amp;row=r">Launch \*beta\* &lt;now&gt;<\/a>/);
   // {date}, {count} and {text}
   const comment = fillTemplate("{count}|{text}|{date}", { ...notice, event: "comment.created", text: "line\nbreak _x_" }, "de");
-  assert.match(toPlain(comment), /^2\|line break _x_\|21\.10\.2026, \d\d:30$/);
+  assert.match(toPlain(comment), /^2\|line break _x_\|2026-10-21 \d\d:30$/);
 });
 
 test("values and lists are capped", () => {
@@ -106,7 +106,7 @@ test("Slack: header, section with the record as link, fields for the changes, co
     ["*Status*\nIn Arbeit", "*Fällig am*\n2026-10-22"],
   );
   const contextText = (context.elements as { text: string }[])[0].text;
-  assert.match(contextText, /^Ana · <!date\^1792571400\^\{date_short_pretty\} \{time\}\|21\.10\.2026, 10:30>$/);
+  assert.match(contextText, /^Ana · <!date\^1792571400\^\{date_short_pretty\} \{time\}\|2026-10-21 10:30>$/);
   assert.match(payload.text, /^Ana hat Launch \*beta\* <now> \(https:/);
   // With {changes} in the template there are no extra fields.
   const custom = renderSlack(notice, { templates: { "row.updated": "{title}\n{changes}" } });
@@ -118,7 +118,7 @@ test("Matrix: HTML subset and plain body; Teams: Adaptive Card; Discord: embed",
   assert.equal(matrix.format, "org.matrix.custom.html");
   assert.equal(matrix.msgtype, "m.notice");
   assert.match(matrix.formatted_body, /^<strong>Record changed · Projekte<\/strong><br>Ana changed <a href="[^"]+">Launch \*beta\* &lt;now&gt;<\/a> in <strong>Projekte<\/strong>\.<ul><li><strong>Status:<\/strong> In Arbeit<\/li>/);
-  assert.match(matrix.formatted_body, /<sub>Ana · 21 Oct 2026, 08:30<\/sub>$/);
+  assert.match(matrix.formatted_body, /<sub>Ana · 2026-10-21 08:30<\/sub>$/);
   assert.match(matrix.body, /^Record changed · Projekte\nAna changed Launch \*beta\* <now> \(https:[^)]+\) in Projekte\.\n- Status: In Arbeit\n- Fällig am: 2026-10-22\nAna · /);
   assert.deepEqual(Object.keys(templates.matrixWebhookBody(matrix)).slice(0, 2), ["text", "html"]);
   assert.equal(
@@ -162,7 +162,7 @@ test("every event has a default template and a sample that renders in every form
     }
   const digest = toPlain(templates.messageMarkdown(sampleNotice("digest.due", "de"), { config: { language: "de" } }).markdown);
   assert.match(digest, /^2 fällige oder überfällige Einträge am /);
-  assert.match(digest, /- Rechnung prüfen \([^)]+\) · Buchhaltung · überfällig seit 02\.01\.2026/);
+  assert.match(digest, /- Rechnung prüfen \([^)]+\) · Buchhaltung · überfällig seit 2026-01-02/);
 });
 
 /* ---------- Server: events, delivery, digest, Slack replies ---------- */
@@ -251,7 +251,7 @@ test("chat webhooks render at delivery; record done, comments and the test messa
   assert.deepEqual(result, { ok: true, status: 200, error: null });
   const test = JSON.parse(received.at(-1)!.body);
   assert.equal(test.embeds[0].title, "Testnachricht");
-  assert.match(test.embeds[0].description, /^Flowplan ist verbunden: \[Team\]\(https:\/\/flowplan\.example\.test\)$/);
+  assert.match(test.embeds[0].description, /^K-Note ist verbunden: \[Team\]\(https:\/\/flowplan\.example\.test\)$/);
 });
 
 test("JSON webhooks keep the signed envelope; Matrix uses the client API with a sealed token", async () => {
@@ -329,7 +329,7 @@ test("the daily digest lists due and overdue open records once per day after its
   await flushWebhooks(Date.now() + 3600_000);
   const card = JSON.parse(received.filter((r) => r.url === "/digest").at(-1)!.body).attachments[0].content;
   assert.equal(card.body[0].text, "Heute fällig");
-  assert.match(card.body[1].text, /^\*\*2 fällige oder überfällige Einträge\*\* am 21\.10\.2026:\n\n- \[Gestern\]\(https:[^)]+\) · Aufgaben · \*\*überfällig seit 20\.10\.2026\*\*\n\n- \[Heute\]/);
+  assert.match(card.body[1].text, /^\*\*2 fällige oder überfällige Einträge\*\* am 2026-10-21:\n\n- \[Gestern\]\(https:[^)]+\) · Aufgaben · \*\*überfällig seit 2026-10-20\*\*\n\n- \[Heute\]/);
   // The next day it comes again.
   assert.equal(await transaction(async () => await processDigests(Date.parse("2026-10-22T06:05:00Z"))), 1);
   await run("DELETE FROM webhooks WHERE id=?", hook.id);

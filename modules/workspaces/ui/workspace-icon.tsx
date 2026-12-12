@@ -104,11 +104,11 @@ export function WorkspaceIconPicker({
     }
   };
   return (
-    <div className="workspace-icon-picker">
+    <div className="workspace-icon-picker flex items-center gap-fixed-14">
       <span className="workspace-icon-preview">
         <WorkspaceIcon name={name} icon={icon} />
       </span>
-      <div className="workspace-icon-actions">
+      <div className="workspace-icon-actions [display:grid] gap-fixed-6">
         <div role="group" aria-label={t("Symbol des Arbeitsbereichs", "Workspace icon")}>
           <button
             type="button"

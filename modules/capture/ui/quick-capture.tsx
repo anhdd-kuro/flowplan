@@ -180,7 +180,7 @@ export function QuickCapture({
                 </p>
               )}
             </div>
-            <div className="ai-writer-buttons">
+            <div className="ai-writer-buttons flex flex-wrap gap-fixed-6">
               {improving.phase === "running" ? (
                 <button type="button" className="button compact capture-narrow:min-h-10 capture-narrow:flex-[1_1_auto]" onClick={improve.stop}>
                   <Stop size={14} weight="fill" aria-hidden /> {t("Stopp", "Stop")}

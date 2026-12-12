@@ -34,7 +34,7 @@ const drawerClosed = (page: Page, timeout?: number) => expect(sidebar(page)).not
 // again until it took effect.
 async function shortcut(page: Page, check: () => Promise<void>) {
   await expect(async () => {
-    await page.keyboard.press("Control+Alt+B");
+    await page.keyboard.press("ControlOrMeta+Alt+B");
     await check();
   }).toPass();
 }

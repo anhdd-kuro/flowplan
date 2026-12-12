@@ -25,8 +25,6 @@
 .chat-mention {
   color: var(--blue);
   background: var(--blue-light);
-  border-radius: 4px;
-  padding: 0 2px;
 }
 .chat-mention.self,
 .chat-mention.channel {
@@ -45,7 +43,6 @@
 /* A checkbox with its text side by side (modules/settings/ui/user/slack-import.tsx). */
 .chat-check {
   flex-direction: row !important;
-  align-items: flex-start;
 }
 .chat-check small {
   display: block;

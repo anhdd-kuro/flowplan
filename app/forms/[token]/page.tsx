@@ -1,4 +1,6 @@
-import { serverT } from "@/modules/auth/i18n-server";
+import { requestLocale } from "@/modules/auth/i18n-server";
+import { translatorFor } from "@/modules/i18n/i18n-labels";
+import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { PublicLegalFooter } from "@/modules/publishing/ui/legal-footer-server";
 import { ExternalLinkGuard } from "@/modules/publishing/ui/external-link-guard";
@@ -22,7 +24,8 @@ export default async function FormPage({
   params: Promise<{ token: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const t = await serverT();
+  const locale = await requestLocale();
+  const t = translatorFor(locale);
   const { token } = await params;
   const query = await searchParams;
   // With an address for public pages (PUBLIC_PAGES_URL, #819): public forms
@@ -39,8 +42,8 @@ export default async function FormPage({
   if (await moduleOff("forms"))
     return (
       <main className="public-page">
-        <a className="public-brand" href="/">
-          flowplan
+        <a className="public-brand flex items-center gap-fixed-8 [font-weight:700]" href="/">
+          K-Note
         </a>
         <h1>{t("Formular", "Form")}</h1>
         <p>{t("Dieses Formular ist nicht verfügbar: Formulare sind auf dieser Instanz ausgeschaltet.", "This form is not available: forms are switched off on this instance.")}</p>
@@ -77,13 +80,13 @@ export default async function FormPage({
   } catch (e) {
     return (
       <main className="public-page">
-        <a className="public-brand" href="/">
-          flowplan
+        <a className="public-brand flex items-center gap-fixed-8 [font-weight:700]" href="/">
+          K-Note
         </a>
         <h1>{t("Formular", "Form")}</h1>
         <p>
           {e instanceof HttpError
-            ? e.message
+            ? localizedMessage(e.message, locale)
             : t("Formular konnte nicht geladen werden.", "The form could not be loaded.")}
         </p>
         {e instanceof HttpError && e.status === 401 && (

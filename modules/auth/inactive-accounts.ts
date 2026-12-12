@@ -10,6 +10,7 @@
 // day and carry a "Konto behalten" link; signing in before it, the link (or
 // an admin enabling a disabled account) keeps the account. Without e-mail
 // delivery, an address or for administrators nothing is deleted.
+import { displayDate } from "@/modules/shared/display-date";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { all, run, transaction } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
@@ -27,7 +28,7 @@ import { fireBeforeDeletion } from "./dead-man-switch";
 import { userLocale } from "@/modules/platform/user-locale";
 import { DORMANT, keepLink } from "./dormant-accounts";
 import { db } from "@/modules/platform/db-driver";
-import { localeTag, type Locale } from "@/modules/i18n/i18n";
+import { type Locale } from "@/modules/i18n/i18n";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 
@@ -171,13 +172,8 @@ async function deletionMail(
 ) {
   const locale: Locale = await userLocale(p.id);
   const de = locale === "de";
-  const instance = (await instanceSettings()).name || "Flowplan";
-  // The text is German or English; the date also in US English for "en-US".
-  const date = new Date(due).toLocaleDateString(de || locale === "en-US" ? localeTag(locale) : "en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const instance = (await instanceSettings()).name || "K-Note";
+  const date = displayDate(due);
   const away = Math.max(1, Math.floor((now - p.last) / DAY));
   // Locked by an administrator: only they can keep it. Otherwise one click
   // on "Konto behalten" keeps it – and wakes it up if it rests.
@@ -195,8 +191,8 @@ async function deletionMail(
       : `you have not used ${instance} for ${away} days. Accounts without use are deleted here after ${days} days – yours on ${date}.`,
     locked
       ? de
-        ? "Dein Konto ist gesperrt. Wenn du es behalten möchtest, wende dich vor diesem Tag an die Administration dieser Flowplan-Instanz – sie kann es wieder freischalten."
-        : "Your account is locked. If you want to keep it, contact the administrators of this Flowplan instance before that day – they can enable it again."
+        ? "Dein Konto ist gesperrt. Wenn du es behalten möchtest, wende dich vor diesem Tag an die Administration dieser K-Note-Instanz – sie kann es wieder freischalten."
+        : "Your account is locked. If you want to keep it, contact the administrators of this K-Note instance before that day – they can enable it again."
       : p.disabled
         ? de
           ? "Dein Konto ruht, weil du dich länger nicht angemeldet hast. Wenn du es behalten möchtest, klicke vorher auf „Konto behalten“ – dann ist es sofort wieder aktiv, und alles bleibt, wie es ist."

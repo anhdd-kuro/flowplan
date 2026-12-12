@@ -83,7 +83,7 @@ export function TagChips({ item }: { item: WhiteboardItem }) {
           return (
             <span
               key={tag}
-              className="wb-tag max-w-full flex-none truncate rounded-[0.5625rem] px-1.75 py-0.25 text-xs font-semibold leading-normal"
+              className="wb-tag max-w-full flex-none truncate rounded-control px-1.75 py-0.25 text-xs font-semibold leading-normal"
               style={{ background: bg, color: fg }}
             >
               {tag}

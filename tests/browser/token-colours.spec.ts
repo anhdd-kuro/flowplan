@@ -53,7 +53,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
     localStorage.setItem("flowplan-theme", value);
     document.documentElement.dataset.theme = value;
   }, theme);
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(theme === "light" ? "rgb(252, 251, 248)" : "rgb(22, 21, 27)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(theme === "light" ? "rgb(255, 255, 255)" : "rgb(32, 32, 32)");
   // Past the colour transitions.
   await page.waitForTimeout(400);
 }

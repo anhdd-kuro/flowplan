@@ -83,7 +83,7 @@ export default function CalculationEditor({
           {t("Gilt nur für diese Ansicht. Suche und Filter bestimmen die einbezogenen Einträge; eingeklappte Gruppen bleiben enthalten.", "Applies to this view only. Search and filters decide which records are included; collapsed groups stay included.")}
         </p>
         <div
-          className="calculation-preview"
+          className="calculation-preview [display:grid] gap-fixed-10 p-fixed-16 m-[theme(--spacing-fixed-16)_0]"
           aria-label={t("Berechnungsvorschau", "Calculation preview")}
           role="region"
         >

@@ -8,7 +8,7 @@
 // - the theme's colours instead of opacity modifiers (`bg-primary/80` mixes in
 //   oklab, the app mixes in srgb): the hover of the primary button is
 //   --primary-hover, of the quiet ones --hover, the focus ring ring-soft;
-// - type and radius on the app's scale (text-md, rounded-md);
+// - type and radius on the app's scale (text-md, rounded-control);
 // - padding, gap, background and border always set: under the utilities the
 //   old CSS's `button` reset still applies (padding 6px, gap 7px, a --hover
 //   background under the pointer), and a utility only wins for what it sets.
@@ -18,7 +18,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "@/modules/ui/cn";
 
 const BASE =
-  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding py-0 text-md font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring-soft disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-4";
+  "group/button inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding py-0 text-md font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring-soft disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-4";
 
 const VARIANTS = {
   default: "bg-primary text-primary-foreground hover:bg-primary-hover",

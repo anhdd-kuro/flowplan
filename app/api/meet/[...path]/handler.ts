@@ -27,7 +27,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/platform/content-locale";
+import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
+import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { onShutdown } from "@/modules/platform/cluster/runtime";
@@ -50,10 +51,11 @@ const noStore = { headers: { "Cache-Control": "no-store", "Referrer-Policy": "no
 const uuid = z.uuid();
 
 function error(e: unknown) {
-  if (e instanceof z.ZodError) return NextResponse.json({ error: e.issues[0]?.message || "Ungültige Eingabe." }, { status: 400 });
-  if (e instanceof SyntaxError) return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
+  if (e instanceof z.ZodError) return NextResponse.json({ error: localizedMessage(e.issues[0]?.message || "Ungültige Eingabe.", contentLocale()) }, { status: 400 });
+  if (e instanceof SyntaxError) return NextResponse.json({ error: localizedMessage("Ungültige Eingabe.", contentLocale()) }, { status: 400 });
   if (!(e instanceof HttpError)) console.error(e);
-  return NextResponse.json({ error: e instanceof HttpError ? e.message : "Die Anfrage konnte nicht verarbeitet werden." }, { status: e instanceof HttpError ? e.status : serverError(e) });
+  const message = e instanceof HttpError ? e.message : "Die Anfrage konnte nicht verarbeitet werden.";
+  return NextResponse.json({ error: localizedMessage(message, contentLocale()) }, { status: e instanceof HttpError ? e.status : serverError(e) });
 }
 // Every request of an address counts (on top of each action's own limit).
 function limited(req: Request) {

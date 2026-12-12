@@ -1,4 +1,6 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayWeekdayDate, displayTimeZoneSnapshot, subscribeDisplayTimeZone } from "@/modules/shared/display-date";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
@@ -8,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -113,15 +116,21 @@ export default function DatabaseCalendar({
 }) {
   const t = useT();
   const locale = useLocale();
+  const displayZoneState = useSyncExternalStore(
+    subscribeDisplayTimeZone,
+    displayTimeZoneSnapshot,
+    displayTimeZoneSnapshot,
+  );
+  const displayZoneManaged = displayZoneState.startsWith("managed|");
+  const defaultZone = displayZoneState.slice(displayZoneState.indexOf("|") + 1);
+  const calendarZone = displayZoneManaged
+    ? defaultZone
+    : view.calendar?.timeZone || defaultZone;
   const [local, setLocal] = useState<CalendarConfig>(),
-    [anchor, setAnchor] = useState(() =>
-      dateInZone(view.calendar?.timeZone || browserZone()),
-    ),
+    [anchor, setAnchor] = useState(() => dateInZone(calendarZone)),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [zoneDraft, setZoneDraft] = useState(
-      view.calendar?.timeZone || browserZone(),
-    ),
+    [zoneDraft, setZoneDraft] = useState(calendarZone),
     [drag, setDrag] = useState<Drag | null>(null),
     [draft, setDraft] = useState<{
       row: Row;
@@ -135,8 +144,8 @@ export default function DatabaseCalendar({
   const optionsId = useId(),
     zoneId = useId();
   const config = local ||
-      view.calendar || { mode: "month", timeZone: browserZone() },
-    zone = config.timeZone,
+      view.calendar || { mode: "month", timeZone: calendarZone },
+    zone = displayZoneManaged ? defaultZone : config.timeZone || defaultZone,
     { start, end, invalidEnd } = scheduleFields(fields, view),
     // Today in the calendar's zone: marked in the month and the week (#714).
     today = dateInZone(zone),
@@ -264,6 +273,14 @@ export default function DatabaseCalendar({
   useEffect(() => {
     setZoneDraft(zone);
   }, [zone]);
+  const previousZone = useRef(zone);
+  useEffect(() => {
+    const previous = previousZone.current;
+    if (previous !== zone) {
+      if (anchor === dateInZone(previous)) setAnchor(dateInZone(zone));
+      previousZone.current = zone;
+    }
+  }, [anchor, zone]);
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 8 * 60 * PX;
   }, [config.mode]);
@@ -555,7 +572,7 @@ export default function DatabaseCalendar({
       >
         <button
           className={
-            variant === "agenda" ? "calendar-agenda-event" : "calendar-event"
+            variant === "agenda" ? "calendar-agenda-event self-stretch" : "calendar-event w-full"
           }
           title={
             range
@@ -586,7 +603,7 @@ export default function DatabaseCalendar({
         >
           {range?.timed && variant !== "mini" && (
             <span className="calendar-event-time">
-              {calendarClock(range.start, zone, start?.timeFormat)}{" "}
+              {calendarClock(range.start, zone)}{" "}
             </span>
           )}
           {parseRecurrence(row.recurrence) && (
@@ -612,7 +629,7 @@ export default function DatabaseCalendar({
         )}
         {tools && (
           <button
-            className="calendar-edit"
+            className="calendar-edit shrink-0 [display:grid] place-items-center min-w-fixed-24 p-fixed-2"
             aria-label={t(
               `Termin für ${title(row)} bearbeiten`,
               `Edit date of ${title(row)}`,
@@ -638,12 +655,7 @@ export default function DatabaseCalendar({
       days.find((d) => d.date > anchor) ||
       days[days.length - 1]
     : undefined;
-  const dayLabel = (date: string) =>
-    Temporal.PlainDate.from(date).toLocaleString(LOCALE_TAG, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    });
+  const dayLabel = (date: string) => displayWeekdayDate(new Date(date), LOCALE_TAG, "long", "UTC");
   function navigate(delta: number) {
     const date = Temporal.PlainDate.from(anchor).add(
       config.mode === "month"
@@ -661,8 +673,8 @@ export default function DatabaseCalendar({
       {/* One row on every width: ‹ Heute › and the period. The options
           follow on wide screens; on phones (and narrow panes) they fold
           behind the sliders button, so the row never wraps (#346). */}
-      <div className="calendar-controls">
-        <div className="calendar-nav">
+      <div className="calendar-controls flex items-center m-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-20)]">
+        <div className="calendar-nav flex items-center gap-fixed-4 min-w-[0] mr-auto">
           <button
             className="icon-button"
             aria-label={t("Vorheriger Zeitraum", "Previous period")}
@@ -752,7 +764,7 @@ export default function DatabaseCalendar({
             />
             {t("Wochenenden", "Weekends")}
           </label>
-          <input
+          <DatePart
             aria-label={t("Kalender: Datum", "Calendar: date")}
             type="date"
             min="0001-01-01"
@@ -766,7 +778,7 @@ export default function DatabaseCalendar({
                 setAnchor(e.target.value);
             }}
           />
-          {!foreignZone && (
+          {!displayZoneManaged && !foreignZone && (
             <button
               className={`button compact calendar-zone-toggle${zoneOpen ? " active" : ""}`}
               aria-expanded={zoneOpen}
@@ -783,10 +795,10 @@ export default function DatabaseCalendar({
       </div>
       {/* The time zone matters when it is not the device's own: then its
           row stays; otherwise it opens from "Zeitzone" in the options. */}
-      {(zoneOpen || foreignZone) && (
+      {!displayZoneManaged && (zoneOpen || foreignZone) && (
         <form
           id={zoneId}
-          className="calendar-zone"
+          className="calendar-zone flex [align-items:end] flex-wrap gap-fixed-8 mb-fixed-12"
           onSubmit={(e) => {
             e.preventDefault();
             void configure({ ...config, timeZone: zoneDraft });
@@ -832,7 +844,7 @@ export default function DatabaseCalendar({
         </p>
       )}
       {!start || invalidEnd ? (
-        <p className="timeline-notice">
+        <p className="timeline-notice p-fixed-15 text-secondary-text [font-size:var(--text-md)]">
           {t(
             "In den Ansichtsoptionen gültige, unterschiedliche Datumsfelder für Beginn und Ende auswählen.",
             "Choose valid, different date fields for start and end in the view options.",
@@ -842,9 +854,9 @@ export default function DatabaseCalendar({
         <>
           {config.mode === "month" ? (
             <>
-              <div className="calendar-scroll">
+              <div className="calendar-scroll overflow-x-auto">
                 <div
-                  className={`calendar-grid${compact ? " compact" : ""}`}
+                  className={`calendar-grid [display:grid]${compact ? " compact" : ""}`}
                   style={
                     { "--calendar-weekdays": weekends ? 7 : 5 } as CSSProperties
                   }
@@ -892,13 +904,13 @@ export default function DatabaseCalendar({
               </div>
               {compact && shownDay && (
                 <section
-                  className="calendar-agenda"
+                  className="calendar-agenda [display:grid] gap-fixed-6 mt-fixed-14"
                   aria-label={t(
                     `Einträge am ${dayLabel(shownDay.date)}`,
                     `Records on ${dayLabel(shownDay.date)}`,
                   )}
                 >
-                  <div className="calendar-agenda-heading">
+                  <div className="calendar-agenda-heading flex items-center justify-between gap-fixed-8">
                     <h4>{dayLabel(shownDay.date)}</h4>
                     {canEdit && (
                       <button
@@ -930,18 +942,18 @@ export default function DatabaseCalendar({
             </>
           ) : (
             <>
-              <details className="calendar-help">
+              <details className="calendar-help m-[theme(--spacing-fixed-8)_0_theme(--spacing-fixed-12)] [font-size:var(--text-sm)] text-secondary-text">
                 <summary>{t("Kalenderhilfe", "Calendar help")}</summary>
                 <p className="timeline-help">
                   {t("Ziehen verschiebt Termine in 15-Minuten-Schritten, Randgriffe ändern Beginn und Ende. Alt + ↑/↓ verschiebt per Tastatur, Alt + ←/→ um einen Tag; zusätzlich Umschalt ändert das Ende. Ohne Enddatum wird eine Stunde angezeigt. Zeitumstellungen erscheinen mit ihrer tatsächlichen Tageslänge.", "Dragging moves events in 15-minute steps, the edge handles change start and end. Alt + ↑/↓ moves with the keyboard, Alt + ←/→ by one day; adding Shift changes the end. Without an end date one hour is shown. Clock changes appear with their real day length.")}
                 </p>
               </details>
               <div
-                className={`calendar-hours-scroll ${config.mode}`}
+                className={`calendar-hours-scroll overflow-auto overscroll-contain ${config.mode}`}
                 ref={scroller}
               >
                 <div
-                  className="calendar-hours"
+                  className="calendar-hours [display:grid]"
                   style={
                     {
                       "--calendar-columns": days.length,
@@ -952,28 +964,21 @@ export default function DatabaseCalendar({
                   }
                 >
                   {days.map((day) => (
-                    <div key={day.date} className="calendar-hours-column">
+                    <div key={day.date} className="calendar-hours-column min-w-[0] [border-right:theme(--spacing-fixed-1)_solid_var(--border)]">
                       <header
-                        className={`calendar-hours-heading${day.date === today ? " calendar-today" : ""}`}
+                        className={`calendar-hours-heading [position:sticky] top-[0] z-5 h-fixed-130 p-fixed-8 [background:var(--bg,_white)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-fixed-sm)]${day.date === today ? " calendar-today" : ""}`}
                         aria-current={day.date === today ? "date" : undefined}
                       >
                         <strong>
-                          {Temporal.PlainDate.from(day.date).toLocaleString(
-                            LOCALE_TAG,
-                            {
-                              weekday: "short",
-                              day: "numeric",
-                              month: "short",
-                            },
-                          )}
+                          {displayWeekdayDate(new Date(day.date), LOCALE_TAG, "short", "UTC")}
                         </strong>
                         <span>{day.minutes / 60} {t("Stunden", "Hours")}</span>
                         <div
-                          className={`calendar-all-day ${touchTarget === day.date ? "touch-target" : ""}`}
+                          className={`calendar-all-day mt-fixed-4 max-h-fixed-78 overflow-auto ${touchTarget === day.date ? "touch-target" : ""}`}
                           data-day={day.date}
                         >
                           <button
-                            className="calendar-all-day-label"
+                            className="calendar-all-day-label p-[theme(--spacing-fixed-2)_0]"
                             disabled={!canEdit || busy}
                             onClick={() => onCreate({ [start.id]: day.date })}
                           >
@@ -1006,7 +1011,7 @@ export default function DatabaseCalendar({
                                 day.start + i * 3600000,
                               ),
                               label = at.toZonedDateTimeISO(zone),
-                              text = calendarClock(at, zone, start?.timeFormat);
+                              text = calendarClock(at, zone);
                             return (
                               <button
                                 key={i}
@@ -1078,7 +1083,7 @@ export default function DatabaseCalendar({
                             return (
                               <div
                                 key={actual.id}
-                                className={`calendar-time-event ${drag?.row.id === actual.id ? "is-dragging" : ""}`}
+                                className={`calendar-time-event absolute [background:var(--blue-light)] text-foreground ${drag?.row.id === actual.id ? "is-dragging" : ""}`}
                                 data-row-id={actual.id}
                                 style={{
                                   top:
@@ -1099,7 +1104,7 @@ export default function DatabaseCalendar({
                                 }}
                               >
                                 <button
-                                  className="calendar-time-body"
+                                  className="calendar-time-body justify-start items-start w-full h-full text-left flex flex-col p-[theme(--spacing-fixed-9)_theme(--spacing-fixed-24)_theme(--spacing-fixed-6)_theme(--spacing-fixed-5)] gap-fixed-3 overflow-hidden"
                                   aria-label={label}
                                   aria-disabled={busy}
                                   title={label}
@@ -1157,14 +1162,14 @@ export default function DatabaseCalendar({
                                 >
                                   <strong>{name}</strong>
                                   <span>
-                                    {calendarClock(segment.range.start, zone, start?.timeFormat)}
+                                    {calendarClock(segment.range.start, zone)}
                                     –
-                                    {calendarClock(segment.range.end, zone, (end ?? start)?.timeFormat)}
+                                    {calendarClock(segment.range.end, zone)}
                                   </span>
                                 </button>
                                 {canEdit && (
                                   <button
-                                    className="calendar-edit"
+                                    className="calendar-edit shrink-0 [display:grid] place-items-center min-w-fixed-24 p-fixed-2"
                                     disabled={busy}
                                     aria-label={t(`Termin für ${name} bearbeiten`, `Edit date of ${name}`)}
                                     onClick={() => edit(actual)}
@@ -1183,7 +1188,7 @@ export default function DatabaseCalendar({
                                           segment.range.endMs) && (
                                         <button
                                           key={edge}
-                                          className={`calendar-time-resize ${edge}`}
+                                          className={`calendar-time-resize absolute p-[0] touch-none z-3 ${edge}`}
                                           aria-label={edge === "start" ? t(`Beginn von ${name} ziehen`, `Drag start of ${name}`) : t(`Ende von ${name} ziehen`, `Drag end of ${name}`)}
                                           aria-disabled={busy}
                                           onPointerDown={(e) =>
@@ -1233,17 +1238,17 @@ export default function DatabaseCalendar({
             // date (#970); without records in it, a drop zone in its place.
             <div
               ref={unscheduleZone}
-              className={`undated${undated.length ? "" : " calendar-unschedule-zone"}${unscheduleTarget ? " is-unschedule-target" : ""}${unscheduleTarget?.over ? " is-unschedule-over" : ""}`}
+              className={`undated${undated.length ? "" : " calendar-unschedule-zone min-h-fixed-56 flex items-center justify-center"}${unscheduleTarget ? " is-unschedule-target" : ""}${unscheduleTarget?.over ? " is-unschedule-over" : ""}`}
             >
               {undated.length > 0 && <strong>{t("Ohne gültigen Zeitraum", "Without a valid period")}</strong>}
               {unscheduleTarget && (
-                <p className="calendar-unschedule-hint" role="status">
+                <p className="calendar-unschedule-hint text-primary [font-weight:600]" role="status">
                   {t("Hier ablegen, um Termin zu entfernen", "Drop here to unschedule")}
                 </p>
               )}
               {undated
                 .map((r) => (
-                  <div className="calendar-unscheduled" key={r.id}>
+                  <div className="calendar-unscheduled flex items-center gap-fixed-12" key={r.id}>
                     <button onClick={() => openRow(r.id)}>{title(r)}</button>
                     {canEdit && (
                       <button

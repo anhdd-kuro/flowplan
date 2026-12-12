@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { claimFormReceipt } from "@/modules/platform/idempotency";
+import { IDEMPOTENCY_HEADER, REPLAYED_HEADER } from "@/modules/platform/idempotency-key";
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { requireBodySize, sanitizeFileName, stripLocation, uploadMime } from "@/modules/files/upload-safety";
@@ -29,6 +32,7 @@ import { publishUpload } from "@/modules/platform/storage";
 import {
   BlockedAnswer,
   checkAnonymousAnswer,
+  honeypotFilled,
   FORM_BUSY,
   recordBlocked,
   takeAnonymousAnswer,
@@ -54,12 +58,12 @@ async function handlePOST(
     const perHour = guarded ? form.config.answerLimits.perHour : FORM_ANSWERS_PER_HOUR;
     const fileFields = form.fields.filter((f) => f.type === "files");
     let raw: string;
+    let total = 0;
     const uploads = new Map<string, File[]>();
     if (req.headers.get("content-type")?.startsWith("multipart/form-data")) {
       requireBodySize(req, FORM_TOTAL_BYTES + 200_000, "Antwort zu groß.");
       const data = await readFormData(req);
       raw = String(data.get("payload") || "");
-      let total = 0;
       for (const field of fileFields) {
         const files = data
           .getAll(`file:${field.id}`)
@@ -78,7 +82,6 @@ async function handlePOST(
       }
       if (total > FORM_TOTAL_BYTES)
         throw new HttpError(413, "Maximal 25 MB Dateien je Antwort.");
-      if (total) await enforceQuota(form.workspace_id, total);
     } else raw = await readTextLimited(req, 400_000, "Antwort zu groß.");
     if (raw.length > 100_000) throw new HttpError(413, "Antwort zu groß.");
     const input = z
@@ -116,21 +119,37 @@ async function handlePOST(
     const legacyFingerprint = known ? hash(`${token}|${user?.id || address}`) : "";
     // An address that is no address (a broken proxy header) counts as unknown.
     const counted = known && !!fingerprint;
-    let guard: AnswerGuard | null = null;
-    if (guarded) {
-      guard = await checkAnonymousAnswer({
-        token,
-        proof: input.proof,
-        honeypot: input.honeypot,
-        address: clientAddress(req.headers),
-        perSender: form.config.answerLimits.perSender,
-      });
-      // The honeypot was filled: dropped, answered like a stored answer.
-      if (!guard) return NextResponse.json({ ok: true });
-    }
+    // A retry may carry a refreshed proof and a new multipart boundary.
+    // Match the answers and original attachments, independent of transport.
+    const key = req.headers.get(IDEMPOTENCY_HEADER);
+    const digest = key === null ? null : hash(JSON.stringify([
+      cells,
+      [...buffers].map(([field, files]) => [field, files.map(({ file, data }) =>
+        [file.name, file.type, createHash("sha256").update(data).digest("hex")])]),
+    ]));
+    let replayed = false;
     // Assigned inside the transaction.
     let ticket = null as { token: string; mailed: boolean } | null;
     await transaction(async () => {
+      // Recheck access above, but do not consume proof, quota or rate
+      // limits again. Dropped honeypot submissions never get a receipt.
+      if (key !== null && digest && !(guarded && honeypotFilled(input.honeypot))) {
+        replayed = !(await claimFormReceipt(token, form.anonymous ? null : user!.id, key, digest));
+        if (replayed) return;
+      }
+      let guard: AnswerGuard | null = null;
+      if (guarded) {
+        guard = await checkAnonymousAnswer({
+          token,
+          proof: input.proof,
+          honeypot: input.honeypot,
+          address: clientAddress(req.headers),
+          perSender: form.config.answerLimits.perSender,
+        });
+        // The honeypot was filled: dropped, answered like a stored answer.
+        if (!guard) return;
+      }
+      if (total) await enforceQuota(form.workspace_id, total);
       // Surveys: closing date, response limit, one answer per person.
       const survey = form.config.survey?.enabled ? form.config.survey : null;
       if (survey) {
@@ -214,6 +233,7 @@ async function handlePOST(
         Date.now(),
       );
     });
+    if (replayed) return NextResponse.json({ ok: true }, { headers: { [REPLAYED_HEADER]: "true" } });
     return NextResponse.json(ticket ? { ok: true, ticket: ticket.token, mailed: ticket.mailed } : { ok: true });
   } catch (e) {
     // Counted after the transaction rolled back, so the count stays.

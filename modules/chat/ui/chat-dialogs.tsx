@@ -3,7 +3,8 @@
 // task or page of a message where one click is not enough, "Später
 // erinnern" and one's own status. A conversation's settings:
 // modules/chat/ui/channel-settings.tsx.
-import { clockOptions } from "@/modules/ui/clock";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useState } from "react";
 import { UsersThree } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -17,7 +18,6 @@ import { NAME_PART } from "./chat-names";
 import { encryptChat } from "@/modules/auth/ui/e2ee-store";
 import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { CHAT_LIMITS, chatHash, type ChatMessage } from "@/modules/chat/chat-client";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { OwnStatus } from "@/modules/chat/chat-presence";
 import { refreshPresence } from "./presence";
 
@@ -163,7 +163,7 @@ export function NewDirectDialog({ ctx, onClose }: { ctx: ChatContext; onClose: (
       {fullMembers(ctx).length === 0 ? (
         // Nobody else in the workspace yet: an explanation instead of an
         // empty search.
-        <div className="sd-empty mb-4">
+        <div className="sd-empty display-grid justify-items-center gap-fixed-6 text-center mb-4">
           <UsersThree size={28} aria-hidden="true" />
           <p>
             <strong>{t("Noch niemand zum Schreiben da", "Nobody to write to yet")}</strong>
@@ -273,7 +273,7 @@ export function RemindDialog({ message, onClose }: { message: ChatMessage; onClo
     try {
       await api("/api/command", { action: "chat.remind", messageId: message.id, at });
       onClose();
-      showToast({ text: t(`Erinnerung am ${new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`, `Reminder on ${new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`) });
+      showToast({ text: t(`Erinnerung am ${displayDateTime(new Date(at))}.`, `Reminder on ${displayDateTime(new Date(at))}.`) });
     } catch (e) {
       reportError(e);
     } finally {
@@ -404,7 +404,7 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
     { value: "4h", label: t("4 Stunden", "4 hours") },
     { value: "tomorrow", label: t("Bis morgen 8 Uhr", "Until 8:00 tomorrow") },
   ];
-  const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+  const when = (ms: number) => displayDateTime(new Date(ms));
   return (
     <Modal open onClose={onClose} title={t("Status", "Status")} sheet>
       <div className="display-grid gap-3">
@@ -458,19 +458,19 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
               ))}
             </Select>
           </label>
-          <label className="flex items-center gap-2 text-sm">
+          <label className="m-0 flex flex-row items-center gap-2 text-sm">
             <input type="checkbox" checked={quietOn} onChange={(e) => setQuietOn(e.target.checked)} />
             {t("Ruhezeit jeden Tag", "Quiet hours every day")}
           </label>
           {quietOn && (
             <div className={STATUS_ROW}>
               <label className="display-grid gap-1 text-sm">
-                <span>{t("Von", "From")}</span>
-                <input type="time" className="input" value={quietFrom} onChange={(e) => setQuietFrom(e.target.value)} />
+                <span>{t("Beginn", "Start")}</span>
+                <DatePart type="time" className="input" value={quietFrom} onChange={(e) => setQuietFrom(e.target.value)} />
               </label>
               <label className="display-grid gap-1 text-sm">
-                <span>{t("Bis", "To")}</span>
-                <input type="time" className="input" value={quietTo} onChange={(e) => setQuietTo(e.target.value)} />
+                <span>{t("Ende", "End")}</span>
+                <DatePart type="time" className="input" value={quietTo} onChange={(e) => setQuietTo(e.target.value)} />
               </label>
             </div>
           )}

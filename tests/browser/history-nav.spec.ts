@@ -63,8 +63,9 @@ test("back and forward: arrows, shortcuts, the list, the browser's back, dialogs
   // Nothing before the first page, nothing after.
   await expect(back(page)).toBeDisabled();
   await expect(forward(page)).toBeDisabled();
-  await expect(back(page)).toHaveAttribute("title", "Zurück (Alt + ←)");
-  await expect(forward(page)).toHaveAttribute("title", "Vorwärts (Alt + →)");
+  const mac = await page.evaluate(() => navigator.platform.startsWith("Mac"));
+  await expect(back(page)).toHaveAttribute("title", mac ? "Zurück (⌘ [)" : "Zurück (Alt + ←)");
+  await expect(forward(page)).toHaveAttribute("title", mac ? "Vorwärts (⌘ ])" : "Vorwärts (Alt + →)");
 
   // A → B (from the page tree) → C.
   await page.locator(`.page-nav[data-page-id="${b}"]`).first().click();
@@ -85,13 +86,13 @@ test("back and forward: arrows, shortcuts, the list, the browser's back, dialogs
   await expect(title(page)).toHaveValue("Seite B");
   await expect(page).toHaveURL(new RegExp(`#page=${b}$`));
 
-  // The shortcuts (Linux: Alt+← and Ctrl+[ / Ctrl+]).
+  // Both Alt+arrows and the platform's primary modifier with brackets.
   await blur(page);
   await page.keyboard.press("Alt+ArrowLeft");
   await expect(title(page)).toHaveValue("Seite A");
-  await page.keyboard.press("Control+BracketRight");
+  await page.keyboard.press("ControlOrMeta+BracketRight");
   await expect(title(page)).toHaveValue("Seite B");
-  await page.keyboard.press("Control+BracketLeft");
+  await page.keyboard.press("ControlOrMeta+BracketLeft");
   await expect(title(page)).toHaveValue("Seite A");
   await page.keyboard.press("Alt+ArrowRight");
   await expect(title(page)).toHaveValue("Seite B");
@@ -145,7 +146,7 @@ test("back and forward: arrows, shortcuts, the list, the browser's back, dialogs
   // A dialog (the search) adds no step.
   const length = await page.evaluate(() => history.length);
   await blur(page);
-  await page.keyboard.press("Control+K");
+  await page.keyboard.press("ControlOrMeta+K");
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);

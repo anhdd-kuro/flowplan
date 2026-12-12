@@ -138,7 +138,7 @@ export function PaperDialog({
   };
   return (
     <Modal open={open} onClose={onClose} title={t("Papier", "Paper")} subtitle={sheetCount > 1 ? t(`${sheetCount} Blätter`, `${sheetCount} sheets`) : t(`Blatt ${sheetNumber}`, `Sheet ${sheetNumber}`)} className="notebook-paper-dialog" sheet>
-      <div className="paper-dialog-body">
+      <div className="paper-dialog-body [display:grid]">
         <figure className="paper-dialog-preview" aria-hidden="true">
           <span className={`paper-dialog-sheet${draft.color === "dark" ? " is-dark" : ""}`} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
             {draft.image ? (
@@ -152,18 +152,18 @@ export function PaperDialog({
             {[draft.size === "custom" ? `${mm(custom.width)} × ${mm(custom.height)} mm` : sizeName(draft.size), orientationName(draft.orientation), colorName(draft.color)].join(" · ")}
           </figcaption>
         </figure>
-        <div className="paper-dialog-main">
-          <fieldset className="paper-dialog-section">
+        <div className="paper-dialog-main [display:grid] gap-fixed-20 min-w-[0]">
+          <fieldset className="paper-dialog-section [display:grid] gap-fixed-8 min-w-[0] m-[0] p-[0] [border:0]">
             <legend>{t("Vorlage", "Template")}</legend>
-            <div className="paper-dialog-templates">
+            <div className="paper-dialog-templates gap-fixed-8">
               {PAPER_TEMPLATES.map((template) => (
                 <label key={template} className={!draft.image && draft.template === template ? "chosen" : ""}>
                   <input type="radio" name="notebook-template" checked={!draft.image && draft.template === template} onChange={() => setDraft({ ...draft, template, image: null })} />
-                  <span className={`paper-dialog-tile${draft.color === "dark" ? " is-dark" : ""}`}>
+                  <span className={`paper-dialog-tile relative block w-full max-w-fixed-46 aspect-595/842 overflow-hidden rounded-[theme(--spacing-fixed-2)]${draft.color === "dark" ? " is-dark" : ""}`}>
                     <PaperSvg layout={paperLayout({ ...draft, template, orientation: "portrait" })} thumb={TILE} />
                   </span>
                   <span className="paper-dialog-tile-name">{templateName(template)}</span>
-                  <span className="paper-dialog-check" aria-hidden="true">
+                  <span className="paper-dialog-check absolute top-fixed-5 right-fixed-5 place-items-center w-fixed-18 h-fixed-18 rounded-[50%] [background:var(--blue)] text-primary-foreground" aria-hidden="true">
                     <Check size={11} weight="bold" />
                   </span>
                 </label>
@@ -181,11 +181,11 @@ export function PaperDialog({
               onError={onError || (() => {})}
             />
           )}
-          <div className="paper-dialog-section">
-            <h3 className="paper-dialog-legend">{t("Blatt", "Sheet")}</h3>
+          <div className="paper-dialog-section [display:grid] gap-fixed-8 min-w-[0] m-[0] p-[0] [border:0]">
+            <h3 className="paper-dialog-legend m-[0]">{t("Blatt", "Sheet")}</h3>
             <div className="paper-dialog-group">
-              <div className="paper-dialog-row">
-                <span className="paper-dialog-row-label">{t("Format", "Size||paper")}</span>
+              <div className="paper-dialog-row flex flex-wrap items-center justify-between">
+                <span className="paper-dialog-row-label [font-weight:500]">{t("Format", "Size||paper")}</span>
                 <Select
                   className="paper-dialog-size"
                   aria-label={t("Format", "Size||paper")}
@@ -203,9 +203,9 @@ export function PaperDialog({
                 </Select>
               </div>
               {draft.size === "custom" && (
-                <div className="paper-dialog-row paper-dialog-custom">
-                  <span className="paper-dialog-row-label">{t("Maße (mm)", "Measures (mm)")}</span>
-                  <span className="paper-dialog-custom-fields">
+                <div className="paper-dialog-row flex flex-wrap items-center justify-between paper-dialog-custom">
+                  <span className="paper-dialog-row-label [font-weight:500]">{t("Maße (mm)", "Measures (mm)")}</span>
+                  <span className="paper-dialog-custom-fields inline-flex items-center gap-fixed-6">
                     <input
                       type="number"
                       inputMode="numeric"
@@ -228,8 +228,8 @@ export function PaperDialog({
                   </span>
                 </div>
               )}
-              <div className="paper-dialog-row">
-                <span className="paper-dialog-row-label">{t("Ausrichtung", "Orientation")}</span>
+              <div className="paper-dialog-row flex flex-wrap items-center justify-between">
+                <span className="paper-dialog-row-label [font-weight:500]">{t("Ausrichtung", "Orientation")}</span>
                 <div className="segmented" role="radiogroup" aria-label={t("Ausrichtung", "Orientation")}>
                   {PAPER_ORIENTATIONS.map((v) => (
                     <Choice key={v} name="notebook-orientation" value={v} chosen={draft.orientation} onChange={(orientation) => setDraft({ ...draft, orientation })}>
@@ -239,8 +239,8 @@ export function PaperDialog({
                   ))}
                 </div>
               </div>
-              <div className="paper-dialog-row">
-                <span className="paper-dialog-row-label">{t("Papierfarbe", "Paper colour")}</span>
+              <div className="paper-dialog-row flex flex-wrap items-center justify-between">
+                <span className="paper-dialog-row-label [font-weight:500]">{t("Papierfarbe", "Paper colour")}</span>
                 <div className="segmented paper-dialog-colors" role="radiogroup" aria-label={t("Papierfarbe", "Paper colour")}>
                   {PAPER_COLORS.map((v) => (
                     <Choice key={v} name="notebook-color" value={v} chosen={draft.color} onChange={(color) => setDraft({ ...draft, color })}>
@@ -252,7 +252,7 @@ export function PaperDialog({
               </div>
             </div>
           </div>
-          <fieldset className="paper-dialog-section" aria-describedby={noteId}>
+          <fieldset className="paper-dialog-section [display:grid] gap-fixed-8 min-w-[0] m-[0] p-[0] [border:0]" aria-describedby={noteId}>
             <legend>{t("Anwenden auf", "Apply to")}</legend>
             <div className="paper-dialog-scopes">
               {scopes.map((s) => (
@@ -260,7 +260,7 @@ export function PaperDialog({
                   <input type="radio" name="notebook-scope" checked={scope === s.value} onChange={() => setScope(s.value)} />
                   <span className="paper-dialog-scope-short">{s.short}</span>
                   <span className="paper-dialog-scope-long">{s.long}</span>
-                  <span className="paper-dialog-scope-note">{s.note}</span>
+                  <span className="paper-dialog-scope-note [grid-column:2] [font-size:var(--text-md)] [font-weight:400] text-muted-foreground">{s.note}</span>
                 </label>
               ))}
             </div>
@@ -270,7 +270,7 @@ export function PaperDialog({
           </fieldset>
         </div>
       </div>
-      <div className="paper-dialog-foot">
+      <div className="paper-dialog-foot [position:sticky] z-5 bottom-[0] flex justify-end gap-fixed-9 m-[theme(--spacing-fixed-18)_calc(-1_*_var(--pd-x))_0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
         <button type="button" className="button" onClick={onClose}>
           {t("Abbrechen", "Cancel")}
         </button>

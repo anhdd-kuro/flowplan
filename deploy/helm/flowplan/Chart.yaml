@@ -8,9 +8,9 @@ version: 0.3.0
 appVersion: "0.14.1"
 kubeVersion: ">=1.23.0-0"
 home: https://flowplan.org
-icon: https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/public/icon.svg
+icon: https://raw.githubusercontent.com/anhdd-kuro/knote/main/public/icon.svg
 sources:
-  - https://github.com/anhdd-kuro/flowplan
+  - https://github.com/anhdd-kuro/knote
 keywords:
   - notes
   - wiki

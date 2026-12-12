@@ -19,6 +19,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { localeTag } from "@/modules/i18n/i18n";
 import { journalReview, plainText } from "./journal-extras";
 import { stillOpenTasks } from "@/modules/document-model/journal-review";
@@ -84,8 +85,7 @@ export async function summaryHtml(journal: Page, month: string) {
   const { from, to } = monthRange(month);
   const review = await journalReview(journal, from, to);
   const tag = localeTag(contentLocale());
-  const dayName = new Intl.DateTimeFormat(tag, { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
-  const dayLabel = (date: string) => dayName.format(new Date(`${date}T00:00:00Z`));
+  const dayLabel = (date: string) => displayWeekdayDate(new Date(`${date}T00:00:00Z`), tag, "short", "UTC");
   const link = (dayId: string, date: string) => `<a href="/#page=${escaped(dayId)}">${escaped(dayLabel(date))}</a>`;
   const list = (items: string[]) => `<ul>${items.map((item) => `<li><p>${item}</p></li>`).join("")}</ul>`;
   const parts: string[] = [];
@@ -207,10 +207,7 @@ export function aiSummaryTitle(from: string, to: string) {
     const name = new Intl.DateTimeFormat(localeTag(contentLocale()), { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${from}T00:00:00Z`));
     return ct(`KI-Zusammenfassung ${name}`, `AI summary ${name}`);
   }
-  const date = new Intl.DateTimeFormat(localeTag(contentLocale()), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  const start = date.format(new Date(`${from}T00:00:00Z`)),
-    end = date.format(new Date(`${to}T00:00:00Z`));
-  return ct(`KI-Zusammenfassung ${start} – ${end}`, `AI summary ${start} – ${end}`);
+  return ct(`KI-Zusammenfassung ${from} – ${to}`, `AI summary ${from} – ${to}`);
 }
 
 // The AI summary page of a period, when it still exists and the person may open it.

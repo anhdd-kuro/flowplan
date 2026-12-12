@@ -259,8 +259,8 @@ export default function SigninSection() {
             field="deadManSwitch"
             label={t("Nachricht bei Inaktivität erlauben", "Allow inactivity messages")}
             description={t(
-              "Aus: Es gehen keine Erinnerungen und keine Nachrichten hinaus, eingeschaltete Nachrichten ruhen. Wieder an, verschickt Flowplan keine Nachricht, bevor die Person einen Tag vorher erinnert wurde.",
-              "Off: no reminders and no messages go out, switched-on messages rest. Back on, Flowplan sends no message before the person was reminded a day before.",
+              "Aus: Es gehen keine Erinnerungen und keine Nachrichten hinaus, eingeschaltete Nachrichten ruhen. Wieder an, verschickt K-Note keine Nachricht, bevor die Person einen Tag vorher erinnert wurde.",
+              "Off: no reminders and no messages go out, switched-on messages rest. Back on, K-Note sends no message before the person was reminded a day before.",
             )}
           />
         )}
@@ -279,8 +279,8 @@ export default function SigninSection() {
             field="sessionHours"
             label={t("Browser ohne „Angemeldet bleiben“", "Browser without “Stay signed in”")}
             description={t(
-              "Die Sitzung endet so viele Stunden nach der Anmeldung – auch wenn Flowplan dabei offen ist.",
-              "The session ends this many hours after signing in – even while Flowplan is open.",
+              "Die Sitzung endet so viele Stunden nach der Anmeldung – auch wenn K-Note dabei offen ist.",
+              "The session ends this many hours after signing in – even while K-Note is open.",
             )}
             standard={t(`Standard (${sessions.env.hours} Std.)`, `Default (${sessions.env.hours} h)`)}
             parse={Number}
@@ -304,8 +304,8 @@ export default function SigninSection() {
             field="rememberDays"
             label={t("Browser mit „Angemeldet bleiben“", "Browser with “Stay signed in”")}
             description={t(
-              "Die Sitzung endet nach so vielen Tagen ohne Nutzung. Wer Flowplan nutzt, bleibt angemeldet.",
-              "The session ends after this many days without use. Whoever uses Flowplan stays signed in.",
+              "Die Sitzung endet nach so vielen Tagen ohne Nutzung. Wer K-Note nutzt, bleibt angemeldet.",
+              "The session ends after this many days without use. Whoever uses K-Note stays signed in.",
             )}
             standard={t(`Standard (${sessions.env.rememberDays} Tage)`, `Default (${sessions.env.rememberDays} days)`)}
             parse={Number}

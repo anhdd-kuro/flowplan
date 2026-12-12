@@ -250,6 +250,18 @@ test("an Anytype export is recognised – in the assistant by its names, on the 
   assert.notEqual(zipSource(["objects/notiz.md"]).source, "anytype");
 });
 
+test("an objects-only Anytype ZIP keeps its format directory in memory and on disk", async () => {
+  const object = snapshot("Page", { id: "bafynote", name: "Single note" }, objectBlocks("bafynote", [], []));
+  const zip = await writeZip(new Map([["objects/bafynote.pb.json", object]]));
+  const path = join(process.env.FLOWPLAN_DATA_DIR!, "single-note.zip");
+  writeFileSync(path, zip);
+  for (const input of [zip, { path }]) {
+    const tree = await parseImport("single-note.zip", input);
+    assert.equal(tree.source, "anytype");
+    assert.ok(tree.pages.some((page) => page.title === "Single note"));
+  }
+});
+
 test("the protobuf form and AnyBlock 2.0 are refused with what to do instead", async () => {
   const pb = await writeZip(new Map([["objects/bafyx.pb", Buffer.from([0x08, 0x10])], ["types/bafyt.pb", Buffer.from([0x08])]]));
   assert.equal(detectSource("pb.zip", pb, await zipEntries(pb)), "anytype");

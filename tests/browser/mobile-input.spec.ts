@@ -47,7 +47,7 @@ test("removing a date with a tap removes it and keeps it removed after a reload"
   // The date's controls are in its editor, opened on the value (#519; a
   // bottom sheet on phones).
   const value = dialog.getByRole("button", { name: /^Fällig am: .*, ändern$/ });
-  await expect(value).toHaveAccessibleName("Fällig am: 3. Nov. 2026, ändern");
+  await expect(value).toHaveAccessibleName("Fällig am: 2026-11-03, ändern");
   if (info.project.name === "mobile") await value.tap();
   else await value.click();
   const date = page.getByLabel("Fällig am", { exact: true });
@@ -78,7 +78,7 @@ test("removing a date with a tap removes it and keeps it removed after a reload"
     await command(page, { action: "row.update", pageId: p.id, rowId: row.id, version: (await read()).rows[0].version, cells: { due: "2026-12-24" } });
     await page.reload();
     const again = page.getByRole("dialog", { name: "Eintrag", exact: true });
-    const valueAgain = again.getByRole("button", { name: "Fällig am: 24. Dez. 2026, ändern" });
+    const valueAgain = again.getByRole("button", { name: "Fällig am: 2026-12-24, ändern" });
     await valueAgain.focus();
     await page.keyboard.press("Enter");
     await expect(again.getByLabel("Fällig am", { exact: true })).toBeFocused();

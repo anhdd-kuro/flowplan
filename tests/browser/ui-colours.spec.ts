@@ -48,7 +48,7 @@ async function setTheme(page: Page, theme: "light" | "dark") {
     document.documentElement.dataset.theme = value;
   }, theme);
   // Past the colour transitions of buttons and chips.
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(theme === "light" ? "rgb(252, 251, 248)" : "rgb(22, 21, 27)");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(theme === "light" ? "rgb(255, 255, 255)" : "rgb(32, 32, 32)");
   await page.waitForTimeout(400);
 }
 
@@ -106,10 +106,10 @@ test("the focus ring shows in dark mode (#679)", async ({ page }, info) => {
   await setTheme(page, "dark");
   await page.locator("#s-input").focus();
   // The dark accent at 20 %, not the light accent at 10 % (after the transition).
-  await expect.poll(() => styleOf(page, "s-input", "box-shadow")).toBe("rgba(149, 155, 255, 0.2) 0px 0px 0px 3px");
+  await expect.poll(() => styleOf(page, "s-input", "box-shadow")).toBe("rgba(98, 174, 240, 0.2) 0px 0px 0px 3px");
   // Laid over the page, the ring differs clearly from it.
   const ring = (await page.evaluate(() => {
-    const [r, g, b] = [149, 155, 255];
+    const [r, g, b] = [98, 174, 240];
     const bg = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number);
     return `rgb(${[r, g, b].map((c, i) => Math.round(c * 0.2 + bg[i] * 0.8)).join(", ")})`;
   })) as string;

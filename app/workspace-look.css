@@ -1,10 +1,7 @@
 /* Settings → Workspace → Appearance (#196,
    modules/settings/ui/user/workspace-look.tsx). */
 .look-preview-row {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 4px 22px 18px;
 }
 @container main (max-width: 700px) {
   .look-preview-row {
@@ -18,19 +15,8 @@
 }
 /* The card sets its own variables (light or dark, the draft's look). */
 .look-preview {
-  position: relative;
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  min-height: 168px;
-  margin: 0;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.45;
 }
 .look-preview figcaption {
   position: absolute;
@@ -39,51 +25,19 @@
   color: var(--muted);
   font-size: 11px;
 }
-.look-preview-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px 6px;
-  border-right: 1px solid var(--border);
-  background: var(--sidebar);
-}
 .look-preview-item {
   display: flex;
-  align-items: center;
-  gap: 5px;
   padding: 4px 7px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--muted);
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
 }
 .look-preview-item.active {
   background: var(--blue-light);
   color: var(--blue);
   font-weight: 600;
 }
-.look-preview-page {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 7px;
-  min-width: 0;
-  padding: 12px 14px 26px;
-}
-.look-preview-title {
-  font-family: var(--font-display);
-  font-size: 23px;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
 .look-preview-page p {
   margin: 0;
-}
-.look-preview-link {
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 .look-preview-page code {
   padding: 1px 6px;
@@ -91,43 +45,7 @@
   background: var(--surface);
   font: 12px var(--font-mono);
 }
-.look-preview-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.look-preview-button {
-  padding: 4px 11px;
-  border-radius: 6px;
-  background: var(--blue);
-  color: var(--on-accent);
-  font-weight: 500;
-}
-.look-preview-tag {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--blue-light);
-  color: var(--blue);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.look-accent {
-  display: grid;
-  gap: 12px;
-}
 /* A person's own accent and background (#796, Darstellung & Sprache). */
-.personal-look {
-  display: grid;
-  gap: 16px;
-}
-.look-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .look-swatch {
   width: 28px;
   height: 28px;
@@ -143,7 +61,7 @@
 }
 /* "Default": Flowplan's own accent, half light and half dark. */
 .look-swatch-default {
-  background: linear-gradient(135deg, #3b3fd8 50%, #959bff 50%) !important;
+  background: linear-gradient(135deg, #0069c4 50%, #62aef0 50%) !important;
 }
 .look-custom.active {
   border-color: var(--blue);
@@ -153,27 +71,8 @@
 }
 /* "Logo-Farbe" (#591): the mark as it will look, then "Folgt dem Akzent"
    and the colours. */
-.look-logo-preview {
-  display: inline-flex;
-  margin-inline-end: 4px;
-}
 .look-logo-follow.active {
   border-color: var(--blue);
-}
-.look-picker {
-  width: min(280px, 100%);
-}
-.look-adjusted {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.5;
 }
 .look-adjusted > svg {
   margin-top: 2px;
@@ -182,31 +81,8 @@
 .look-adjusted code {
   font-size: var(--text-sm);
 }
-.look-adjusted-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 10px;
-  white-space: nowrap;
-}
-.look-chip-swatch {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  vertical-align: -1px;
-  border-radius: 50%;
-  background: var(--swatch);
-  box-shadow: inset 0 0 0 1px #0003;
-}
-
-.look-backgrounds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .look-background {
   flex-direction: column;
-  gap: 6px;
   padding: 6px 6px 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -217,14 +93,6 @@
 .look-background.active {
   border-color: var(--blue);
   box-shadow: 0 0 0 1px var(--blue);
-}
-.look-background-sample {
-  display: grid;
-  grid-template-columns: 14px 34px 14px 34px;
-  height: 30px;
-  overflow: hidden;
-  border-radius: 6px;
-  box-shadow: inset 0 0 0 1px #0002;
 }
 .look-background-sample > span:nth-child(2n) {
   border-left: 1px solid;
@@ -250,10 +118,4 @@
 }
 .look-uploads li:first-child {
   border-top: 0;
-}
-.look-upload-name {
-  overflow: hidden;
-  font-size: 16px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }

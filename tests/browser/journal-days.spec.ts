@@ -216,7 +216,8 @@ test("long page titles wrap on phones instead of being cut off", async ({ page }
 
   // Enter adds no line break; the new title is saved as one line.
   await title.click();
-  await page.keyboard.press("End");
+  await title.selectText();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.type(" Notizen");
   await page.keyboard.press("Enter");
   await page.keyboard.type(" mehr");

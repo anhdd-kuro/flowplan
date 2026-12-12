@@ -181,3 +181,50 @@ test("Escape asks before discarding the meeting", async ({ page, browser }, info
     await context.close();
   }
 });
+
+test("renaming a series preserves its cancelled occurrences", async ({ page, browser }) => {
+  const { org, context } = await organiser(page, browser);
+  try {
+    const boot = await (await org.request.get("/api/bootstrap")).json();
+    const day = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const created = await org.request.post("/api/command", {
+      headers: { origin },
+      data: {
+        action: "scheduling.create",
+        workspaceId: boot.workspace.id,
+        title: "Daily review",
+        start: day + "T09:00",
+        timeZone: "UTC",
+        duration: 30,
+        rule: { freq: "daily", interval: 1, count: 6 },
+      },
+    });
+    expect(created.ok()).toBe(true);
+    const meeting = await created.json();
+    const occurrence = meeting.next + 86400000;
+    const cancelled = await org.request.post("/api/command", {
+      headers: { origin },
+      data: { action: "scheduling.cancel", meetingId: meeting.id, occurrence },
+    });
+    expect(cancelled.ok()).toBe(true);
+    await org.goto("/#meeting/" + meeting.id);
+    await org.getByRole("button", { name: "Bearbeiten", exact: true }).first().click();
+    const before = await meetingOf(org);
+    expect(before.rule.exclude).toEqual([new Date(occurrence).toISOString().slice(0, 10)]);
+    const dialog = org.getByRole("dialog", { name: "Meeting bearbeiten" });
+    await dialog.getByLabel("Titel", { exact: true }).fill("Renamed review");
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog).toBeHidden();
+    const after = await meetingOf(org);
+    expect(after.title).toBe("Renamed review");
+    expect(after.rule).toEqual(before.rule);
+
+    await org.getByRole("button", { name: "Bearbeiten", exact: true }).first().click();
+    await dialog.getByLabel("Wiederholen", { exact: true }).selectOption("");
+    await dialog.getByRole("button", { name: "Speichern" }).click();
+    await expect(dialog).toBeHidden();
+    expect((await meetingOf(org)).rule).toBeNull();
+  } finally {
+    await context.close();
+  }
+});

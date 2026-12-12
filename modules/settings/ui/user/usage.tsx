@@ -4,6 +4,7 @@
 // largest upload, own workspaces, storage per workspace, the AI quota with
 // its periods and what happens afterwards, the models, and the instance's
 // "Mehr Speicher oder KI?" link. Texts and shares: modules/admin/limits-summary.ts.
+import { displayDate } from "@/modules/shared/display-date";
 import { useEffect } from "react";
 import { ArrowRight, ArrowSquareOut, Gauge } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -36,7 +37,7 @@ export default function UsageSection() {
       {boot.myLimits?.mediaServerConfigured && <CallsCard limits={boot.myLimits} />}
       <AiCard ai={boot.ai} quota={quota} />
       {boot.myLimits?.moreUrl && (
-        <div className="usage-more" id="more">
+        <div className="usage-more flex justify-start m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-18)]" id="more">
           <a className="button primary" href={boot.myLimits.moreUrl} target="_blank" rel="noopener noreferrer">
             {t("Mehr Speicher oder KI?", "More storage or AI?")}
             <ArrowSquareOut size={14} aria-hidden />
@@ -71,12 +72,12 @@ function UsageBar({ label, text, share, note }: { label: string; text: string; s
   const tone = share === null ? "" : share >= 1 ? " full" : share >= 0.8 ? " high" : "";
   return (
     <div className={`usage-bar${tone}`}>
-      <div className="usage-bar-text">
+      <div className="usage-bar-text flex flex-wrap justify-between gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] text-secondary-text [font-size:var(--text-md)]">
         <span>{label}</span>
         <strong>{text}</strong>
       </div>
       {share !== null && <progress max={1000} value={Math.round(share * 1000)} aria-label={label} />}
-      {note && <small className="limit-source">{note}</small>}
+      {note && <small className="limit-source block text-secondary-text [font-size:var(--text-sm)]">{note}</small>}
     </div>
   );
 }
@@ -99,11 +100,11 @@ function StorageCard({ limits }: { limits: MyLimits }) {
     >
       <div className="setting-row wide">
         <UsageBar label={t("Deine Dateien und Bilder", "Your files and images")} text={storage.text} share={storage.share} note={source} />
-        {storage.level === 100 && <p className="usage-warn">{t("Dein Speicher ist voll: Neue Dateien passen erst wieder, wenn du Platz schaffst.", "Your storage is full: new files only fit once you make room.")}</p>}
+        {storage.level === 100 && <p className="usage-warn m-[theme(--spacing-fixed-8)_0_0] text-danger [font-size:var(--text-sm-plus)]">{t("Dein Speicher ist voll: Neue Dateien passen erst wieder, wenn du Platz schaffst.", "Your storage is full: new files only fit once you make room.")}</p>}
       </div>
       {perWorkspace.length > 0 && (
         <SettingRow anchor="per-workspace" label={t("Nach Arbeitsbereich", "By workspace")} description={t("Deine Dateien in den Arbeitsbereichen, in denen du Mitglied bist.", "Your files in the workspaces you are a member of.")} wide>
-          <ul className="usage-workspaces">
+          <ul className="usage-workspaces [display:grid] gap-fixed-4 m-[0] p-[0] [list-style:none] [font-size:var(--text-md)]">
             {perWorkspace.map((w) => (
               <li key={w.id}>
                 <span>{w.name}</span>
@@ -114,10 +115,10 @@ function StorageCard({ limits }: { limits: MyLimits }) {
         </SettingRow>
       )}
       <SettingRow anchor="upload" label={t("Größte Datei beim Hochladen", "Largest upload")} description={sourceText(limits, "uploadMb", t) ?? undefined}>
-        <strong className="setting-value">{storageSizeText(limits.uploadMb, LOCALE_TAG)}</strong>
+        <strong className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{storageSizeText(limits.uploadMb, LOCALE_TAG)}</strong>
       </SettingRow>
       <SettingRow anchor="workspaces" label={t("Eigene Arbeitsbereiche", "Own workspaces")} description={workspacesSource ?? undefined}>
-        <strong className="setting-value">
+        <strong className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">
           {limits.workspaces ? t(`${limits.ownedWorkspaces} von ${limits.workspaces}`, `${limits.ownedWorkspaces} of ${limits.workspaces}`) : t(`${limits.ownedWorkspaces} · unbegrenzt`, `${limits.ownedWorkspaces} · unlimited`)}
         </strong>
       </SettingRow>
@@ -129,7 +130,7 @@ function StorageCard({ limits }: { limits: MyLimits }) {
 function TranscriptionCard({ limits, quota }: { limits: MyLimits; quota: TranscriptionQuotaInfo }) {
   const t = useT();
   const share = minutesShare(quota);
-  const reset = new Date(quota.resetAt).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", timeZone: "UTC" });
+  const reset = displayDate(quota.resetAt, "UTC");
   const source = limits.admin ? t("Als Administrator hast du keine Grenzen.", "As an administrator you have no limits.") : sourceText(limits, "transcriptionMinutes", t) || t("Standard dieser Instanz", "This instance's default");
   return (
     <SettingGroup
@@ -143,14 +144,14 @@ function TranscriptionCard({ limits, quota }: { limits: MyLimits; quota: Transcr
       <div className="setting-row wide">
         <UsageBar label={t("Transkriptionsminuten", "Transcription minutes")} text={usedMinutesText(quota, t)} share={share} note={source} />
         {share !== null && share >= 1 && (
-          <p className="usage-warn">{t("Deine Transkriptionsminuten für diesen Monat sind aufgebraucht.", "Your transcription minutes for this month are used up.")}</p>
+          <p className="usage-warn m-[theme(--spacing-fixed-8)_0_0] text-danger [font-size:var(--text-sm-plus)]">{t("Deine Transkriptionsminuten für diesen Monat sind aufgebraucht.", "Your transcription minutes for this month are used up.")}</p>
         )}
       </div>
       <SettingRow anchor="recording-length" label={t("Längste Aufnahme", "Longest recording")} description={sourceText(limits, "recordingMaxMinutes", t) ?? undefined}>
-        <strong className="setting-value">{t(`${Math.round(quota.recordingMaxSeconds / 60)} Minuten`, `${Math.round(quota.recordingMaxSeconds / 60)} minutes`)}</strong>
+        <strong className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{t(`${Math.round(quota.recordingMaxSeconds / 60)} Minuten`, `${Math.round(quota.recordingMaxSeconds / 60)} minutes`)}</strong>
       </SettingRow>
       <SettingRow anchor="live-transcription" label={t("Live-Transkription", "Live transcription")} description={sourceText(limits, "liveTranscription", t) ?? undefined}>
-        <strong className="setting-value">{quota.live ? t("an", "on") : t("aus", "off")}</strong>
+        <strong className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{quota.live ? t("an", "on") : t("aus", "off")}</strong>
       </SettingRow>
     </SettingGroup>
   );
@@ -176,7 +177,7 @@ function CallsCard({ limits }: { limits: MyLimits }) {
       }
     >
       <SettingRow anchor="media-server" label={t("Medienserver für Anrufe", "Media server for calls")} description={source}>
-        <strong className="setting-value">{on ? t("an", "on") : t("aus", "off")}</strong>
+        <strong className="setting-value [font-size:var(--text-md-plus)] [font-variant-numeric:tabular-nums]">{on ? t("an", "on") : t("aus", "off")}</strong>
       </SettingRow>
     </SettingGroup>
   );
@@ -258,7 +259,7 @@ function AiCard({ ai, quota }: { ai: AiStatus | null | undefined; quota: ReturnT
                 : t("Das Modell der Instanz.", "The instance's model.")
           }
         >
-          <span className="usage-models">
+          <span className="usage-models [display:grid] gap-fixed-2 min-w-[0]">
             <code>{ai.provider.model}</code>
             {quota?.after && state === "quota" && <small className="muted">{afterLine(quota, t, LOCALE_TAG)!.text}</small>}
           </span>
@@ -278,7 +279,7 @@ function AiCard({ ai, quota }: { ai: AiStatus | null | undefined; quota: ReturnT
 export function UsageMovedNote({ summary }: { summary?: string }) {
   const t = useT();
   return (
-    <p className="usage-moved">
+    <p className="usage-moved flex items-start gap-fixed-8 m-[0_0_theme(--spacing-fixed-18)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)] text-secondary-text [font-size:var(--text-md)] [line-height:1.45]">
       <Gauge size={16} aria-hidden />
       <span>
         {summary ? `${summary} · ` : ""}

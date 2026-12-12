@@ -589,9 +589,9 @@ export function CommentComposer({
     : [];
   return (
     <fieldset className="comment-composer" disabled={disabled}>
-      <span className="comment-input-label">{label}</span>
+      <span className="comment-input-label block p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)_theme(--spacing-fixed-4)] [font-size:var(--text-sm)] [font-weight:600]">{label}</span>
       <div
-        className="comment-format-tools"
+        className="comment-format-tools flex flex-wrap gap-[var(--action-gap)] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]"
         role="toolbar"
         aria-label={`${label}: Formatierung`}
       >
@@ -727,7 +727,7 @@ export function CommentComposer({
         </div>
       )}
       <div
-        className="comment-drop"
+        className="comment-drop min-w-[0]"
         onDragOver={(e) => {
           if (attachments && !disabled && e.dataTransfer.types.includes("Files")) e.preventDefault();
         }}
@@ -825,7 +825,7 @@ export function CommentComposer({
                       <PageIcon name={shownPageIcon(item.icon, item.rowId ? "record" : item.pageKind)} size={14} />
                       {item.title || t("Ohne Titel", "Untitled")}
                     </span>
-                    <small>{item.pageTitle || (item.rowId ? t("Eintrag", "Record") : t("Seite", "Page"))}</small>
+                    <small>{item.pageTitle || (item.rowId ? t("Eintrag", "Record||database noun") : t("Seite", "Page"))}</small>
                   </>
                 ) : (
                   <>
@@ -851,11 +851,11 @@ export function CommentComposer({
         </div>
       )}
       {error && (
-        <p className="inline-comment-error" role="alert">
+        <p className="inline-comment-error text-[#b42335]" role="alert">
           {error}
         </p>
       )}
-      <small className="comment-input-hint">
+      <small className="comment-input-hint p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)_theme(--spacing-fixed-10)] text-secondary-text">
         {body.length.toLocaleString(LOCALE_TAG)} / 5.000
         {keyHints.visible && ` · ${t(`${keyHints.keys("Mod+Enter")} zum Senden`, `${keyHints.keys("Mod+Enter")} to send`)}`}
       </small>

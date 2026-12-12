@@ -1,6 +1,5 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useT } from "@/modules/i18n/ui/i18n";
 import {
   useEffect,
@@ -79,30 +78,24 @@ function FeedEntry({
   return (
     <article
       {...rowEvents}
-      className={`feed-entry${folded ? " folded" : ""} ${rowEvents.className || ""}`}
+      className={`feed-entry [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] min-w-[0]${folded ? " folded" : ""} ${rowEvents.className || ""}`}
       aria-label={title}
       data-row-id={row.id}
     >
-      <header className="feed-entry-header">
+      <header className="feed-entry-header flex items-center gap-fixed-10 min-h-fixed-28">
         {config.showAuthor && <Avatar name={name} small />}
-        <div className="feed-author">
+        <div className="feed-author flex gap-fixed-2 min-w-[0] [font-size:var(--text-sm)]">
           {config.showAuthor && <strong>{name}</strong>}
           {config.showDate && Number.isFinite(date.getTime()) && (
             <time dateTime={date.toISOString()}>
-              {date.toLocaleString(LOCALE_TAG, clockOptions({
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              }))}
+              {displayDateTime(date)}
             </time>
           )}
         </div>
         {onFold && !editing && (
           <button
             type="button"
-            className="feed-fold"
+            className="feed-fold w-fixed-28 h-fixed-28 p-[0] justify-center flex-[none]"
             onClick={onFold}
             aria-expanded={!folded}
             aria-label={folded ? t(`${title} ausklappen`, `Expand ${title}`) : t(`${title} einklappen`, `Collapse ${title}`)}
@@ -114,22 +107,22 @@ function FeedEntry({
         {orderHandle}
       </header>
       {editing && editor ? (
-        <div className="feed-editor" aria-label={t(`${title} bearbeiten`, `Edit ${title}`)}>
+        <div className="feed-editor [display:grid] gap-fixed-8 m-[theme(--spacing-fixed-8)_0]" aria-label={t(`${title} bearbeiten`, `Edit ${title}`)}>
           {[titleField, ...properties].map((field) => (
-            <div className="feed-edit-property" key={field.id}>
+            <div className="feed-edit-property [display:grid] items-center [font-size:var(--text-md)]" key={field.id}>
               <span>{field.name}</span>
               {editor.property(field)}
             </div>
           ))}
-          <div className="feed-edit-document">{editor.document}</div>
+          <div className="feed-edit-document [border-top:theme(--spacing-fixed-1)_solid_var(--border)] pt-fixed-8">{editor.document}</div>
         </div>
       ) : (
-        <h3 className="feed-entry-title">
+        <h3 className="feed-entry-title [line-height:1.4] m-[theme(--spacing-fixed-14)_0_theme(--spacing-fixed-12)]">
           <button onClick={open}>{title}</button>
         </h3>
       )}
       {!editing && properties.length > 0 && (
-        <dl className="feed-properties">
+        <dl className="feed-properties flex flex-wrap">
           {properties.map((field) => (
             <div key={field.id}>
               <dt>{field.name}</dt>
@@ -147,7 +140,7 @@ function FeedEntry({
             // comes near the screen; the plain-text excerpt until then (#939).
             <FeedCompact
               placeholder={
-                <p className="feed-excerpt">
+                <p className="feed-excerpt text-[length:theme(--spacing-fixed-14)] [line-height:1.8] wrap-anywhere whitespace-pre-wrap">
                   {preview.text
                     ? feedExcerpt(preview.text)
                     : t("Dieser Eintrag enthält Medien.", "This record contains media.")}
@@ -162,7 +155,7 @@ function FeedEntry({
         ) : (
           <p className="feed-empty muted">{t("Kein Dokumentinhalt", "No document content")}</p>
         ))}
-      <footer className="feed-entry-footer">
+      <footer className="feed-entry-footer flex items-center justify-between gap-fixed-10 flex-wrap">
         {config.showComments && (
           <button
             onClick={open}
@@ -185,7 +178,7 @@ function FeedEntry({
       </footer>
       {config.showComments && onComment && !folded && (
         <form
-          className="feed-comment"
+          className="feed-comment flex gap-fixed-8 mt-fixed-8"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!comment.trim() || sending) return;
@@ -280,12 +273,12 @@ export default function DatabaseFeed({
     <section className="database-feed" aria-label={t("Datenbank-Feed", "Database feed")}>
       {/* No records: the view's one empty state says so (#717). */}
       {rows.length > 0 && (
-        <div className="feed-toolbar">
+        <div className="feed-toolbar flex items-center justify-between gap-fixed-12 flex-wrap m-[0_0_theme(--spacing-fixed-16)]">
           <p className="feed-count muted" role="status">
             {Math.min(limit, rows.length)} {t("von", "of")}{" "}{rows.length} {t("Einträgen", "records")}
           </p>
           {foldable && (
-            <button type="button" className="feed-fold-all" onClick={() => setFolds(withFeedAllFolded(!allFolded))}>
+            <button type="button" className="feed-fold-all gap-fixed-6 p-[theme(--spacing-fixed-4)_0]" onClick={() => setFolds(withFeedAllFolded(!allFolded))}>
               {allFolded ? <ArrowsOutLineVertical size={15} aria-hidden /> : <ArrowsInLineVertical size={15} aria-hidden />}
               {allFolded ? t("Alle ausklappen", "Expand all") : t("Alle einklappen", "Collapse all")}
             </button>

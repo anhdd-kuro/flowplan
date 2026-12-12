@@ -38,8 +38,8 @@ export function EncryptionSettings({ status, onChange }: { status: EncryptionSta
                 "Files in the bucket, scheduled backups, Markdown exports and the downloaded instance backup are encrypted with AES-256-GCM before they leave the server. Without the key they cannot be read – keep it apart from the backups.",
               )
             : t(
-                "Aus. Mit FLOWPLAN_ENCRYPTION_KEY (32 Bytes, base64, z. B. aus openssl rand -base64 32) verschlüsselt Flowplan alles, was es in den Bucket legt, sowie Sicherungen und Exporte, bevor es den Server verlässt. Bestehende Daten bleiben lesbar und werden auf Wunsch nachträglich verschlüsselt.",
-                "Off. With FLOWPLAN_ENCRYPTION_KEY (32 bytes, base64, e.g. from openssl rand -base64 32) Flowplan encrypts everything it puts into the bucket, and backups and exports, before it leaves the server. Existing data stays readable and can be encrypted afterwards.",
+                "Aus. Mit FLOWPLAN_ENCRYPTION_KEY (32 Bytes, base64, z. B. aus openssl rand -base64 32) verschlüsselt K-Note alles, was es in den Bucket legt, sowie Sicherungen und Exporte, bevor es den Server verlässt. Bestehende Daten bleiben lesbar und werden auf Wunsch nachträglich verschlüsselt.",
+                "Off. With FLOWPLAN_ENCRYPTION_KEY (32 bytes, base64, e.g. from openssl rand -base64 32) K-Note encrypts everything it puts into the bucket, and backups and exports, before it leaves the server. Existing data stays readable and can be encrypted afterwards.",
               ) + (!status.bucket ? t(" Ohne S3 betrifft das die Sicherungen und Exporte im Datenordner.", " Without S3 this applies to the backups and exports in the data folder.") : "")
         }
         actions={
@@ -64,7 +64,7 @@ export function EncryptionSettings({ status, onChange }: { status: EncryptionSta
             </SettingRow>
             {status.previous.length > 0 && (
               <SettingRow label={t("Frühere Schlüssel", "Earlier keys")} description={t("Nur zum Lesen älterer Daten.", "Only for reading older data.")}>
-                <span className="admin-break [&_code+code]:ml-1">
+                <span className="admin-break wrap-anywhere [&_code+code]:ml-1">
                   {status.previous.map((id) => (
                     <code key={id}>{id} </code>
                   ))}

@@ -237,7 +237,7 @@ export function RecordPropertyList({
     const bodyId = `record-section-${databaseId}-${section.id}`;
     const headingKey = `section:${section.id}`;
     return (
-      <section key={section.id} className="record-section" data-section={section.id} aria-label={section.name}>
+      <section key={section.id} className="record-section m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-10)]" data-section={section.id} aria-label={section.name}>
         <div
           className={`record-section-heading${dropClass(headingKey)}`}
           onDragOver={arrange ? (e) => dragOver(e, headingKey) : undefined}
@@ -269,19 +269,19 @@ export function RecordPropertyList({
             <h3>
               <button
                 type="button"
-                className="record-section-toggle"
+                className="record-section-toggle flex items-center gap-fixed-6 max-w-full -ml-fixed-6 p-[0_theme(--spacing-fixed-8)_0_theme(--spacing-fixed-6)] text-start"
                 aria-expanded={!folded}
                 aria-controls={bodyId}
                 onClick={() => setCollapsed(section.id, !folded)}
               >
                 <CaretRight size={13} weight="bold" aria-hidden="true" className="record-section-caret" />
-                <span className="record-section-name">{section.name}</span>
-                {folded && fields.length > 0 && <span className="record-section-count">{fields.length}</span>}
+                <span className="record-section-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{section.name}</span>
+                {folded && fields.length > 0 && <span className="record-section-count flex-[none] min-w-fixed-20 p-[0_theme(--spacing-fixed-6)] rounded-[var(--radius-control)] [background:var(--hover)] [font-weight:500] leading-fixed-18 text-center">{fields.length}</span>}
               </button>
             </h3>
           )}
           {arrange && editSections && renaming !== section.id && (
-            <span className="record-section-tools">
+            <span className="record-section-tools flex-[none] gap-fixed-2">
               <button
                 type="button"
                 className="icon-button"
@@ -398,7 +398,7 @@ export function RecordPropertyList({
             )}
           </p>
           {movingField && arrangement.sections.length > 0 && (
-            <label className="record-section-choice">
+            <label className="record-section-choice [display:grid] gap-fixed-6 m-[theme(--spacing-fixed-14)_0_0]">
               {t("In Abschnitt verschieben", "Move to section")}
               <Select
                 value={movingSection ?? ""}
@@ -414,7 +414,7 @@ export function RecordPropertyList({
             </label>
           )}
           {movingField && (
-            <div className="row-move-actions">
+            <div className="row-move-actions [display:grid] grid-cols-[1fr_1fr] gap-fixed-8 m-[theme(--spacing-fixed-18)_0]">
               <button
                 type="button"
                 className="button"
@@ -468,7 +468,7 @@ function SectionNameInput({ initial, label, onDone }: { initial: string; label: 
   };
   return (
     <input
-      className="record-section-input"
+      className="record-section-input flex-[1] min-w-[0] min-h-fixed-30 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)]"
       aria-label={label}
       placeholder={t("Abschnitt, z. B. „Kontakt“", "Section, e.g. “Contact”")}
       value={value}

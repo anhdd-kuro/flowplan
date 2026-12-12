@@ -161,8 +161,8 @@ export function DatabaseAutomations({ fields, settings, members, editable, save,
     <div>
       <p className="muted mx-0 mt-0 mb-3.5">
         {t(
-          "Regeln erledigen wiederkehrende Handgriffe: Wenn etwas passiert und eine Bedingung zutrifft, setzt Flowplan Eigenschaften, benachrichtigt jemanden, wendet eine Datensatzvorlage an oder erstellt eine Aufgabe.",
-          "Rules take care of recurring steps: when something happens and a condition holds, Flowplan sets properties, notifies someone, applies a record template or creates a task.",
+          "Regeln erledigen wiederkehrende Handgriffe: Wenn etwas passiert und eine Bedingung zutrifft, setzt K-Note Eigenschaften, benachrichtigt jemanden, wendet eine Datensatzvorlage an oder erstellt eine Aufgabe.",
+          "Rules take care of recurring steps: when something happens and a condition holds, K-Note sets properties, notifies someone, applies a record template or creates a task.",
         )}
       </p>
       {rules.length > 0 && (

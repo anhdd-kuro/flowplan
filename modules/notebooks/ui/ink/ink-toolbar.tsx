@@ -96,7 +96,7 @@ export function InkToolbar({
       : [t("Fein", "Fine||pen width"), t("Mittel", "Medium"), t("Breit", "Bold||pen width")][i];
   return (
     <div className="ink-toolbar" role="toolbar" aria-label={label || t("Werkzeuge zum Anmerken", "Annotation tools")}>
-      <div role="radiogroup" aria-label={t("Werkzeug", "Tool")} className="ink-group">
+      <div role="radiogroup" aria-label={t("Werkzeug", "Tool")} className="ink-group flex shrink-0 items-center">
         {tools.map(([id, label, icon]) => {
           const on = editor.tool === id;
           const hasPanel = on && PANEL_TOOLS.includes(id);
@@ -124,7 +124,7 @@ export function InkToolbar({
           return hasPanel ? (
             <span
               key={id}
-              className="ink-menu-anchor"
+              className="ink-menu-anchor relative"
               ref={(el) => {
                 if (panel === "tool") anchor.current = el;
               }}
@@ -138,13 +138,13 @@ export function InkToolbar({
         })}
       </div>
       {editor.favorites.length > 0 && (
-        <div className="ink-group" role="group" aria-label={t("Lieblingsstifte", "Favourite pens")}>
+        <div className="ink-group flex shrink-0 items-center" role="group" aria-label={t("Lieblingsstifte", "Favourite pens")}>
           <FavoriteChips editor={editor} />
         </div>
       )}
       {styled && (
-        <div className="ink-group">
-          <div role="radiogroup" aria-label={t("Farbe", "Colour")} className="ink-group">
+        <div className="ink-group flex shrink-0 items-center">
+          <div role="radiogroup" aria-label={t("Farbe", "Colour")} className="ink-group flex shrink-0 items-center">
             {editor.palette.map((c) => (
               <button
                 key={c}
@@ -162,8 +162,8 @@ export function InkToolbar({
         </div>
       )}
       {styled && (
-        <div className="ink-group">
-          <div role="radiogroup" aria-label={editor.tool === "text" ? t("Schriftgröße", "Text size") : t("Strichstärke", "Line width")} className="ink-group">
+        <div className="ink-group flex shrink-0 items-center">
+          <div role="radiogroup" aria-label={editor.tool === "text" ? t("Schriftgröße", "Text size") : t("Strichstärke", "Line width")} className="ink-group flex shrink-0 items-center">
             {editor.widths.map((w, i) => (
               <button
                 key={w}
@@ -176,21 +176,21 @@ export function InkToolbar({
                 onClick={() => editor.setStyle({ width: w })}
               >
                 {editor.tool === "text" ? (
-                  <span className="ink-size" style={{ fontSize: 11 + i * 3 }}>
+                  <span className="ink-size [font-weight:600] [line-height:1]" style={{ fontSize: 11 + i * 3 }}>
                     A
                   </span>
                 ) : (
-                  <span className="ink-width" style={{ height: 2 + i * 2.5 }} />
+                  <span className="ink-width block rounded-[theme(--spacing-fixed-4)] [background:currentColor]" style={{ height: 2 + i * 2.5 }} />
                 )}
               </button>
             ))}
           </div>
         </div>
       )}
-      <div className="ink-group">
+      <div className="ink-group flex shrink-0 items-center">
         <RulerToggle editor={editor} />
       </div>
-      <div className="ink-group">
+      <div className="ink-group flex shrink-0 items-center">
         <button type="button" aria-label={t("Rückgängig", "Undo")} title={t("Rückgängig", "Undo") + keyHints.suffix("Mod+Z")} disabled={!editor.canUndo} onClick={editor.undo}>
           <ArrowArcLeft size={19} />
         </button>
@@ -203,7 +203,7 @@ export function InkToolbar({
           </button>
         )}
         <div
-          className="ink-menu-anchor"
+          className="ink-menu-anchor relative"
           ref={(el) => {
             if (panel === "gear") anchor.current = el;
           }}
@@ -224,7 +224,7 @@ export function InkToolbar({
           {panel === "gear" && panelFor("end")}
         </div>
       </div>
-      {children && <div className="ink-group ink-end">{children}</div>}
+      {children && <div className="ink-group flex shrink-0 items-center ink-end">{children}</div>}
     </div>
   );
 }

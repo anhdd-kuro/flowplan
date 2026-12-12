@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarTool } from "./sidebar-tools";
 
 // Tags, properties and templates of a space (#136): a tag created on a page
 // belongs to its space, a move into another space asks what becomes of it,
@@ -124,7 +125,7 @@ test("the template gallery opened in a space filters by that space, not the firs
   const doc = await command({ action: "page.create", spaceId: other.id, title: `Notiz ${stamp}`, kind: "document" });
   await page.goto(`/#page=${doc.id}`);
   await expect(page.locator(".page-title")).toHaveValue(`Notiz ${stamp}`);
-  await page.locator(".sidebar-tools").getByRole("button", { name: "Vorlagen" }).click();
+  await openSidebarTool(page, "Vorlagen");
   const gallery = page.getByRole("dialog", { name: "Vorlagen" });
   const filter = gallery.getByRole("combobox", { name: "Vorlagen welcher Bereiche" });
   // The open page's space first, then every other space, then all.

@@ -18,8 +18,8 @@ export default async function TicketPage({ params }: { params: Promise<{ token: 
   } catch (e) {
     return (
       <main className="public-page">
-        <a className="public-brand" href="/">
-          flowplan
+        <a className="public-brand flex items-center gap-fixed-8 [font-weight:700]" href="/">
+          K-Note
         </a>
         <h1>{t("Anfrage", "Request")}</h1>
         <p>

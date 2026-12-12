@@ -7,7 +7,8 @@
 //   every rating with its date and the manual changes (study.info).
 // - "Fälligkeit festlegen": a date or "in N days" (study.card op "due").
 // Both sit above the focus mode (class study-over, app/study.css).
-import { clockOptions } from "@/modules/ui/clock";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { handwritingText } from "@/modules/study/study-handwriting";
 import { useEffect, useState } from "react";
 import { Flag } from "@phosphor-icons/react";
@@ -24,7 +25,7 @@ import { FLAG_COLOR } from "./flag-color";
 // pill; `no-select` as the old class (study-badge) took the chrome rule
 // [class*="badge"] of app/globals.css. The same in ./card-list.tsx.
 const MARKS = "mx-0 mt-1 mb-0 inline-flex flex-wrap gap-1";
-const BADGE = "no-select inline-block rounded-full border px-1.75 py-px text-sm";
+const BADGE = "no-select inline-block rounded-control border px-1.75 py-px text-sm";
 const BADGE_PLAIN = `${BADGE} border-border text-muted-foreground`;
 const BADGE_LEECH = `${BADGE} border-current text-study-again`;
 // The history's table: a line under each cell, the head muted.
@@ -78,22 +79,7 @@ function useFlagName() {
   const t = useT();
   return (flag: number) => (flag >= 1 && flag <= 4 ? t(FLAG_NAMES[flag as 1].de, FLAG_NAMES[flag as 1].en) : t("Keine", "None"));
 }
-const dateText = (ms: number) =>
-  new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }));
-const dayText = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString(LOCALE_TAG, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-export const dueText = (due: string | number | null) => (due === null ? "–" : typeof due === "string" ? dayText(due) : dateText(due));
+export const dueText = (due: string | number | null) => (due === null ? "–" : typeof due === "string" ? due : displayDateTime(due));
 const number = (n: number, digits = 1) => n.toLocaleString(LOCALE_TAG, { maximumFractionDigits: digits });
 
 export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string; rowId: string; sub: string; onClose: () => void }) {
@@ -141,7 +127,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
         return t("Zurückgesetzt – wieder neu", "Reset – new again");
       case "due": {
         const day = (e.value as { day?: string } | null)?.day;
-        return day ? t(`Fällig am ${dayText(day)}`, `Due on ${dayText(day)}`) : t("Fälligkeit festgelegt", "Due date set");
+        return day ? t(`Fällig am ${day}`, `Due on ${day}`) : t("Fälligkeit festgelegt", "Due date set");
       }
       case "leech":
         return e.value === "suspend" ? t("Lernbremse – ausgesetzt", "Leech – suspended") : t("Lernbremse", "Leech");
@@ -168,7 +154,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
             </div>
             <div>
               <dt>{t("Hinzugefügt", "Added")}</dt>
-              <dd>{info.added ? dateText(info.added) : "–"}</dd>
+              <dd>{info.added ? displayDateTime(info.added) : "–"}</dd>
             </div>
             <div>
               <dt>{t("Fällig", "Due")}</dt>
@@ -232,7 +218,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
                 <tbody>
                   {info.reviews.map((r) => (
                     <tr key={r.id}>
-                      <td>{dateText(r.at)}</td>
+                      <td>{displayDateTime(r.at)}</td>
                       <td>
                         <span className={`rating-${r.rating} font-semibold text-(color:--rating)`}>{ratings[r.rating]}</span>
                       </td>
@@ -253,7 +239,7 @@ export function CardInfoDialog({ pageId, rowId, sub, onClose }: { pageId: string
               <ul className="m-0 display-grid list-none gap-1 p-0">
                 {info.events.map((e, i) => (
                   <li key={i}>
-                    <span className="muted">{dateText(e.at)}</span> {eventText(e)}
+                    <span className="muted">{displayDateTime(e.at)}</span> {eventText(e)}
                   </li>
                 ))}
               </ul>
@@ -312,7 +298,7 @@ export function DueDateDialog({ count, today, onClose, onSubmit }: { count: numb
         ) : (
           <label>
             {t("Datum", "Date")}
-            <input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            <DatePart type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
         )}
         <div className="modal-actions">

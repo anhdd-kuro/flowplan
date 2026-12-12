@@ -1,3 +1,4 @@
+import { displayDate } from "@/modules/shared/display-date";
 "use client";
 // The view "Lernen" of a database (docs/specs/flashcards.md §2.4): the deck's
 // overview for the person – what is left today (new · learning · due), the
@@ -31,7 +32,7 @@ import { StudyFocus } from "./focus";
 import type { StudyOverview } from "./focus-core";
 import { NotOffline, studyLoad, useStudyPending } from "./offline";
 import { StudyPendingNote } from "./pending";
-import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
+import { tr } from "@/modules/i18n/locale-tag";
 import { formatNumber } from "@/modules/database-model/field-format";
 import { StudyImport } from "./import";
 import { StudyStatsPanel } from "./stats";
@@ -188,8 +189,8 @@ export default function DatabaseStudy({
         <h3 className="text-foreground m-0">{t("Lernkarten aus dieser Datenbank", "Flashcards from this database")}</h3>
         <p className="muted">
           {t(
-            "Jeder Eintrag wird zur Karte: Wähle, was auf die Vorderseite und was auf die Rückseite kommt. Flowplan plant die Wiederholungen für jede Person einzeln.",
-            "Every record becomes a card: choose what goes on the front and what on the back. Flowplan schedules the reviews for each person on their own.",
+            "Jeder Eintrag wird zur Karte: Wähle, was auf die Vorderseite und was auf die Rückseite kommt. K-Note plant die Wiederholungen für jede Person einzeln.",
+            "Every record becomes a card: choose what goes on the front and what on the back. K-Note schedules the reviews for each person on their own.",
           )}
         </p>
         {editable ? (
@@ -566,7 +567,7 @@ function StudySetup({ open, onClose, database, rows, onSave }: { open: boolean; 
             <>
               {preview !== null
                 ? t(`Vorschau: ${rows.length} Einträge → ${preview} Karten`, `Preview: ${rows.length} records → ${preview} cards`)
-                : t("Karten aus Dokumenten zählt Flowplan nach dem Speichern.", "Flowplan counts cards from documents after saving.")}
+                : t("Karten aus Dokumenten zählt K-Note nach dem Speichern.", "K-Note counts cards from documents after saving.")}
               {" · "}
               {t("Dein Lernstand und der aller anderen bleibt erhalten.", "Your learning state and everyone else's is kept.")}
             </>
@@ -851,7 +852,7 @@ function StudyPrefs({
   const t = useT();
   const model = overview.model,
     note = overview.optimizer;
-  const modelDate = model?.at ? new Date(model.at).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const modelDate = model?.at ? displayDate(model.at) : "";
   const own = overview.prefs,
     deck = overview.deckDefaults;
   const [draft, setDraft] = useState({ newPerDay: "", reviewsPerDay: "", retention: "" });

@@ -1,6 +1,6 @@
+import { displayDateTime, displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 // Times of the meetings' interface (#953) in the browser: in a zone, the
 // zones to choose from, formatted. No server imports.
-import { clockOptions } from "@/modules/ui/clock";
 
 export function browserZone() {
   try {
@@ -48,10 +48,10 @@ export function nextHalfHour(now = Date.now()) {
   d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0);
   return d.getTime();
 }
-export function formatWhen(ms: number, minutes: number, zone: string, tag: string) {
-  const day = new Intl.DateTimeFormat(tag, clockOptions({ dateStyle: "medium", timeStyle: "short", timeZone: zone })).format(ms);
-  const end = new Intl.DateTimeFormat(tag, clockOptions({ timeStyle: "short", timeZone: zone })).format(ms + minutes * 60_000);
+export function formatWhen(ms: number, minutes: number, zone: string, _tag: string) {
+  const day = displayDateTime(ms, zone);
+  const end = displayTime(ms + minutes * 60_000, zone);
   return `${day} – ${end}`;
 }
-export const formatDay = (ms: number, tag: string) => new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long" }).format(ms);
-export const formatTime = (ms: number, tag: string) => new Intl.DateTimeFormat(tag, clockOptions({ timeStyle: "short" })).format(ms);
+export const formatDay = (ms: number, tag: string) => displayWeekdayDate(ms, tag, "long");
+export const formatTime = (ms: number, _tag: string) => displayTime(ms);

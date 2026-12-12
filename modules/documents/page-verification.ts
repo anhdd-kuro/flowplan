@@ -32,9 +32,7 @@ export function verificationOf(page: VerificationPage, today: string): Verificat
 // "Überfällige Prüfungen", the hint on the page).
 export const reviewOverdue = (page: { review_at?: string | null }, today: string) => !!page.review_at && page.review_at <= today;
 
-// A day (YYYY-MM-DD, or a stored time) in the reader's language.
-export function dayLabel(day: string, tag: string) {
-  const [y, m, d] = day.slice(0, 10).split("-").map(Number);
-  if (!y || !m || !d) return day;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+// Review dates and stored timestamps refer to their original calendar day.
+export function dayLabel(day: string, _tag: string) {
+  return /^\d{4}-\d{2}-\d{2}/.test(day) ? day.slice(0, 10) : day;
 }

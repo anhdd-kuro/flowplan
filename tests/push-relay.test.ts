@@ -409,7 +409,7 @@ test("a notification goes to the relay signed and end-to-end encrypted: no plain
   assert.deepEqual(Object.keys(sent).sort(), ["messages", "requestId"]);
   assert.match(sent.requestId, /^[A-Za-z0-9_-]{22}$/);
   assert.equal(Buffer.from(sent.requestId, "base64url").length, 16);
-  for (const secret of ["Quarterly", "confidential", "Flowplan", "relay-sender", notificationId, keys.publicKey, "/#"]) assert.ok(!text.includes(secret), secret);
+  for (const secret of ["Quarterly", "confidential", "K-Note", "relay-sender", notificationId, keys.publicKey, "/#"]) assert.ok(!text.includes(secret), secret);
   const [message] = messagesOf(request);
   assert.deepEqual(Object.keys(message).sort(), ["badge", "category", "collapseId", "liveActivity", "payload", "priority", "to", "ttl", "type"]);
   assert.equal(message.to, relay);
@@ -422,7 +422,7 @@ test("a notification goes to the relay signed and end-to-end encrypted: no plain
   assert.deepEqual(Object.keys(plain).sort(), ["body", "category", "data", "id", "sentAt", "title", "url"]);
   // MOBILE_PUSH_CONTENT unset: the text comes along, only the app reads it.
   assert.match(plain.body, /Quarterly numbers are confidential/);
-  assert.equal(plain.title, "Flowplan");
+  assert.equal(plain.title, "K-Note");
   assert.equal(plain.id, notificationId);
   assert.equal(new URL(plain.url).origin, INSTANCE);
   assert.equal(plain.category, "flowplan.read");
@@ -726,7 +726,7 @@ test("Live Activities: a focus session pushes its start, the break and its end; 
   assert.equal(focus.props.stopLabel, "End");
   assert.ok(Math.abs(focus.props.endsAt - (started + 25 * 60_000)) < 5000);
   // The time in the phone's time zone and language, as the app's clock() writes it.
-  const berlin = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(focus.props.endsAt));
+  const berlin = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Europe/Berlin" }).format(new Date(focus.props.endsAt));
   assert.equal(focus.props.untilLabel, `until ${berlin}`);
   assert.equal(sent[0].liveActivity.staleDate, Math.ceil(focus.props.endsAt / 1000));
   // When the focus time is over: the break.

@@ -259,8 +259,11 @@ test("+ Eigenschaft: searching the types for a formula shows the note, its butto
   }
   await expect(page.locator(".linked-database tbody tr, .linked-database .database").first()).toBeVisible({ timeout: LOAD });
   const bar = page.getByRole("region", { name: "Tags und Eigenschaften" });
-  await bar.getByRole("button", { name: "Eigenschaft", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Neue Eigenschaft …", exact: true }).click();
+  const property = bar.getByRole("button", { name: "Eigenschaft", exact: true });
+  await expect(property).toBeVisible();
+  const choose = (await property.getAttribute("aria-haspopup")) === "menu";
+  await property.click();
+  if (choose) await page.getByRole("menuitem", { name: "Neue Eigenschaft …", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Neue Eigenschaft", exact: true });
   const types = dialog.getByRole("radiogroup", { name: "Typ", exact: true });
   await expect(types.getByRole("radio", { name: "Text", exact: true })).toHaveAttribute("aria-checked", "true");

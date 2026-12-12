@@ -464,7 +464,7 @@ export async function flushPushQueue(
             approvalId = await approvalData(categoryId, job.notification_id);
           await sendExpo({
             to: job.endpoint.slice(EXPO_ENDPOINT.length),
-            title: "Flowplan",
+            title: "K-Note",
             body: content && job.body && !(await (await lockedNotification())(job)) ? localizedMessage(job.body, locale).slice(0, 300) : (await inboxNotice(job.user_id, job.kind)),
             // A ring (#951): marked as a call, so the app can show a call screen.
             data: { url: notificationUrl(job), notificationId: job.notification_id, ...(approvalId ? { approvalId } : {}), ...(job.subtype === "call_ring" ? ((await ringData(job)) ?? { type: "call" as const }) : {}) },
@@ -490,7 +490,7 @@ export async function flushPushQueue(
             keys: { p256dh: job.p256dh, auth: job.auth },
           },
           JSON.stringify({
-            title: "Flowplan",
+            title: "K-Note",
             body: await inboxNotice(job.user_id, job.kind),
             url: notificationUrl(job),
             tag: `flowplan-${job.notification_id}`,
@@ -554,7 +554,7 @@ async function relayAlert(job: RelayJob, instance: string): Promise<RelayMessage
     ring = await ringData(job);
   const token = openSecret(job.relay_token!, relayTokenAad(job.device_id!));
   const plaintext = plaintextJson({
-    title: "Flowplan",
+    title: "K-Note",
     // Behind a journal PIN not entered: only the general notice.
     body: content && job.body && !(await (await lockedNotification())(job)) ? localizedMessage(job.body, locale).slice(0, 300) : (await inboxNotice(job.user_id, job.kind)),
     url: new URL(notificationUrl(job), `${instance}/`).toString(),
@@ -679,7 +679,7 @@ async function testViaExpo(job: TestJob, sendExpo: ExpoSender, note: string | nu
   try {
     await sendExpo({
       to: job.endpoint.slice(EXPO_ENDPOINT.length),
-      title: "Flowplan",
+      title: "K-Note",
       body: await pushTestText(job.user_id),
       data: { url: PUSH_TEST_URL },
       sound: "default",
@@ -737,7 +737,7 @@ async function flushPushTests(send: Sender, sendExpo: ExpoSender, sendRelay: Rel
         try {
           const token = openSecret(job.relay_token, relayTokenAad(job.device_id));
           const plaintext = plaintextJson({
-            title: "Flowplan",
+            title: "K-Note",
             body: await pushTestText(job.user_id),
             url: new URL(PUSH_TEST_URL, `${relay.instance}/`).toString(),
             id: `test-${job.id}`,
@@ -779,7 +779,7 @@ async function flushPushTests(send: Sender, sendExpo: ExpoSender, sendRelay: Rel
         keys ??= pushKeys();
         await send(
           { endpoint: job.endpoint, keys: { p256dh: job.p256dh, auth: job.auth } },
-          JSON.stringify({ title: "Flowplan", body: await pushTestText(job.user_id), url: PUSH_TEST_URL, tag: "flowplan-test" }),
+          JSON.stringify({ title: "K-Note", body: await pushTestText(job.user_id), url: PUSH_TEST_URL, tag: "flowplan-test" }),
           { ...webPushOptions(keys), TTL: 600 },
         );
         await countPush("web");

@@ -31,7 +31,7 @@ test("the page preview closes when its link opens the page", async ({ page }, in
     ).toString("base64"),
   });
   await page.goto(`/#page=${doc.id}`);
-  const open = page.locator(".document-editor a", { hasText: "Öffnen" }).first();
+  const open = page.locator(`.document-editor a[href="/#page=${board.id}"]`);
   // A quick click, before the delayed preview appears: the preview must not
   // pop up on the next page afterwards.
   await open.hover();

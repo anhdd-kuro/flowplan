@@ -1895,7 +1895,7 @@ export function DocumentBlockControls({
       const name = value?.replace("-background", "") as BlockColorName | undefined;
       return {
         icon: (
-          <span className={`block-menu-color${background ? " background" : ""}`} data-block-color-swatch={name || "default"} aria-hidden>
+          <span className={`block-menu-color inline-grid place-items-center w-fixed-20 h-fixed-20 [font-size:var(--text-fixed-sm)] [font-weight:600] [line-height:1]${background ? " background" : ""}`} data-block-color-swatch={name || "default"} aria-hidden>
             A
           </span>
         ),
@@ -2015,7 +2015,7 @@ export function DocumentBlockControls({
       views.callout = {
         title: t("Hinweistyp", "Callout type"),
         items: CALLOUT_TYPES.map((type) => ({
-          icon: <span className="block-menu-swatch" data-callout={type} aria-hidden />,
+          icon: <span className="block-menu-swatch w-fixed-14 h-fixed-14 rounded-[theme(--spacing-fixed-4)] [background:var(--callout)]" data-callout={type} aria-hidden />,
           label: labels[type],
           checked: calloutType(only.node.attrs.type) === type,
           run: () => setAttribute(only, { type }),
@@ -2030,7 +2030,7 @@ export function DocumentBlockControls({
         title: t("Symbol", "Symbol"),
         items: [
           {
-            icon: icon ? <span className="block-menu-emoji" aria-hidden>{icon}</span> : <Smiley />,
+            icon: icon ? <span className="block-menu-emoji w-fixed-16 text-[length:theme(--spacing-fixed-15)] [line-height:1] text-center" aria-hidden>{icon}</span> : <Smiley />,
             label: icon ? t("Anderes Emoji oder Zeichen …", "Other emoji or character …") : t("Emoji oder Zeichen wählen …", "Choose emoji or character …"),
             run: () => {
               setOwnSymbol(icon || "");
@@ -2051,13 +2051,13 @@ export function DocumentBlockControls({
         title: t("Farbe", "Colour"),
         items: [
           {
-            icon: <span className="block-menu-swatch" data-callout={calloutType(only.node.attrs.type)} aria-hidden />,
+            icon: <span className="block-menu-swatch w-fixed-14 h-fixed-14 rounded-[theme(--spacing-fixed-4)] [background:var(--callout)]" data-callout={calloutType(only.node.attrs.type)} aria-hidden />,
             label: t("Standard", "Default"),
             checked: !color,
             run: () => setAttribute(only, { color: null }),
           },
           ...CALLOUT_COLOR_NAMES.map((name) => ({
-            icon: <span className="block-menu-swatch" style={{ background: CALLOUT_COLORS[name] }} aria-hidden />,
+            icon: <span className="block-menu-swatch w-fixed-14 h-fixed-14 rounded-[theme(--spacing-fixed-4)] [background:var(--callout)]" style={{ background: CALLOUT_COLORS[name] }} aria-hidden />,
             label: colorLabels[name],
             checked: color === name,
             run: () => setAttribute(only, { color: name }),
@@ -2580,7 +2580,7 @@ export function DocumentBlockControls({
     <>
       <div
         ref={surface}
-        className={`block-editor-surface ${editor?.isEditable ? "with-block-handles" : ""}${picking ? " picking-blocks" : ""}${blocks.some((block) => block.rtl) ? " with-rtl-blocks" : ""}`}
+        className={`block-editor-surface relative min-w-[0] ${editor?.isEditable ? "with-block-handles" : ""}${picking ? " picking-blocks" : ""}${blocks.some((block) => block.rtl) ? " with-rtl-blocks" : ""}`}
       >
         {children}
         {editor?.isEditable && (
@@ -2590,7 +2590,7 @@ export function DocumentBlockControls({
             <div
               ref={focusTarget}
               tabIndex={-1}
-              className="block-selection-focus"
+              className="block-selection-focus absolute top-[0] left-[0] w-fixed-1 h-fixed-1 overflow-hidden opacity-[0] [outline:none] pointer-events-none"
               role="group"
               aria-label={
                 !selecting
@@ -2606,7 +2606,7 @@ export function DocumentBlockControls({
             {marked.map((block) => (
               <div
                 key={`picked-${block.pos}`}
-                className={picking ? "document-block-picked" : "document-block-marked"}
+                className={picking ? "document-block-picked [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_color-mix(in_srgb,_var(--blue)_30%,_transparent)]" : "document-block-marked"}
                 style={{ top: block.top - (picking ? 3 : 1), left: block.left - (picking ? 6 : 4), width: block.right - block.left + (picking ? 12 : 8), height: block.height + (picking ? 6 : 2) }}
                 aria-hidden="true"
               />
@@ -2621,7 +2621,7 @@ export function DocumentBlockControls({
                       role="checkbox"
                       aria-checked={on}
                       data-block-pos={block.pos}
-                      className={`document-block-pick${on ? " checked" : ""}`}
+                      className={`document-block-pick pointer-events-auto w-fixed-22 h-fixed-22 m-[theme(--spacing-fixed-3)_theme(--spacing-fixed-1)] p-[0] [display:grid] z-2${on ? " checked" : ""}`}
                       style={{
                         left: block.rtl ? block.right - block.indent + 2 : Math.max(0, block.left + block.indent - 25),
                         top: block.handleTop,
@@ -2736,11 +2736,11 @@ export function DocumentBlockControls({
               // it would draw below the dialog and never show.
               createPortal(<div className="block-select-band" style={band} aria-hidden="true" />, layerHost(surface.current))}
             {drop?.container && (
-              <div className="document-block-drop-container" style={drop.container} aria-hidden="true" />
+              <div className="document-block-drop-container absolute m-[calc(-1_*_theme(--spacing-fixed-2))_calc(-1_*_theme(--spacing-fixed-4))] p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)] box-content rounded-[theme(--spacing-fixed-6)] [background:var(--drop-container)] z-1 pointer-events-none" style={drop.container} aria-hidden="true" />
             )}
             {drop && (
               <div
-                className="document-block-drop"
+                className="document-block-drop absolute h-fixed-4 -mt-fixed-2 rounded-[theme(--spacing-fixed-2)] [background:color-mix(in_srgb,_var(--blue)_55%,_transparent)] z-3 pointer-events-none"
                 style={{ top: drop.top, left: drop.left, width: drop.width, height: drop.height }}
                 aria-hidden="true"
               />
@@ -2749,7 +2749,7 @@ export function DocumentBlockControls({
         )}
       </div>
       {!picking && error && (
-        <p role="status" className="block-action-message">
+        <p role="status" className="block-action-message text-muted-foreground [font-size:var(--text-sm)]">
           {error}
         </p>
       )}
@@ -2812,8 +2812,8 @@ export function DocumentBlockControls({
         editor?.isEditable &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="block-select-bar" role="toolbar" aria-label={t("Ausgewählte Blöcke", "Selected blocks")}>
-            <span className="block-select-count" aria-live="polite">
+          <div className="block-select-bar [position:fixed] z-70 flex items-center max-w-[calc(100vw_-_theme(--spacing-fixed-16))] [background:var(--bg)] [box-shadow:var(--shadow)]" role="toolbar" aria-label={t("Ausgewählte Blöcke", "Selected blocks")}>
+            <span className="block-select-count [font-size:var(--text-sm)] text-muted-foreground whitespace-nowrap overflow-hidden text-ellipsis min-w-[0]" aria-live="polite">
               {error ||
                 (count
                   ? count === 1
@@ -2821,7 +2821,7 @@ export function DocumentBlockControls({
                     : t(`${count} Blöcke`, `${count} blocks`)
                   : t("Kreise antippen zum Auswählen", "Tap the circles to select"))}
             </span>
-            <div className="block-select-actions">
+            <div className="block-select-actions flex gap-[var(--action-gap)]">
               <button type="button" className="icon-button" disabled={!up} aria-label={t("Nach oben", "Move up")} title={t("Nach oben", "Move up")} onClick={() => shift(-1)}>
                 <ArrowUp size={18} />
               </button>

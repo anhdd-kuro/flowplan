@@ -19,6 +19,7 @@
 // In a task's line (#997, peopleFirst): the people come first, the person
 // writing first among them – picking one gives the task to them (#998,
 // modules/screens/ui/editor.tsx).
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useId, useState, type ComponentProps, type ReactNode } from "react";
 import { CalendarBlank, CalendarDots } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -58,8 +59,8 @@ export type MentionChoice =
 export type ReferenceOptionProps = ComponentProps<"button"> & { "data-active": boolean };
 type Item = { key: string; pick: () => void };
 
-const dayFormat = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const dayLabel = (date: string) => dayFormat.format(new Date(`${date}T00:00:00Z`));
+const dayFormat = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "long", "UTC");
+const dayLabel = (date: string) => dayFormat(new Date(`${date}T00:00:00Z`));
 
 // The day of the journal for a "@heute" pick: the server creates today's
 // entry when it is missing and answers with the day's page.
@@ -294,7 +295,7 @@ export function MentionPicker({
                 <button key={p.id} {...option(`page:${p.id}`)}>
                   <PageIcon name={shownPageIcon(p.icon || "", p.kind || "document")} />
                   {p.title}
-                  {alias && <span className="alias-hit"> · {alias}</span>}
+                  {alias && <span className="alias-hit text-secondary-text [font-weight:400]"> · {alias}</span>}
                 </button>
               ))}
             </div>
@@ -402,7 +403,7 @@ function RecordReferences({
           <PageIcon name={shownPageIcon(hit.icon, "record")} />
           <span>
             {hit.title || t("Ohne Titel", "Untitled")}
-            {hit.alias && <span className="alias-hit"> · {hit.alias}</span>}
+            {hit.alias && <span className="alias-hit text-secondary-text [font-weight:400]"> · {hit.alias}</span>}
             {hit.pageTitle && <small className="muted"> · {hit.pageTitle}</small>}
           </span>
         </button>

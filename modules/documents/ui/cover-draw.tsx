@@ -60,12 +60,12 @@ export default function CoverDraw({
       }}
     >
       <InkToolbar editor={ink} label={t("Zeichenwerkzeuge", "Drawing tools")} page={COVER_DRAWING_PAGE} />
-      <div className="cover-draw-surface">
+      <div className="cover-draw-surface relative w-full aspect-3/1 overflow-hidden [background:#ffffff] touch-none [line-height:0]">
         <InkLayer page={COVER_DRAWING_PAGE} size={SIZE} editor={ink} editing label={t("Cover-Zeichnung", "Cover drawing")} />
       </div>
       <p className="muted cover-draw-hint">{t("Gezeichnet wird auf weißem Grund; den Ausschnitt wählst du danach wie bei jedem Coverbild.", "You draw on white; choose the crop afterwards as for any cover image.")}</p>
       {error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere">
           {error}
         </p>
       )}

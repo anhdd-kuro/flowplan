@@ -25,44 +25,16 @@
   display: none;
 }
 .pdf-inline {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  box-sizing: border-box;
-  width: 100%;
-  padding: 8px 12px 8px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface);
-  color: var(--text);
-  line-height: 1.4;
 }
 .pdf-block.is-selected .pdf-inline {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-.pdf-inline-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-}
 .pdf-inline-icon {
   flex-shrink: 0;
   color: #d92d20;
-}
-.pdf-inline-name {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 550;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pdf-inline-size {
-  flex-shrink: 0;
-  color: var(--muted);
-  font-size: 12px;
 }
 .pdf-inline-open,
 .pdf-inline-nav button {
@@ -73,13 +45,10 @@
   height: 32px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--muted);
   cursor: pointer;
-}
-.pdf-inline-open {
-  margin-left: auto;
 }
 .pdf-inline-open:hover,
 .pdf-inline-nav button:hover:not(:disabled) {
@@ -95,11 +64,8 @@
   cursor: default;
 }
 .pdf-inline-page {
-  display: flex;
-  justify-content: center;
-  padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   cursor: zoom-in;
 }
@@ -113,28 +79,6 @@
 }
 .pdf-inline-canvas {
   display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 75vh;
-  border-radius: 6px;
-  background: #fff;
-  box-shadow: 0 1px 3px #0000001f;
-}
-.pdf-inline-nav {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 32px;
-  color: var(--muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.pdf-inline-failed {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
 }
 @media (pointer: coarse) {
   .pdf-inline-open,

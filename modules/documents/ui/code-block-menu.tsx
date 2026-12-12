@@ -137,11 +137,11 @@ export function CodeBlockMenu({
               }
             }}
           >
-            <label className="code-option-check">
+            <label className="code-option-check flex flex-row items-center gap-fixed-8 m-[0] [font-weight:400]">
               <input type="checkbox" checked={numbered} onChange={(e) => onChange({ lineNumbers: e.target.checked })} />
               {t("Zeilennummern", "Line numbers")}
             </label>
-            <label className="code-option-field">
+            <label className="code-option-field [display:grid] gap-fixed-4 m-[0] [font-weight:400]">
               <span>{t("Erste Zeilennummer", "First line number")}</span>
               <input
                 type="number"
@@ -154,7 +154,7 @@ export function CodeBlockMenu({
                 onKeyDown={enter(saveStart)}
               />
             </label>
-            <label className="code-option-field">
+            <label className="code-option-field [display:grid] gap-fixed-4 m-[0] [font-weight:400]">
               <span>{t("Zeilen hervorheben", "Highlight lines")}</span>
               <input
                 type="text"
@@ -169,11 +169,11 @@ export function CodeBlockMenu({
               />
             </label>
             <hr />
-            <label className="code-option-check">
+            <label className="code-option-check flex flex-row items-center gap-fixed-8 m-[0] [font-weight:400]">
               <input type="checkbox" checked={collapsed} disabled={!collapsible} onChange={(e) => onChange({ collapsed: e.target.checked })} />
               {t("Eingeklappt", "Collapsed")}
             </label>
-            <label className="code-option-field">
+            <label className="code-option-field [display:grid] gap-fixed-4 m-[0] [font-weight:400]">
               <span>{t("Höhe eingeklappt", "Collapsed height")}</span>
               <select value={collapsedLines(attrs.collapsedLines)} onChange={(e) => onChange({ collapsedLines: Number(e.target.value) })}>
                 {COLLAPSED_LINE_CHOICES.map((n) => (

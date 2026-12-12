@@ -15,6 +15,15 @@ async function databaseSearch(page: Page) {
     await page.locator("button.toolbar-chip", { hasText: "Suchen" }).first().click();
   return field;
 }
+async function dateFields(dialog: Locator) {
+  // DatePart puts a visual date inside the label. getByLabel reads that
+  // aria-hidden text too, so check the exact accessible names separately.
+  const start = dialog.getByLabel(/^Beginn/);
+  const end = dialog.getByLabel(/^Ende/);
+  await expect(start).toHaveAccessibleName("Beginn");
+  await expect(end).toHaveAccessibleName("Ende");
+  return { start, end };
+}
 async function fixture(page: Page, name: string) {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -249,8 +258,9 @@ test("timeline scales persist, mouse and touch shift and resize ranges, keyboard
       name: "Zeitraum bearbeiten",
       exact: true,
     });
-    await dialog.getByLabel("Beginn", { exact: true }).fill("2026-09-21");
-    await dialog.getByLabel("Ende", { exact: true }).fill("2026-09-24");
+    const { start, end } = await dateFields(dialog);
+    await start.fill("2026-09-21");
+    await end.fill("2026-09-24");
     await dialog
       .getByRole("button", { name: "Zeitraum speichern", exact: true })
       .click();
@@ -434,8 +444,9 @@ test("timeline conflicts retain date drafts, remote changes cancel active gestur
       name: "Zeitraum bearbeiten",
       exact: true,
     });
-    await dialog.getByLabel("Beginn", { exact: true }).fill("2026-09-27");
-    await dialog.getByLabel("Ende", { exact: true }).fill("2026-09-29");
+    const { start, end } = await dateFields(dialog);
+    await start.fill("2026-09-27");
+    await end.fill("2026-09-29");
     const row = (await f.read()).rows.find((r: any) => r.id === f.a.id);
     await f.command({
       action: "row.update",
@@ -450,12 +461,8 @@ test("timeline conflicts retain date drafts, remote changes cancel active gestur
     await expect(dialog.getByRole("alert")).toContainText(
       "inzwischen geändert",
     );
-    await expect(dialog.getByLabel("Beginn", { exact: true })).toHaveValue(
-      "2026-09-27",
-    );
-    await expect(dialog.getByLabel("Ende", { exact: true })).toHaveValue(
-      "2026-09-29",
-    );
+    await expect(start).toHaveValue("2026-09-27");
+    await expect(end).toHaveValue("2026-09-29");
     await dialog
       .getByRole("button", { name: "Abbrechen", exact: true })
       .click();
@@ -551,8 +558,9 @@ test("linked timelines keep independent zoom and update source dates while calen
       name: "Zeitraum bearbeiten",
       exact: true,
     });
-    await dialog.getByLabel("Beginn", { exact: true }).fill("2026-09-23");
-    await dialog.getByLabel("Ende", { exact: true }).fill("2026-09-25");
+    const { start, end } = await dateFields(dialog);
+    await start.fill("2026-09-23");
+    await end.fill("2026-09-25");
     await dialog
       .getByRole("button", { name: "Zeitraum speichern", exact: true })
       .click();

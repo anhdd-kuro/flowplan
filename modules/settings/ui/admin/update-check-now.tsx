@@ -27,7 +27,7 @@ export default function UpdateCheckNow({ checkedAt }: { checkedAt: number | null
         !result.reached
           ? t("GitHub war nicht erreichbar – es bleibt beim letzten bekannten Stand.", "GitHub could not be reached – the last known state stays.")
           : result.update
-            ? t(`Flowplan ${result.update.latest} ist verfügbar.`, `Flowplan ${result.update.latest} is available.`)
+            ? t(`K-Note ${result.update.latest} ist verfügbar.`, `K-Note ${result.update.latest} is available.`)
             : t("Du hast die neueste Version.", "You have the latest version."),
       );
     } catch (e) {

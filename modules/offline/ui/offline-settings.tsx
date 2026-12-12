@@ -298,8 +298,8 @@ export function OfflineSettings({
             <SettingRow
               label={t("In der App", "In the app")}
               description={t(
-                "Diese Version der Flowplan-App für iPhone und iPad kann Inhalte noch nicht offline speichern. Aktualisiere die App, um Seiten und Datenbanken auch ohne Verbindung zu öffnen.",
-                "This version of the Flowplan app for iPhone and iPad cannot store content offline yet. Update the app to open pages and databases without a connection.",
+                "Diese Version der K-Note-App für iPhone und iPad kann Inhalte noch nicht offline speichern. Aktualisiere die App, um Seiten und Datenbanken auch ohne Verbindung zu öffnen.",
+                "This version of the K-Note app for iPhone and iPad cannot store content offline yet. Update the app to open pages and databases without a connection.",
               )}
             >
               <StatusBadge tone="off">
@@ -355,8 +355,8 @@ export function OfflineSettings({
                   {inApp && (
                     <span className="block" data-testid="offline-in-app">
                       {t(
-                        "In der Flowplan-App gespeichert: Ohne Verbindung öffnet die App diese Kopie, Änderungen werden danach abgeglichen.",
-                        "Stored in the Flowplan app: without a connection the app opens this copy, changes are synced afterwards.",
+                        "In der K-Note-App gespeichert: Ohne Verbindung öffnet die App diese Kopie, Änderungen werden danach abgeglichen.",
+                        "Stored in the K-Note app: without a connection the app opens this copy, changes are synced afterwards.",
                       )}
                     </span>
                   )}
@@ -558,8 +558,8 @@ export function OfflineSettings({
           id="apps"
           title={t("Apps", "Apps")}
           description={t(
-            "Flowplan auf weiteren Geräten – angemeldet bei derselben Instanz.",
-            "Flowplan on more devices – signed in to the same instance.",
+            "K-Note auf weiteren Geräten – angemeldet bei derselben Instanz.",
+            "K-Note on more devices – signed in to the same instance.",
           )}
         >
           <SettingRow

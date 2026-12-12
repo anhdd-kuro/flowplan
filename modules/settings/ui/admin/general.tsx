@@ -11,7 +11,7 @@
 //   Einstellungsdatei  the instance settings file (#447)
 // The version strip, the HTTPS note and a newer release stay above the tabs.
 import { formatDateTime } from "@/modules/ui/clock";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { LockSimpleOpen } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -31,6 +31,23 @@ import UpdateHintCard from "./update-hint";
 import UpdateCheckNow from "./update-check-now";
 import { SECTION_TABS } from "@/modules/settings/settings-tabs";
 import { SettingsTabs } from "../settings-tabs";
+
+function DisplayTimeZone({ stored }: { stored: string | null }) {
+  const t = useT();
+  const options = useMemo(() => {
+    const zones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+    if (stored) zones.add(stored);
+    return Array.from(zones, (value) => ({ value, label: value.replaceAll("_", " ") }));
+  }, [stored]);
+  return (
+    <InstanceSelect
+      field="displayTimeZone"
+      label={t("Zeitzone für die Anzeige", "Display time zone")}
+      standard={t("Zeitzone des Geräts", "Device time zone")}
+      options={options}
+    />
+  );
+}
 
 export default function GeneralSection() {
   const t = useT();
@@ -69,7 +86,7 @@ export default function GeneralSection() {
           <span>
             <strong>{t("Diese Instanz läuft ohne HTTPS.", "This instance runs without HTTPS.")}</strong> {plainHttpText}
           </span>
-          <span className="admin-update-links">
+          <span className="admin-update-links flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)] ml-auto">
             <a href={httpsDocsUrl(locale)} target="_blank" rel="noreferrer">
               {t("So richtest du HTTPS ein", "How to set up HTTPS")}
             </a>
@@ -124,8 +141,9 @@ export default function GeneralSection() {
                   maxLength={60}
                   label={t("Name der Instanz", "Instance name")}
                   description={t("Erscheint bei der Anmeldung und im Browser-Tab.", "Shown when signing in and in the browser tab.")}
-                  placeholder={t("z. B. Flowplan der Muster GmbH", "e.g. Flowplan of Example Ltd")}
+                  placeholder={t("z. B. K-Note der Muster GmbH", "e.g. K-Note of Example Ltd")}
                 />
+                <DisplayTimeZone stored={data.settings.displayTimeZone} />
                 <InstanceSwitch
                   field="publicDemo"
                   label={t("Öffentliche Demo", "Public demo")}
@@ -141,7 +159,7 @@ export default function GeneralSection() {
                   description={build?.builtAt ? t(`Gebaut am ${formatDateTime(new Date(build.builtAt), LOCALE_TAG)}`, `Built on ${formatDateTime(new Date(build.builtAt), LOCALE_TAG)}`) : undefined}
                 >
                   {build && (
-                    <span className="admin-build">
+                    <span className="admin-build flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] ml-auto text-secondary-text [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">
                       {build.version && <strong>v{build.version}</strong>}
                       {build.commit ? (
                         <a href={`${build.repository}/commit/${build.commit}`} target="_blank" rel="noreferrer" title={t(`Commit ${build.commit} auf GitHub ansehen`, `View commit ${build.commit} on GitHub`)}>
@@ -186,8 +204,8 @@ export default function GeneralSection() {
                   field="updateNotesDefault"
                   label={t("Neuigkeiten nach Updates für neue Konten", "What’s new after updates for new accounts")}
                   description={t(
-                    "Ob neue Konten nach einem Update einmal „Neu in Flowplan“ sehen. Jede Person kann es unter Darstellung & Sprache ändern, pro Person legst du es unter Benutzer fest; bestehende Konten behalten ihre Einstellung, Konten auf „Instanz-Standard“ folgen dieser hier.",
-                    "Whether new accounts see “New in Flowplan” once after an update. Everyone can change it under Appearance & language, and you set it per person under Users; existing accounts keep their setting, accounts on “Instance default” follow this one.",
+                    "Ob neue Konten nach einem Update einmal „Neu in K-Note“ sehen. Jede Person kann es unter Darstellung & Sprache ändern, pro Person legst du es unter Benutzer fest; bestehende Konten behalten ihre Einstellung, Konten auf „Instanz-Standard“ folgen dieser hier.",
+                    "Whether new accounts see “New in K-Note” once after an update. Everyone can change it under Appearance & language, and you set it per person under Users; existing accounts keep their setting, accounts on “Instance default” follow this one.",
                   )}
                   options={[
                     { value: "all", label: t("Alle anzeigen", "Show all") },

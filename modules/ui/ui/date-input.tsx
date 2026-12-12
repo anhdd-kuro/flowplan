@@ -1,6 +1,7 @@
 "use client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "./select";
+import { DatePart } from "./date-part";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -183,7 +184,7 @@ export default function DateInput({
           void save();
       }}
     >
-      <input
+      <DatePart
         ref={input}
         aria-label={name}
         type="date"
@@ -201,7 +202,7 @@ export default function DateInput({
         }}
       />
       {timed && (
-        <input
+        <DatePart
           ref={timeInput}
           className="date-time"
           aria-label={t(`${name}: Uhrzeit`, `${name}: Time`)}
@@ -216,11 +217,11 @@ export default function DateInput({
         />
       )}
       {!disabled && (
-        <span className="date-actions">
+        <span className="date-actions flex flex-wrap gap-fixed-6">
           {offerNow && allowTime && (
             <button
               type="button"
-              className="date-clear date-now"
+              className="date-clear self-start w-[fit-content] date-now"
               aria-label={t(`Jetzt: ${name}`, `Now: ${name}`)}
               title={t("Heutiges Datum und aktuelle Uhrzeit einsetzen", "Fill in today's date and the current time")}
               onClick={(e) => {
@@ -235,7 +236,7 @@ export default function DateInput({
           {draft && (
             <button
               type="button"
-              className="date-clear"
+              className="date-clear self-start w-[fit-content]"
               // The accessible name starts with the visible text (WCAG 2.5.3).
               aria-label={t(`Datum entfernen: ${name}`, `Remove date: ${name}`)}
               title={t("Datum entfernen", "Remove date")}
@@ -256,7 +257,7 @@ export default function DateInput({
           {(allowTime || timed || isTimed(value)) && (
             <button
               type="button"
-              className={`date-clear date-time-toggle${timed ? "" : " date-time-add"}`}
+              className={`date-clear self-start w-[fit-content] date-time-toggle gap-fixed-3${timed ? "" : " date-time-add"}`}
               aria-label={
                 timed
                   ? t(`Uhrzeit entfernen: ${name}`, `Remove time: ${name}`)

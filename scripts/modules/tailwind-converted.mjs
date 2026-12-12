@@ -16,7 +16,7 @@
 // to leave the entry's folder.
 //
 // - the @source folders and the lint folders are the same set;
-// - a CSS entry's code targets (`to` that is not CSS) lie in converted folders;
+// - a CSS entry's code targets (`to` that is not CSS) lie in converted folders or prove an inline utility migration;
 // - no style sheet has a rule using a class prefix a CSS entry lists, except
 //   the entry's own CSS targets: an upstream rule that merged cleanly would
 //   otherwise style converted markup again, unnoticed;
@@ -28,8 +28,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+import { parse } from "@babel/parser";
+import { compile } from "tailwindcss";
 import postcss from "postcss";
-import { cssRulesOf, isCssEntry } from "../../.claude/skills/sync-upstream/css-rules.mjs";
+import { classesOf, cssRulesOf, isCssEntry } from "../../.claude/skills/sync-upstream/css-rules.mjs";
 
 export const TAILWIND_CSS = "modules/ui/ui/tailwind.css";
 export const OXLINTRC = ".oxlintrc.json";
@@ -194,11 +197,90 @@ export function ignoredConverted(patterns, folders, files) {
   return out;
 }
 
-// CSS entries whose code targets lie outside every converted folder.
-export function strayTargets(rewrites, folders) {
-  return rewrites.filter(isCssEntry).flatMap((r) =>
-    [r.to].flat().filter((to) => !/\.css$/.test(to) && !folders.some((f) => inside(to, f))).map((to) => `${REWRITES}: ${r.from} → ${to} is not in a converted folder (${folders.join(", ") || "none"})`),
-  );
+// Partly converted files are outside @source. Count both scanned and inline
+// utilities emitted by Tailwind, never a class defined in the legacy layer.
+export async function emittedClasses(entry, base) {
+  const compiler = await compile(entry, {
+    base,
+    async loadStylesheet(id, dir) {
+      const file = id.startsWith("tailwindcss/") ? path.resolve("node_modules", id) : path.resolve(dir, id);
+      return { path: file, base: path.dirname(file), content: readFileSync(file, "utf8") };
+    },
+  });
+  const emitted = new Set();
+  const { Scanner } = createRequire(import.meta.resolve("@tailwindcss/postcss"))("@tailwindcss/oxide");
+  const scanner = new Scanner({ sources: compiler.sources });
+  postcss.parse(compiler.build(scanner.scan())).walkAtRules("layer", (layer) => {
+    if (layer.params === "utilities") layer.walkRules((rule) => {
+      for (const name of classesOf(rule.selector)) emitted.add(name);
+    });
+  });
+  return emitted;
+}
+
+// Require the exact hook and a utility in the same static className fragment.
+// Comments, another element and the other branch of a conditional cannot prove it.
+function migratedHooks(text, emitted) {
+  const hooks = new Set();
+  function fragment(value) {
+    const tokens = value.split(/\s+/);
+    for (const token of tokens)
+      if (tokens.some((other) => other !== token && emitted.has(other))) hooks.add(token);
+  }
+  function inspect(node) {
+    if (!node) return;
+    switch (node.type) {
+      case "StringLiteral": return fragment(node.value);
+      case "JSXExpressionContainer": return inspect(node.expression);
+      case "ConditionalExpression": inspect(node.consequent); return inspect(node.alternate);
+      case "LogicalExpression": if (node.operator === "&&") inspect(node.right); return;
+      case "CallExpression":
+        if (["cn", "clsx", "classNames"].includes(node.callee.name)) node.arguments.forEach(inspect);
+        return;
+      case "TemplateLiteral":
+        node.quasis.forEach((q, i) => {
+          const text = q.value.cooked ?? q.value.raw;
+          fragment(text);
+          const next = node.expressions[i];
+          if (/\s$/.test(text) && next?.type === "CallExpression" && next.callee.name === "cn"
+            && next.arguments[0]?.type === "StringLiteral") fragment(text + next.arguments[0].value);
+        });
+        node.expressions.forEach(inspect);
+    }
+  }
+  function visit(node) {
+    if (!node?.type) return;
+    if (node.type === "JSXAttribute" && node.name.name === "className") inspect(node.value);
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) child.forEach(visit);
+      else if (child?.type) visit(child);
+    }
+  }
+  visit(parse(text, { sourceType: "module", plugins: ["typescript", "jsx"] }).program);
+  return hooks;
+}
+
+/** @param {(file: string) => string | undefined} readTarget */
+export function strayTargets(rewrites, folders, readTarget = () => undefined, emitted = new Set()) {
+  const hooks = new Map();
+  const problems = [];
+  for (const r of rewrites.filter(isCssEntry)) {
+    const targets = [r.to].flat();
+    const granular = r.inlineUtilities === true && r.names?.length === 1 && /^\.[\w-]+$/.test(r.names[0])
+      && !r.prefixes && !r.classes && !r.selectors && targets.length
+      && targets.every((to) => /^(?:modules|app)\/[\w/-]+\.tsx$/.test(to));
+    if (r.inlineUtilities && !granular) problems.push(`${REWRITES}: invalid inline utility mapping for ${r.from}`);
+    for (const to of targets) {
+      if (granular) {
+        if (!hooks.has(to)) hooks.set(to, migratedHooks(readTarget(to) ?? "", emitted));
+        if (!hooks.get(to).has(r.names[0].slice(1)))
+          problems.push(`${REWRITES}: ${r.from} ${r.names[0]} → ${to} needs the hook and an emitted utility together in className`);
+      } else if (!/\.css$/.test(to) && !folders.some((f) => inside(to, f))) {
+        problems.push(`${REWRITES}: ${r.from} → ${to} is not in a converted folder (${folders.join(", ") || "none"})`);
+      }
+    }
+  }
+  return problems;
 }
 
 // Rules in [{ path, text }] using a converted class prefix, outside the entry's own CSS targets.
@@ -248,7 +330,7 @@ export function keyViolations(sheets, rewrites) {
 }
 
 // Every check on the checkout at `root`.
-export function checkRepo(root = process.cwd()) {
+export async function checkRepo(root = process.cwd()) {
   const read = (p) => readFileSync(path.join(root, p), "utf8");
   const sources = existsSync(path.join(root, TAILWIND_CSS)) ? sourceFolders(read(TAILWIND_CSS), TAILWIND_CSS) : [];
   const oxlint = parseJsonc(read(OXLINTRC));
@@ -263,7 +345,9 @@ export function checkRepo(root = process.cwd()) {
   const missing = (a, b) => a.filter((f) => !b.includes(f));
   for (const f of missing(sources, lint.folders)) problems.push(`${f}: in @source of ${TAILWIND_CSS}, but no ${OXLINTRC} override turns the shadcn/* rules on for "${f}/**"`);
   for (const f of missing(lint.folders, sources)) problems.push(`${f}: linted as converted in ${OXLINTRC}, but not an @source of ${TAILWIND_CSS}`);
-  problems.push(...strayTargets(rewrites, sources));
+  const emitted = rewrites.some((r) => r.inlineUtilities) && existsSync(path.join(root, TAILWIND_CSS))
+    ? await emittedClasses(read(TAILWIND_CSS), path.dirname(path.resolve(root, TAILWIND_CSS))) : new Set();
+  problems.push(...strayTargets(rewrites, sources, (file) => existsSync(path.join(root, file)) ? read(file) : undefined, emitted));
   const files = execFileSync("git", ["ls-files", "-z", "--", "*.css"], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean);
   const sheets = files.filter((f) => existsSync(path.join(root, f))).map((f) => ({ path: f, text: read(f) }));
   problems.push(...prefixViolations(sheets, rewrites), ...keyViolations(sheets, rewrites));

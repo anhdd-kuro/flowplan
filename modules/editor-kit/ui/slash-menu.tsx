@@ -192,8 +192,10 @@ export function SlashMenu({
     // (The opening animation moves it a few pixels itself.)
     if (Math.abs(shift) > 12) el.style.top = `${place.top - shift}px`;
   });
+  const left = Math.max(8, Math.min(anchor.left, window.innerWidth - 328));
   const style: React.CSSProperties = {
-    left: Math.max(8, Math.min(anchor.left, window.innerWidth - 328)),
+    left,
+    maxWidth: `calc(100% - ${left + 8}px)`,
     top: place?.top ?? anchor.bottom + 6,
     // Measured and placed before the first paint (the layout effects
     // above); not hidden meanwhile – its search field takes the focus.
@@ -221,7 +223,7 @@ export function SlashMenu({
       {search !== undefined && (
         <input
           autoFocus={focusSearch}
-          className="mx-2 mt-2 mb-0 rounded-[0.5rem] border border-border bg-surface px-2.5 py-1.75 text-md"
+          className="mx-2 mt-2 mb-0 rounded-control border border-border bg-surface px-2.5 py-1.75 text-md"
           role="combobox"
           aria-label={t("Block suchen", "Search block")}
           aria-controls={`${id}-list`}
@@ -236,7 +238,7 @@ export function SlashMenu({
       )}
       {parent && (
         <div className="display-grid grid-cols-[auto_1.5rem_1fr] items-center gap-x-2 border-b border-b-border bg-surface px-2.5 pt-2 pb-1.5">
-          <button type="button" className="display-grid h-6 w-6 place-items-center rounded-[0.375rem] text-secondary-text hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground" onClick={onBack} aria-label={t("Zurück zu allen Blöcken", "Back to all blocks")}>
+          <button type="button" className="display-grid h-6 w-6 place-items-center rounded-control text-secondary-text hover:bg-hover hover:text-foreground focus-visible:bg-hover focus-visible:text-foreground" onClick={onBack} aria-label={t("Zurück zu allen Blöcken", "Back to all blocks")}>
             <CaretLeft size={14} aria-hidden />
           </button>
           <span className="display-grid place-items-center text-secondary-text">
@@ -270,7 +272,7 @@ export function SlashMenu({
                     <button
                       key={`${section.group}:${item.id}`}
                       type="button"
-                      className="group display-grid w-full grid-cols-[2.125rem_1fr_auto] items-center gap-2.5 rounded-[0.5rem] px-2 py-1.5 text-left data-[active=true]:[background:var(--hover)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                      className="group display-grid w-full grid-cols-[2.125rem_1fr_auto] items-center gap-2.5 rounded-control px-2 py-1.5 text-left data-[active=true]:[background:var(--hover)] aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                       role="option"
                       id={`${id}-option-${current}`}
                       data-index={current}

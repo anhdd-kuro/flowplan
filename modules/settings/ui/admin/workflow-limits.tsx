@@ -111,7 +111,7 @@ export function WorkflowLimits() {
                       `Left on by the update to 0.10.0 because ${data.mailMigration.workflows.length} active workflows send e-mail to addresses from placeholders. Check them and switch it off if it is not needed – this note goes away once you decide here.`,
                     )}
               </span>
-              <span className="admin-update-links">
+              <span className="admin-update-links flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)] ml-auto">
                 {data.mailMigration.workflows.map((w) => (
                   <a key={w.pageId} href={`/#page=${w.pageId}`}>
                     {w.title || t("Ohne Titel", "Untitled")}

@@ -244,8 +244,8 @@ export function MovePageDialog({
             </Select>
           </label>
         )}
-        <div className="move-page-target">
-          <span className="move-page-label" aria-hidden="true">
+        <div className="move-page-target [display:grid] gap-fixed-6 min-w-[0]">
+          <span className="move-page-label [font-size:var(--text-md)] [font-weight:500]" aria-hidden="true">
             {t("Ziel", "Destination")}
           </span>
           <MoveTargetPicker

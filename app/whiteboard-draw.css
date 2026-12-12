@@ -59,7 +59,7 @@
   align-items: center;
   gap: 8px;
   color: var(--secondary);
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 :is(.wb-own-color-menu, .wb-own-color-panel) .color-picker-area {
   height: 120px;
@@ -72,7 +72,7 @@
   background: var(--swatch);
 }
 :is(.wb-own-color-menu, .wb-own-color-panel) .color-picker-recent-label {
-  font-size: 11px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
@@ -116,7 +116,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -133,7 +133,7 @@
   align-items: center;
   height: 100%;
   padding: 0 12px;
-  font-size: 12px;
+  font-size: var(--text-sm);
   color: #868e96;
   white-space: nowrap;
   overflow: hidden;

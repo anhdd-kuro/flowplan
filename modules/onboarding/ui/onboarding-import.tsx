@@ -17,7 +17,7 @@ export function SourcePicker({ value, disabled, onChange }: { value: OnboardingS
   const t = useT();
   const options: { id: OnboardingSource; name: string }[] = [...MIGRATION_SOURCES.map((s) => ({ id: s.id, name: s.name })), { id: "fresh", name: t("Neu anfangen", "Start fresh") }];
   return (
-    <div className="onboarding-sources" role="radiogroup" aria-label={t("Woher kommst du?", "Where are you coming from?")}>
+    <div className="onboarding-sources [display:grid] gap-fixed-8 mt-fixed-14" role="radiogroup" aria-label={t("Woher kommst du?", "Where are you coming from?")}>
       {options.map((o) => (
         <label key={o.id} className="onboarding-source" data-active={value === o.id || undefined} data-fresh={o.id === "fresh" || undefined}>
           <input type="radio" name="onboarding-source" value={o.id} checked={value === o.id} disabled={disabled} onChange={() => onChange(o.id)} />
@@ -107,24 +107,24 @@ export function ImportPanel({
   const busy = !!progress;
   const done = imported?.source === source.id ? imported : null;
   return (
-    <section className="onboarding-guide" aria-labelledby="onboarding-guide-title">
+    <section className="onboarding-guide mt-fixed-16 p-[theme(--spacing-fixed-16)_theme(--spacing-fixed-18)] [background:var(--surface)]" aria-labelledby="onboarding-guide-title">
       <h3 id="onboarding-guide-title">
         {source.route.kind === "bookstack"
           ? t(`So holst du deine Inhalte aus ${source.name}`, `How to bring your content from ${source.name}`)
           : t(`So kommst du an deinen Export aus ${source.name}`, `How to get your export from ${source.name}`)}
       </h3>
-      <ol className="onboarding-guide-steps">
+      <ol className="onboarding-guide-steps [display:grid] gap-fixed-6 m-[0_0_theme(--spacing-fixed-10)] pl-fixed-22 [line-height:1.5]">
         {source.steps.map((step) => (
           <li key={step.en}>{t(step.de, step.en)}</li>
         ))}
       </ol>
-      <p className="onboarding-guide-file">
+      <p className="onboarding-guide-file flex gap-fixed-6 items-baseline m-[0_0_theme(--spacing-fixed-12)] text-secondary-text [font-size:var(--text-md)]">
         <ArrowRight size={15} aria-hidden /> <span>{t(source.file.de, source.file.en)}</span>
       </p>
       {canWrite && space && source.route.kind === "bookstack" ? (
         <ImportBookStack workspaceId={workspaceId} spaceId={space.id} canWrite={canWrite} busy={busy} wait={waitJob} onImported={bookStackDone} onError={setError} />
       ) : canWrite && space ? (
-        <div className="onboarding-import-row">
+        <div className="onboarding-import-row flex flex-wrap items-center gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)]">
           <button type="button" className="button primary" disabled={busy} onClick={() => input.current?.click()}>
             <UploadSimple size={16} aria-hidden /> {done ? t("Weitere Datei importieren", "Import another file") : t("Datei auswählen und importieren", "Choose file and import")}
           </button>
@@ -146,7 +146,7 @@ export function ImportPanel({
         <p className="muted">{t("Importieren dürfen nur Mitglieder mit Bearbeitungsrechten. Du kannst diesen Schritt überspringen.", "Only members who may edit can import. You can skip this step.")}</p>
       )}
       {progress && (
-        <div className="import-sources-progress" role="status">
+        <div className="import-sources-progress flex items-center gap-fixed-10 text-muted-foreground" role="status">
           <progress max={1} value={progress.share ?? undefined} />
           <span>
             {progress.phase === "upload"
@@ -169,7 +169,7 @@ export function ImportPanel({
         </p>
       )}
       {error && (
-        <p className="onboarding-import-error" role="alert">
+        <p className="onboarding-import-error text-danger" role="alert">
           <WarningCircle size={18} aria-hidden /> <span>{error}</span>
         </p>
       )}
@@ -189,16 +189,16 @@ export function TermsTable({ source }: { source: Exclude<OnboardingSource, "fres
   const label = { same: t("gleich", "the same"), similar: t("ähnlich", "similar"), none: t("keine Entsprechung", "no counterpart") };
   return (
     <>
-      <div className="onboarding-terms-wrap">
+      <div className="onboarding-terms-wrap max-h-[min(46vh,_theme(--spacing-fixed-420))] overflow-auto mt-fixed-12">
         <table className="onboarding-terms">
-          <caption className="sr-only">{t(`Begriffe aus ${tool.name} und in Flowplan`, `Terms in ${tool.name} and in Flowplan`)}</caption>
+          <caption className="sr-only">{t(`Begriffe aus ${tool.name} und in K-Note`, `Terms in ${tool.name} and in K-Note`)}</caption>
           <thead>
             <tr>
               <th scope="col">{tool.name}</th>
               <th scope="col">
                 <span className="sr-only">{t("Entspricht", "Matches")}</span>
               </th>
-              <th scope="col">Flowplan</th>
+              <th scope="col">K-Note</th>
             </tr>
           </thead>
           <tbody>
@@ -207,7 +207,7 @@ export function TermsTable({ source }: { source: Exclude<OnboardingSource, "fres
               return (
                 <tr key={entry.theirs} data-match={entry.match}>
                   <th scope="row">{entry.theirs}</th>
-                  <td className="onboarding-terms-mark">
+                  <td className="onboarding-terms-mark w-fixed-22">
                     <Mark size={14} aria-hidden />
                     <span className="sr-only">{label[entry.match]}</span>
                   </td>
@@ -221,7 +221,7 @@ export function TermsTable({ source }: { source: Exclude<OnboardingSource, "fres
           </tbody>
         </table>
       </div>
-      <ul className="onboarding-habits">
+      <ul className="onboarding-habits [display:grid] gap-fixed-4 m-[theme(--spacing-fixed-12)_0_0] pl-fixed-20 text-secondary-text [font-size:var(--text-md)]">
         {SHARED_HABITS.map((habit) => (
           <li key={habit.en}>{t(habit.de, habit.en)}</li>
         ))}

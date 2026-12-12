@@ -13,7 +13,7 @@ async function command(page: Page, data: Record<string, unknown>) {
 }
 const fontSize = (el: Locator) => el.evaluate((node) => parseFloat(getComputedStyle(node).fontSize));
 async function dismissWelcome(page: Page) {
-  const welcome = page.getByRole("dialog", { name: /Willkommen bei Flowplan/ });
+  const welcome = page.getByRole("dialog", { name: /Willkommen bei K-Note/ });
   if (await welcome.isVisible().catch(() => false)) await page.keyboard.press("Escape");
 }
 // The size of an item of the page's actions menu, closed again afterwards.
@@ -52,7 +52,7 @@ test("Sehr groß enlarges the document text but not the menus, and survives a re
   const paragraph = editor.locator("p", { hasText: "Gut lesbarer Text" });
   await expect(paragraph).toBeVisible();
   const before = { text: await fontSize(paragraph), menu: await menuSize(page) };
-  expect(before.text).toBe(info.project.name === "mobile" ? 16 : 15);
+  expect(before.text).toBe(16);
   await expect(page.locator("style[data-text-size]")).toHaveCount(0);
 
   // "Sehr groß" in the settings: saved for the person.

@@ -4,10 +4,10 @@
 // an S3 bucket or SFTP server, with the key when it is encrypted. Only
 // offered while the instance has no account; the setup link's token (when
 // FLOWPLAN_SETUP_TOKEN is set) goes along with every request.
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle, CloudArrowDown, ShieldCheck, SpinnerGap, UploadSimple } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { RestoreProgress, RestoreResult } from "@/modules/shared/restore-types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
@@ -22,13 +22,13 @@ type Source = "file" | "s3" | "sftp";
 // rule of app/globals.css matched the old class name (`-tabs`).
 const ROOT = "setup-restore display-grid gap-3.5 text-left";
 const DONE = "flex items-center gap-2 font-semibold text-foreground!";
-const TABS = "no-select flex gap-1 p-0.75 border border-border rounded-md bg-surface";
-const TAB = "flex-1 py-1.75 px-2.5 border-none rounded-[0.5rem] text-secondary-text font-tab cursor-pointer";
+const TABS = "no-select flex gap-1 p-0.75 border border-border rounded-control bg-surface";
+const TAB = "flex-1 py-1.75 px-2.5 border-none rounded-control text-secondary-text font-tab cursor-pointer";
 const TAB_ON = "[background:var(--bg)] text-foreground shadow-tab";
 // The old `background` shorthands (colour plus the initial position, 0% 0%).
 const TAB_OFF = "[background:transparent]";
 const KEY = "display-grid gap-1.25 m-0 text-md font-[550] text-secondary-text";
-const FIELD = "w-full py-2.5 px-3 border border-border rounded-[0.5625rem] bg-background text-foreground";
+const FIELD = "w-full py-2.5 px-3 border border-border rounded-control bg-background text-foreground";
 const ROW = "display-grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2.5 admin-xs:grid-cols-[minmax(0,1fr)]";
 const ROW_PORT = "display-grid grid-cols-[minmax(0,1fr)_6rem] gap-2.5 admin-xs:grid-cols-[minmax(0,1fr)]";
 const ENDPOINT = "/api/setup/restore";
@@ -159,7 +159,7 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           {result.restart ? t("Sicherung geprüft – fast fertig.", "Backup checked – almost done.") : t("Wiederhergestellt.", "Restored.")}
         </p>
         <p>
-          {result.createdAt ? `${t("Stand vom", "State of")} ${new Date(result.createdAt).toLocaleString(LOCALE_TAG)}: ` : ""}
+          {result.createdAt ? `${t("Stand vom", "State of")} ${displayDateTime(new Date(result.createdAt))}: ` : ""}
           {t(
             `${result.users} Konten, ${result.workspaces} Arbeitsbereiche, ${result.pages} Seiten, ${result.files} Dateien.`,
             `${result.users} accounts, ${result.workspaces} workspaces, ${result.pages} pages, ${result.files} files.`,
@@ -182,8 +182,8 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
           <p className="callout">
             {result.restartFor === "processes"
               ? t(
-                  "Flowplan läuft in mehreren Prozessen: Bitte den Container jetzt neu starten (docker compose restart). Beim Start wird die Sicherung übernommen.",
-                  "Flowplan runs in several processes: please restart the container now (docker compose restart). The backup is applied on start.",
+                  "K-Note läuft in mehreren Prozessen: Bitte den Container jetzt neu starten (docker compose restart). Beim Start wird die Sicherung übernommen.",
+                  "K-Note runs in several processes: please restart the container now (docker compose restart). The backup is applied on start.",
                 )
               : t(
                   "Litestream läuft: Bitte den Container jetzt neu starten (docker compose restart). Beim Start wird die Sicherung übernommen.",
@@ -378,12 +378,12 @@ export function SetupRestore({ onCancel }: { onCancel: () => void }) {
         </form>
       )}
       {(uploaded || running) && (
-        <div className="move-progress" role="status" aria-live="polite">
-          <div className="move-progress-head">
+        <div className="move-progress display-grid gap-fixed-6 text-md" role="status" aria-live="polite">
+          <div className="move-progress-head flex flex-wrap justify-between gap-fixed-8">
             <span>{phase}</span>
             {uploaded ? <span>{`${size(uploaded.done)} / ${size(uploaded.total)}`}</span> : progress && progress.bytesTotal ? <span>{`${size(progress.bytesDone)} / ${size(progress.bytesTotal)}`}</span> : null}
           </div>
-          <span className="admin-usage-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={t("Fortschritt", "Progress")}>
+          <span className="admin-usage-bar block rounded-fixed-999 bg-hover overflow-hidden" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={t("Fortschritt", "Progress")}>
             <span style={{ width: `${Math.max(2, share * 100)}%` }} />
           </span>
         </div>

@@ -92,7 +92,7 @@ export function LevelSwitch({ value, onChange }: { value: SettingsLevel; onChang
           </label>
         ))}
       </div>
-      <small className="settings-level-hint">
+      <small className="settings-level-hint basis-full text-muted-foreground [font-size:var(--text-sm-plus)]">
         {value === "beginner"
           ? t("Das Wichtigste für den Anfang. Die Suche findet alle Einstellungen.", "The essentials to start with. The search finds every setting.")
           : value === "normal"

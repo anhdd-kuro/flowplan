@@ -79,7 +79,7 @@ const HIDDEN_HEAD = "study-phone:absolute study-phone:h-px study-phone:w-px stud
 const SORT =
   "inline-flex cursor-pointer items-center gap-1 p-0 font-list-sort [background:none] [border:0] [&:hover]:text-foreground hover:[background:var(--hover)] focus-visible:rounded-[0.25rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 // A mark of the card as a pill (as in ./card-dialogs.tsx).
-const BADGE = "no-select inline-block rounded-full border px-1.75 py-px text-sm";
+const BADGE = "no-select inline-block rounded-control border px-1.75 py-px text-sm";
 const BADGE_PLAIN = `${BADGE} border-border text-muted-foreground`;
 const BADGE_LEECH = `${BADGE} border-current text-study-again`;
 // Columns a person may add (the others are always there).

@@ -166,12 +166,12 @@ export function DiagramEditorDialog({
         </label>
         <div
           ref={preview}
-          className="mermaid-preview"
+          className="mermaid-preview max-h-fixed-360"
           aria-label={t("Diagrammvorschau", "Diagram preview")}
           role="status"
         />
         {conflict && (
-          <p className="math-validation" role="alert">
+          <p className="math-validation text-danger wrap-anywhere [font-size:var(--text-md)]" role="alert">
             {conflict}
           </p>
         )}

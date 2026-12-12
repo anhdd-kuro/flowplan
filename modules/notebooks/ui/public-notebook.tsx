@@ -30,7 +30,7 @@ function PdfSheet({ sheet }: { sheet: PublicSheet }) {
     return () => ro.disconnect();
   }, []);
   return (
-    <div ref={box} className="public-notebook-sheet" role="img" aria-label={sheet.label} style={{ aspectRatio: `${sheet.width} / ${sheet.height}` }}>
+    <div ref={box} className="public-notebook-sheet relative [background:#fff] [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-3)_#0002,_0_theme(--spacing-fixed-6)_theme(--spacing-fixed-22)_#0000001a] [line-height:0]" role="img" aria-label={sheet.label} style={{ aspectRatio: `${sheet.width} / ${sheet.height}` }}>
       {width > 0 && sheet.background && <PdfBackground src={sheet.background.src} page={sheet.background.page} width={width} />}
       {sheet.ink && <div className="public-notebook-ink" dangerouslySetInnerHTML={{ __html: sheet.ink }} />}
     </div>
@@ -46,7 +46,7 @@ export function PublicNotebook({ sheets, label }: { sheets: PublicSheet[]; label
         ) : (
           <div
             key={sheet.id}
-            className="public-notebook-sheet"
+            className="public-notebook-sheet relative [background:#fff] [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-3)_#0002,_0_theme(--spacing-fixed-6)_theme(--spacing-fixed-22)_#0000001a] [line-height:0]"
             role="img"
             aria-label={sheet.label}
             style={{ aspectRatio: `${sheet.width} / ${sheet.height}` }}

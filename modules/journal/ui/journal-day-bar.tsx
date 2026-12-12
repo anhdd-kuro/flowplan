@@ -99,16 +99,16 @@ export function JournalDayBar({
   // Nothing switched on and no appointments: no bar at all.
   if (!trackers.length && !options.place && !(events?.length || calendarError)) return null;
   return (
-    <div className="journal-daybar">
+    <div className="journal-daybar [display:grid] grid-cols-[minmax(0,_1fr)] gap-fixed-10 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-18)] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [background:var(--surface)]">
       {trackers.length > 0 && (
-        <div className="journal-daybar-trackers">
+        <div className="journal-daybar-trackers flex flex-wrap gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-18)] items-center">
           {trackers.map((tracker) => {
             const value = values[tracker.id];
             if (tracker.kind === "mood" || tracker.kind === "scale")
               return (
                 <div className="journal-daybar-tracker" key={tracker.id} role="group" aria-label={tracker.name}>
                   <span>{tracker.name}</span>
-                  <div className={`journal-scale ${tracker.kind}`}>
+                  <div className={`journal-scale inline-flex gap-fixed-2 ${tracker.kind}`}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <button
                         key={n}

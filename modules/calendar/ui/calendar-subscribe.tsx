@@ -66,7 +66,7 @@ function Subscribe({ pageId, viewId }: { pageId: string; viewId: string }) {
                 {t("Abo-Link (nur jetzt sichtbar)", "Subscription link (visible only now)")}
                 <input className="font-code text-[0.75rem]" ref={linkField} readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label={t("Abo-Link", "Subscription link")} />
               </label>
-              <div className="calendar-subscribe-actions">
+              <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
                 <button
                   className="button primary"
                   onClick={async () => {
@@ -90,7 +90,7 @@ function Subscribe({ pageId, viewId }: { pageId: string; viewId: string }) {
               </p>
             </>
           ) : (
-            <div className="calendar-subscribe-actions">
+            <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
               <button className="button primary" disabled={busy} onClick={() => act("calendar.feed")}>
                 {active ? t("Neuen Link erzeugen", "Create new link") : t("Link erzeugen", "Create link")}
               </button>
@@ -148,7 +148,7 @@ function CalDavSync({ pageId, viewId, active, onChange }: { pageId: string; view
   const field = (label: string, value: string) => (
     <label className="display-grid gap-1 text-[0.8125rem] font-semibold">
       {label}
-      <span className="copy-field">
+      <span className="copy-field flex gap-fixed-6">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className="button compact" onClick={() => void navigator.clipboard.writeText(value).catch(() => {})}>
           <Copy size={14} /> {t("Kopieren", "Copy")}
@@ -179,7 +179,7 @@ function CalDavSync({ pageId, viewId, active, onChange }: { pageId: string; view
           </p>
         </>
       ) : (
-        <div className="calendar-subscribe-actions">
+        <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
           <button className="button" disabled={busy} onClick={() => void run("calendar.caldav")}>
             {active ? t("Neues Passwort erzeugen", "Create new password") : t("Zugang einrichten", "Set up access")}
           </button>

@@ -174,7 +174,7 @@ export function SpaceManager({
     </SettingsFooter>
   );
   const errorLine = error && (
-    <p role="alert" className="lifecycle-error">
+    <p role="alert" className="lifecycle-error text-danger wrap-anywhere">
       {error}
     </p>
   );
@@ -201,7 +201,7 @@ export function SpaceManager({
             <strong>{space.name}</strong>
           </p>
           {sub && !purge && counts && counts.pages > 0 && (
-            <fieldset className="subspace-access-choice">
+            <fieldset className="subspace-access-choice flex flex-col gap-fixed-8 m-[theme(--spacing-fixed-12)_0] p-[0] [border:0]">
               <legend>{t("Wohin mit den Seiten?", "Where should the pages go?")}</legend>
               <label className={`subspace-access-option${pagesTo === "parent" ? " chosen" : ""}`}>
                 <input type="radio" name="subspace-pages" checked={pagesTo === "parent"} onChange={() => setPagesTo("parent")} disabled={busy} />
@@ -277,7 +277,7 @@ export function SpaceManager({
                       <textarea id={`${formId}-description`} rows={2} maxLength={2000} value={description} disabled={busy} onChange={(event) => setDescription(event.target.value)} />
                     </SettingsRow>
                     <SettingsBlock>
-                      <fieldset className="subspace-overview-choice">
+                      <fieldset className="subspace-overview-choice m-[theme(--spacing-fixed-12)_0_0] p-[0] [border:0]">
                         <legend>{t("Übersichtsseite", "Overview page")}</legend>
                         {(
                           [

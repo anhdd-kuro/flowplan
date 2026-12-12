@@ -36,6 +36,9 @@ function withoutTopFolder<T>(entries: Map<string, T>) {
   const tops = new Set(names.map((n) => n.split("/")[0]));
   if (tops.size === 1 && names.every((n) => n.includes("/"))) {
     const [top] = [...tops];
+    // A small Anytype export can consist solely of objects/<id>.pb.json.
+    // Its importer needs that directory to identify the snapshots.
+    if (top === "objects" && isAnytypeExport(entries)) return entries;
     return new Map([...entries].map(([n, d]) => [n.slice(top.length + 1), d]));
   }
   return entries;

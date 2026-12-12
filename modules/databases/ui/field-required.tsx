@@ -46,7 +46,7 @@ export function FieldRequiredEditor({
       />
       {empty > 0 && (
         <SettingsBlock>
-          <p className="field-required-notice" role="status">
+          <p className="field-required-notice flex items-center gap-fixed-6 m-[0] [font-size:var(--text-md)]" role="status">
             <WarningCircle size={14} weight="fill" aria-hidden />
             {empty === 1
               ? t("1 Eintrag hat noch keinen Wert.", "1 record has no value yet.")
@@ -64,7 +64,7 @@ export function RequiredMissing({ label = false }: { label?: boolean }) {
   const t = useT();
   const text = t("Wert fehlt (Pflichtfeld)", "Value missing (required)");
   return (
-    <span className="required-missing" title={text}>
+    <span className="required-missing inline-flex items-center gap-fixed-4 [font-size:var(--text-sm)] [font-weight:400] text-muted-foreground align-middle" title={text}>
       <WarningCircle size={14} weight="fill" aria-hidden />
       {label ? <span>{text}</span> : <span className="sr-only">{text}</span>}
     </span>
@@ -74,7 +74,7 @@ export function RequiredMissing({ label = false }: { label?: boolean }) {
 export function RequiredMark() {
   const t = useT();
   return (
-    <span className="required-mark" title={t("Pflichtfeld", "Required")}>
+    <span className="required-mark ml-fixed-2 text-muted-foreground" title={t("Pflichtfeld", "Required")}>
       <span aria-hidden>*</span>
       <span className="sr-only">{t("Pflichtfeld", "Required")}</span>
     </span>

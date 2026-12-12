@@ -2,11 +2,10 @@
 // Settings → Konto & Sicherheit: where this person is signed in, with
 // "Sign out" per device and for all other devices – a wide row of the
 // "Anmeldung & Sicherheit" card.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { Desktop, DeviceMobile, Globe } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
@@ -49,17 +48,7 @@ export function MySessions({ onError }: { onError: (message: string) => void }) 
   useEffect(() => {
     void load();
   }, [load]);
-  // With the year when it is not this one – a long session ends next year (#581).
-  const when = (ms: number | null) =>
-    ms
-      ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({
-          day: "numeric",
-          month: "short",
-          ...(new Date(ms).getFullYear() !== new Date().getFullYear() ? { year: "numeric" as const } : {}),
-          hour: "2-digit",
-          minute: "2-digit",
-        }))
-      : "–";
+  const when = (ms: number | null) => (ms ? displayDateTime(ms) : "–");
   const others = sessions ? sessions.filter((s) => !s.current).length : 0;
   const signOut = async (body: { id?: string; others?: boolean }) => {
     try {
@@ -75,8 +64,8 @@ export function MySessions({ onError }: { onError: (message: string) => void }) 
   };
   return (
     <div className="setting-row wide" id="sessions">
-      <div className="my-sessions-head">
-        <div className="setting-text">
+      <div className="my-sessions-head flex flex-wrap items-start justify-between gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-16)]">
+        <div className="setting-text [display:grid] min-w-[0]">
           <span className="setting-label">{t("Angemeldete Geräte", "Signed-in devices")}</span>
           <small>{t("Wo du gerade angemeldet bist. Abmelden beendet die Sitzung auf dem Gerät sofort.", "Where you are signed in right now. Signing out ends the session on that device at once.")}</small>
         </div>
@@ -95,7 +84,8 @@ export function MySessions({ onError }: { onError: (message: string) => void }) 
           {sessions.map((s) => {
             const Icon = s.app === "Flowplan desktop" ? Desktop : ["iPhone", "Android"].includes(s.system) || s.app ? DeviceMobile : Globe;
             // Sessions from before this list have no device details.
-            const name = s.app || s.browser || s.system ? [s.app || s.browser, s.system].filter(Boolean).join(t(" auf ", " on ")) : t("Unbekanntes Gerät", "Unknown device");
+            const app = s.app === "Flowplan desktop" ? "K-Note desktop" : s.app === "Flowplan app" ? "K-Note app" : s.app;
+            const name = app || s.browser || s.system ? [app || s.browser, s.system].filter(Boolean).join(t(" auf ", " on ")) : t("Unbekanntes Gerät", "Unknown device");
             return (
               <li key={s.id}>
                 <Icon size={20} aria-hidden />

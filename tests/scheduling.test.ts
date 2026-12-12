@@ -353,14 +353,21 @@ test("guest links: their own switch, a waiting room, moderators admit, guests re
 test("the waiting room is rate limited per address and per meeting", async () => {
   const link = await act(anna, { action: "scheduling.guestLink", meetingId, mode: "new" });
   const token = /\/meet\/([A-Za-z0-9_.-]+)$/.exec(link.url)![1];
-  const first = await guests.knock(token, "G0", "same-address");
-  for (let i = 1; i < 10; i++) await guests.knock(token, `G${i}`, "same-address");
-  await fails(() => guests.knock(token, "One too many", "same-address"), 429);
-  // Each guest's place in the line (1: next) – a count, no names.
-  assert.equal((await guests.guestState(token, first.guest, first.key)).position, 1);
-  // The moderators' waiting room (GET /api/scheduling/waiting): who waits, in order.
-  const waiting = await guests.waitingGuests(meetingId);
+  const now = Date.now();
+  const first = await guests.knock(token, "G0", "same-address", now - 2);
+  const second = await guests.knock(token, "G1", "same-address", now - 1);
+  // Everyone else arrives in the same millisecond. Moderators must see
+  // the same order by ID that guests see in their individual positions.
+  const tied = [];
+  for (let i = 2; i < 10; i++) tied.push(await guests.knock(token, `G${i}`, "same-address", now));
+  await fails(() => guests.knock(token, "One too many", "same-address", now), 429);
+  const expected = [first, second, ...tied.sort((a, b) => a.guest.localeCompare(b.guest))];
+  const waiting = await guests.waitingGuests(meetingId, now);
+  assert.deepEqual(waiting.map((g) => g.id), expected.map((g) => g.guest));
   assert.deepEqual(waiting.slice(0, 2).map((g) => g.name), ["G0", "G1"]);
+  for (const [index, guest] of expected.entries()) {
+    assert.equal((await guests.guestState(token, guest.guest, guest.key, now)).position, index + 1);
+  }
 
   for (let i = 0; i < 10; i++) await guests.knock(token, `H${i}`, `address-${i}`);
   // 20 waiting: the room is full.

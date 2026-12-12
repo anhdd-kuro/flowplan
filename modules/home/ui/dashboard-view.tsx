@@ -3,6 +3,7 @@
 // server computes per person (modules/home/dashboard.ts). Editors switch to edit
 // mode to add, configure, resize and reorder tiles (drag or menu); viewers
 // only read.
+import { displayDate } from "@/modules/shared/display-date";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
@@ -142,7 +143,7 @@ export default function DashboardView({
   return (
     <div className="dashboard">
       {editable && (
-        <div className="dashboard-toolbar">
+        <div className="dashboard-toolbar flex justify-end gap-fixed-8">
           {editing && (
             <button
               type="button"
@@ -164,9 +165,9 @@ export default function DashboardView({
         </div>
       )}
       {!tiles.length && (
-        <div className="dashboard-empty">
+        <div className="dashboard-empty p-[theme(--spacing-fixed-32)_theme(--spacing-fixed-16)] text-center text-muted-foreground">
           <p>{t("Dieses Dashboard hat noch keine Kacheln.", "This dashboard has no tiles yet.")}</p>
-          {editable && (
+          {editable && !editing && (
             <button
               type="button"
               className="button primary"
@@ -180,7 +181,7 @@ export default function DashboardView({
           )}
         </div>
       )}
-      <div className={`dashboard-grid${canEdit ? " editing" : ""}`} ref={gridRef}>
+      <div className={`dashboard-grid [display:grid] gap-fixed-14 [align-items:start]${canEdit ? " editing" : ""}`} ref={gridRef}>
         {tiles.map((tile, index) => (
           <section
             key={tile.id}
@@ -204,7 +205,7 @@ export default function DashboardView({
               if (from >= 0) move(from, index);
             }}
           >
-            <header className="dashboard-tile-header">
+            <header className="dashboard-tile-header flex items-center gap-fixed-6 min-h-fixed-28">
               {canEdit && <DotsSixVertical size={16} className="dashboard-grip" aria-hidden="true" />}
               <h2>{tile.title || defaultTitle(tile, dashboard.data[tile.id], typeNames)}</h2>
               {canEdit && (
@@ -221,7 +222,7 @@ export default function DashboardView({
                 </button>
               )}
             </header>
-            <div className="dashboard-tile-body">
+            <div className="dashboard-tile-body min-w-[0] overflow-x-auto">
               {/* One tile that fails leaves the others standing (#47). */}
               <ViewBoundary>
                 <TileBody
@@ -318,14 +319,14 @@ function TileBody({
       );
     case "number":
       return (
-        <div className="dashboard-number">
-          <a className="dashboard-value" href={`/#page=${tile.source}`}>
+        <div className="dashboard-number flex flex-col gap-fixed-6">
+          <a className="dashboard-value inline-flex items-center gap-fixed-6 [font-family:var(--font-display)] [line-height:1.05] [text-decoration:none] [font-variant-numeric:tabular-nums]" href={`/#page=${tile.source}`}>
             {data.formatted}
           </a>
           {tile.target !== null && (
             <>
               <div
-                className="dashboard-progress"
+                className="dashboard-progress h-fixed-8 rounded-[theme(--spacing-fixed-99)] [background:var(--surface)] overflow-hidden"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -368,7 +369,7 @@ function TileBody({
       const due = (data.tasks || []).filter((task) => task.due && task.due <= today);
       if (!due.length) return <p className="dashboard-muted">{t("Nichts fällig – alles erledigt.", "Nothing due – all done.")}</p>;
       return (
-        <ul className="dashboard-list">
+        <ul className="dashboard-list [list-style:none] m-[0] p-[0] flex flex-col gap-fixed-6">
           {due.slice(0, 12).map((task) => (
             <li key={`${task.pageId}-${task.rowId}-${task.index}`}>
               <CheckSquare size={16} aria-hidden="true" />
@@ -391,13 +392,13 @@ function TileBody({
     case "recent":
       return (
         <>
-          <a className="dashboard-inbox" href="/#inbox">
+          <a className="dashboard-inbox inline-flex items-center gap-fixed-6 mb-fixed-8 [text-decoration:none]" href="/#inbox">
             <Bell size={16} aria-hidden="true" />
             {data.unread
               ? t(`${data.unread} ungelesene Benachrichtigungen`, `${data.unread} unread notifications`)
               : t("Posteingang gelesen", "Inbox read")}
           </a>
-          <ul className="dashboard-list">
+          <ul className="dashboard-list [list-style:none] m-[0] p-[0] flex flex-col gap-fixed-6">
             {(data.pages || []).map((page) => (
               <li key={page.id}>
                 <PageIcon name={page.icon} size={16} />
@@ -417,7 +418,7 @@ function shortDate(value: string) {
   const date = new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
   return Number.isNaN(date.getTime())
     ? ""
-    : new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "short" }).format(date);
+    : displayDate(date);
 }
 
 function JournalTile({ tile, data }: { tile: Extract<Tile, { type: "journal" }>; data: TileData }) {
@@ -428,15 +429,15 @@ function JournalTile({ tile, data }: { tile: Extract<Tile, { type: "journal" }>;
   const streak = currentStreak(new Set(days.filter((d) => d.written).map((d) => d.date)), today);
   const entry = days.find((d) => d.date === today);
   return (
-    <div className="dashboard-journal">
-      <div className="dashboard-number">
-        <span className="dashboard-value">
+    <div className="dashboard-journal flex flex-col gap-fixed-10 items-start">
+      <div className="dashboard-number flex flex-col gap-fixed-6">
+        <span className="dashboard-value inline-flex items-center gap-fixed-6 [font-family:var(--font-display)] [line-height:1.05] [text-decoration:none] [font-variant-numeric:tabular-nums]">
           <Fire size={26} weight="fill" aria-hidden="true" /> {streak}
         </span>
         <small className="dashboard-muted">{streak === 1 ? t("Tag in Folge", "day in a row") : t("Tage in Folge", "days in a row")}</small>
       </div>
       {entry ? (
-        <a className="dashboard-entry" href={`/#page=${entry.id}`}>
+        <a className="dashboard-entry flex flex-col gap-fixed-2 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [text-decoration:none] w-full" href={`/#page=${entry.id}`}>
           <strong>{t("Heutiger Eintrag", "Today's entry")}</strong>
           <span>{entry.excerpt || t("Noch leer – jetzt schreiben", "Still empty – write now")}</span>
         </a>
@@ -603,7 +604,7 @@ function TileEditor({
   return (
     <Modal sheet open onClose={onClose} title={isNew ? t("Kachel hinzufügen", "Add tile") : t("Kachel einstellen", "Configure tile")}>
       <form
-        className="dashboard-editor"
+        className="dashboard-editor flex flex-col gap-fixed-12"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready) onSave(build());
@@ -760,7 +761,7 @@ function TileEditor({
             <textarea rows={8} maxLength={20000} value={String(draft.text || "")} onChange={(e) => set({ text: e.target.value })} />
           </label>
         )}
-        <div className="dashboard-editor-actions">
+        <div className="dashboard-editor-actions flex justify-end gap-fixed-8">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>

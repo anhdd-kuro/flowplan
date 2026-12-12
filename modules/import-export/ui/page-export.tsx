@@ -164,7 +164,7 @@ export function PageExportDialog({
           </div>
         )}
         {format === "zip" && (
-          <label className="export-children">
+          <label className="export-children flex flex-row items-center gap-fixed-9 m-[theme(--spacing-fixed-18)_0]">
             <input
               type="checkbox"
               checked={children}
@@ -175,20 +175,20 @@ export function PageExportDialog({
           </label>
         )}
         {tree && (
-          <label className="export-children">
+          <label className="export-children flex flex-row items-center gap-fixed-9 m-[theme(--spacing-fixed-18)_0]">
             <input type="checkbox" checked={treeChildren} disabled={busy} onChange={(event) => setTreeChildren(event.target.checked)} />
             {t("Zugängliche Unterseiten einschließen", "Include accessible sub-pages")}
           </label>
         )}
         {format === "zip" && (
-          <label className="export-children">
+          <label className="export-children flex flex-row items-center gap-fixed-9 m-[theme(--spacing-fixed-18)_0]">
             <input type="checkbox" checked={history} disabled={busy} onChange={(event) => setHistory(event.target.checked)} />
             {t("Kommentare und frühere Versionen einschließen", "Include comments and earlier versions")}
           </label>
         )}
         <p className="muted">
           {format === "markdown"
-            ? t("Eine Markdown-Datei. Datei- und Seitenlinks verweisen weiterhin auf Flowplan.", "One Markdown file. File and page links keep pointing to Flowplan.")
+            ? t("Eine Markdown-Datei. Datei- und Seitenlinks verweisen weiterhin auf K-Note.", "One Markdown file. File and page links keep pointing to K-Note.")
             : format === "zip"
               ? t("Lokale Anhänge und relative Links sind enthalten. Externe Medien bleiben Links.", "Local attachments and relative links are included. External media stay links.")
               : format === "docx"
@@ -221,8 +221,8 @@ export function PageExportDialog({
         {toClipboard && (
           <p className="muted">
             {t(
-              "Bilder und Anhänge kommen nicht mit: Sie bleiben Links auf Flowplan (vollständige Adressen), die nur mit Zugang zu Flowplan öffnen.",
-              "Pictures and attachments do not come along: they stay links to Flowplan (full addresses) that open only with access to Flowplan.",
+              "Bilder und Anhänge kommen nicht mit: Sie bleiben Links auf K-Note (vollständige Adressen), die nur mit Zugang zu K-Note öffnen.",
+              "Pictures and attachments do not come along: they stay links to K-Note (full addresses) that open only with access to K-Note.",
             )}
           </p>
         )}
@@ -237,7 +237,7 @@ export function PageExportDialog({
             : t("Offene Dokumentänderungen werden vor dem Download gespeichert.", "Open document changes are saved before the download.")}
         </p>
         {error && (
-          <p role="alert" className="math-validation">
+          <p role="alert" className="math-validation text-danger wrap-anywhere [font-size:var(--text-md)]">
             {error}
           </p>
         )}

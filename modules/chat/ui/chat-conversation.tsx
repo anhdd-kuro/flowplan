@@ -6,7 +6,8 @@
 // message's link (#chat/<conversation>/<message>) scrolls to it, or opens
 // its thread when it is a reply. In end-to-end encrypted spaces the
 // messages are encrypted and decrypted here with the space key.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime, displayWeekdayDate } from "@/modules/shared/display-date";
+import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import dynamic from "next/dynamic";
@@ -24,7 +25,6 @@ import { conversationOf, loadChatList, patchConversation, useChatList } from "./
 import { TypingLine, useTypers, useTypingSender } from "./typing";
 import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { PENDING_SEQ, chatHash, conversationTitle, dayKey, firstUnread, mentionsOf, readMark, runsOn, type ChatMessage } from "@/modules/chat/chat-client";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { NotifyLevel } from "@/modules/chat/chat-access";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import type { MediaPick } from "@/modules/files/ui/media-picker";
@@ -221,7 +221,7 @@ export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: C
       try {
         await api("/api/command", { action: "chat.schedule", channelId, ...(await contentOf(id, text)), ...(threadId ? { threadId, alsoChannel } : {}), attachments: files.map((f) => f.id), sendAt });
         loadScheduled();
-        showToast({ text: t(`Wird am ${new Date(sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))} gesendet.`, `Will be sent on ${new Date(sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`) });
+        showToast({ text: t(`Wird am ${displayDateTime(new Date(sendAt))} gesendet.`, `Will be sent on ${displayDateTime(new Date(sendAt))}.`) });
         return true;
       } catch (e) {
         reportError(e);
@@ -390,7 +390,7 @@ export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: C
         <Fragment key={m.id}>
           {dayBreak && (
             <div className={cn(SEPARATOR, "text-muted-foreground before:border-t-border after:border-t-border")} role="separator">
-              <span>{new Date(m.createdAt).toLocaleDateString(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long" })}</span>
+              <span>{displayWeekdayDate(m.createdAt, LOCALE_TAG, "long")}</span>
             </div>
           )}
           {!inThread && newSince === m.id && (
@@ -460,7 +460,7 @@ export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: C
             // The linked page (schema 185): only sent to who may read it.
             <button
               type="button"
-              className="chat-bookmark inline-flex max-w-55 flex-none items-center gap-1.5 rounded-full border border-border [background:var(--bg)] px-2.5 py-1 text-sm-plus text-secondary-text hover:[background:var(--hover)] hover:text-foreground chat-narrow:p-1.5 [&_span]:truncate chat-narrow:[&_span]:hidden"
+              className="chat-bookmark inline-flex max-w-55 flex-none items-center gap-1.5 rounded-control border border-border [background:var(--bg)] px-2.5 py-1 text-sm-plus text-secondary-text hover:[background:var(--hover)] hover:text-foreground chat-narrow:p-1.5 [&_span]:truncate chat-narrow:[&_span]:hidden"
               title={t("Verknüpfte Seite öffnen", "Open the linked page")}
               onClick={() => ctx.onOpenPage(channel.linkedPage!.id, null)}
             >
@@ -570,7 +570,7 @@ export function ChatConversation({ ctx, channelId, messageId, onBack }: { ctx: C
             <ul className="mx-0 mt-1 mb-0 list-none p-0">
               {scheduled.map((s) => (
                 <li key={s.id} className="flex items-center gap-2 px-0 py-0.5">
-                  <time>{new Date(s.sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}</time>
+                  <time>{displayDateTime(new Date(s.sendAt))}</time>
                   <span className="min-w-0 flex-1 truncate">{s.text ?? t("Verschlüsselte Nachricht", "Encrypted message")}</span>
                   <button
                     type="button"

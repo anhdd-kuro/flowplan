@@ -19,7 +19,7 @@ export function LiveBadge({ state, label }: { state: LiveState; label?: string }
           ? t("Verbindung unterbrochen", "Connection lost")
           : t("Wird geladen", "Loading");
   return (
-    <span className={`live-badge ${state}`} role="status">
+    <span className={`live-badge inline-flex items-center gap-fixed-6 text-secondary-text [font-size:var(--text-sm-plus)] whitespace-nowrap ${state}`} role="status">
       {text}
       {label && <span className="muted"> · {label}</span>}
     </span>

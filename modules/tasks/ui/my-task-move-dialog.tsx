@@ -127,7 +127,7 @@ export function MyTaskMoveDialog({
         </>
       }
     >
-      <div className="media-target my-task-move-dialog">
+      <div className="media-target display-grid gap-fixed-10 min-w-0 my-task-move-dialog">
         <p className="muted">
           {!source
             ? t(

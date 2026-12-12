@@ -19,7 +19,8 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
   const t = useT();
   const [title, setTitle] = useState(meeting.title);
   const [time, setTime] = useState({ start: meeting.start, duration: meeting.duration, zone: meeting.timeZone });
-  const [repeat, setRepeat] = useState<Repeat>({ freq: meeting.rule?.freq ?? "", interval: meeting.rule?.interval ?? 1, until: meeting.rule?.until ?? "", count: meeting.rule?.count ?? "" });
+  const [initialRepeat] = useState<Repeat>({ freq: meeting.rule?.freq ?? "", interval: meeting.rule?.interval ?? 1, until: meeting.rule?.until ?? "", count: meeting.rule?.count ?? "" });
+  const [repeat, setRepeat] = useState(initialRepeat);
   const [invitees, setInvitees] = useState<Invitees>({
     members: meeting.attendees.filter((a) => a.userId).map((a) => a.userId!),
     emails: meeting.attendees.filter((a) => a.external && a.email).map((a) => (a.name && a.name !== a.email ? { email: a.email!, name: a.name } : { email: a.email! })),
@@ -33,6 +34,10 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
   async function save() {
     setBusy(true);
     try {
+      // The repeat fields do not include cancelled dates. Leave the stored rule
+      // intact (including cancellations from other clients) unless it changed.
+      const rule = meetingRule(repeat);
+      const changed = JSON.stringify(rule) !== JSON.stringify(meetingRule(initialRepeat));
       await api("/api/command", {
         action: "scheduling.update",
         meetingId: meeting.id,
@@ -42,7 +47,8 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
         duration: time.duration,
         ...invitees,
         remindMin: remind,
-        ...(poll ? {} : { start: time.start, rule: meetingRule(repeat) }),
+        ...(poll ? {} : { start: time.start }),
+        ...(!poll && changed ? { rule } : {}),
       });
       onSaved(meeting.id);
     } catch (e) {
@@ -97,7 +103,7 @@ export function MeetingDialog({ ctx, meeting, onClose, onSaved }: { ctx: Meeting
         </PlanLine>
 
         <details className="border-t border-t-border pt-3" open={more} onToggle={(e) => setMore(e.currentTarget.open)}>
-          <summary className="-ms-1 inline-flex min-h-8 cursor-pointer list-outside list-none items-center gap-2 rounded-[0.375rem] py-0 pr-2 pl-1 font-semibold text-secondary-text hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          <summary className="-ms-1 inline-flex min-h-8 cursor-pointer list-outside list-none items-center gap-2 rounded-control py-0 pr-2 pl-1 font-semibold text-secondary-text hover:bg-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
             <CaretRight
               size={14}
               weight="bold"

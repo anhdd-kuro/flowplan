@@ -118,9 +118,9 @@ export function MarkdownSourceView({
   const readOnly = !editable || !source;
   return (
     <section className="markdown-source" aria-label={t("Markdown-Quelltext", "Markdown source")}>
-      <div className="markdown-source-head">
+      <div className="markdown-source-head flex flex-wrap items-center justify-between gap-fixed-8">
         <strong>{editable ? t("Als Markdown bearbeiten", "Edit as Markdown") : t("Markdown-Ansicht", "Markdown view")}</strong>
-        <span className="markdown-source-actions">
+        <span className="markdown-source-actions inline-flex flex-wrap gap-fixed-6">
           <button
             type="button"
             className="button compact"
@@ -168,7 +168,7 @@ export function MarkdownSourceView({
         </p>
       )}
       {changed && (
-        <div className="markdown-source-warning" role="alert">
+        <div className="markdown-source-warning flex flex-wrap items-center justify-between gap-fixed-8 m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:color-mix(in_srgb,_#d9a400_10%,_var(--bg))] [font-size:var(--text-md)]" role="alert">
           <span>
             {t(
               "Die Seite wurde inzwischen geändert. Übernehmen ersetzt auch diese Änderungen.",
@@ -188,12 +188,12 @@ export function MarkdownSourceView({
         </div>
       )}
       {missing && (
-        <div className="markdown-source-warning" role="alert">
+        <div className="markdown-source-warning flex flex-wrap items-center justify-between gap-fixed-8 m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:color-mix(in_srgb,_#d9a400_10%,_var(--bg))] [font-size:var(--text-md)]" role="alert">
           <span>
             {t("Diese Blöcke fehlen im Text und werden entfernt:", "These blocks are missing from the text and will be removed:")}{" "}
             <strong>{missing.join(", ")}</strong>
           </span>
-          <span className="markdown-source-actions">
+          <span className="markdown-source-actions inline-flex flex-wrap gap-fixed-6">
             <button type="button" className="button compact" onClick={() => setMissing(null)}>
               {t("Abbrechen", "Cancel")}
             </button>
@@ -204,19 +204,19 @@ export function MarkdownSourceView({
         </div>
       )}
       {failed && (
-        <p className="markdown-source-warning" role="alert">
+        <p className="markdown-source-warning flex flex-wrap items-center justify-between gap-fixed-8 m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:color-mix(in_srgb,_#d9a400_10%,_var(--bg))] [font-size:var(--text-md)]" role="alert">
           {failed}
         </p>
       )}
-      <div className="markdown-source-editor">
-        <div className="markdown-source-lines" ref={gutter} aria-hidden="true">
+      <div className="markdown-source-editor flex min-h-[60vh] [background:var(--surface)] overflow-hidden [font-family:var(--font-mono)] text-[length:theme(--spacing-fixed-13)] [line-height:1.6]">
+        <div className="markdown-source-lines flex-[none] overflow-hidden p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-8)_theme(--spacing-fixed-12)_theme(--spacing-fixed-10)] text-end text-muted-foreground [user-select:none] [border-inline-end:theme(--spacing-fixed-1)_solid_var(--border)]" ref={gutter} aria-hidden="true">
           {Array.from({ length: lines }, (_, index) => (
             <span key={index}>{index + 1}</span>
           ))}
         </div>
         <textarea
           ref={field}
-          className="markdown-source-text"
+          className="markdown-source-text flex-[1] min-w-[0] min-h-[60vh] p-fixed-12 resize-y [line-height:inherit] whitespace-pre overflow-auto [tab-size:4]"
           aria-label={t("Markdown", "Markdown")}
           spellCheck={false}
           wrap="off"

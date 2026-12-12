@@ -124,7 +124,7 @@
   margin: 0;
   justify-content: center;
   align-items: center;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
 }
 .wb-title-card .large-page-icon :is(svg, img) {
   width: 20px;
@@ -170,7 +170,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   padding-right: 4px;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 /* While a tag is picked, its suggestions may reach below the card. */
 .wb-title-card-more:has(.tag-picker) {
@@ -200,7 +200,7 @@
   gap: 6px;
   padding: 6px 4px;
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .wb-title-card-more .subpages {
   margin: 2px 0 0;

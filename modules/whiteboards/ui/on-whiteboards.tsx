@@ -36,7 +36,7 @@ export function OnWhiteboards({ pageId, rowId }: { pageId: string; rowId?: strin
   // A record: a list like "Verknüpft von" above it.
   if (rowId)
     return (
-      <section className="row-backlinks on-whiteboards" aria-label={label}>
+      <section className="row-backlinks m-[theme(--spacing-fixed-12)_0] on-whiteboards" aria-label={label}>
         <h3>{label}</h3>
         <ul>
           {boards.map((board) => (

@@ -18,44 +18,33 @@
 .modal.sd-dialog > .sd-form > * {
   flex-shrink: 0;
 }
-.sd-form {
-  display: contents;
-}
 .sd-layout {
-  display: grid;
   grid-template-columns: 176px minmax(0, 1fr);
   gap: 24px;
-  align-items: start;
 }
 .sd-nav {
   position: sticky;
-  top: 48px;
   display: grid;
   gap: 2px;
 }
 .sd-tab {
-  display: flex;
-  align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 36px;
-  padding: 8px 10px;
+  padding: 5px 10px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--secondary);
   font-size: var(--text-md);
   font-weight: 500;
-  text-align: left;
-  justify-content: flex-start;
 }
 .sd-tab svg {
   flex: none;
   color: var(--muted);
 }
 @media (hover: hover) {
-  .sd-tab:hover {
-    background: var(--hover);
+  .sd-tab:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--text) 5%, transparent);
     color: var(--text);
   }
 }
@@ -71,22 +60,13 @@
   outline: 2px solid var(--focus-ring, var(--blue));
   outline-offset: -2px;
 }
-.sd-panel {
-  min-width: 0;
-}
 .sd-section {
   display: grid;
   gap: 16px;
 }
-.sd-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
 .sd-head h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-section-title);
   font-weight: 600;
 }
 .sd-head p {
@@ -98,14 +78,6 @@
 .sd-head .save-state {
   flex: none;
   margin-top: 2px;
-}
-.sd-note {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hover);
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
 }
 .sd-group {
   display: grid;
@@ -140,11 +112,6 @@
 }
 .sd-row.wide {
   grid-template-columns: minmax(0, 1fr);
-}
-.sd-row-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .sd-row-text > label,
 .sd-row-label {
@@ -240,11 +207,6 @@ input.sd-switch:focus-visible {
   border-radius: 0 0 12px 12px;
   background: var(--bg);
 }
-.sd-footer-text {
-  margin-right: auto;
-  color: var(--muted);
-  font-size: var(--text-sm-plus);
-}
 /* The dialog's own footer: at the foot of the dialog, over the content
    while it scrolls (it reaches into the dialog's bottom padding). */
 .sd-dialog-footer {
@@ -282,19 +244,11 @@ input.sd-switch:focus-visible {
   min-width: 0;
 }
 .sd-disclosure-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  min-height: 32px;
-  padding: 4px 8px;
-  margin-left: -8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--secondary);
   font-size: var(--text-md);
-  font-weight: 500;
 }
 .sd-disclosure-toggle svg {
   flex: none;
@@ -314,19 +268,12 @@ input.sd-switch:focus-visible {
   outline: 2px solid var(--focus-ring, var(--blue));
   outline-offset: 0;
 }
-.sd-disclosure-body {
-  min-width: 0;
-}
 /* An empty list in a dialog: an icon, a line, what it is for and the way
    forward (a button), centred in a dashed box. */
 .sd-empty {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
   padding: 24px 16px;
   border: 1px dashed var(--border);
   border-radius: 12px;
-  text-align: center;
 }
 .sd-empty > svg {
   color: var(--muted);
@@ -341,25 +288,13 @@ input.sd-switch:focus-visible {
   margin-top: 6px;
 }
 /* Choices as cards: a radio mark, a title and one line. */
-.sd-choices {
-  display: grid;
-  gap: 8px;
-}
 .sd-choices.compact {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .sd-choice {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  margin: 0;
-  padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: var(--bg);
-  font-weight: inherit;
   cursor: pointer;
 }
 .sd-choice input {
@@ -372,18 +307,8 @@ input.sd-switch:focus-visible {
   cursor: pointer;
 }
 .sd-choice-mark {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
   border: 1.5px solid var(--border);
   border-radius: 50%;
-  background: var(--bg);
-}
-.sd-choice-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .sd-choice-text strong {
   font-size: var(--text-md);
@@ -468,7 +393,6 @@ input.sd-switch:focus-visible {
     width: auto;
     gap: 6px;
     padding: 8px 12px;
-    border-radius: 999px;
   }
   .sd-row:not(.inline) {
     grid-template-columns: minmax(0, 1fr);

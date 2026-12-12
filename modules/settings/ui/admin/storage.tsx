@@ -168,7 +168,7 @@ function Backups({ data, storage, onChange }: { data: AdminData; storage: Awaite
       }
     >
       {note && (
-        <p className="setting-row admin-note" role="status">
+        <p className="setting-row admin-note m-[0] text-secondary-text [font-size:var(--text-md)]" role="status">
           {note}
         </p>
       )}

@@ -101,8 +101,8 @@ export function SettingsDialog<K extends string>({
     tabs.current?.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
   };
   const body = layout ? (
-    <div className="sd-layout">
-      <div className="sd-nav" role="tablist" aria-orientation="vertical" aria-label={navLabel ?? t("Bereiche der Einstellungen", "Settings sections")} ref={tabs} onKeyDown={onTabKey}>
+    <div className="sd-layout [display:grid] [align-items:start]">
+      <div className="sd-nav top-fixed-48" role="tablist" aria-orientation="vertical" aria-label={navLabel ?? t("Bereiche der Einstellungen", "Settings sections")} ref={tabs} onKeyDown={onTabKey}>
         {sections!.map((s) => {
           const Icon = s.icon;
           return (
@@ -114,7 +114,7 @@ export function SettingsDialog<K extends string>({
               aria-selected={section === s.id}
               aria-controls={`${id}-panel`}
               tabIndex={section === s.id ? 0 : -1}
-              className="sd-tab"
+              className="sd-tab flex items-center min-h-fixed-32 text-left justify-start"
               onClick={() => onSection?.(s.id)}
             >
               <Icon size={16} aria-hidden="true" />
@@ -124,7 +124,7 @@ export function SettingsDialog<K extends string>({
           );
         })}
       </div>
-      <div className="sd-panel" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${section}`}>
+      <div className="sd-panel min-w-[0]" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${section}`}>
         {children}
       </div>
     </div>
@@ -140,7 +140,7 @@ export function SettingsDialog<K extends string>({
   return (
     <Modal open onClose={onClose} title={title} subtitle={subtitle} sheet wide={layout} className={`${layout ? "sd-dialog" : ""} ${className}`.trim()}>
       {onSubmit ? (
-        <form className="sd-form" onSubmit={onSubmit}>
+        <form className="sd-form contents" onSubmit={onSubmit}>
           {content}
         </form>
       ) : (
@@ -154,7 +154,7 @@ export function SettingsDialog<K extends string>({
 export function SettingsSection({ title, hint, status, children, className = "" }: { title: string; hint?: ReactNode; status?: SaveStatus; children: ReactNode; className?: string }) {
   return (
     <section className={`sd-section ${className}`.trim()}>
-      <header className="sd-head">
+      <header className="sd-head flex items-start justify-between gap-fixed-16">
         <div>
           <h3>{title}</h3>
           {hint && <p>{hint}</p>}
@@ -232,7 +232,7 @@ export function SettingsRow({
 }) {
   return (
     <div className={`sd-row${wide ? " wide" : ""}${inline ? " inline" : ""}${className ? ` ${className}` : ""}`}>
-      <div className="sd-row-text">
+      <div className="sd-row-text [display:grid] gap-fixed-2 min-w-[0]">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <span className="sd-row-label">{label}</span>}
         {hint && <small id={hintId}>{hint}</small>}
       </div>
@@ -316,12 +316,12 @@ export function ChoiceCards<V extends string>({
 }) {
   const [shown, pick] = usePending(value, onPick);
   return (
-    <div className={`sd-choices${compact ? " compact" : ""}`} role="radiogroup" aria-label={label} data-disabled={disabled || undefined}>
+    <div className={`sd-choices [display:grid] gap-fixed-8${compact ? " compact" : ""}`} role="radiogroup" aria-label={label} data-disabled={disabled || undefined}>
       {options.map((o) => (
-        <label key={o.value} className="sd-choice" data-active={shown === o.value}>
+        <label key={o.value} className="sd-choice relative flex flex-row items-start gap-fixed-12 m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-weight:inherit]" data-active={shown === o.value}>
           <input type="radio" name={name} value={o.value} checked={shown === o.value} disabled={disabled || o.disabled} onChange={() => pick(o.value)} />
-          <span className="sd-choice-mark" aria-hidden="true" />
-          <span className="sd-choice-text">
+          <span className="sd-choice-mark flex-[none] w-fixed-16 h-fixed-16 mt-fixed-2 [background:var(--bg)]" aria-hidden="true" />
+          <span className="sd-choice-text [display:grid] gap-fixed-2 min-w-[0]">
             <strong>{o.title}</strong>
             {o.hint && <small>{o.hint}</small>}
           </span>
@@ -362,7 +362,7 @@ export function Segmented<V extends string>({
 
 // A quiet note above a section's rows: why something is read-only.
 export const SettingsNote = ({ children }: { children: ReactNode }) => (
-  <p className="sd-note" role="note">
+  <p className="sd-note m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--hover)] text-secondary-text [font-size:var(--text-sm-plus)]" role="note">
     {children}
   </p>
 );
@@ -371,7 +371,7 @@ export const SettingsNote = ({ children }: { children: ReactNode }) => (
 export function SettingsFooter({ text, children }: { text?: ReactNode; children: ReactNode }) {
   return (
     <div className="sd-footer">
-      {text !== undefined && <span className="sd-footer-text">{text}</span>}
+      {text !== undefined && <span className="sd-footer-text mr-auto text-muted-foreground [font-size:var(--text-sm-plus)]">{text}</span>}
       {children}
     </div>
   );
@@ -394,13 +394,13 @@ export function SettingsDisclosure({ label, defaultOpen = false, children, class
   const id = useId();
   return (
     <div className={`sd-disclosure${className ? ` ${className}` : ""}`} data-open={open || undefined}>
-      <button type="button" className="sd-disclosure-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button type="button" className="sd-disclosure-toggle inline-flex items-center gap-fixed-6 w-[fit-content] min-h-fixed-32 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)] -ml-fixed-8 [font-weight:500]" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         <CaretRight size={12} weight="bold" aria-hidden="true" />
         {label}
       </button>
       {/* Kept in the DOM while closed: a control may name it as its
           description (aria-describedby). */}
-      <div id={id} className="sd-disclosure-body" hidden={!open}>
+      <div id={id} className="sd-disclosure-body min-w-[0]" hidden={!open}>
         {children}
       </div>
     </div>

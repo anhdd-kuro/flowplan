@@ -8,10 +8,10 @@
 // new target re-renders the row it leaves and the row it enters, nothing
 // else. The sub-pages below the row stay with the caller.
 import { memo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { CaretRight, DotsSixVertical, Lock, LockKey, Plus } from "@phosphor-icons/react";
+import { CaretRight, DotsSixVertical, DotsThree, Lock, LockKey, Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";
-import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
 import { nativeApp } from "@/modules/ui/native-app";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { Page } from "@/modules/shared/types";
@@ -88,7 +88,7 @@ export function useStableActions<T extends Record<string, Handler>>(actions: T):
 export type PageTreeRowActions = {
   focus: (id: string) => void;
   key: (e: KeyboardEvent<HTMLDivElement>, page: Page, children: boolean, closed: boolean, parentTree: string | null | undefined, root: boolean) => void;
-  menu: (page: Page, x: number, y: number) => void;
+  menu: (page: Page, x: number, y: number, focusBack?: HTMLElement) => void;
   // The long press that opens the page's menu on touch screens.
   press: (page: Page) => {
     onPointerDown: (e: PointerEvent) => void;
@@ -123,6 +123,7 @@ export const PageTreeRow = memo(function PageTreeRow({
   fileDrop,
   tabStop,
   hasChildren: children,
+  allowEmpty,
   closed,
   root,
   today,
@@ -146,6 +147,7 @@ export const PageTreeRow = memo(function PageTreeRow({
   tabStop: boolean;
   // Whether the page has sub-pages shown below it, and whether they are folded.
   hasChildren: boolean;
+  allowEmpty: boolean;
   closed: boolean;
   // The page of a focused branch (#318), always unfolded.
   root: boolean;
@@ -160,7 +162,11 @@ export const PageTreeRow = memo(function PageTreeRow({
 }) {
   const t = useT();
   const drop = useTreeDropAt(drops, p.id);
-  return (
+  // Empty rows have no persistent fold state or child to focus.
+  const [emptyOpen, setEmptyOpen] = useState(false);
+  const empty = allowEmpty && !children && !root && p.kind === "document" && !p.journal_date && !p.locked && !p.protected_at;
+  const expanded = empty ? emptyOpen : children ? !closed : undefined;
+  const row = (
     <div
       className={`page-nav ${active ? "selected" : ""} ${multiSelected ? "multi-selected" : ""} ${drop ? `drop-${drop}` : ""} ${fileDrop ? "file-drop" : ""}`}
       data-page-id={p.id}
@@ -169,11 +175,27 @@ export const PageTreeRow = memo(function PageTreeRow({
       role="treeitem"
       aria-level={level + 1}
       aria-selected={active}
-      aria-expanded={children ? !closed : undefined}
+      aria-expanded={expanded}
+      aria-describedby={empty && emptyOpen ? `tree-empty-${p.id}` : undefined}
       aria-owns={children && !closed ? `tree-group-${p.id}` : undefined}
       tabIndex={tabStop ? 0 : -1}
       onFocus={() => actions.focus(p.id)}
-      onKeyDown={(e) => actions.key(e, p, children, closed, parentTree, root)}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) {
+          e.preventDefault();
+          e.stopPropagation();
+          const rect = e.currentTarget.getBoundingClientRect();
+          actions.menu(p, rect.left + 24, rect.bottom, e.currentTarget);
+          return;
+        }
+        if (empty && (e.key === "ArrowRight" || (emptyOpen && e.key === "ArrowLeft"))) {
+          e.stopPropagation();
+          e.preventDefault();
+          setEmptyOpen(e.key === "ArrowRight");
+          return;
+        }
+        actions.key(e, p, children, closed, parentTree, root);
+      }}
       onContextMenu={(e) => {
         e.preventDefault();
         actions.menu(p, e.clientX, e.clientY);
@@ -188,16 +210,17 @@ export const PageTreeRow = memo(function PageTreeRow({
       onDragOver={(e) => actions.dragOver(e, p)}
       onDragLeave={(e) => actions.dragLeave(e, p)}
       onDrop={(e) => actions.drop(e, p)}
-      style={{ paddingLeft: 12 + level * 14 }}
+      style={{ "--sidebar-tree-level": level } as React.CSSProperties}
     >
-      {children && !root ? (
+      {(children || empty) && !root ? (
         <button
           className="tree-toggle"
           tabIndex={-1}
-          aria-label={closed ? t("Unterseiten öffnen", "Expand sub-pages") : t("Unterseiten schließen", "Collapse sub-pages")}
-          onClick={() => actions.fold(p.id, !closed)}
+          aria-expanded={expanded}
+          aria-label={!expanded ? t("Unterseiten öffnen", "Expand sub-pages") : t("Unterseiten schließen", "Collapse sub-pages")}
+          onClick={() => empty ? setEmptyOpen(!emptyOpen) : actions.fold(p.id, !closed)}
         >
-          <CaretRight size={12} className="nav-caret" style={{ transform: closed ? undefined : "rotate(90deg)" }} />
+          <CaretRight size={12} className="nav-caret" style={{ transform: expanded ? "rotate(90deg)" : undefined }} />
         </button>
       ) : (
         // Keeps the indent of pages without sub-pages.
@@ -206,7 +229,7 @@ export const PageTreeRow = memo(function PageTreeRow({
       {selecting && (
         <input
           type="checkbox"
-          className="page-select"
+          className="page-select m-[0_theme(--spacing-fixed-2)_0_0] shrink-0"
           aria-label={t(`${p.title} auswählen`, `Select ${p.title}`)}
           checked={multiSelected}
           onChange={() => actions.select(p.id)}
@@ -220,11 +243,11 @@ export const PageTreeRow = memo(function PageTreeRow({
         onClick={(e) => actions.open(e, p)}
         onAuxClick={(e) => actions.auxOpen(e, p)}
       >
-        <PageIcon name={shownPageIcon(p.icon, p.kind)} size={17} emojiSize={SIDEBAR_EMOJI} />
+        <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_LIST_ICON} />
         <span className="page-nav-label">{p.title}</span>
-        {today && <span className="nav-badge">{t("Heute", "Today")}</span>}
+        {today && <span className="nav-badge flex-[none] p-[0_theme(--spacing-fixed-6)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-fixed-2xs)] [font-weight:600] leading-fixed-17">{t("Heute", "Today")}</span>}
         {!!unsorted && (
-          <span className="nav-count nav-unsorted" title={t(`${unsorted} ungeordnet`, `${unsorted} unsorted`)}>
+          <span className="nav-count flex-[none] pr-fixed-8 text-muted-foreground [font-size:var(--text-fixed-xs-plus)] [font-variant-numeric:tabular-nums] nav-unsorted" title={t(`${unsorted} ungeordnet`, `${unsorted} unsorted`)}>
             <span aria-hidden="true">{unsorted > 999 ? "999+" : unsorted}</span>
             <span className="sr-only">{t(`${unsorted} ungeordnet`, `${unsorted} unsorted`)}</span>
           </span>
@@ -232,7 +255,7 @@ export const PageTreeRow = memo(function PageTreeRow({
         {p.locked === 1 && <Lock size={12} />}
         {/* Protected (#950): a closed lock with its name for screen readers. */}
         {!!p.protected_at && (
-          <span className="tree-protected" title={t("Geschützt", "Protected")}>
+          <span className="tree-protected inline-flex" title={t("Geschützt", "Protected")}>
             <LockKey size={12} weight="fill" aria-hidden />
             <span className="sr-only">{t("Geschützt", "Protected")}</span>
           </span>
@@ -269,6 +292,28 @@ export const PageTreeRow = memo(function PageTreeRow({
           <Plus size={14} />
         </button>
       )}
+      <button
+        className="nav-more"
+        tabIndex={-1}
+        aria-label={t(`Aktionen für ${p.title}`, `Actions for ${p.title}`)}
+        aria-haspopup="menu"
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          actions.menu(p, rect.left, rect.bottom);
+        }}
+      >
+        <DotsThree size={16} weight="bold" />
+      </button>
     </div>
+  );
+  return (
+    <>
+      {row}
+      {empty && emptyOpen && (
+        <div id={`tree-empty-${p.id}`} className="tree-empty" role="status" style={{ "--sidebar-tree-level": level + 1 } as React.CSSProperties}>
+          {t("Keine Seiten", "No pages")}
+        </div>
+      )}
+    </>
   );
 });

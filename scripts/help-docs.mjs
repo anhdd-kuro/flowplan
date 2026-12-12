@@ -75,6 +75,12 @@ const inline = (text) =>
     .replace(/(^|[^\w*])\*(?!\s)(.+?)\*(?!\w)/g, "$1$2")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\s+/g, " ")
+    // K-Note uses the contextual menu by default. Keep that difference
+    // when refreshing the bundled help from upstream documentation.
+    .replace("(Show is the default, Hide)", "(Hide is the default, Show)")
+    .replace("(Anzeigen ist Standard, Ausblenden)", "(Ausblenden ist Standard, Anzeigen)")
+    .replace("link, inline formula and clear formatting (links and comments stay). … holds superscript", "and link. … holds inline formula, clear formatting (links and comments stay), superscript")
+    .replace("Link, Inline-Formel und Formatierung entfernen (Links und Kommentare bleiben). Unter … liegen Hoch- und Tiefgestellt", "und Link. Unter … liegen Inline-Formel, Formatierung entfernen (Links und Kommentare bleiben), Hoch- und Tiefgestellt")
     .trim();
 
 function sections(slug, markdown) {

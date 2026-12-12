@@ -97,14 +97,14 @@ export async function redeemCardDavProfileLink(token: string, now = Date.now()) 
   const { access, password } = await newAccess(user.id, page.id);
   const name = page.title || say("Kontakte", "Contacts");
   const account_ = `<dict>${[
-    entry("CardDAVAccountDescription", `Flowplan – ${name}`),
+    entry("CardDAVAccountDescription", `K-Note – ${name}`),
     entry("CardDAVHostName", base.hostname),
     entry("CardDAVPort", Number(base.port) || (ssl ? 443 : 80)),
     entry("CardDAVPrincipalURL", `${base.origin}${BASE}/principal/`),
     entry("CardDAVUseSSL", ssl),
     entry("CardDAVUsername", user.email || user.name),
     entry("CardDAVPassword", password),
-    entry("PayloadDescription", say("Richtet ein Flowplan-Adressbuch mit CardDAV ein.", "Sets up a Flowplan address book with CardDAV.")),
+    entry("PayloadDescription", say("Richtet ein K-Note-Adressbuch mit CardDAV ein.", "Sets up a K-Note address book with CardDAV.")),
     entry("PayloadDisplayName", name),
     entry("PayloadIdentifier", `org.flowplan.carddav.${base.hostname}.${access}`),
     entry("PayloadType", "com.apple.carddav.account"),
@@ -113,10 +113,10 @@ export async function redeemCardDavProfileLink(token: string, now = Date.now()) 
   ].join("")}</dict>`;
   const body = [
     `<key>PayloadContent</key><array>${account_}</array>`,
-    entry("PayloadDescription", say("Deine Flowplan-Kontakte in Apple Kontakte (nur lesen).", "Your Flowplan contacts in Apple Contacts (read-only).")),
-    entry("PayloadDisplayName", say(`Flowplan-Kontakte (${name})`, `Flowplan contacts (${name})`)),
+    entry("PayloadDescription", say("Deine K-Note-Kontakte in Apple Kontakte (nur lesen).", "Your K-Note contacts in Apple Contacts (read-only).")),
+    entry("PayloadDisplayName", say(`K-Note-Kontakte (${name})`, `K-Note contacts (${name})`)),
     entry("PayloadIdentifier", `org.flowplan.carddav.${base.hostname}.${hash(`${user.id}|${page.id}`).slice(0, 16)}`),
-    entry("PayloadOrganization", "Flowplan"),
+    entry("PayloadOrganization", "K-Note"),
     entry("PayloadRemovalDisallowed", false),
     entry("PayloadType", "Configuration"),
     entry("PayloadUUID", randomUUID().toUpperCase()),
@@ -184,7 +184,7 @@ const principalProps = () =>
 async function bookProps(ctx: Context, rows: Row[]) {
   return (
     `<d:resourcetype><d:collection/><card:addressbook/></d:resourcetype>` +
-    `<d:displayname>${esc(ctx.page.title || "Flowplan")}</d:displayname>` +
+    `<d:displayname>${esc(ctx.page.title || "K-Note")}</d:displayname>` +
     `<card:supported-address-data><card:address-data-type content-type="text/vcard" version="3.0"/></card:supported-address-data>` +
     `<cs:getctag>${await ctag(rows)}</cs:getctag><d:sync-token>${await ctag(rows)}</d:sync-token>` +
     `<d:current-user-privilege-set><d:privilege><d:read/></d:privilege></d:current-user-privilege-set>` +
@@ -249,7 +249,7 @@ export async function handleCardDav(request: Request): Promise<Response> {
         );
       }
       if (request.method === "GET" || request.method === "HEAD")
-        return new Response(request.method === "HEAD" ? null : `Flowplan: ${ctx.page.title}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        return new Response(request.method === "HEAD" ? null : `K-Note: ${ctx.page.title}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
       if (WRITES.includes(request.method)) return new Response("Nur lesen", { status: 403, headers: { DAV: DAV_HEADER } });
       return new Response(null, { status: 405, headers: { Allow: allow } });
     }

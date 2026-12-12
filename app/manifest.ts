@@ -11,13 +11,13 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
   const t = translate(locale);
   const icon = [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }];
   return {
-    name: "Flowplan",
-    short_name: "Flowplan",
+    name: "K-Note",
+    short_name: "K-Note",
     description: t("Dein Arbeitsbereich für Notizen und Projekte", "Your workspace for notes and projects"),
     start_url: "/",
     display: "standalone",
-    background_color: "#fcfbf8",
-    theme_color: "#3b3fd8",
+    background_color: "#ffffff",
+    theme_color: "#0069c4",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },

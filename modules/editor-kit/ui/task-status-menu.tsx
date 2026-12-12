@@ -27,8 +27,8 @@ export function TaskStatusItems({ current, onChoose }: { current: TaskStatus; on
       {TASK_STATUSES.map((status) => (
         <Dropdown.RadioItem key={status} value={status} className="dropdown-item task-status-item">
           <TaskStatusIcon status={status} />
-          <span className="task-status-name">{statusName(t, status)}</span>
-          <kbd className="task-status-symbol">[{STATUS_SYMBOL[status]}]</kbd>
+          <span className="task-status-name flex-[1]">{statusName(t, status)}</span>
+          <kbd className="task-status-symbol text-muted-foreground [background:none] [border:0] p-[0]">[{STATUS_SYMBOL[status]}]</kbd>
           <Dropdown.ItemIndicator className="task-status-check">
             <Check size={14} weight="bold" />
           </Dropdown.ItemIndicator>
@@ -41,7 +41,7 @@ export function TaskStatusItems({ current, onChoose }: { current: TaskStatus; on
 export function TaskStatusHint() {
   const t = useT();
   return (
-    <div className="task-status-hint">
+    <div className="task-status-hint p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-sm)] text-muted-foreground [border-top:theme(--spacing-fixed-1)_solid_var(--border)] mt-fixed-4">
       {t(`${formatCombo("Mod+L", isMacPlatform())}: nächster Status`, `${formatCombo("Mod+L", isMacPlatform())}: next status`)}
     </div>
   );
@@ -61,7 +61,7 @@ export function TaskStatusMenu({ editor, target, onClose }: { editor: Editor | n
       <Dropdown.Trigger asChild>
         <span
           aria-hidden
-          className="task-status-anchor"
+          className="task-status-anchor [position:fixed] pointer-events-none"
           style={{ left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height }}
         />
       </Dropdown.Trigger>

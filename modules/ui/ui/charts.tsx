@@ -65,10 +65,10 @@ export function Legend({ items }: { items: { label: string; color: number; value
 export function ChartTable({ caption, head, rows }: { caption: string; head: string[]; rows: (string | number)[][] }) {
   const t = useT();
   return (
-    <details className="vz-table">
+    <details className="vz-table mt-fixed-8 [font-size:var(--text-md)]">
       <summary>{t("Als Tabelle", "As a table")}</summary>
       <div className="data-table-scroll">
-        <table className="data-table">
+        <table className="data-table border-collapse text-left">
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr>
@@ -116,7 +116,7 @@ function Tooltip({ x, width, children }: { x: number; width: number; children: R
   // Kept inside the chart: flips to the left of the cursor near the right edge.
   const right = x > width * 0.6;
   return (
-    <div className="vz-tip" aria-hidden style={right ? { right: Math.max(0, width - x + 10) } : { left: Math.max(0, x + 10) }}>
+    <div className="vz-tip absolute top-[0] z-3 [display:grid] gap-fixed-3 min-w-fixed-140 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:var(--bg)] [box-shadow:var(--shadow)] [font-size:var(--text-sm)] whitespace-nowrap pointer-events-none" aria-hidden style={right ? { right: Math.max(0, width - x + 10) } : { left: Math.max(0, x + 10) }}>
       {children}
     </div>
   );
@@ -224,7 +224,7 @@ export function LineChart({
   return (
     <div className="vz" ref={box}>
       <div
-        className="vz-plot"
+        className="vz-plot relative rounded-[theme(--spacing-fixed-8)] [touch-action:pan-y] [outline:none]"
         tabIndex={0}
         role="group"
         aria-label={`${title}. ${description}`}
@@ -253,26 +253,26 @@ export function LineChart({
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={MARGIN.left} x2={MARGIN.left + inner.w} y1={py(tick)} y2={py(tick)} className="vz-grid" />
-                <text x={MARGIN.left - 6} y={py(tick)} dy="0.32em" textAnchor="end" className="vz-axis">
+                <text x={MARGIN.left - 6} y={py(tick)} dy="0.32em" textAnchor="end" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                   {formatY(tick)}
                 </text>
                 {right && (
                   // The right scale at the same grid lines.
-                  <text x={MARGIN.left + inner.w + 6} y={py(tick)} dy="0.32em" textAnchor="start" className="vz-axis">
+                  <text x={MARGIN.left + inner.w + 6} y={py(tick)} dy="0.32em" textAnchor="start" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                     {right.format((tick / (top || 1)) * rightTop)}
                   </text>
                 )}
               </g>
             ))}
             {xLabels.map(({ at, i: index }) => (
-              <text key={at} x={px(index)} y={height - 6} textAnchor={index === 0 ? "start" : "middle"} className="vz-axis">
+              <text key={at} x={px(index)} y={height - 6} textAnchor={index === 0 ? "start" : "middle"} className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                 {formatX(at)}
               </text>
             ))}
             {marks?.map((mark, k) => (
               <g key={`mark-${mark.index}-${k}`} className="vz-mark">
                 <line x1={px(mark.index)} x2={px(mark.index)} y1={MARGIN.top} y2={MARGIN.top + inner.h} />
-                <text x={px(mark.index)} y={MARGIN.top + 10 + k * 13} dx={px(mark.index) > MARGIN.left + inner.w * 0.7 ? -4 : 4} textAnchor={px(mark.index) > MARGIN.left + inner.w * 0.7 ? "end" : "start"} className="vz-axis">
+                <text x={px(mark.index)} y={MARGIN.top + 10 + k * 13} dx={px(mark.index) > MARGIN.left + inner.w * 0.7 ? -4 : 4} textAnchor={px(mark.index) > MARGIN.left + inner.w * 0.7 ? "end" : "start"} className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                   {mark.label}
                 </text>
               </g>
@@ -280,7 +280,7 @@ export function LineChart({
             {paths.map((parts, s) =>
               parts.map((part, k) => (
                 <g key={`${s}-${k}`}>
-                  {area && !all[s].right && <path d={part.area} fill={colorOf(s)} className="vz-area" />}
+                  {area && !all[s].right && <path d={part.area} fill={colorOf(s)} className="vz-area [fill-opacity:var(--chart-wash)]" />}
                   <path d={part.line} fill="none" stroke={colorOf(s)} strokeWidth={all[s].right ? 1.75 : 2} strokeLinejoin="round" strokeLinecap="round" />
                   {part.dot && <circle cx={part.dot.x} cy={part.dot.y} r={3} fill={colorOf(s)} />}
                 </g>
@@ -300,7 +300,7 @@ export function LineChart({
           <Tooltip x={px(i)} width={width}>
             <strong>{(formatTip || formatX)(x[i])}</strong>
             {all.map(({ s }, k) => (
-              <span key={s.key} className="vz-tip-row">
+              <span key={s.key} className="vz-tip-row flex items-center gap-fixed-6 text-secondary-text">
                 <i style={{ background: colorOf(k) }} />
                 {s.label}
                 <b>{valueText(k, i)}</b>
@@ -368,7 +368,7 @@ export function BarChart({
   return (
     <div className="vz" ref={box}>
       <div
-        className="vz-plot"
+        className="vz-plot relative rounded-[theme(--spacing-fixed-8)] [touch-action:pan-y] [outline:none]"
         tabIndex={0}
         role="group"
         aria-label={`${title}. ${description}`}
@@ -385,16 +385,16 @@ export function BarChart({
             {ticks.map((tick) => (
               <g key={tick}>
                 <line x1={MARGIN.left} x2={MARGIN.left + inner.w} y1={py(tick)} y2={py(tick)} className="vz-grid" />
-                <text x={MARGIN.left - 6} y={py(tick)} dy="0.32em" textAnchor="end" className="vz-axis">
+                <text x={MARGIN.left - 6} y={py(tick)} dy="0.32em" textAnchor="end" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                   {formatY(tick)}
                 </text>
               </g>
             ))}
-            {i !== null && <rect x={MARGIN.left + slot * i} y={MARGIN.top} width={slot} height={inner.h} className="vz-hover" />}
+            {i !== null && <rect x={MARGIN.left + slot * i} y={MARGIN.top} width={slot} height={inner.h} className="vz-hover fill-hover opacity-[0.7]" />}
             {limit && (
               <g>
                 <line x1={MARGIN.left} x2={MARGIN.left + inner.w} y1={py(limit.value)} y2={py(limit.value)} className="vz-limit" />
-                <text x={MARGIN.left + inner.w} y={py(limit.value) - 4} textAnchor="end" className="vz-axis vz-limit-label">
+                <text x={MARGIN.left + inner.w} y={py(limit.value) - 4} textAnchor="end" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums] vz-limit-label">
                   {limit.label}
                 </text>
               </g>
@@ -421,7 +421,7 @@ export function BarChart({
                     return <path key={p.s.key} d={d} fill={seriesColor(p.s.color, p.n, series.length)} />;
                   })}
                   {k % labelEvery === 0 && (
-                    <text x={cx(k)} y={height - 6} textAnchor="middle" className="vz-axis">
+                    <text x={cx(k)} y={height - 6} textAnchor="middle" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
                       {label}
                     </text>
                   )}
@@ -434,14 +434,14 @@ export function BarChart({
           <Tooltip x={cx(i)} width={width}>
             <strong>{(tips || labels)[i]}</strong>
             {series.map((s, k) => (
-              <span key={s.key} className="vz-tip-row">
+              <span key={s.key} className="vz-tip-row flex items-center gap-fixed-6 text-secondary-text">
                 <i style={{ background: seriesColor(s.color, k, series.length) }} />
                 {s.label}
                 <b>{formatY(s.values[i] || 0)}</b>
               </span>
             ))}
             {series.length > 1 && total && (
-              <span className="vz-tip-row total">
+              <span className="vz-tip-row flex items-center gap-fixed-6 text-secondary-text total">
                 {t("Zusammen", "Total")}
                 <b>{formatY(sums[i])}</b>
               </span>
@@ -483,10 +483,10 @@ export function Donut({
   let offset = 0;
   const id = useId();
   return (
-    <div className="vz-donut">
+    <div className="vz-donut flex flex-wrap items-center gap-[theme(--spacing-fixed-12)_theme(--spacing-fixed-18)] min-w-[0]">
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-labelledby={`${id}-title`}>
         <title id={`${id}-title`}>{`${title}: ${segments.map((s) => `${s.label} ${format(s.value)}`).join(", ")}`}</title>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="vz-track" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" className="vz-track stroke-surface" strokeWidth={stroke} />
         {segments.map((s) => {
           const length = (s.value / sum) * circumference;
           // A 2 px gap between segments (only when there is room).
@@ -509,10 +509,10 @@ export function Donut({
           offset += length;
           return el;
         })}
-        <text x="50%" y="47%" textAnchor="middle" className="vz-donut-value">
+        <text x="50%" y="47%" textAnchor="middle" className="vz-donut-value fill-foreground text-[length:theme(--spacing-fixed-15)] [font-weight:620] [font-variant-numeric:tabular-nums]">
           {active ? format(segments.find((s) => s.key === active)?.value || 0) : center}
         </text>
-        <text x="50%" y="61%" textAnchor="middle" className="vz-axis">
+        <text x="50%" y="61%" textAnchor="middle" className="vz-axis text-[length:theme(--spacing-fixed-11)] [font-variant-numeric:tabular-nums]">
           {active ? segments.find((s) => s.key === active)?.label.slice(0, 22) : centerLabel}
         </text>
       </svg>

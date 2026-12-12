@@ -110,7 +110,7 @@ test("Gotify: title, message with link, priority, click URL in the extras", asyn
   assert.equal(r.method, "POST");
   assert.equal(r.headers["X-Gotify-Key"], "AppTokenSecret12345");
   const b = body(r) as { title: string; message: string; priority: number; extras: Record<string, { click?: { url: string } }> };
-  assert.equal(b.title, "Flowplan · Erwähnung");
+  assert.equal(b.title, "K-Note · Erwähnung");
   assert.match(b.message, /^Ben hat dich in „Plan“ erwähnt\n\nhttps:\/\/flow\.example\.test\/#page=/);
   assert.equal(b.priority, 5);
   assert.match(b.extras["client::notification"].click!.url, new RegExp(`^https://flow\\.example\\.test/#page=${page}`));
@@ -125,8 +125,8 @@ test("only a hint when the person wants it, and always in end-to-end encrypted s
   await notify(ada, "mention", "Ben hat dich in „Geheimplan“ erwähnt");
   await flush();
   let b = body(sent[0]) as { title: string; message: string };
-  assert.equal(b.title, "Flowplan");
-  assert.match(b.message, /^Neue Benachrichtigung in Flowplan\n\nhttps:/);
+  assert.equal(b.title, "K-Note");
+  assert.match(b.message, /^Neue Benachrichtigung in K-Note\n\nhttps:/);
   assert.ok(!sent[0].body.includes("Geheimplan"));
   await M.setMessengerSettings(ada, { preview: true });
   // An encrypted space: no content even with the text switched on.
@@ -139,7 +139,7 @@ test("only a hint when the person wants it, and always in end-to-end encrypted s
   await notify(ada, "comment", "Ben kommentiert „Tresorinhalt“", secretPage);
   await flush();
   b = body(sent[0]) as { title: string; message: string };
-  assert.equal(b.title, "Flowplan");
+  assert.equal(b.title, "K-Note");
   assert.ok(!sent[0].body.includes("Tresorinhalt"), "no content from an encrypted space");
   assert.match(b.message, new RegExp(`#page=${secretPage}`), "the link is still there");
 });
@@ -153,7 +153,7 @@ test("ntfy: JSON publishing with topic, click, priority, tags and the access tok
   assert.equal(r.headers.Authorization, "Bearer tk_abcdefghijklmnop");
   const b = body(r) as { topic: string; title: string; message: string; click: string; priority: number; tags: string[] };
   assert.equal(b.topic, "flowplan-ben");
-  assert.equal(b.title, "Flowplan · Sicherheit");
+  assert.equal(b.title, "K-Note · Sicherheit");
   assert.equal(b.priority, 4, "security rings louder");
   assert.deepEqual(b.tags, ["warning"]);
   assert.match(b.click, /^https:\/\/flow\.example\.test\//);
@@ -178,7 +178,7 @@ test("Matrix: PUT with a transaction id, plain body and HTML with the link", asy
   assert.equal(b.msgtype, "m.text");
   assert.equal(b.format, "org.matrix.custom.html");
   assert.match(b.body, /Ada kommentiert „Plan“\nhttps:\/\/flow\.example\.test\//);
-  assert.match(b.formatted_body, /<a href="https:\/\/flow\.example\.test\/#page=[^"]+">In Flowplan öffnen<\/a>/);
+  assert.match(b.formatted_body, /<a href="https:\/\/flow\.example\.test\/#page=[^"]+">In K-Note öffnen<\/a>/);
   await M.removeMessenger(ben, { id: (await M.messengerOverview(ben)).targets[0].id });
 });
 
@@ -206,9 +206,9 @@ test("Telegram with an own bot: sendMessage with HTML, a custom API address", as
   const b = body(r) as { chat_id: string; text: string; parse_mode: string };
   assert.equal(b.chat_id, "42");
   assert.equal(b.parse_mode, "HTML");
-  assert.match(b.text, /^<b>Flowplan · Erinnerung<\/b>\n/);
+  assert.match(b.text, /^<b>K-Note · Erinnerung<\/b>\n/);
   assert.ok(b.text.includes("&lt;morgen&gt; &amp; mehr"), "HTML is escaped");
-  assert.match(b.text, /<a href="https:\/\/flow\.example\.test\/#page=[^"]+">In Flowplan öffnen<\/a>$/);
+  assert.match(b.text, /<a href="https:\/\/flow\.example\.test\/#page=[^"]+">In K-Note öffnen<\/a>$/);
 });
 
 test("refused addresses: internal, not allowed by the administrators, not https", async () => {
@@ -383,7 +383,7 @@ test("Telegram /start <code>: binds the chat once, codes expire, wrong codes bin
   const poll = sent.find((r) => r.url.endsWith("/getUpdates"))!;
   assert.deepEqual(body(poll).allowed_updates, ["message"]);
   const replies = sent.filter((r) => r.url.endsWith("/sendMessage")).map((r) => body(r) as { chat_id: number; text: string });
-  assert.match(replies[0].text, /^Open the link from Flowplan/);
+  assert.match(replies[0].text, /^Open the link from K-Note/);
   assert.match(replies[1].text, /^Verbunden/);
   const target = (await M.messengerOverview(ada)).targets.find((t) => t.service === "telegram")!;
   assert.equal(target.mode, "bot");
@@ -485,7 +485,7 @@ test("operations alerts reach administrators' chat apps; security incidents are 
     root.id,
   );
   assert.equal(queued.length, 1);
-  assert.equal(queued[0].title, "Flowplan · Viele fehlgeschlagene Anmeldungen");
+  assert.equal(queued[0].title, "K-Note · Viele fehlgeschlagene Anmeldungen");
   assert.equal(queued[0].url, "https://flow.example.test/#settings/instance/monitoring");
   // Once a day.
   await ops.checkHealthAlerts();

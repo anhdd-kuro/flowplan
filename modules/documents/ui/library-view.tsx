@@ -111,7 +111,7 @@ export default function LibraryView({
   return (
     <div className="utility-content library-view">
       {missing ? (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <Books size={38} />
           <h3>{chapterId && book ? t("Kapitel nicht gefunden", "Chapter not found") : t("Buch nicht gefunden", "Book not found")}</h3>
           <p>{t("Es wurde verschoben, gelöscht oder ist nicht mehr mit dir geteilt.", "It was moved, deleted or is no longer shared with you.")}</p>
@@ -138,7 +138,7 @@ export default function LibraryView({
               <a className="text-button library-back" href={`#${LIBRARY_HOME}`}>
                 <ArrowLeft size={14} aria-hidden /> {t("Alle Regale", "All shelves")}
               </a>
-              <span className="library-title-icon" aria-hidden>
+              <span className="library-title-icon inline-flex text-[length:theme(--spacing-fixed-30)]" aria-hidden>
                 <SpaceIcon icon={space.icon} color={space.icon_color} />
               </span>
               <h1>{space.name}</h1>
@@ -153,7 +153,7 @@ export default function LibraryView({
           {book && (chapter ? opensAsOverview(chapter.page, 1) : opensAsOverview(book.page, 0)) && (
             <OwnText page={chapter ? chapter.page : book.page} chapter={!!chapter} canEdit={canEdit} />
           )}
-          <div className="library-toolbar">
+          <div className="library-toolbar flex flex-wrap items-center gap-fixed-10 m-[0_0_theme(--spacing-fixed-22)]">
             <LibrarySearch spaceName={space.name} query={query} onQuery={setQuery} />
             {canEdit && !book && (
               <button type="button" className="button primary compact" onClick={() => setCreate({ kind: "book" })}>
@@ -187,7 +187,7 @@ export default function LibraryView({
           ) : book ? (
             <Contents book={book} spaceId={space.id} canEdit={canEdit} onAdd={(c) => setCreate(newPageIn(c))} />
           ) : books.length ? (
-            <ul className="library-books" aria-label={t("Bücher", "Books")}>
+            <ul className="library-books [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Bücher", "Books")}>
               {books.map((b) => (
                 <li key={b.page.id}>
                   <BookCard book={b} spaceId={space.id} clock={clock} />
@@ -195,7 +195,7 @@ export default function LibraryView({
               ))}
             </ul>
           ) : (
-            <div className="empty-state">
+            <div className="empty-state text-center items-center">
               <Books size={38} />
               <h3>{t("Noch keine Bücher", "No books yet")}</h3>
               <p>
@@ -218,17 +218,17 @@ export function BookCard({ book, spaceId, clock }: { book: LibraryBook<Page>; sp
   const locale = useLocale();
   const cover = book.page.cover || "";
   return (
-    <a className="library-book" href={`#${libraryHash(spaceId, book.page.id)}`} data-prefetch-page={book.page.id}>
+    <a className="library-book relative flex flex-col h-full overflow-hidden [text-decoration:none]" href={`#${libraryHash(spaceId, book.page.id)}`} data-prefetch-page={book.page.id}>
       {cover ? (
         <CoverFrame className="library-book-cover" cover={cover} image={!!imageFileId(cover)} />
       ) : (
         <span className="library-book-cover plain" aria-hidden />
       )}
-      <span className="library-book-icon" aria-hidden>
+      <span className="library-book-icon inline-flex items-center justify-center w-fixed-44 h-fixed-44 relative [background:var(--surface)] text-[length:theme(--spacing-fixed-24)]" aria-hidden>
         <PageIcon name={shownPageIcon(book.page.icon, book.page.kind)} size={26} />
       </span>
-      <span className="library-book-title">{untitled(t, book.page.title)}</span>
-      <span className="library-book-meta">
+      <span className="library-book-title [font-weight:600] [line-height:1.35] wrap-anywhere">{untitled(t, book.page.title)}</span>
+      <span className="library-book-meta flex flex-wrap gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-10)] pt-fixed-6 text-muted-foreground [font-size:var(--text-sm-plus)]">
         <span>{pagesLabel(t, book.pages)}</span>
         {book.chapters.length > 0 && (
           <span>{book.chapters.length === 1 ? t("1 Kapitel", "1 chapter") : t(`${book.chapters.length} Kapitel`, `${book.chapters.length} chapters`)}</span>
@@ -267,7 +267,7 @@ function BookHeader({
         <ArrowLeft size={14} aria-hidden /> {t(`Bibliothek ${space.name}`, `Library ${space.name}`)}
       </a>
       {cover && <CoverFrame className="library-overview-cover" cover={cover} image={!!imageFileId(cover)} />}
-      <span className="library-title-icon" aria-hidden>
+      <span className="library-title-icon inline-flex text-[length:theme(--spacing-fixed-30)]" aria-hidden>
         <PageIcon name={shownPageIcon(book.page.icon, book.page.kind)} size={34} />
       </span>
       <LibraryTitle page={book.page} onRename={onRename} label={t("Titel des Buchs", "Title of the book")} />
@@ -276,7 +276,7 @@ function BookHeader({
         {book.chapters.length > 0 && ` · ${book.chapters.length === 1 ? t("1 Kapitel", "1 chapter") : t(`${book.chapters.length} Kapitel`, `${book.chapters.length} chapters`)}`}
         {book.updatedAt && ` · ${t(`Bearbeitet ${relativeTime(book.updatedAt, clock, locale)}`, `Edited ${relativeTime(book.updatedAt, clock, locale)}`)}`}
       </p>
-      <div className="library-read">
+      <div className="library-read flex flex-wrap gap-fixed-8 mt-fixed-14">
         {resume && start && resume.id !== start.id ? (
           <>
             <a className="button primary compact" href={pageHref(resume.id)}>
@@ -324,7 +324,7 @@ function ChapterHeader({
       <a className="text-button library-back" href={`#${libraryHash(space.id, book.page.id)}`}>
         <ArrowLeft size={14} aria-hidden /> {untitled(t, book.page.title)}
       </a>
-      <span className="library-title-icon" aria-hidden>
+      <span className="library-title-icon inline-flex text-[length:theme(--spacing-fixed-30)]" aria-hidden>
         <PageIcon name={shownPageIcon(chapter.page.icon, chapter.page.kind)} size={34} />
       </span>
       <LibraryTitle page={chapter.page} onRename={onRename} label={t("Titel des Kapitels", "Title of the chapter")} />
@@ -334,7 +334,7 @@ function ChapterHeader({
         {pagesLabel(t, chapter.below)}
       </p>
       {start && (
-        <div className="library-read">
+        <div className="library-read flex flex-wrap gap-fixed-8 mt-fixed-14">
           <a className="button primary compact" href={pageHref(start.id)}>
             <BookOpen size={15} aria-hidden /> {t("Lesen beginnen", "Start reading")}
           </a>
@@ -367,7 +367,7 @@ function LibraryTitle({ page, onRename, label }: { page: Page; onRename?: (pageI
     return (
       <h1 className="library-title-edit">
         <input
-          className="library-title-input"
+          className="library-title-input w-full [letter-spacing:inherit] p-[0_theme(--spacing-fixed-6)] -ml-fixed-7"
           aria-label={label}
           value={draft}
           maxLength={500}
@@ -387,7 +387,7 @@ function LibraryTitle({ page, onRename, label }: { page: Page; onRename?: (pageI
       </h1>
     );
   return (
-    <div className="library-title-text">
+    <div className="library-title-text flex items-center gap-fixed-6">
       <h1>{title}</h1>
       {onRename && (
         <button
@@ -443,7 +443,7 @@ function OwnText({ page, chapter, canEdit }: { page: Page; chapter: boolean; can
   // Encrypted text is read in the editor (the keys are there).
   if (text.encrypted)
     return (
-      <p className="library-intro-empty">
+      <p className="library-intro-empty m-[calc(-1_*_theme(--spacing-fixed-8))_0_theme(--spacing-fixed-18)]">
         <a className="text-button" href={editHref(page.id)}>
           <PencilSimple size={14} aria-hidden /> {t("Beschreibung öffnen", "Open the description")}
         </a>
@@ -451,14 +451,14 @@ function OwnText({ page, chapter, canEdit }: { page: Page; chapter: boolean; can
     );
   if (!hasContent(text.html))
     return canEdit ? (
-      <p className="library-intro-empty">
+      <p className="library-intro-empty m-[calc(-1_*_theme(--spacing-fixed-8))_0_theme(--spacing-fixed-18)]">
         <a className="text-button" href={editHref(page.id)}>
           <PencilSimple size={14} aria-hidden /> {t("Beschreibung hinzufügen", "Add a description")}
         </a>
       </p>
     ) : null;
   return (
-    <section className="library-intro" aria-label={label}>
+    <section className="library-intro m-[calc(-1_*_theme(--spacing-fixed-4))_0_theme(--spacing-fixed-22)] p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-18)_theme(--spacing-fixed-12)] [background:var(--bg)]" aria-label={label}>
       <ReadOnlyDocument html={text.html} pageId={page.id} title={page.title} className="library-intro-text" />
       {canEdit && (
         <a className="text-button library-intro-edit" href={editHref(page.id)}>
@@ -476,7 +476,7 @@ function Contents({ book, spaceId, canEdit, onAdd }: { book: LibraryBook<Page>; 
   const baseId = useId();
   if (!book.chapters.length)
     return (
-      <div className="empty-state library-empty">
+      <div className="empty-state text-center items-center library-empty">
         <BookOpen size={34} />
         <h3>{t("Noch keine Kapitel", "No chapters yet")}</h3>
         <p>{t("Kapitel ordnen die Seiten des Buchs – lege das erste an.", "Chapters hold the book's pages – create the first one.")}</p>
@@ -484,14 +484,14 @@ function Contents({ book, spaceId, canEdit, onAdd }: { book: LibraryBook<Page>; 
     );
   return (
     <nav aria-label={t("Inhaltsverzeichnis", "Table of contents")}>
-      <h2 className="library-contents-heading">{t("Inhalt", "Contents")}</h2>
-      <ol className="library-contents">
+      <h2 className="library-contents-heading m-[0_0_theme(--spacing-fixed-10)] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600] [letter-spacing:0.04em] uppercase">{t("Inhalt", "Contents")}</h2>
+      <ol className="library-contents m-[0] p-[0] [list-style:none] [background:var(--surface)]">
         {book.chapters.map((chapter, i) => {
           const open = !closed.has(chapter.page.id);
           const listId = `${baseId}-${i}`;
           return (
             <li key={chapter.page.id} className="library-chapter">
-              <div className="library-chapter-row">
+              <div className="library-chapter-row flex items-center gap-fixed-6 min-h-fixed-46 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)_theme(--spacing-fixed-6)]">
                 {chapter.pages.length > 0 ? (
                   <button
                     type="button"
@@ -513,14 +513,14 @@ function Contents({ book, spaceId, canEdit, onAdd }: { book: LibraryBook<Page>; 
                 ) : (
                   <span className="library-fold" aria-hidden />
                 )}
-                <span className="library-chapter-number" aria-hidden>
+                <span className="library-chapter-number flex-[none] min-w-fixed-18 text-muted-foreground [font-size:var(--text-md)] [font-variant-numeric:tabular-nums] text-right" aria-hidden>
                   {i + 1}
                 </span>
-                <a className="library-chapter-link" href={chapterHref(spaceId, book.page.id, chapter)} data-prefetch-page={chapter.page.id}>
+                <a className="library-chapter-link flex-[1] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-4)] [font-weight:600]" href={chapterHref(spaceId, book.page.id, chapter)} data-prefetch-page={chapter.page.id}>
                   <PageIcon name={shownPageIcon(chapter.page.icon, chapter.page.kind)} size={16} />
                   <span>{untitled(t, chapter.page.title)}</span>
                 </a>
-                <span className="library-count">{pagesLabel(t, chapter.below)}</span>
+                <span className="library-count flex-[none] text-muted-foreground [font-size:var(--text-sm-plus)] whitespace-nowrap">{pagesLabel(t, chapter.below)}</span>
                 {canEdit && (
                   <button
                     type="button"
@@ -553,7 +553,7 @@ function ChapterPages({ chapter }: { chapter: LibraryChapter<Page> }) {
   const t = useT();
   if (!chapter.pages.length)
     return (
-      <div className="empty-state library-empty">
+      <div className="empty-state text-center items-center library-empty">
         <BookOpen size={34} />
         <h3>{t("Noch keine Seiten", "No pages yet")}</h3>
         <p>{t("Die Seiten des Kapitels erscheinen hier.", "The chapter's pages appear here.")}</p>
@@ -561,7 +561,7 @@ function ChapterPages({ chapter }: { chapter: LibraryChapter<Page> }) {
     );
   return (
     <nav aria-label={t("Seiten des Kapitels", "Pages of the chapter")}>
-      <h2 className="library-contents-heading">{t("Seiten", "Pages")}</h2>
+      <h2 className="library-contents-heading m-[0_0_theme(--spacing-fixed-10)] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600] [letter-spacing:0.04em] uppercase">{t("Seiten", "Pages")}</h2>
       <ul className="library-pages library-chapter-pages">
         {chapter.pages.map((entry) => (
           <ContentsPage key={entry.page.id} entry={entry} />
@@ -579,7 +579,7 @@ function ContentsPage({ entry }: { entry: LibraryEntry<Page> }) {
         <PageIcon name={shownPageIcon(entry.page.icon, entry.page.kind)} size={15} />
         <span>{untitled(t, entry.page.title)}</span>
       </a>
-      {entry.below > 0 && <span className="library-count">+{entry.below}</span>}
+      {entry.below > 0 && <span className="library-count flex-[none] text-muted-foreground [font-size:var(--text-sm-plus)] whitespace-nowrap">+{entry.below}</span>}
     </li>
   );
 }
@@ -596,7 +596,7 @@ function LibrarySearch({
 }) {
   const t = useT();
   return (
-    <label className="library-search">
+    <label className="library-search flex m-[0] [font-weight:400] items-center gap-fixed-8 min-w-[0] h-fixed-36 p-[0_theme(--spacing-fixed-10)]">
       <MagnifyingGlass size={15} aria-hidden />
       <span className="sr-only">{t(`In ${spaceName} suchen`, `Search in ${spaceName}`)}</span>
       <input
@@ -622,7 +622,7 @@ export function SearchFailed({ onRetry }: { onRetry: () => void }) {
   const t = useT();
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   return (
-    <div className="library-search-failed" role="alert">
+    <div className="library-search-failed flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] text-danger" role="alert">
       <WarningCircle size={18} aria-hidden="true" />
       <p>
         {offline
@@ -683,11 +683,11 @@ function SearchResults({ workspaceId, spaceId, query }: { workspaceId: string; s
             <li key={`${hit.id}:${hit.rowId || ""}:${hit.kind}`}>
               <a href={pageLocationHash({ pageId: hit.id, rowId: hit.rowId })}>
                 <PageIcon name={shownPageIcon(hit.icon, hit.kind === "row" || hit.kind === "comment" || hit.kind === "file" ? "document" : hit.kind)} size={16} />
-                <span className="library-result-title">{untitled(t, hit.title)}</span>
-                {hit.pageTitle && hit.pageTitle !== hit.title && <span className="library-result-page">{hit.pageTitle}</span>}
+                <span className="library-result-title [font-weight:600] wrap-anywhere">{untitled(t, hit.title)}</span>
+                {hit.pageTitle && hit.pageTitle !== hit.title && <span className="library-result-page text-muted-foreground [font-size:var(--text-sm-plus)]">{hit.pageTitle}</span>}
               </a>
               {hit.snippet && (
-                <p className="library-result-snippet">
+                <p className="library-result-snippet m-[theme(--spacing-fixed-4)_0_0_theme(--spacing-fixed-24)] text-secondary-text [font-size:var(--text-md)] wrap-anywhere">
                   <Snippet text={hit.snippet} />
                 </p>
               )}
@@ -729,7 +729,7 @@ export function WhoCanSee({ space, workspaceOwner, onManage }: { space: Space; w
       </Dropdown.Trigger>
       <Dropdown.Portal>
         <Dropdown.Content className="dropdown library-who-menu" align="end" sideOffset={4} collisionPadding={12}>
-          <p className="library-who-note">
+          <p className="library-who-note m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)_theme(--spacing-fixed-8)] text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
             {space.visibility === "team"
               ? t("Alle Mitglieder des Arbeitsbereichs sehen dieses Regal.", "Every member of the workspace sees this shelf.")
               : t("Nur Personen und Gruppen mit Zugriff auf den Bereich sehen dieses Regal.", "Only people and groups with access to the space see this shelf.")}{" "}

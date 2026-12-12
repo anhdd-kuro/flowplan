@@ -179,7 +179,7 @@ function FormatMenu<V extends string>({
                   {entry.icon}
                   <span>{entry.label}</span>
                   {keys && (
-                    <kbd className="block-menu-shortcut" aria-hidden>
+                    <kbd className="block-menu-shortcut flex-[none] ms-auto p-[0] [border:0] [background:none] text-muted-foreground whitespace-nowrap" aria-hidden>
                       {keys}
                     </kbd>
                   )}
@@ -256,7 +256,7 @@ export function HeadingMenu({ editor }: { editor: Editor | null }) {
       current={current === null ? null : String(current)}
       className="toolbar-heading-menu"
       visibleText={shown}
-      trigger={<span className="toolbar-menu-text">{shown}</span>}
+      trigger={<span className="toolbar-menu-text [font-size:var(--text-fixed-sm-plus)] [font-weight:600] text-center">{shown}</span>}
       entries={BLOCK_STYLES.map((style) => ({
         value: String(style),
         label: names(style),

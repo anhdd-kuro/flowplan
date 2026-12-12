@@ -6,7 +6,7 @@ import { join } from "node:path";
 // in the page menu, the lock in the sidebar, "Jetzt sperren", the lock
 // screen with a wrong and the right password.
 async function dismissWelcome(page: Page) {
-  const welcome = page.getByRole("dialog", { name: /Willkommen bei Flowplan/ });
+  const welcome = page.getByRole("dialog", { name: /Willkommen bei K-Note/ });
   if (await welcome.isVisible().catch(() => false)) await page.keyboard.press("Escape");
 }
 

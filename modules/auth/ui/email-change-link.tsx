@@ -48,12 +48,12 @@ export default function EmailChangeLink({ token, cancel, ...frame }: AuthFrame &
       ? t("Dieser Link ist unvollständig.", "This link is incomplete.")
       : cancel
         ? t("Die neue Adresse wird dann nicht übernommen; ihr Bestätigungslink gilt nicht mehr.", "The new address is then not taken over; its confirmation link stops working.")
-        : t("Danach meldest du dich mit dieser Adresse an, und E-Mails von Flowplan kommen hierher.", "You then sign in with this address, and e-mails from Flowplan come here.");
+        : t("Danach meldest du dich mit dieser Adresse an, und E-Mails von K-Note kommen hierher.", "You then sign in with this address, and e-mails from K-Note come here.");
   return (
     <AuthScreen {...frame} screen="email-change" title={title} intro={<p>{intro}</p>}>
       {done ? (
         <a className="button primary wide" href="/">
-          {t("Zu Flowplan", "Go to Flowplan")}
+          {t("Zu K-Note", "Go to K-Note")}
         </a>
       ) : token ? (
         <>

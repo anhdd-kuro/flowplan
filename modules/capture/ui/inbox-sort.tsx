@@ -400,7 +400,7 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
                   {item.files.map((f) => {
                     const Icon = fileIcon(f.kind);
                     return (
-                      <li key={f.id} className="inline-flex max-w-full items-center gap-1.25 rounded-full border border-border px-2 py-0.5 text-sm-plus text-muted-foreground">
+                      <li key={f.id} className="inline-flex max-w-full items-center gap-1.25 rounded-control border border-border px-2 py-0.5 text-sm-plus text-muted-foreground">
                         <Icon size={15} aria-hidden="true" />
                         <span className="overflow-hidden text-ellipsis whitespace-nowrap">{f.kind === "audio" ? t(`Sprachnotiz: ${f.name}`, `Voice note: ${f.name}`) : f.name}</span>
                       </li>
@@ -419,7 +419,7 @@ export default function InboxSort({ pageId, onClose, onChanged }: { pageId: stri
                     {target.path.length > 0 && <span className="muted small overflow-hidden text-ellipsis whitespace-nowrap">{target.path.join(" / ")}</span>}
                   </span>
                   {suggestion && (
-                    <span className={cn("inbox-sort-tier inline-flex flex-none items-center gap-0.75 rounded-full px-2 py-0 text-xs-plus font-semibold leading-5", suggestion.tier === "recent" || suggestion.tier === "manual" ? "bg-hover text-foreground" : "bg-blue-light text-accent-strong")} data-tier={suggestion.tier}>
+                    <span className={cn("inbox-sort-tier inline-flex flex-none items-center gap-0.75 rounded-control px-2 py-0 text-xs-plus font-semibold leading-5", suggestion.tier === "recent" || suggestion.tier === "manual" ? "bg-hover text-foreground" : "bg-blue-light text-accent-strong")} data-tier={suggestion.tier}>
                       {suggestion.tier === "ai" && <Sparkle size={12} aria-hidden="true" />}
                       {tierLabel[suggestion.tier]}
                     </span>

@@ -284,8 +284,8 @@ export function FilterChipBody({
   const clear = () => change({ kind: "group", join: "and", rules: [] });
   const status = t(`${preview} von ${rows.length} Einträgen`, `${preview} of ${rows.length} records`);
   const footer = phone && (
-    <div className="phone-sheet-footer">
-      <span className="phone-sheet-footer-text" role="status">
+    <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
+      <span className="phone-sheet-footer-text mr-auto text-muted-foreground [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]" role="status">
         {status}
       </span>
       {editable && draft.rules.length > 0 && (
@@ -318,7 +318,7 @@ export function FilterChipBody({
         <p className="muted">
           {t(`${filterCount(draft)} Bedingungen in verschachtelten Gruppen – diese Ansicht wird im erweiterten Editor gefiltert.`, `${filterCount(draft)} conditions in nested groups – this view is filtered in the advanced editor.`)}
         </p>
-        <div className="chip-panel-actions">
+        <div className="chip-panel-actions items-center">
           <button type="button" className="button compact" onClick={onAdvanced}>
             {t("Erweitert …", "Advanced …")}
           </button>
@@ -364,8 +364,8 @@ export function FilterChipBody({
         );
         if (phone)
           return (
-            <div key={index} role="group" aria-label={label} className="phone-condition">
-              <div className="phone-condition-head">
+            <div key={index} role="group" aria-label={label} className="phone-condition flex flex-col [background:var(--bg)] overflow-hidden">
+              <div className="phone-condition-head flex items-center gap-fixed-8 min-h-fixed-48 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)_theme(--spacing-fixed-2)_theme(--spacing-fixed-14)] [border-bottom:theme(--spacing-fixed-1)_solid_color-mix(in_srgb,_var(--border)_80%,_transparent)]">
                 <strong>{filterSentence({ index, field: node.field, condition: node }, fields, t, members)}</strong>
                 {removeButton}
               </div>
@@ -420,7 +420,7 @@ export function FilterChipBody({
         );
       })}
       {!valid && (
-        <p role="alert" className="chip-panel-alert">
+        <p role="alert" className="chip-panel-alert m-[0] [font-size:var(--text-sm)] text-danger">
           {t("Bitte einen gültigen Zeitraum, eine Zeitzone und 1 bis 36.600 ganze Tage angeben.", "Please enter a valid period, a time zone and 1 to 36,600 whole days.")}
         </p>
       )}
@@ -428,7 +428,7 @@ export function FilterChipBody({
         <>
           <button
             type="button"
-            className="phone-add-condition"
+            className="phone-add-condition flex items-center justify-center gap-fixed-8 min-h-fixed-48"
             disabled={!editable || draft.rules.length + 1 >= MAX_FILTER_NODES}
             onClick={() => change({ ...draft, rules: [...draft.rules, newFilterCondition(fields)] })}
           >
@@ -442,7 +442,7 @@ export function FilterChipBody({
         </>
       )}
       {!phone && (<>
-      <div className="chip-panel-actions">
+      <div className="chip-panel-actions items-center">
         <button
           type="button"
           className="button compact"
@@ -536,7 +536,7 @@ export function SortChipBody({
           </button>
         </div>
       ))}
-      <div className="chip-panel-actions">
+      <div className="chip-panel-actions items-center">
         <button
           type="button"
           className="button compact"
@@ -607,7 +607,7 @@ export function GroupChipBody({
       ))}
       {groupField && (
         <div className="chip-panel group-chip-more">
-          <div className="chip-options-separator" role="presentation" />
+          <div className="chip-options-separator h-fixed-1 m-[theme(--spacing-fixed-6)_theme(--spacing-fixed-2)] [background:var(--border)]" role="presentation" />
           <label>
             {view.type === "board" ? t("Swimlanes nach", "Swimlanes by") : t("Untergruppen nach", "Sub-groups by")}
             <Select
@@ -665,7 +665,7 @@ export function GroupChipBody({
               <option value="desc">{t("Bezeichnung absteigend", "Label descending")}</option>
             </Select>
           </label>
-          <div className="chip-panel-actions">
+          <div className="chip-panel-actions items-center">
             {!!groupSettings.order?.length && (
               <button
                 type="button"
@@ -713,7 +713,7 @@ function PropertiesChipBody({
   });
   return (
     <fieldset className="chip-panel" disabled={!editable}>
-      <div className="chip-property-list">
+      <div className="chip-property-list [display:grid] gap-fixed-6 max-h-fixed-280 overflow-auto p-fixed-2">
         {ordered.map((f) => (
           <label className="checkbox-label" key={f.id}>
             <input
@@ -741,7 +741,7 @@ function PropertiesChipBody({
           </label>
         ))}
       </div>
-      <div className="chip-panel-actions">
+      <div className="chip-panel-actions items-center">
         {hidden.length > 0 && (
           <button type="button" className="text-button" onClick={() => updateView({ hiddenFields: [] })}>
             {t("Alle anzeigen", "Show all")}
@@ -812,13 +812,13 @@ export function SearchChip({
   }, [expanded]);
   if (!expanded)
     return (
-      <button type="button" className="toolbar-chip" onClick={() => setOpen(true)}>
+      <button type="button" className="toolbar-chip" title={t("Suchen", "Search")} onClick={() => setOpen(true)}>
         <MagnifyingGlass size={15} />
         <span className="toolbar-chip-text">{t("Suchen", "Search")}</span>
       </button>
     );
   return (
-    <div className={`toolbar-chip toolbar-chip-search${query ? " active" : ""}`}>
+    <div className={`toolbar-chip toolbar-chip-search items-center cursor-text${query ? " active" : ""}`}>
       <MagnifyingGlass size={15} />
       <input
         ref={input}
@@ -841,7 +841,7 @@ export function SearchChip({
       />
       <button
         type="button"
-        className="toolbar-chip-clear"
+        className="toolbar-chip-clear w-fixed-20 h-fixed-20 p-[0]"
         aria-label={t("Suche leeren", "Clear search")}
         onClick={() => {
           onQuery("");

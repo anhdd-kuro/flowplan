@@ -39,14 +39,14 @@ export function ChatText({
       if (p.kind === "text") return <Fragment key={k}>{p.text}</Fragment>;
       if (p.kind === "channel")
         return (
-          <span key={k} className="chat-mention channel">
+          <span key={k} className="chat-mention rounded-fixed-4 py-0 px-fixed-2 channel">
             @channel
           </span>
         );
       if (p.kind === "user") {
         const name = refs.users[p.id] ?? people.get(p.id) ?? t("Unbekannt", "Unknown");
         return (
-          <span key={k} className={`chat-mention${p.id === me ? " self" : ""}`} data-mention={p.id}>
+          <span key={k} className={`chat-mention rounded-fixed-4 p-[0_theme(--spacing-fixed-2)]${p.id === me ? " self" : ""}`} data-mention={p.id}>
             @{name}
           </span>
         );

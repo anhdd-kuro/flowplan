@@ -74,7 +74,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
           label={t("SCIM-Basis-URL", "SCIM base URL")}
           description={t(`${scim.users} Konten und ${scim.groups} Gruppen bereitgestellt.`, `${scim.users} accounts and ${scim.groups} groups provisioned.`)}
         >
-          <span className="admin-copy">
+          <span className="admin-copy flex items-center gap-fixed-6 min-w-[0]">
             <code>{scim.baseUrl}</code>
             <button type="button" className="icon-button" title={t("Kopieren", "Copy")} aria-label={t("SCIM-Basis-URL kopieren", "Copy SCIM base URL")} onClick={() => copy(scim.baseUrl)}>
               <Copy size={16} />
@@ -92,7 +92,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
             }
           }}
         >
-          <div className="setting-text">
+          <div className="setting-text [display:grid] min-w-[0]">
             <label htmlFor="scim-token-name">{t("Neuer SCIM-Token", "New SCIM token")}</label>
             <small>
               {t(
@@ -101,7 +101,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
               )}
             </small>
           </div>
-          <div className="setting-control admin-inline-form">
+          <div className="setting-control min-w-[0] admin-inline-form">
             <input id="scim-token-name" className="control-md" value={name} maxLength={80} required onChange={(e) => setName(e.target.value)} />
             <button className="button" disabled={!!busy}>
               <Key size={16} aria-hidden /> {t("Token erstellen", "Create token")}
@@ -112,7 +112,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
           <div className="setting-row wide">
             <div className="callout" role="status">
               <span>
-                {t("Neuer Token – jetzt kopieren, er wird nicht noch einmal angezeigt:", "New token – copy it now, it is not shown again:")} <code className="admin-break">{created}</code>
+                {t("Neuer Token – jetzt kopieren, er wird nicht noch einmal angezeigt:", "New token – copy it now, it is not shown again:")} <code className="admin-break wrap-anywhere [word-break:break-word]">{created}</code>
               </span>
               <button type="button" className="button compact" onClick={() => copy(created)}>
                 <Copy size={16} /> {t("Kopieren", "Copy")}
@@ -127,7 +127,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
             rowKey={(token) => token.id}
             empty={
               <EmptyState icon={<Key size={18} />} title={t("Noch kein SCIM-Token", "No SCIM token yet")}>
-                {t("Ohne Token nimmt Flowplan keine SCIM-Anfragen an.", "Without a token Flowplan accepts no SCIM requests.")}
+                {t("Ohne Token nimmt K-Note keine SCIM-Anfragen an.", "Without a token K-Note accepts no SCIM requests.")}
               </EmptyState>
             }
             columns={[
@@ -194,7 +194,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
                   key: "request",
                   header: t("Anfrage", "Request"),
                   render: (r) => (
-                    <code className="admin-break">
+                    <code className="admin-break wrap-anywhere [word-break:break-word]">
                       {r.method} {r.path}
                     </code>
                   ),
@@ -234,7 +234,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
         {ldap.configured && (
           <>
             <SettingRow label={t("Server", "Server")} description={`${ldap.baseDn}${ldap.startTls ? " · StartTLS" : ""}`}>
-              <code className="admin-break">{ldap.url}</code>
+              <code className="admin-break wrap-anywhere [word-break:break-word]">{ldap.url}</code>
             </SettingRow>
             {(ldap.tlsUnverified || ldap.tlsServername) && (
               <SettingRow
@@ -252,7 +252,7 @@ export function AdminDirectory({ directory }: { directory: Awaited<ReturnType<ty
               </SettingRow>
             )}
             <SettingRow label={t("Suche", "Search")} description={t(`Gruppen aus ${ldap.groupAttribute}`, `Groups from ${ldap.groupAttribute}`)}>
-              <code className="admin-break">{ldap.userFilter}</code>
+              <code className="admin-break wrap-anywhere [word-break:break-word]">{ldap.userFilter}</code>
             </SettingRow>
             <SettingRow
               label={t("Verbindung", "Connection")}
@@ -307,8 +307,8 @@ function AdminProxyAuth({ status }: { status: ProxyAuthStatus }) {
       description={
         status.enabled
           ? t(
-              `Ein Portal vor Flowplan (z. B. YunoHost, Authelia, Authentik) meldet Personen an und nennt sie im Header ${status.userHeader}. ${status.accounts} Konten melden sich so an.`,
-              `A portal in front of Flowplan (e.g. YunoHost, Authelia, Authentik) signs people in and names them in the header ${status.userHeader}. ${status.accounts} accounts sign in this way.`,
+              `Ein Portal vor K-Note (z. B. YunoHost, Authelia, Authentik) meldet Personen an und nennt sie im Header ${status.userHeader}. ${status.accounts} Konten melden sich so an.`,
+              `A portal in front of K-Note (e.g. YunoHost, Authelia, Authentik) signs people in and names them in the header ${status.userHeader}. ${status.accounts} accounts sign in this way.`,
             )
           : t(
               "Nicht eingerichtet. Wird über Umgebungsvariablen (AUTH_PROXY_USER_HEADER, AUTH_PROXY_TRUSTED_PROXIES …) konfiguriert.",
@@ -324,13 +324,13 @@ function AdminProxyAuth({ status }: { status: ProxyAuthStatus }) {
             description={
               status.wideProxies.length
                 ? t(
-                    `Nicht nur dieser Rechner: Wer Flowplans Port von ${status.wideProxies.join(", ")} aus erreicht, kann sich als beliebige Person ausgeben. Stelle sicher, dass der Port nur über den Proxy erreichbar ist.`,
-                    `Not only this machine: anyone who reaches Flowplan's port from ${status.wideProxies.join(", ")} can pose as anyone. Make sure the port is reachable only through the proxy.`,
+                    `Nicht nur dieser Rechner: Wer K-Notes Port von ${status.wideProxies.join(", ")} aus erreicht, kann sich als beliebige Person ausgeben. Stelle sicher, dass der Port nur über den Proxy erreichbar ist.`,
+                    `Not only this machine: anyone who reaches K-Note's port from ${status.wideProxies.join(", ")} can pose as anyone. Make sure the port is reachable only through the proxy.`,
                   )
                 : t("Nur Verbindungen von diesem Rechner (AUTH_PROXY_TRUSTED_PROXIES).", "Only connections from this machine (AUTH_PROXY_TRUSTED_PROXIES).")
             }
           >
-            <code className="admin-break">{status.trustedProxies.join(", ")}</code>
+            <code className="admin-break wrap-anywhere [word-break:break-word]">{status.trustedProxies.join(", ")}</code>
           </SettingRow>
           <SettingRow
             label={t("Header", "Headers")}
@@ -339,7 +339,7 @@ function AdminProxyAuth({ status }: { status: ProxyAuthStatus }) {
               `E-mail: ${status.emailHeader || none} · Name: ${status.nameHeader || none} · Groups: ${status.groupsHeader || none}`,
             )}
           >
-            <code className="admin-break">{status.userHeader}</code>
+            <code className="admin-break wrap-anywhere [word-break:break-word]">{status.userHeader}</code>
           </SettingRow>
           <SettingRow
             label={t("Portal", "Portal")}

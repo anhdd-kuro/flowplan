@@ -9,8 +9,7 @@ import {
   writeLastSignIn,
 } from "../modules/auth/sign-in-ways";
 
-// The sign-in page shows the fastest way first: one large button for the
-// way last used on this device, the others below it.
+// Providers come before the password form. The last used method stays marked.
 const all = { sso: true, passkey: true, password: true };
 
 test("only the ways the instance offers are shown", () => {
@@ -24,7 +23,7 @@ test("only the ways the instance offers are shown", () => {
   assert.deepEqual(availableSignInWays({ sso: false, passkey: false, password: false }), []);
   // The portal of a reverse proxy (AUTH_PROXY_LOGIN_URL) comes first.
   assert.deepEqual(availableSignInWays({ ...all, proxy: true }), ["proxy", "sso", "passkey", "password"]);
-  assert.deepEqual(chooseSignInWays(["proxy", "password"], null), { main: "proxy", lastUsed: false, secondary: [], passwordLink: true });
+  assert.deepEqual(chooseSignInWays(["proxy", "password"], null), { main: "proxy", lastUsed: false, secondary: [] });
 });
 
 test("a first visit starts with SSO, then passkeys, then the password", () => {
@@ -32,18 +31,16 @@ test("a first visit starts with SSO, then passkeys, then the password", () => {
     main: "sso",
     lastUsed: false,
     secondary: ["passkey"],
-    passwordLink: true,
   });
   assert.deepEqual(chooseSignInWays(["passkey", "password"], null), {
     main: "passkey",
     lastUsed: false,
     secondary: [],
-    passwordLink: true,
   });
   // Password only: the form itself, no extra tap.
-  assert.deepEqual(chooseSignInWays(["password"], null), { main: "password", lastUsed: false, secondary: [], passwordLink: false });
-  assert.deepEqual(chooseSignInWays(["sso"], null), { main: "sso", lastUsed: false, secondary: [], passwordLink: false });
-  assert.deepEqual(chooseSignInWays([], null), { main: null, lastUsed: false, secondary: [], passwordLink: false });
+  assert.deepEqual(chooseSignInWays(["password"], null), { main: "password", lastUsed: false, secondary: [] });
+  assert.deepEqual(chooseSignInWays(["sso"], null), { main: "sso", lastUsed: false, secondary: [] });
+  assert.deepEqual(chooseSignInWays([], null), { main: null, lastUsed: false, secondary: [] });
 });
 
 test("the way last used on this device comes first, marked as such", () => {
@@ -51,18 +48,16 @@ test("the way last used on this device comes first, marked as such", () => {
     main: "password",
     lastUsed: true,
     secondary: ["sso", "passkey"],
-    passwordLink: false,
   });
   assert.deepEqual(chooseSignInWays(["sso", "passkey", "password"], "passkey"), {
     main: "passkey",
     lastUsed: true,
     secondary: ["sso"],
-    passwordLink: true,
   });
   assert.deepEqual(chooseSignInWays(["passkey", "password"], "sso").main, "passkey");
   // A way the instance has turned off since is not offered, and not "last used".
-  assert.deepEqual(chooseSignInWays(["passkey", "password"], "sso"), { main: "passkey", lastUsed: false, secondary: [], passwordLink: true });
-  assert.deepEqual(chooseSignInWays(["sso"], "password"), { main: "sso", lastUsed: false, secondary: [], passwordLink: false });
+  assert.deepEqual(chooseSignInWays(["passkey", "password"], "sso"), { main: "passkey", lastUsed: false, secondary: [] });
+  assert.deepEqual(chooseSignInWays(["sso"], "password"), { main: "sso", lastUsed: false, secondary: [] });
   // Anything else in storage counts as nothing.
   assert.equal(chooseSignInWays(["sso", "password"], "magic").main, "sso");
 });
@@ -112,8 +107,9 @@ test("the sign-in page feeds the instance's flags into the choice", () => {
   // The hint belongs to its button.
   assert.match(login, /aria-describedby=\{describedBy\("sso"\)\}/);
   assert.match(login, /aria-describedby=\{describedBy\("passkey"\)\}/);
-  // The closed form stays in the page for password managers, but inert.
-  assert.match(login, /data-collapsed=\{formShown \? undefined : ""\} inert=\{!formShown\}/);
+  // Password managers and keyboard users can reach the form immediately.
+  assert.match(login, /className="(?:[^"]*\s)?login-password(?:\s[^"]*)?"/);
+  assert.doesNotMatch(login, /login-password-link|data-collapsed/);
   assert.match(login, /autoComplete=\{mode === "signin" \? "username webauthn" : "email"\}/);
   assert.match(login, /autoComplete=\{mode === "register" \? "new-password" : "current-password"\}/);
 });

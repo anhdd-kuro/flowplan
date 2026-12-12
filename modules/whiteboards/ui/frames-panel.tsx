@@ -25,10 +25,10 @@ import { connectorPoint, type WhiteboardItem } from "@/modules/whiteboards/white
 import { frameMembers } from "@/modules/whiteboards/whiteboard-frames";
 import type { FrameFolding } from "./frame-collapse";
 
-const FRAME_NAME = "wb-frame-name w-full min-w-0 truncate rounded-[0.375rem] border border-transparent bg-transparent px-1.5 py-0.75 text-[0.8125rem] font-semibold text-foreground";
-const ACTION = "inline-flex rounded-[0.375rem] px-1.25 py-1 pointer-coarse:p-2 hover-any:bg-hover";
+const FRAME_NAME = "wb-frame-name w-full min-w-0 truncate rounded-control border border-transparent bg-transparent px-1.5 py-0.75 text-[0.8125rem] font-semibold text-foreground";
+const ACTION = "inline-flex rounded-control px-1.25 py-1 pointer-coarse:p-2 hover-any:bg-hover";
 const ACTION_DEFAULT = `${ACTION} text-secondary-text hover-any:text-foreground`;
-const NOTES = "font-inherit box-border block w-full resize-y whitespace-pre-wrap rounded-[0.5rem] border border-border bg-background px-2 py-1.5 mt-1.5 mb-0.5 mx-0";
+const NOTES = "font-inherit box-border block w-full resize-y whitespace-pre-wrap rounded-control border border-border bg-background px-2 py-1.5 mt-1.5 mb-0.5 mx-0";
 
 const FrameThumb = memo(function FrameThumb({
   frame,
@@ -173,13 +173,13 @@ export function FramesPanel({
               <li
                 key={frame.id}
                 data-hidden={frame.presentHidden || undefined}
-                className={`wb-frame-row group rounded-md border p-1 ${current === frame.id ? "border-primary bg-blue-light" : "border-transparent hover-any:bg-hover"} ${drag?.from === index ? "opacity-50" : ""} ${gapBefore ? "shadow-wb-frame-before" : gapAfter ? "shadow-wb-frame-after" : ""}`}
+                className={`wb-frame-row group rounded-control border p-1 ${current === frame.id ? "border-primary bg-blue-light" : "border-transparent hover-any:bg-hover"} ${drag?.from === index ? "opacity-50" : ""} ${gapBefore ? "shadow-wb-frame-before" : gapAfter ? "shadow-wb-frame-after" : ""}`}
               >
                 <div className="flex items-center gap-1.5">
                   {editable && (
                     <button
                       type="button"
-                      className="touch-none cursor-grab rounded-[0.375rem] px-0.5 py-1 text-muted-foreground active:cursor-grabbing pointer-coarse:px-1 pointer-coarse:py-2"
+                      className="touch-none cursor-grab rounded-control px-0.5 py-1 text-muted-foreground active:cursor-grabbing pointer-coarse:px-1 pointer-coarse:py-2"
                       aria-label={t(`„${frame.text || t("Rahmen", "Frame")}“ verschieben (Alt+Pfeiltasten)`, `Move “${frame.text || t("Rahmen", "Frame")}” (Alt+arrow keys)`)}
                       title={t("Ziehen, um die Reihenfolge zu ändern", "Drag to change the order")}
                       onPointerDown={(e) => gripDown(e, index)}
@@ -194,7 +194,7 @@ export function FramesPanel({
                       <DotsSixVertical size={16} weight="bold" />
                     </button>
                   )}
-                  <button type="button" className="relative h-16 w-24 flex-none cursor-pointer overflow-hidden rounded-[0.4375rem] border border-border bg-white p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-1" onClick={() => onFly(frame)} aria-label={t(`Zu „${frame.text || t("Rahmen", "Frame")}“`, `Go to “${frame.text || t("Rahmen", "Frame")}”`)}>
+                  <button type="button" className="relative h-16 w-24 flex-none cursor-pointer overflow-hidden rounded-control border border-border bg-white p-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-1" onClick={() => onFly(frame)} aria-label={t(`Zu „${frame.text || t("Rahmen", "Frame")}“`, `Go to “${frame.text || t("Rahmen", "Frame")}”`)}>
                     <span className="absolute top-0.75 left-0.75 z-1 min-w-4.5 rounded-[0.375rem] bg-wb-frame-number px-1 py-0 text-center text-[0.6875rem] leading-4.25 font-semibold text-white">{frame.presentHidden ? "–" : frames.slice(0, index + 1).filter((f) => !f.presentHidden).length}</span>
                     {folding?.folded(frame.id) && allItems && allById ? (
                       <FrameThumb frame={allById.get(frame.id) ?? frame} items={allItems} byId={allById} pages={pages} cards={cards} />

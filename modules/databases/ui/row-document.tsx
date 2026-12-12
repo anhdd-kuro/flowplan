@@ -1,5 +1,5 @@
 "use client";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useStatusLabel, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
@@ -236,7 +236,7 @@ export default function RowDocument({
         )}
       </div>
       {draftOf && editable && (
-        <p className="row-template-draft muted" role="note">
+        <p className="row-template-draft rounded-[theme(--spacing-fixed-8)] muted" role="note">
           {t(
             "Entwurf einer Vorlage: Platzhalter bleiben stehen. Mit „Als Vorlage speichern“ ersetzt du die Vorlage.",
             "Draft of a template: placeholders stay as they are. “Save as template” replaces the template.",
@@ -244,7 +244,7 @@ export default function RowDocument({
         </p>
       )}
       {gone ? (
-        <div className="empty-state small row-document-offline" role="status">
+        <div className="empty-state text-center items-center small row-document-offline" role="status">
           <Trash size={28} aria-hidden />
           <p>{t("Diesen Eintrag gibt es nicht mehr – er wurde gelöscht, oder du hast keinen Zugriff mehr.", "This record no longer exists – it was deleted, or you no longer have access.")}</p>
         </div>
@@ -270,7 +270,7 @@ export default function RowDocument({
         />
         </ViewBoundary>
       ) : unavailable ? (
-        <div className="empty-state small row-document-offline" role="status">
+        <div className="empty-state text-center items-center small row-document-offline" role="status">
           <CloudSlash size={28} aria-hidden />
           <p>{t("Dieser Eintrag ist offline nicht verfügbar.", "This record is not available offline.")}</p>
           <p>{t("Er wird geladen, sobald du wieder online bist.", "It loads as soon as you are back online.")}</p>
@@ -293,12 +293,10 @@ export default function RowDocument({
           </button>
         )}
         {data?.snapshots.map((s) => (
-          <div className="utility-row" key={s.id}>
+          <div className="utility-row flex items-center" key={s.id}>
             <Clock />
             <span>
-              {new Date(s.created_at.replace(" ", "T") + "Z").toLocaleString(
-                LOCALE_TAG,
-              )}
+              {displayDateTime(new Date(s.created_at.replace(" ", "T") + "Z"))}
               {s.kind === "unsent" && ` · ${t("Nicht gesendete Änderungen", "Unsent changes")}`}
             </span>
             <button
@@ -335,16 +333,10 @@ export default function RowDocument({
           rowId={rowId}
           editable={editable}
           snapshotId={changes}
-          label={new Date(
-            (
-              data.snapshots.find((s) => s.id === changes)?.created_at || ""
-            ).replace(" ", "T") + "Z",
-          ).toLocaleString(LOCALE_TAG)}
+          label={displayDateTime(new Date((data.snapshots.find((s) => s.id === changes)?.created_at || "").replace(" ", "T") + "Z"))}
           versions={data.snapshots.map((s) => ({
             id: s.id,
-            label: new Date(
-              s.created_at.replace(" ", "T") + "Z",
-            ).toLocaleString(LOCALE_TAG),
+            label: displayDateTime(new Date(s.created_at.replace(" ", "T") + "Z")),
           }))}
           onClose={() => {
             setChanges(null);

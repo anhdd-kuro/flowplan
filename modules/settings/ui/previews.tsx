@@ -34,7 +34,7 @@ import { useUserSettings } from "./user-context";
 // preview. PILL: the small state of a preview ("Live", "an"/"aus").
 const PREVIEW = "mb-5.5 rounded-[0.875rem] border border-border bg-surface px-4 pt-3.5 pb-4";
 const PREVIEW_HEAD = "mb-3 flex items-center gap-2.5 text-base [&>:last-child]:ml-auto";
-const PILL = "rounded-full px-2 py-px text-xs-plus font-semibold";
+const PILL = "rounded-control px-2 py-px text-xs-plus font-semibold";
 
 // A ring of a share (0–1); null: no limit (a full, quiet ring).
 export function Ring({ share, center, label, size = 92, tone = 1 }: { share: number | null; center: string; label: string; size?: number; tone?: 1 | 2 | 3 }) {
@@ -58,7 +58,7 @@ export function Ring({ share, center, label, size = 92, tone = 1 }: { share: num
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
         />
       )}
-      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="sv-ring-text">
+      <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" className="sv-ring-text fill-foreground text-fixed-base font-demibold">
         {center}
       </text>
     </svg>
@@ -168,7 +168,7 @@ export function AppearancePreview() {
       </div>
       <PagePreview />
       {/* The preview in words (the picture itself is decorative). */}
-      <ul className="mx-0 mt-3 mb-0 flex list-none flex-wrap gap-1.5 p-0 [&>li]:rounded-full [&>li]:border [&>li]:border-border [&>li]:bg-background [&>li]:px-2.25 [&>li]:py-0.5 [&>li]:text-sm [&>li]:text-secondary-text">
+      <ul className="mx-0 mt-3 mb-0 flex list-none flex-wrap gap-1.5 p-0 [&>li]:rounded-control [&>li]:border [&>li]:border-border [&>li]:bg-background [&>li]:px-2.25 [&>li]:py-0.5 [&>li]:text-sm [&>li]:text-secondary-text">
         <li>{themeName}</li>
         <li>{t(`Schrift: ${fontName}`, `Font: ${fontName}`)}</li>
         <li>{pageIcon === "inline" ? t("Symbol neben dem Titel", "Icon next to the title") : t("Symbol über dem Titel", "Icon above the title")}</li>
@@ -178,7 +178,7 @@ export function AppearancePreview() {
           {boot.lookChoice === "own"
             ? t("Eigener Akzent", "Own accent")
             : boot.plainLook
-              ? t("Flowplans Akzent", "Flowplan's accent")
+              ? t("K-Notes Akzent", "K-Note's accent")
               : t("Akzent des Arbeitsbereichs", "Workspace accent")}
         </li>
       </ul>
@@ -260,7 +260,7 @@ export function NotificationPreview() {
         <span className={cn(PILL, on ? "bg-live-soft text-live-on-text" : "bg-hover text-muted-foreground")}>{on ? t("an", "on") : t("aus", "off")}</span>
       </div>
       <div
-        className="mx-0 mt-0 mb-3 inline-flex gap-0.5 rounded-[0.75rem] text-sm border border-border bg-surface p-0.75 [justify-self:start] main-narrow:overflow-x-auto"
+        className="mx-0 mt-0 mb-3 inline-flex max-w-full flex-wrap gap-0.5 rounded-control text-sm border border-border bg-surface p-0.75 [justify-self:start]"
         role="tablist"
         aria-label={t("Kanal", "Channel")}
       >
@@ -270,7 +270,7 @@ export function NotificationPreview() {
             type="button"
             role="tab"
             aria-selected={channel === c.id}
-            className="inline-flex min-h-7.5 cursor-pointer items-center gap-1.5 rounded-[0.5625rem] px-2.5 py-1 font-scope text-secondary-text [background:none] [border:0] hover-any:not-aria-selected:text-foreground aria-selected:text-primary aria-selected:shadow-scope-on aria-selected:[background:var(--bg)] main-narrow:flex-none"
+            className="inline-flex min-h-7.5 cursor-pointer items-center gap-1.5 rounded-control px-2.5 py-1 font-scope text-secondary-text [background:none] [border:0] hover-any:not-aria-selected:text-foreground aria-selected:text-primary aria-selected:shadow-scope-on aria-selected:[background:var(--bg)] main-narrow:flex-none"
             onClick={() => setChannel(c.id)}
           >
             <c.Icon size={14} aria-hidden /> {c.label}
@@ -290,7 +290,7 @@ export function NotificationPreview() {
             <div className={cn(NOTE, "bg-notify-glass shadow-raised")}>
               <span className={cn(NOTE_APP, "bg-primary")}>F</span>
               <div className={NOTE_TEXT}>
-                <strong>Flowplan</strong>
+                <strong>K-Note</strong>
                 <span>{text}</span>
               </div>
               <small className={NOTE_SMALL}>{t("jetzt", "now")}</small>
@@ -311,17 +311,17 @@ export function NotificationPreview() {
           <div className="w-[min(27.5rem,100%)] overflow-hidden rounded-md border border-border bg-background text-md">
             <div className="display-grid gap-0.5 border-b border-b-border bg-surface px-3 py-2.5">
               <strong>{t(`${who} hat dich erwähnt`, `${who} mentioned you`)}</strong>
-              <small className="text-muted-foreground">Flowplan · {t("an dich", "to you")}</small>
+              <small className="text-muted-foreground">K-Note · {t("an dich", "to you")}</small>
             </div>
             <p className="mx-3 my-2.5">{text}</p>
-            <span className="mx-3 mt-0 mb-3 inline-block rounded-[0.5rem] bg-primary px-3 py-1.25 text-sm-plus font-semibold text-primary-foreground">{t("Seite öffnen", "Open page")}</span>
+            <span className="mx-3 mt-0 mb-3 inline-block rounded-control bg-primary px-3 py-1.25 text-sm-plus font-semibold text-primary-foreground">{t("Seite öffnen", "Open page")}</span>
           </div>
         )}
         {channel === "messenger" && (
           <div className={cn(NOTE, "border border-l-3 border-border border-l-chart-3 bg-notify-glass shadow-off")}>
             <span className={cn(NOTE_APP, "bg-primary")}>F</span>
             <div className={NOTE_TEXT}>
-              <strong>Flowplan Bot</strong>
+              <strong>K-Note Bot</strong>
               <span>{text}</span>
             </div>
           </div>
@@ -350,8 +350,8 @@ export function StorageStack({ databaseBytes, uploadBytes }: { databaseBytes: nu
   return (
     <div className="sv-stack px-4 pt-3.5 pb-1.5">
       <svg className="block h-3.5 w-full overflow-hidden rounded-full" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label={t(`Datenbank ${sizeText(databaseBytes)}, Dateien ${sizeText(uploadBytes)}`, `Database ${sizeText(databaseBytes)}, files ${sizeText(uploadBytes)}`)}>
-        <rect x={0} y={0} width={db} height={10} className="sv-stack-a" />
-        <rect x={db} y={0} width={100 - db} height={10} className="sv-stack-b" />
+        <rect x={0} y={0} width={db} height={10} className="sv-stack-a fill-chart-1" />
+        <rect x={db} y={0} width={100 - db} height={10} className="sv-stack-b fill-chart-3" />
       </svg>
       <ul className="sv-legend mx-0 mt-2 mb-0 flex list-none flex-wrap gap-4 p-0 text-md text-secondary-text [&_strong]:text-foreground [&>li]:flex [&>li]:items-center [&>li]:gap-1.5">
         <li>

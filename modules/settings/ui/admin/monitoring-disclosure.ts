@@ -2,7 +2,7 @@
 export const disclosure = {
   list: "m-0 display-grid list-none grid-cols-1 p-0",
   row: "mon-errgroup min-w-0 border-t border-border first:border-t-0",
-  summary: "display-grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-0.5 py-2.25 focus-visible:rounded-[0.375rem] focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-2 monitoring-narrow:grid-cols-1 [&::-webkit-details-marker]:hidden",
+  summary: "display-grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-0.5 py-2.25 focus-visible:rounded-control focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-primary focus-visible:outline-offset-2 monitoring-narrow:grid-cols-1 [&::-webkit-details-marker]:hidden",
   main: "display-grid min-w-0 gap-0.5",
   where: "mon-error-where truncate [font:0.75rem/1.4_var(--font-mono)] text-secondary-text",
   what: "mon-error-what truncate text-[0.84375rem] monitoring-narrow:whitespace-normal",

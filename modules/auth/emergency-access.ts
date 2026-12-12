@@ -780,8 +780,8 @@ async function mailHolder(link: EmergencyLink, holder: Person, contact: Person, 
       `${contact.name}, your trusted contact, asked for emergency access. Unless you deny it, ${contact.name} can read and export your private spaces from ${date} (not change or delete anything).`,
     ),
     t(
-      "Warst du das nicht oder brauchst du keine Hilfe? Lehne mit dem Knopf ab – ohne Anmeldung. In Flowplan geht es unter Einstellungen → Konto & Sicherheit → Notfallzugriff.",
-      "Didn't expect this or don't need help? Deny with the button – no sign-in needed. In Flowplan: Settings → Account & security → Emergency access.",
+      "Warst du das nicht oder brauchst du keine Hilfe? Lehne mit dem Knopf ab – ohne Anmeldung. In K-Note geht es unter Einstellungen → Konto & Sicherheit → Notfallzugriff.",
+      "Didn't expect this or don't need help? Deny with the button – no sign-in needed. In K-Note: Settings → Account & security → Emergency access.",
     ),
   ];
   const label = t("Anfrage ablehnen", "Deny the request");

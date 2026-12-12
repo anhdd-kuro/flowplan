@@ -141,7 +141,7 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
   );
   const copyField = (id: string, label: string, value: string, what: string) => (
     <SettingRow wide id={id} label={label}>
-      <div className="copy-field">
+      <div className="copy-field flex gap-fixed-6">
         <input id={id} readOnly value={value} onFocus={(e) => e.target.select()} />
         <button type="button" className="button" onClick={(e) => void copy(e.currentTarget.previousElementSibling as HTMLInputElement | null, value, what)}>
           <Copy aria-hidden /> {copied === what ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
@@ -248,11 +248,11 @@ export function IssueSyncSettings({ workspaceId, onError }: { workspaceId: strin
             <textarea className="w-full" value={draft.people} onChange={(e) => setDraft({ ...draft, people: e.target.value })} rows={3} disabled={busy} placeholder="octocat = ada@example.org" />
           </label>
           {tested && (
-            <p className="save-state saved" role="status">
+            <p className="save-state gap-fixed-6 min-h-fixed-20 saved" role="status">
               {tested}
             </p>
           )}
-          <div className="account-form-actions">
+          <div className="account-form-actions flex flex-wrap gap-fixed-8">
             <button type="button" className="button" disabled={busy || !draft.repo.trim() || (!draft.token.trim() && !draft.id) || (forgejo && !draft.baseUrl.trim())} onClick={() => void test(draft)}>
               {t("Verbindung testen", "Test connection")}
             </button>

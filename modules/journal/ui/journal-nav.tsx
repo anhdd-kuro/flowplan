@@ -4,6 +4,7 @@
 // and month, "Alle Tage …") and, on a day page, the way to the previous and
 // next entry, to today and to any day of a month. The logic lives in
 // modules/shared/journal-nav.ts.
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { CalendarBlank, CaretDown, CaretLeft, CaretRight, CalendarCheck } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -12,8 +13,8 @@ import { LOCALE_TAG, WEEK_START } from "@/modules/i18n/locale-tag";
 import { monthGrid, neighbourDays, shiftDate, shiftMonth, weekdayOrder, type DayLike } from "@/modules/shared/journal-nav";
 
 export const monthLabel = new Intl.DateTimeFormat(LOCALE_TAG, { month: "long", year: "numeric", timeZone: "UTC" });
-const longDate = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const shortDate = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const longDate = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "long", "UTC");
+const shortDate = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "short", "UTC");
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 
 export type TreeKeyItem = {
@@ -100,12 +101,13 @@ export function JournalTreeItem({
             activate,
           })
         }
-        style={{ paddingLeft: 12 + level * 14 }}
+        style={{ "--sidebar-tree-level": level } as React.CSSProperties}
         {...rowProps}
       >
         {folder ? (
           <button
             className="tree-toggle"
+            aria-expanded={open}
             tabIndex={-1}
             aria-label={open ? t(`${label} schließen`, `Collapse ${label}`) : t(`${label} öffnen`, `Expand ${label}`)}
             onClick={() => onToggle!(!open)}
@@ -118,7 +120,7 @@ export function JournalTreeItem({
         <button className="page-nav-title" tabIndex={-1} onClick={activate}>
           {icon}
           <span className="page-nav-label">{label}</span>
-          {count !== undefined && <span className="nav-count" aria-hidden="true">{count.toLocaleString(LOCALE_TAG)}</span>}
+          {count !== undefined && <span className="nav-count flex-[none] pr-fixed-8 text-muted-foreground [font-size:var(--text-fixed-xs-plus)] [font-variant-numeric:tabular-nums]" aria-hidden="true">{count.toLocaleString(LOCALE_TAG)}</span>}
           {badge}
         </button>
         {tools}
@@ -156,19 +158,19 @@ export function JournalDayNav({
   const [picker, setPicker] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <nav className="journal-daynav" aria-label={t("Tage im Journal", "Days in the journal")}>
+    <nav className="journal-daynav relative flex items-center justify-between gap-fixed-8 m-[0_0_theme(--spacing-fixed-14)] p-fixed-4 [background:var(--surface)] [font-size:var(--text-md)]" aria-label={t("Tage im Journal", "Days in the journal")}>
       <button
         type="button"
         className="journal-daynav-step"
         disabled={!previous}
-        aria-label={previous ? t(`Vorheriger Tag: ${longDate.format(utc(previous.journal_date!))}`, `Previous day: ${longDate.format(utc(previous.journal_date!))}`) : t("Vorheriger Tag", "Previous day")}
-        title={previous ? shortDate.format(utc(previous.journal_date!)) : undefined}
+        aria-label={previous ? t(`Vorheriger Tag: ${longDate(utc(previous.journal_date!))}`, `Previous day: ${longDate(utc(previous.journal_date!))}`) : t("Vorheriger Tag", "Previous day")}
+        title={previous ? shortDate(utc(previous.journal_date!)) : undefined}
         onClick={() => previous && onOpen(previous.id)}
       >
         <CaretLeft size={15} />
         <span>{t("Vorheriger Tag", "Previous day")}</span>
       </button>
-      <span className="journal-daynav-middle">
+      <span className="journal-daynav-middle inline-flex items-center gap-fixed-4 min-w-[0]">
         <button
           type="button"
           className="journal-daynav-today"
@@ -197,8 +199,8 @@ export function JournalDayNav({
         type="button"
         className="journal-daynav-step next"
         disabled={!next}
-        aria-label={next ? t(`Nächster Tag: ${longDate.format(utc(next.journal_date!))}`, `Next day: ${longDate.format(utc(next.journal_date!))}`) : t("Nächster Tag", "Next day")}
-        title={next ? shortDate.format(utc(next.journal_date!)) : undefined}
+        aria-label={next ? t(`Nächster Tag: ${longDate(utc(next.journal_date!))}`, `Next day: ${longDate(utc(next.journal_date!))}`) : t("Nächster Tag", "Next day")}
+        title={next ? shortDate(utc(next.journal_date!)) : undefined}
         onClick={() => next && onOpen(next.id)}
       >
         <span>{t("Nächster Tag", "Next day")}</span>
@@ -291,7 +293,7 @@ function MonthPicker({
   return (
     <div
       ref={root}
-      className="journal-month-picker"
+      className="journal-month-picker absolute z-30 top-[calc(100%_+_theme(--spacing-fixed-6))] left-[50%] [translate:-50%_0] w-[min(theme(--spacing-fixed-300),_calc(100vw_-_theme(--spacing-fixed-32)))] p-fixed-10 [background:var(--bg)] [box-shadow:var(--shadow)]"
       role="dialog"
       aria-modal="false"
       aria-label={t("Tag im Journal wählen", "Choose a day in the journal")}
@@ -345,10 +347,10 @@ function MonthPicker({
                     aria-current={cell === date ? "date" : undefined}
                     aria-label={
                       entry
-                        ? longDate.format(utc(cell))
+                        ? longDate(utc(cell))
                         : creatable
-                          ? t(`Eintrag für ${longDate.format(utc(cell))} anlegen`, `Create an entry for ${longDate.format(utc(cell))}`)
-                          : t(`${longDate.format(utc(cell))}, kein Eintrag`, `${longDate.format(utc(cell))}, no entry`)
+                          ? t(`Eintrag für ${longDate(utc(cell))} anlegen`, `Create an entry for ${longDate(utc(cell))}`)
+                          : t(`${longDate(utc(cell))}, kein Eintrag`, `${longDate(utc(cell))}, no entry`)
                     }
                     title={creatable ? t("Eintrag anlegen", "Create entry") : undefined}
                     onFocus={() => setFocus(cell)}

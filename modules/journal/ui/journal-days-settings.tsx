@@ -2,6 +2,7 @@
 // Journal settings → "Tage" (#49): when today's page is created
 // (automatically or on the first write) and "Leere Tage entfernen" with a
 // preview of what would go to the trash (modules/journal/journal-days.ts).
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { useState } from "react";
 import { Broom, Trash } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -23,7 +24,7 @@ function localZone() {
   }
 }
 type EmptyDay = { id: string; date: string; title: string };
-const longDate = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const longDate = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "short", "UTC");
 
 export function JournalDaysPanel({
   pageId,
@@ -144,12 +145,12 @@ export function JournalDaysPanel({
               </button>
             </div>
           ) : preview.length === 0 ? (
-            <p className="journal-template-empty" role="status">
+            <p className="journal-template-empty text-muted-foreground [font-size:var(--text-md)] m-[0]" role="status">
               {t("Keine leeren Tage gefunden.", "No empty days found.")}
             </p>
           ) : (
             <>
-              <p className="js-empty-count" role="status">
+              <p className="js-empty-count m-[0] [font-weight:550] [font-size:var(--text-md)]" role="status">
                 {preview.length === 1 ? t("1 Tag ist leer:", "1 day is empty:") : t(`${preview.length} Tage sind leer:`, `${preview.length} days are empty:`)}
               </p>
               <ul className="js-empty-list" aria-label={t("Leere Tage", "Empty days")}>
@@ -166,13 +167,13 @@ export function JournalDaysPanel({
                           setChosen(next);
                         }}
                       />
-                      <span>{day.title || longDate.format(new Date(`${day.date}T00:00:00Z`))}</span>
+                      <span>{day.title || longDate(new Date(`${day.date}T00:00:00Z`))}</span>
                       <small className="muted">{day.date}</small>
                     </label>
                   </li>
                 ))}
               </ul>
-              <div className="js-footer">
+              <div className="js-footer flex justify-end items-center gap-fixed-10 mt-fixed-4">
                 <button type="button" className="button" disabled={working} onClick={() => setPreview(null)}>
                   {t("Abbrechen", "Cancel")}
                 </button>

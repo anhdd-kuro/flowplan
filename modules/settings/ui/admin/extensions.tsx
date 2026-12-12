@@ -89,8 +89,8 @@ export default function ExtensionsSection() {
         id="marketplace"
         title={t("Marketplace", "Marketplace")}
         description={t(
-          "Vorlagen, Workflows, Whiteboard-Vorlagen, Erscheinungsbilder und automatische Links im Flowplan Marketplace veröffentlichen und von dort übernehmen. Die Übergabe läuft im Browser – diese Instanz verbindet sich nie selbst mit dem Marketplace.",
-          "Publish templates, workflows, whiteboard templates, appearances and automatic links to the Flowplan Marketplace and take them over from there. The hand-over runs in the browser – this instance never connects to the marketplace itself.",
+          "Vorlagen, Workflows, Whiteboard-Vorlagen, Erscheinungsbilder und automatische Links im K-Note Marketplace veröffentlichen und von dort übernehmen. Die Übergabe läuft im Browser – diese Instanz verbindet sich nie selbst mit dem Marketplace.",
+          "Publish templates, workflows, whiteboard templates, appearances and automatic links to the K-Note Marketplace and take them over from there. The hand-over runs in the browser – this instance never connects to the marketplace itself.",
         )}
       >
         <InstanceSwitch
@@ -101,7 +101,7 @@ export default function ExtensionsSection() {
           description={
             data.marketplaceOrigin ? (
               <>
-                {t("Ausgeschaltet zeigt Flowplan keine Marketplace-Schaltflächen und nimmt keine Vorlagen an. Adresse:", "When off, Flowplan shows no marketplace buttons and accepts no templates. Address:")} <code>{data.marketplaceOrigin}</code>
+                {t("Ausgeschaltet zeigt K-Note keine Marketplace-Schaltflächen und nimmt keine Vorlagen an. Adresse:", "When off, K-Note shows no marketplace buttons and accepts no templates. Address:")} <code>{data.marketplaceOrigin}</code>
               </>
             ) : (
               <>

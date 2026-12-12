@@ -16,7 +16,7 @@ export function ContactAvatar({ name, photo, size = 64 }: { name: string; photo?
     // eslint-disable-next-line @next/next/no-img-element
     return <img className="contact-avatar" src={photo} alt="" style={{ width: size, height: size }} />;
   return (
-    <span className="contact-avatar contact-initials" aria-hidden style={{ width: size, height: size, fontSize: size * 0.38, ["--contact-hue" as string]: avatarHue(name) }}>
+    <span className="contact-avatar contact-initials place-items-center [font-weight:600] [letter-spacing:0.02em] [user-select:none]" aria-hidden style={{ width: size, height: size, fontSize: size * 0.38, ["--contact-hue" as string]: avatarHue(name) }}>
       {initials(name)}
     </span>
   );

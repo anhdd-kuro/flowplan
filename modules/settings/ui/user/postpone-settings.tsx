@@ -160,7 +160,7 @@ export function PostponeSettings() {
     >
       {options.map((option) => (
         <SettingRow key={option.kind} label={postponeName(option.kind, t)} description={describe(option)}>
-          <span className="postpone-setting-controls">
+          <span className="postpone-setting-controls inline-flex flex-wrap items-center justify-end gap-fixed-8">
             {controls(option)}
             <Switch checked={option.on} label={postponeName(option.kind, t)} onChange={(on) => change({ ...option, on })} />
           </span>

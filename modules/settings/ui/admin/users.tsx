@@ -5,6 +5,7 @@
 // quick actions per row, and one account's details and every action in a
 // side panel (a bottom sheet on phones). Registration is set under
 // Anmeldung & SSO.
+import { displayDate } from "@/modules/shared/display-date";
 import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
@@ -97,7 +98,7 @@ function stateOf(u: User, now: number): State {
   if (u.disabled) return { key: "disabled", days, dormant: u.disabled_reason === "inactive" };
   return { key: days >= INACTIVE_DAYS ? "inactive" : "active", days };
 }
-const dateText = (ms: number) => (Number.isFinite(ms) ? new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "2-digit", month: "2-digit", year: "numeric" }) : "–");
+const dateText = (ms: number) => (Number.isFinite(ms) ? displayDate(ms) : "–");
 // Bytes as KB, MB or GB; a limit in MB likewise.
 const sizeText = (bytes: number) =>
   bytes >= 1024 ** 3
@@ -249,7 +250,7 @@ export default function UsersSection() {
     {
       tone: usage.live ? "ok" : "off",
       label: t(`${usage.live} live`, `${usage.live} live`),
-      title: t("Flowplan gerade geöffnet und in Benutzung", "Flowplan open and in use right now"),
+      title: t("K-Note gerade geöffnet und in Benutzung", "K-Note open and in use right now"),
     },
   ];
   if (inactive)
@@ -296,12 +297,12 @@ export default function UsersSection() {
         )}
       </AdminStatus>
       <section className="admin-users" aria-labelledby="admin-users-title">
-        <header className="admin-users-head">
+        <header className="admin-users-head flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)]">
           <h2 id="admin-users-title">
             {t("Benutzer", "Users")} <span className="muted">· {data.users.length}</span>
           </h2>
-          <div className="admin-users-tools">
-            <span className="admin-search">
+          <div className="admin-users-tools flex gap-fixed-8">
+            <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
               <MagnifyingGlass size={16} aria-hidden />
               <input
                 type="search"
@@ -320,7 +321,7 @@ export default function UsersSection() {
           </div>
           {/* Buttons, not a select: one tap on phones, and the system picker
               of some phones did not pass the choice on. */}
-          <div className="admin-user-filters" role="group" aria-label={t("Nach Status filtern", "Filter by status")}>
+          <div className="admin-user-filters flex-[1_1_100%] gap-fixed-6 [overflow:auto_hidden] overscroll-x-contain [scrollbar-width:none] p-[theme(--spacing-fixed-3)_theme(--spacing-fixed-2)] m-[calc(-1_*_theme(--spacing-fixed-3))_calc(-1_*_theme(--spacing-fixed-2))]" role="group" aria-label={t("Nach Status filtern", "Filter by status")}>
             {(
               [
                 ["all", t("Alle", "All"), data.users.length],
@@ -333,7 +334,7 @@ export default function UsersSection() {
                 ["unconfirmed", t("E-Mail unbestätigt", "E-mail unconfirmed"), count("unconfirmed")],
               ] as [Filter, string, number][]
             ).map(([key, label, n]) => (
-              <button key={key} type="button" className={`admin-user-filter${filter === key ? " on" : ""}`} aria-pressed={filter === key} onClick={() => changeFilter(key)}>
+              <button key={key} type="button" className={`admin-user-filter inline-flex flex-[none] items-center gap-fixed-6 p-[0_theme(--spacing-fixed-12)] whitespace-nowrap${filter === key ? " on" : ""}`} aria-pressed={filter === key} onClick={() => changeFilter(key)}>
                 {key === "live" && <i className="presence-dot" aria-hidden="true" />}
                 {label}
                 <span>{n}</span>
@@ -364,7 +365,7 @@ export default function UsersSection() {
           </div>
         </header>
         {filter === "unconfirmed" && (
-          <div className="admin-unconfirmed-bar" role="region" aria-label={t("Unbestätigte Adressen", "Unconfirmed addresses")}>
+          <div className="admin-unconfirmed-bar flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-14)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)]" role="region" aria-label={t("Unbestätigte Adressen", "Unconfirmed addresses")}>
             {unconfirmed?.available ? (
               <>
                 <span className="muted">
@@ -388,7 +389,7 @@ export default function UsersSection() {
           </div>
         )}
         {chosen.length > 0 && (
-          <div className="admin-bulk" role="region" aria-label={t("Aktionen für die Auswahl", "Actions for the selection")}>
+          <div className="admin-bulk flex flex-wrap items-center gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--blue-light)]" role="region" aria-label={t("Aktionen für die Auswahl", "Actions for the selection")}>
             <strong>{chosen.length === 1 ? t("1 ausgewählt", "1 selected") : t(`${chosen.length} ausgewählt`, `${chosen.length} selected`)}</strong>
             <button type="button" className="button" disabled={bulk} onClick={() => void runBulk((u) => ({ action: "admin.revoke", userId: u.id }))}>
               {t("Sitzungen beenden", "End sessions")}
@@ -436,8 +437,8 @@ export default function UsersSection() {
           </EmptyState>
         ) : (
           <>
-            <div className="ux-scroll" ref={scroll.ref} data-start={scroll.start || undefined} data-end={scroll.end || undefined}>
-              <table className="admin-user-table ux-table" aria-label={t("Benutzer", "Users")} aria-rowcount={shown.length + 1}>
+            <div className="ux-scroll overscroll-x-contain" ref={scroll.ref} data-start={scroll.start || undefined} data-end={scroll.end || undefined}>
+              <table className="admin-user-table ux-table w-full border-separate [border-spacing:0] [font-size:var(--text-md)]" aria-label={t("Benutzer", "Users")} aria-rowcount={shown.length + 1}>
                 <thead>
                   <tr>
                     <th scope="col" className="check">
@@ -456,7 +457,7 @@ export default function UsersSection() {
                       const Icon = !on ? CaretUpDown : sort.dir === "asc" ? CaretUp : CaretDown;
                       return (
                         <th key={key} scope="col" className={`${cls || key}${on ? " sorted" : ""}`} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
-                          <button type="button" className="ux-sort" onClick={() => sortBy(key)}>
+                          <button type="button" className="ux-sort inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)]" onClick={() => sortBy(key)}>
                             {label}
                             <Icon size={11} weight="bold" aria-hidden className="ux-sort-ind" />
                           </button>
@@ -563,16 +564,16 @@ function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => 
   return (
     <Modal open sheet className="ws-sheet" title={t("Konto anlegen", "Create account")} onClose={() => !busy && onClose()}>
       {created ? (
-        <div className="ws-form">
+        <div className="ws-form [display:grid] gap-fixed-14">
           {created.mailed ? (
-            <p className="ws-note" role="status">
+            <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]" role="status">
               {t(
                 `Konto angelegt. ${created.email} bekommt eine E-Mail mit einem Link zum Festlegen des Passworts. Er gilt 7 Tage und nur einmal; einen neuen gibt es im Konto mit „Link erneut senden“.`,
                 `Account created. ${created.email} gets an e-mail with a link to set the password. It is valid for 7 days and only once; you get a new one in the account with “Resend link”.`,
               )}
             </p>
           ) : (
-            <div className="ws-field">
+            <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
               <label htmlFor="create-account-link">{t("Link zum Festlegen des Passworts", "Link to set the password")}</label>
               <input id="create-account-link" readOnly value={created.url || ""} onFocus={(e) => e.currentTarget.select()} />
               <small>
@@ -596,7 +597,7 @@ function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => 
         </div>
       ) : (
         <form
-          className="ws-form"
+          className="ws-form [display:grid] gap-fixed-14"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -617,15 +618,15 @@ function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => 
               {error}
             </p>
           )}
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="create-account-name">{t("Name", "Name")}</label>
             <input id="create-account-name" required maxLength={80} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} disabled={busy} />
           </div>
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="create-account-email">{t("E-Mail-Adresse", "E-mail address")}</label>
             <input id="create-account-email" required type="email" maxLength={200} autoComplete="off" placeholder={t("name@unternehmen.de", "name@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
           </div>
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="create-account-role">{t("Rolle", "Role")}</label>
             <Select id="create-account-role" value={role} onChange={(e) => setRole(e.target.value === "admin" ? "admin" : "member")} disabled={busy}>
               <option value="member">{t("Mitglied", "Member")}</option>
@@ -647,7 +648,7 @@ function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => 
               </SettingsRow>
             )}
           </SettingsGroup>
-          <p className="ws-note">
+          <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">
             {mail
               ? t(
                   "Das Konto hat noch kein Passwort. Die Person bekommt eine E-Mail mit einem Link, der 7 Tage gilt: Damit legt sie ihr Passwort fest und ist angemeldet. Die Adresse gilt danach als bestätigt.",
@@ -764,7 +765,7 @@ function Presence({ activity, now, long }: { activity: Activity; now: number; lo
 function DeletionBadge({ due, short }: { due?: number | null; short?: boolean }) {
   const t = useT();
   if (!due) return null;
-  const date = new Date(due).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short" });
+  const date = displayDate(due);
   const long = t(`Wird am ${date} gelöscht`, `Deleted on ${date}`);
   return (
     <StatusBadge tone={short ? "warn" : "error"} title={short ? long : undefined}>
@@ -778,18 +779,18 @@ function DeletionBadge({ due, short }: { due?: number | null; short?: boolean })
 // at the end of the pill, so the row keeps its height.
 function UnconfirmedMark({ due, name, onCancel, inline }: { due: number; name: string; onCancel: () => void; inline?: boolean }) {
   const t = useT();
-  const date = new Date(due).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short", year: "numeric" });
+  const date = displayDate(due);
   if (inline)
     return (
       <span className="status-badge error ux-mark">
         <span title={t("E-Mail-Adresse unbestätigt", "E-mail address unconfirmed")}>{t(`Löschung am ${date}`, `Deletion on ${date}`)}</span>
-        <button type="button" className="ux-mark-cancel" aria-label={t("Löschung abbrechen", "Cancel deletion")} title={t("Löschung abbrechen", "Cancel deletion")} onClick={onCancel}>
+        <button type="button" className="ux-mark-cancel inline-flex flex-[none] items-center justify-center w-fixed-18 h-fixed-18 p-[0]" aria-label={t("Löschung abbrechen", "Cancel deletion")} title={t("Löschung abbrechen", "Cancel deletion")} onClick={onCancel}>
           <ArrowCounterClockwise size={12} weight="bold" aria-hidden />
         </button>
       </span>
     );
   return (
-    <span className="admin-unconfirmed-mark">
+    <span className="admin-unconfirmed-mark inline-flex flex-wrap items-center gap-fixed-6">
       <StatusBadge tone="error" title={t("E-Mail-Adresse unbestätigt", "E-mail address unconfirmed")}>
         {t(`Löschung am ${date}`, `Deletion on ${date}`)}
       </StatusBadge>
@@ -818,7 +819,7 @@ function MarkDialog({ users, onClose, onDone }: { users: User[]; onClose: () => 
       stop = true;
     };
   }, [ids.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  const date = plan ? new Date(plan.due).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const date = plan ? displayDate(plan.due) : "";
   const title = users.length === 1 ? t(`${users[0].name} zur Löschung vormerken`, `Mark ${users[0].name} for deletion`) : t(`${users.length} Konten zur Löschung vormerken`, `Mark ${users.length} accounts for deletion`);
   return (
     <Modal sheet open onClose={() => !busy && onClose()} title={title}>
@@ -915,7 +916,7 @@ function StorageBar({ usage, wide }: { usage: Usage; wide?: boolean }) {
   const share = limit ? Math.min(1, usage.bytes / limit) : 0;
   const tone = share >= 0.9 ? " high" : share >= 0.75 ? " mid" : "";
   return (
-    <span className={`ux-bar${wide ? " wide" : ""}${tone}`} aria-hidden>
+    <span className={`ux-bar [background:var(--hover)] overflow-hidden${wide ? " wide" : ""}${tone}`} aria-hidden>
       <b style={{ width: `${limit ? Math.max(share * 100, usage.bytes ? 2 : 0) : usage.bytes ? 2 : 0}%` }} />
     </span>
   );
@@ -980,11 +981,11 @@ function UserRow({
         <input type="checkbox" aria-label={t(`${u.name} auswählen`, `Select ${u.name}`)} checked={selected} onChange={(e) => onSelect(e.target.checked)} />
       </td>
       <td className="who">
-        <div className="admin-who">
+        <div className="admin-who flex items-center gap-fixed-9 min-w-[0]">
           <Avatar name={u.name} userId={u.id} />
           <span>
             <strong>
-              <button type="button" className="ux-name" aria-haspopup="dialog" onClick={onOpen} title={u.name}>
+              <button type="button" className="ux-name block min-w-[0] max-w-full p-[0] text-start text-ellipsis whitespace-nowrap" aria-haspopup="dialog" onClick={onOpen} title={u.name}>
                 <span>{u.name}</span>
               </button>
               {admin && <StatusBadge tone="info">{t("Admin", "Admin")}</StatusBadge>}
@@ -1009,7 +1010,7 @@ function UserRow({
           <StateBadge state={state} />
         )}
       </td>
-      <td className="end ux-num" title={wsTitle}>
+      <td className="end ux-num text-secondary-text [font-variant-numeric:tabular-nums]" title={wsTitle}>
         <Stack size={14} aria-hidden className="ux-card-icon" />
         {all}
         <span className="ux-card-label">{all === 1 ? t("Arbeitsbereich", "workspace") : t("Arbeitsbereiche", "workspaces")}</span>
@@ -1018,7 +1019,7 @@ function UserRow({
         {usage ? (
           <>
             <StorageBar usage={usage} />
-            <span className="ux-storage-text">
+            <span className="ux-storage-text block [font-variant-numeric:tabular-nums]">
               {sizeText(usage.bytes)} <span className="muted">/ {limitText(usage.effective.storageMb)}</span>
             </span>
           </>
@@ -1029,7 +1030,7 @@ function UserRow({
       <td className="last">
         <Presence activity={activity} now={now} />
       </td>
-      <td className="ux-created">{dateText(createdAt(u))}</td>
+      <td className="ux-created text-secondary-text [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">{dateText(createdAt(u))}</td>
       <td className="ux-menu">
         <Dropdown.Root modal={false}>
           <Dropdown.Trigger className="icon-button" aria-label={t(`Aktionen für ${u.name}`, `Actions for ${u.name}`)}>
@@ -1073,7 +1074,7 @@ function SsoGroups({ report: r, now }: { report?: SsoGroupReport; now: number })
   const t = useT();
   return (
     <section className="ux-block ux-sso-groups" aria-label={t("Gruppen vom Anbieter (letzte Anmeldung)", "Groups from the provider (last sign-in)")}>
-      <div className="ux-usage">
+      <div className="ux-usage flex justify-between gap-fixed-12 mb-fixed-8 [font-size:var(--text-md)]">
         <span>{t("Gruppen vom Anbieter (letzte Anmeldung)", "Groups from the provider (last sign-in)")}</span>
         {r && <strong title={formatDateTime(new Date(r.at), LOCALE_TAG)}>{ago(r.at, t, now)}</strong>}
       </div>
@@ -1086,7 +1087,7 @@ function SsoGroups({ report: r, now }: { report?: SsoGroupReport; now: number })
             {r.claimMissing ? ` · ${t("fehlte in Token und Userinfo", "missing from token and userinfo")}` : ""}
           </p>
           {r.groups.length ? (
-            <ul className="ux-sso-group-list" aria-label={t("Gruppen", "Groups")}>
+            <ul className="ux-sso-group-list flex flex-wrap gap-fixed-4 m-[0_0_theme(--spacing-fixed-8)] p-[0] [list-style:none]" aria-label={t("Gruppen", "Groups")}>
               {r.groups.map((g, i) => (
                 <li key={`${i}-${g}`} className={g === r.adminGroup ? "tag ux-sso-admin" : "tag"}>
                   {g}
@@ -1108,12 +1109,12 @@ function SsoGroups({ report: r, now }: { report?: SsoGroupReport; now: number })
 }
 function PanelRow({ label, hint, children, htmlFor }: { label: string; hint?: ReactNode; children: ReactNode; htmlFor?: string }) {
   return (
-    <div className="ux-row-item">
-      <span className="ux-row-text">
+    <div className="ux-row-item justify-between gap-fixed-14">
+      <span className="ux-row-text [display:grid] content-center min-w-[0]">
         {htmlFor ? <label htmlFor={htmlFor}>{label}</label> : <strong>{label}</strong>}
         {hint && <small>{hint}</small>}
       </span>
-      <span className="ux-row-control">{children}</span>
+      <span className="ux-row-control flex flex-[none] items-center">{children}</span>
     </div>
   );
 }
@@ -1297,12 +1298,12 @@ function UserDrawer({
   const storageMb = usage?.effective.storageMb ?? 0;
   return (
     <Modal open onClose={onClose} title={u.name} className="modal-side ux-drawer" sheet>
-      <header className="ux-drawer-head">
+      <header className="ux-drawer-head flex items-start gap-fixed-12 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
         <Avatar name={u.name} userId={u.id} />
-        <span className="ux-drawer-who">
+        <span className="ux-drawer-who [display:grid] flex-[1] gap-fixed-2 min-w-[0]">
           <strong aria-hidden>{u.name}</strong>
           <small>{u.email}</small>
-          <span className="admin-user-badges">
+          <span className="admin-user-badges flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)]">
             <StateBadge state={state} />
             {admin && <StatusBadge tone="info">{t("Admin", "Admin")}</StatusBadge>}
             {local?.invited && <StatusBadge tone="warn">{t("Eingeladen · Passwort noch nicht festgelegt", "Invited · password not set yet")}</StatusBadge>}
@@ -1314,24 +1315,24 @@ function UserDrawer({
         </span>
       </header>
       {note && (
-        <p className="admin-user-note" role="status">
+        <p className="admin-user-note m-[theme(--spacing-fixed-12)_theme(--spacing-fixed-20)_0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)] rounded-[theme(--spacing-fixed-10)] [background:var(--blue-light)] text-foreground [font-size:var(--text-md)]" role="status">
           {note}
         </p>
       )}
-      <dl className="ux-facts">
+      <dl className="ux-facts [display:grid] grid-cols-[1fr_1fr] gap-[theme(--spacing-fixed-12)_theme(--spacing-fixed-16)] m-[0] p-[theme(--spacing-fixed-16)_theme(--spacing-fixed-20)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
         <div>
           <dt>{t("Arbeitsbereiche", "Workspaces")}</dt>
           <dd>
             {memberOf.length || usage?.memberOf?.length || 0}
             {memberOf.length > 0 && <span className="muted"> · {memberOf.join(", ")}</span>}
-            {!!usage?.workspaces && <small className="ux-fact-note">{usage.workspaces === 1 ? t("davon 1 eigener", "1 of them own") : t(`davon ${usage.workspaces} eigene`, `${usage.workspaces} of them own`)}</small>}
+            {!!usage?.workspaces && <small className="ux-fact-note block text-muted-foreground [font-size:var(--text-sm)] [font-weight:400]">{usage.workspaces === 1 ? t("davon 1 eigener", "1 of them own") : t(`davon ${usage.workspaces} eigene`, `${usage.workspaces} of them own`)}</small>}
           </dd>
         </div>
         <div>
           <dt>{t("Zuletzt aktiv", "Last active")}</dt>
           <dd>
             {activity.activeAt ? ago(activity.activeAt, t, now) : t("noch nie", "never")}
-            {u.last_login_at ? <small className="ux-fact-note">{t(`angemeldet ${ago(u.last_login_at, t, now)}`, `signed in ${ago(u.last_login_at, t, now)}`)}</small> : null}
+            {u.last_login_at ? <small className="ux-fact-note block text-muted-foreground [font-size:var(--text-sm)] [font-weight:400]">{t(`angemeldet ${ago(u.last_login_at, t, now)}`, `signed in ${ago(u.last_login_at, t, now)}`)}</small> : null}
           </dd>
         </div>
         <div>
@@ -1345,7 +1346,7 @@ function UserDrawer({
       </dl>
       {usage && (
         <section className="ux-block" aria-label={t("Speicher", "Storage")}>
-          <div className="ux-usage">
+          <div className="ux-usage flex justify-between gap-fixed-12 mb-fixed-8 [font-size:var(--text-md)]">
             <span>{t("Speicher", "Storage")}</span>
             <strong>
               {sizeText(usage.bytes)} <span className="muted">/ {storageMb ? limitText(storageMb) : t("unbegrenzt", "unlimited")}</span>
@@ -1353,7 +1354,7 @@ function UserDrawer({
           </div>
           <StorageBar usage={usage} wide />
           {storageSource && (storageSource.from !== "default" || storageSource.addons?.length) && (
-            <small className="limit-source">
+            <small className="limit-source block text-secondary-text [font-size:var(--text-sm)]">
               {explainStorage(storageSource, t, groupName, LOCALE_TAG) ??
                 (storageSource.from === "group" ? t(`aus Gruppe ${groupName(storageSource.group)}`, `from group ${groupName(storageSource.group)}`) : t("eigene Grenze", "own limit"))}
             </small>
@@ -1399,8 +1400,8 @@ function UserDrawer({
             <SignOut size={15} aria-hidden /> {t("Abmelden", "Sign out")}
           </button>
         </PanelRow>
-        <div className={`ux-row-item${newName !== null ? " wide" : ""}`}>
-          <span className="ux-row-text">
+        <div className={`ux-row-item justify-between gap-fixed-14${newName !== null ? " wide" : ""}`}>
+          <span className="ux-row-text [display:grid] content-center min-w-[0]">
             <strong>{t("Name", "Name")}</strong>
             <small>
               {nameLock
@@ -1423,9 +1424,9 @@ function UserDrawer({
               <PencilSimple size={15} aria-hidden /> {t("Namen ändern …", "Change name …")}
             </button>
           ) : (
-            <span className="ux-email-change">
+            <span className="ux-email-change flex gap-fixed-6 items-center">
               <input
-                className="ux-email-input"
+                className="ux-email-input flex-[1_1_theme(--spacing-fixed-220)] min-w-[0]"
                 required
                 maxLength={NAME_MAX}
                 autoComplete="off"
@@ -1456,8 +1457,8 @@ function UserDrawer({
           )}
         </div>
         {local?.invited && (
-          <div className={`ux-row-item${accountLink ? " wide" : ""}`}>
-            <span className="ux-row-text">
+          <div className={`ux-row-item justify-between gap-fixed-14${accountLink ? " wide" : ""}`}>
+            <span className="ux-row-text [display:grid] content-center min-w-[0]">
               <strong>{t("Link zum Festlegen des Passworts", "Link to set the password")}</strong>
               <small>
                 {data.mail?.configured
@@ -1466,8 +1467,8 @@ function UserDrawer({
               </small>
             </span>
             {accountLink ? (
-              <span className="ux-email-change">
-                <input className="ux-reset-link" readOnly aria-label={t(`Link zum Festlegen des Passworts für ${u.name}`, `Link to set the password for ${u.name}`)} value={accountLink} onFocus={(e) => e.currentTarget.select()} />
+              <span className="ux-email-change flex gap-fixed-6 items-center">
+                <input className="ux-reset-link flex-[1_1_100%] w-full [font-family:var(--font-mono)]" readOnly aria-label={t(`Link zum Festlegen des Passworts für ${u.name}`, `Link to set the password for ${u.name}`)} value={accountLink} onFocus={(e) => e.currentTarget.select()} />
                 <button type="button" className="button compact" onClick={() => void copyLink(accountLink, t)}>
                   <Copy size={15} aria-hidden /> {t("Kopieren", "Copy")}
                 </button>
@@ -1488,13 +1489,13 @@ function UserDrawer({
           </div>
         )}
         {local && !local.invited && (
-          <div className={`ux-row-item${resetLink ? " wide" : ""}`}>
-            <span className="ux-row-text">
+          <div className={`ux-row-item justify-between gap-fixed-14${resetLink ? " wide" : ""}`}>
+            <span className="ux-row-text [display:grid] content-center min-w-[0]">
               <strong>{t("Passwort", "Password")}</strong>
               <small>{t("Link zum Zurücksetzen, 2 Std. gültig – zum Weitergeben.", "Reset link, valid for 2 h – to hand over.")}</small>
             </span>
             {resetLink ? (
-              <input className="ux-reset-link" readOnly aria-label={t(`Link zum Zurücksetzen für ${u.name}`, `Reset link for ${u.name}`)} value={resetLink} onFocus={(e) => e.currentTarget.select()} />
+              <input className="ux-reset-link flex-[1_1_100%] w-full [font-family:var(--font-mono)]" readOnly aria-label={t(`Link zum Zurücksetzen für ${u.name}`, `Reset link for ${u.name}`)} value={resetLink} onFocus={(e) => e.currentTarget.select()} />
             ) : (
               <button
                 type="button"
@@ -1510,8 +1511,8 @@ function UserDrawer({
           </div>
         )}
         {local && !data.mail?.configured && (
-          <div className={`ux-row-item${newEmail !== null ? " wide" : ""}`}>
-            <span className="ux-row-text">
+          <div className={`ux-row-item justify-between gap-fixed-14${newEmail !== null ? " wide" : ""}`}>
+            <span className="ux-row-text [display:grid] content-center min-w-[0]">
               <strong>{t("E-Mail-Adresse ändern", "Change e-mail address")}</strong>
               <small>
                 {t(
@@ -1532,9 +1533,9 @@ function UserDrawer({
                 <EnvelopeSimple size={15} aria-hidden /> {t("E-Mail ändern …", "Change e-mail …")}
               </button>
             ) : (
-              <span className="ux-email-change">
+              <span className="ux-email-change flex gap-fixed-6 items-center">
                 <input
-                  className="ux-email-input"
+                  className="ux-email-input flex-[1_1_theme(--spacing-fixed-220)] min-w-[0]"
                   type="email"
                   required
                   maxLength={200}
@@ -1605,7 +1606,7 @@ function UserDrawer({
             </PanelRow>
           )
         )}
-        <details className="ux-more">
+        <details className="ux-more [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
           <summary>
             <CaretRight size={12} aria-hidden className="ux-more-caret ux-flip" />
             {t(`Weitere: ${more}`, `More: ${more}`)}
@@ -1723,8 +1724,8 @@ function UserDrawer({
             label={t("Neuigkeiten nach Updates", "What’s new after updates")}
             htmlFor={`update-notes-${u.id}`}
             hint={t(
-              `Ob ${u.name} nach einem Update einmal „Neu in Flowplan“ sieht. Instanz-Standard: ${notesLabels[data.settings.updateNotesDefault]}. Die Person kann es unter Darstellung & Sprache selbst ändern.`,
-              `Whether ${u.name} sees “New in Flowplan” once after an update. Instance default: ${notesLabels[data.settings.updateNotesDefault]}. The person can change it under Appearance & language.`,
+              `Ob ${u.name} nach einem Update einmal „Neu in K-Note“ sieht. Instanz-Standard: ${notesLabels[data.settings.updateNotesDefault]}. Die Person kann es unter Darstellung & Sprache selbst ändern.`,
+              `Whether ${u.name} sees “New in K-Note” once after an update. Instance default: ${notesLabels[data.settings.updateNotesDefault]}. The person can change it under Appearance & language.`,
             )}
           >
             <Select
@@ -1810,7 +1811,7 @@ function UserDrawer({
             label={t("Anmeldemethoden", "Sign-in methods")}
             hint={t("Verbinden und trennen kann die Person SSO-Konten selbst unter Einstellungen → Konto.", "The person connects and disconnects SSO identities under Settings → Account.")}
           >
-            <span className="admin-user-badges">
+            <span className="admin-user-badges flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)]">
               <StatusBadge tone={local && local.password !== false ? "ok" : "off"}>
                 {local ? (local.invited ? t("Passwort noch nicht festgelegt", "Password not set yet") : local.password === false ? t("Passwort entfernt", "Password removed") : t("Passwort", "Password")) : t("Kein Passwort", "No password")}
               </StatusBadge>
@@ -1819,7 +1820,7 @@ function UserDrawer({
             </span>
           </PanelRow>
           {identities.length > 0 && (
-            <ul className="passkey-list identity-list ux-identities" aria-label={t(`SSO-Konten von ${u.name}`, `SSO identities of ${u.name}`)}>
+            <ul className="passkey-list [display:grid] gap-fixed-6 p-[0] [list-style:none] identity-list ux-identities" aria-label={t(`SSO-Konten von ${u.name}`, `SSO identities of ${u.name}`)}>
               {identities.map((i) => (
                 <li key={i.id}>
                   <IdentificationCard size={18} aria-hidden />
@@ -1844,7 +1845,7 @@ function UserDrawer({
           </PanelRow>
         </details>
         {(limitsChanged || saveStatus.state !== "idle") && (
-          <div className="ux-save">
+          <div className="ux-save [position:sticky] bottom-[0] z-2 flex items-center justify-end gap-fixed-10 m-[theme(--spacing-fixed-6)_calc(-1_*_theme(--spacing-fixed-20))_calc(-1_*_theme(--spacing-fixed-6))] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-20)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--bg)]">
             <SaveState status={saveStatus} />
             <button className="button primary compact" disabled={!limitsChanged || saveStatus.state === "saving"}>
               {t("Grenzen speichern", "Save limits")}
@@ -1852,7 +1853,7 @@ function UserDrawer({
           </div>
         )}
       </form>
-      <section className="ux-block ux-danger" aria-label={t("Sperren und Löschen", "Blocking and deleting")}>
+      <section className="ux-block ux-danger [background:color-mix(in_srgb,_#c43a3a_5%,_var(--bg))]" aria-label={t("Sperren und Löschen", "Blocking and deleting")}>
         <PanelRow
           label={u.disabled ? t("Konto entsperren", "Unblock account") : t("Konto sperren", "Block account")}
           hint={u.disabled ? t("Die Person kann sich wieder anmelden.", "The person can sign in again.") : t("Beendet alle Sitzungen, lässt sich rückgängig machen.", "Ends all sessions, can be undone.")}
@@ -2004,20 +2005,20 @@ function MergeDialog({ user: u, users, onClose, onMerged }: { user: User; users:
     : [];
   return (
     <Modal sheet open onClose={() => !busy && onClose()} title={t(`${u.name} zusammenführen`, `Merge ${u.name}`)} className="merge-dialog" wide>
-      <div className="merge-accounts">
+      <div className="merge-accounts [display:grid] gap-fixed-12 min-w-[0]">
         {!other ? (
           <>
             <p className="muted">{t("Mit welchem Konto derselben Person?", "With which account of the same person?")}</p>
-            <span className="admin-search">
+            <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
               <MagnifyingGlass size={16} aria-hidden />
               <input type="search" autoFocus aria-label={t("Konto suchen", "Search account")} placeholder={t("Name oder E-Mail suchen …", "Search name or email …")} value={query} onChange={(e) => setQuery(e.target.value)} />
             </span>
-            <ul className="merge-candidates">
+            <ul className="merge-candidates [display:grid] gap-fixed-4 m-[0] p-[0] [list-style:none]">
               {candidates.map((x) => (
                 <li key={x.id}>
-                  <button type="button" className="merge-candidate" onClick={() => setOther(x)}>
+                  <button type="button" className="merge-candidate flex items-center gap-fixed-10 w-full p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] text-start" onClick={() => setOther(x)}>
                     <Avatar name={x.name} userId={x.id} />
-                    <span className="merge-candidate-text">
+                    <span className="merge-candidate-text [display:grid] flex-[1] min-w-[0]">
                       <strong>{x.name}</strong>
                       <small>{x.email}</small>
                     </span>
@@ -2029,7 +2030,7 @@ function MergeDialog({ user: u, users, onClose, onMerged }: { user: User; users:
           </>
         ) : (
           <>
-            <div className="merge-pair">
+            <div className="merge-pair [display:grid] items-center gap-fixed-10">
               <div>
                 <small>{t("Wird übernommen und gelöscht", "Taken over and deleted")}</small>
                 <strong>{source!.name}</strong>
@@ -2055,7 +2056,7 @@ function MergeDialog({ user: u, users, onClose, onMerged }: { user: User; users:
                   ))}
                   <li>{t("Alles Weitere: Zuweisungen, Journal, Sammlungen, Seitenleiste, Webhooks, Kalender, Kontakte, Zeiterfassung und Verlauf.", "Everything else: assignments, journal, collections, sidebar, webhooks, calendars, contacts, time tracking and history.")}</li>
                 </ul>
-                <ul className="merge-notes">
+                <ul className="merge-notes text-secondary-text [font-size:var(--text-md)]">
                   <li>{t(`${source!.name} wird überall abgemeldet; das Konto wird danach gelöscht.`, `${source!.name} is signed out everywhere; the account is then deleted.`)}</li>
                   {preview.notes.includes("tokens") && <li>{t(`Die ${s?.apiTokens} API-Tokens von ${source!.name} werden widerrufen – Skripte brauchen ein neues Token.`, `The ${s?.apiTokens} API tokens of ${source!.name} are revoked – scripts need a new token.`)}</li>}
                   {preview.notes.includes("password") && <li>{t(`Das Passwort von ${target!.name} bleibt; das von ${source!.name} entfällt.`, `The password of ${target!.name} stays; the one of ${source!.name} goes.`)}</li>}

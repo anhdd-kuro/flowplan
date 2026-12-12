@@ -234,17 +234,17 @@ export function PdfInline({ src, title }: { src: string; title: string }) {
   };
   const open = () => openPdf(src, name, current);
   return (
-    <div className="pdf-inline" ref={box} onKeyDown={keys} data-state={failed ? "failed" : drawn ? "ready" : "loading"}>
-      <div className="pdf-inline-head">
+    <div className="pdf-inline flex flex-col gap-fixed-8 box-border w-full p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)_theme(--spacing-fixed-8)] [background:var(--surface)] text-foreground [line-height:1.4]" ref={box} onKeyDown={keys} data-state={failed ? "failed" : drawn ? "ready" : "loading"}>
+      <div className="pdf-inline-head flex items-center gap-fixed-8 min-w-[0] [font-size:var(--text-md)]">
         <FilePdf size={18} weight="duotone" className="pdf-inline-icon" aria-hidden />
-        <span className="pdf-inline-name">{name}</span>
-        {bytes !== null && <small className="pdf-inline-size">{sizeText(bytes)}</small>}
-        <button type="button" className="pdf-inline-open" onClick={open} aria-label={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")} title={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")}>
+        <span className="pdf-inline-name min-w-[0] overflow-hidden [font-weight:550] text-ellipsis whitespace-nowrap">{name}</span>
+        {bytes !== null && <small className="pdf-inline-size shrink-0 text-muted-foreground [font-size:var(--text-sm)]">{sizeText(bytes)}</small>}
+        <button type="button" className="pdf-inline-open ml-auto" onClick={open} aria-label={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")} title={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")}>
           <ArrowsOut size={16} />
         </button>
       </div>
       {failed ? (
-        <p className="pdf-inline-failed">
+        <p className="pdf-inline-failed m-[0] text-muted-foreground [font-size:var(--text-md)]">
           {t("Das PDF ließ sich nicht anzeigen. Du kannst es herunterladen.", "The PDF could not be shown. You can download it.")}{" "}
           <a href={src} download={name}>
             {name}
@@ -252,10 +252,10 @@ export function PdfInline({ src, title }: { src: string; title: string }) {
         </p>
       ) : (
         <>
-          <button type="button" className="pdf-inline-page" onClick={open} aria-label={t(`PDF „${name}“ öffnen`, `Open PDF “${name}”`)}>
-            <canvas ref={canvas} className="pdf-inline-canvas" />
+          <button type="button" className="pdf-inline-page flex justify-center p-[0]" onClick={open} aria-label={t(`PDF „${name}“ öffnen`, `Open PDF “${name}”`)}>
+            <canvas ref={canvas} className="pdf-inline-canvas w-auto h-auto max-w-full max-h-[75vh] rounded-[theme(--spacing-fixed-6)] [background:#fff] [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-3)_#0000001f]" />
           </button>
-          <div className="pdf-inline-nav">
+          <div className="pdf-inline-nav flex items-center justify-center gap-fixed-10 min-h-fixed-32 text-muted-foreground [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums]">
             {total > 1 && (
               <button type="button" onClick={() => go(current - 1)} disabled={current <= 1} aria-label={t("Vorherige Seite", "Previous page")} title={t("Vorherige Seite", "Previous page")}>
                 <CaretLeft size={16} />

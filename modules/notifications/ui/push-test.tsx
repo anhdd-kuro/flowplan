@@ -128,7 +128,7 @@ function noteText(t: Translate, target: PushTestTarget) {
 }
 
 function targetName(t: Translate, target: PushTestTarget) {
-  const name = target.name || (target.kind === "app" ? (target.platform === "android" ? t("Android-App", "Android app") : t("Flowplan-App", "Flowplan app")) : t("Browser", "Browser"));
+  const name = target.name || (target.kind === "app" ? (target.platform === "android" ? t("Android-App", "Android app") : t("K-Note-App", "K-Note app")) : t("Browser", "Browser"));
   return target.current ? `${name} (${t("dieser Browser", "this browser")})` : name;
 }
 
@@ -180,8 +180,8 @@ export default function PushTest({ thisBrowser = null, actions }: { thisBrowser?
               {report.targets.length
                 ? t(`${delivered} von ${report.targets.length} zugestellt`, `${delivered} of ${report.targets.length} delivered`)
                 : t(
-                    "Keine Geräte für Push registriert. Öffne die Flowplan-App und erlaube Benachrichtigungen oder aktiviere Push oben in diesem Browser.",
-                    "No devices registered for push. Open the Flowplan app and allow notifications, or enable push above in this browser.",
+                    "Keine Geräte für Push registriert. Öffne die K-Note-App und erlaube Benachrichtigungen oder aktiviere Push oben in diesem Browser.",
+                    "No devices registered for push. Open the K-Note app and allow notifications, or enable push above in this browser.",
                   )}
             </p>
             {report.targets.length > 0 && (

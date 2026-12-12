@@ -191,7 +191,7 @@ export function NumberInput({
     if (next !== value) onCommit(next);
   };
   return (
-    <span className="number-field">
+    <span className="number-field inline-flex items-center [background:var(--bg)] overflow-hidden">
       <input
         id={id}
         type="number"
@@ -250,7 +250,7 @@ export function InstanceText({
   };
   return (
     <SettingRow wide={multiline} id={id} label={label} description={description}>
-      <div className={`admin-text-setting${multiline ? " multiline" : ""}`}>
+      <div className={`admin-text-setting flex-wrap items-center gap-fixed-8 w-full${multiline ? " multiline" : ""}`}>
         {multiline ? (
           <textarea rows={3} {...props} />
         ) : (
@@ -266,7 +266,7 @@ export function InstanceText({
           />
         )}
         {(dirty || status.state !== "idle") && (
-          <span className="admin-text-actions">
+          <span className="admin-text-actions flex flex-wrap items-center justify-end gap-fixed-8">
             {dirty && (
               <>
                 <button type="button" className="button" onClick={() => setDraft(stored)} disabled={status.state === "saving"}>
@@ -314,25 +314,25 @@ export function Pager({
     to = (first + shown).toLocaleString(LOCALE_TAG),
     all = total.toLocaleString(LOCALE_TAG);
   return (
-    <footer className="ux-pager">
+    <footer className="ux-pager flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">
       <span className="ux-pager-count muted" aria-live="polite">
         {t(`${from}–${to} von ${all}`, `${from}–${to} of ${all}`)}
       </span>
       {pages > 1 && (
-        <nav className="ux-pages" aria-label={label || t("Seiten", "Pages")}>
+        <nav className="ux-pages flex items-center gap-fixed-2" aria-label={label || t("Seiten", "Pages")}>
           <button type="button" className="icon-button" aria-label={t("Vorherige Seite", "Previous page")} disabled={page <= 1} onClick={() => onPage(page - 1)}>
             <CaretLeft size={14} aria-hidden className="ux-flip" />
           </button>
           {pageList(page, pages).map((p, i) =>
             p === null ? (
-              <span key={`gap${i}`} className="ux-page-gap" aria-hidden>
+              <span key={`gap${i}`} className="ux-page-gap min-w-fixed-20 text-muted-foreground text-center" aria-hidden>
                 …
               </span>
             ) : (
               <button
                 key={p}
                 type="button"
-                className={`ux-page${p === page ? " on" : ""}`}
+                className={`ux-page p-[0_theme(--spacing-fixed-6)]${p === page ? " on" : ""}`}
                 aria-current={p === page ? "page" : undefined}
                 aria-label={t(`Seite ${p}`, `Page ${p}`)}
                 onClick={() => onPage(p)}

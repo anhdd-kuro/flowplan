@@ -156,8 +156,8 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             <span>
               {" "}
               {t(
-                "Für diese Datei immer zugelassen, auf all deinen Geräten – ändert sich die Datei, fragt Flowplan erneut.",
-                "Always allowed for this file, on all your devices – if the file changes, Flowplan asks again.",
+                "Für diese Datei immer zugelassen, auf all deinen Geräten – ändert sich die Datei, fragt K-Note erneut.",
+                "Always allowed for this file, on all your devices – if the file changes, K-Note asks again.",
               )}
             </span>
           )}
@@ -165,8 +165,8 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             <span>
               {" "}
               {t(
-                "Skripte ausführen lässt sie abgeschottet laufen: ohne Zugriff auf Flowplan, deine Sitzung oder Daten, ohne Netzwerk, Pop-ups oder Weiterleitungen.",
-                "Run scripts lets them run isolated: no access to Flowplan, your session or data, no network, no pop-ups or redirects.",
+                "Skripte ausführen lässt sie abgeschottet laufen: ohne Zugriff auf K-Note, deine Sitzung oder Daten, ohne Netzwerk, Pop-ups oder Weiterleitungen.",
+                "Run scripts lets them run isolated: no access to K-Note, your session or data, no network, no pop-ups or redirects.",
               )}
             </span>
           )}
@@ -184,7 +184,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
         )}
         {always !== null && scriptsAllowed && state === "ready" && (
           // "Bei dieser Datei immer zulassen" (#425): next to the button.
-          <label className="inline-flex shrink-0 flex-row items-center gap-1.5 text-foreground cursor-pointer select-none" title={t("Nur für dich; ändert sich die Datei, fragt Flowplan erneut.", "Only for you; if the file changes, Flowplan asks again.")}>
+          <label className="inline-flex shrink-0 flex-row items-center gap-1.5 text-foreground cursor-pointer select-none" title={t("Nur für dich; ändert sich die Datei, fragt K-Note erneut.", "Only for you; if the file changes, K-Note asks again.")}>
             <input className="m-0" type="checkbox" checked={always} disabled={saving} onChange={(event) => void remember(event.target.checked)} />
             {t("Bei dieser Datei immer zulassen", "Always allow for this file")}
           </label>

@@ -21,7 +21,7 @@ export function AuthFooter({ legal, sourceUrl = GITHUB_URL }: { legal?: LegalLin
   const locale = useLocale();
   return (
     <footer className="login-footer">
-      <div className="login-footer-links">
+      <div className="login-footer-links flex flex-wrap items-center justify-center">
         {legal && <LegalFooter links={legal} locale={locale} />}
         {/* AGPL-3.0: the licence and the source of what runs here. */}
         <nav className="legal-footer" aria-label={t("Lizenz und Quellcode", "Licence and source code")}>
@@ -75,7 +75,7 @@ export function AuthScreen({
 }) {
   return (
     <AuthLayout instanceName={instanceName} signedOut={signedOut}>
-      <div className="login-column auth-screen" data-screen={screen}>
+      <div className="login-column flex w-full auth-screen" data-screen={screen}>
         <header className="login-head">
           <span className="login-head-mark">
             <BrandMark size={72} />
@@ -84,7 +84,7 @@ export function AuthScreen({
           {instanceName && <p className="login-instance">{instanceName}</p>}
           {intro}
         </header>
-        {children && <div className="login-body">{children}</div>}
+        {children && <div className="login-body [display:grid] gap-fixed-10 pt-fixed-28">{children}</div>}
         {after}
       </div>
       <AuthFooter legal={legal} sourceUrl={sourceUrl} />

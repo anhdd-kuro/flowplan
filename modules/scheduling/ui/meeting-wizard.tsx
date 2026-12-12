@@ -19,6 +19,7 @@
 // record in the calendar view it was opened from and the guest link in
 // one transaction – a failure leaves nothing behind and says why. Editing
 // a meeting stays in modules/scheduling/ui/meeting-dialog.tsx.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import {
   ArrowsClockwise,
@@ -187,11 +188,11 @@ export function MeetingWizard({
       aside={step < steps.length - 1 ? <Summary ctx={ctx} draft={draft} calendar={!!calendar} /> : undefined}
       note={
         failed ? (
-          <p className="step-dialog-failed" role="alert">
+          <p className="step-dialog-failed m-0 py-fixed-10 px-fixed-12 [background:var(--danger-soft)] text-danger text-sm-plus" role="alert">
             {failed} {t("Das Meeting wurde nicht angelegt – nichts davon ist gespeichert.", "The meeting was not created – none of it was saved.")}
           </p>
         ) : missing.length ? (
-          <p className="step-dialog-failed" role="alert">
+          <p className="step-dialog-failed m-0 py-fixed-10 px-fixed-12 [background:var(--danger-soft)] text-danger text-sm-plus" role="alert">
             {missing.map((p) => problemText(t, p)).join(" ")}
           </p>
         ) : null
@@ -234,18 +235,18 @@ function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: 
       </label>
       <fieldset className="m-0 display-grid min-w-0 gap-2.5 [border:0] p-0">
         <legend className="sr-only">{t("Art", "Kind")}</legend>
-        <div className="assistant-tiles wizard-tiles at-sheet:grid-cols-[minmax(0,1fr)]">
+        <div className="assistant-tiles display-grid gap-fixed-10 wizard-tiles at-sheet:grid-cols-[minmax(0,1fr)]">
           {kinds.map((k) => {
             const on = draft.kind === k.id;
             return (
-              <label key={k.id} className="assistant-tile wizard-tile" data-checked={on || undefined} data-kind={k.id}>
+              <label key={k.id} className="assistant-tile relative gap-fixed-10 wizard-tile" data-checked={on || undefined} data-kind={k.id}>
                 <input type="radio" name={name} value={k.id} checked={on} onChange={() => change({ kind: k.id })} />
                 {k.icon}
-                <span className="wizard-tile-text">
+                <span className="wizard-tile-text display-grid gap-fixed-2 min-w-0">
                   <span>{k.label}</span>
                   <small>{k.text}</small>
                 </span>
-                <span className="assistant-tile-check" aria-hidden>
+                <span className="assistant-tile-check flex" aria-hidden>
                   {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
                 </span>
               </label>
@@ -253,7 +254,7 @@ function WhatStep({ draft, change, field, missing, busy }: StepProps & { field: 
           })}
         </div>
       </fieldset>
-      <p id={hint} className="wizard-hint">
+      <p id={hint} className="wizard-hint text-secondary-text text-sm-plus leading-body">
         {draft.kind === "poll"
           ? t(
               "„Abstimmung starten“ schlägt gleich drei Zeiten an den nächsten Werktagen vor – „Weiter einrichten“ führt dich durch Zeiten, Eingeladene und Extras.",
@@ -273,7 +274,7 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
   if (draft.kind === "poll")
     return (
       <div className={STEP}>
-        <p className="wizard-hint">{t("Schlag die Zeiten vor, zwischen denen die Eingeladenen wählen. Wenn alle abgestimmt haben, legst du die Zeit fest.", "Propose the times the invitees choose from. Once everyone has voted, you settle the time.")}</p>
+        <p className="wizard-hint text-secondary-text text-sm-plus leading-body">{t("Schlag die Zeiten vor, zwischen denen die Eingeladenen wählen. Wenn alle abgestimmt haben, legst du die Zeit fest.", "Propose the times the invitees choose from. Once everyone has voted, you settle the time.")}</p>
         <PlanLine icon={<Clock size={18} />} label={t("Dauer und Zeitzone", "Length and time zone")}>
           <div className={TIMES}>
             <label className={INLINE}>
@@ -296,8 +297,8 @@ function WhenStep({ draft, change, missing }: StepProps & { missing: MeetingProb
         <PlanLine icon={<Hourglass size={18} />} label={t("Vorgeschlagene Zeiten", "Proposed times")}>
           <div className="flex flex-col items-start gap-2" role="group" aria-label={t("Vorgeschlagene Zeiten", "Proposed times")}>
             {draft.slots.map((slot, i) => (
-              <div className="flex items-center gap-1.5" key={i}>
-                <input
+              <div className="flex max-w-full items-center gap-1.5" key={i}>
+                <DatePart
                   className="input"
                   type="datetime-local"
                   aria-label={t(`Zeit ${i + 1}`, `Time ${i + 1}`)}
@@ -368,7 +369,7 @@ function WhoStep({ ctx, draft, change }: StepProps & { ctx: MeetingDialogContext
           </button>
         </div>
       )}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text text-sm-plus leading-body">
         {t(
           "Eingeladene Mitglieder sehen das Meeting und antworten mit Zusage, Vielleicht oder Absage. Ändern und absagen können du und wer den Bereich bearbeiten darf.",
           "Invited members see the meeting and answer yes, maybe or no. You and whoever may edit the space can change and cancel it.",
@@ -434,15 +435,15 @@ function Summary({ ctx, draft, calendar, full = false }: { ctx: MeetingDialogCon
     { key: "remind", icon: <Bell size={15} />, label: t("Erinnerung", "Reminder"), value: remindText(t, draft.remind) },
   ];
   return (
-    <aside className={`mw-summary${full ? " full" : ""}`} aria-label={full ? undefined : t("Vorschau des Meetings", "Preview of the meeting")}>
+    <aside className={`mw-summary display-grid gap-fixed-6 min-w-[0]${full ? " full" : ""}`} aria-label={full ? undefined : t("Vorschau des Meetings", "Preview of the meeting")}>
       {!full && (
-        <p className="wizard-preview-caption" aria-hidden>
+        <p className="wizard-preview-caption m-0 text-muted-foreground text-xs font-semibold tracking-label uppercase" aria-hidden>
           {t("Vorschau", "Preview")}
         </p>
       )}
-      <div className="mw-card">
-        <strong className="mw-card-title">{draft.title.trim() || t("Neues Meeting", "New meeting")}</strong>
-        {poll && <span className="no-select [justify-self:start] rounded-full bg-blue-light px-2 py-px text-sm font-[550] text-primary">{t("Terminabstimmung", "Poll")}</span>}
+      <div className="mw-card display-grid gap-fixed-10 [background:var(--surface)] min-w-0">
+        <strong className="mw-card-title text-md wrap-anywhere">{draft.title.trim() || t("Neues Meeting", "New meeting")}</strong>
+        {poll && <span className="no-select [justify-self:start] rounded-control bg-blue-light px-2 py-px text-sm font-[550] text-primary">{t("Terminabstimmung", "Poll")}</span>}
         <dl>
           {rows.map((r) => (
             <div key={r.key} data-row={r.key}>
@@ -454,7 +455,7 @@ function Summary({ ctx, draft, calendar, full = false }: { ctx: MeetingDialogCon
             </div>
           ))}
         </dl>
-        {calendar && <p className="mw-note">{t("Dazu ein Eintrag im Kalender, aus dem du planst.", "Plus a record in the calendar you plan from.")}</p>}
+        {calendar && <p className="mw-note m-0 text-muted-foreground text-sm">{t("Dazu ein Eintrag im Kalender, aus dem du planst.", "Plus a record in the calendar you plan from.")}</p>}
         {full && (draft.agenda.trim() || (poll && slots.length > 0)) && (
           <div className="display-grid gap-2.5 border-t border-t-border pt-2.5">
             {poll && (

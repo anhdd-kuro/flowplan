@@ -129,10 +129,10 @@ export function QrDialog({
     <Modal sheet open={open} onClose={onClose} title={heading} className="form-qr-dialog">
       {modules ? (
         <>
-          <div className="form-qr-sheet" ref={sheet}>
-            <h3 className="form-qr-title">{title}</h3>
+          <div className="form-qr-sheet [display:grid] justify-items-center text-center" ref={sheet}>
+            <h3 className="form-qr-title m-[0] wrap-anywhere">{title}</h3>
             <svg
-              className="form-qr-code"
+              className="form-qr-code max-w-full"
               role="img"
               aria-label={codeLabel}
               viewBox={`${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${side} ${side}`}
@@ -141,9 +141,9 @@ export function QrDialog({
               <rect x={-QR_QUIET_ZONE} y={-QR_QUIET_ZONE} width={side} height={side} fill="#fff" />
               <path d={qrPath(modules)} fill="#000" />
             </svg>
-            <p className="form-qr-link">{url}</p>
+            <p className="form-qr-link m-[0] wrap-anywhere [user-select:all]">{url}</p>
           </div>
-          {note && <p className="muted form-qr-note">{note}</p>}
+          {note && <p className="muted form-qr-note text-center">{note}</p>}
           <div className="modal-actions form-qr-actions">
             {svgUrl && (
               <a className="button" href={svgUrl} download={qrFileName(title, "svg", fallbackName)} type="image/svg+xml">
@@ -163,7 +163,7 @@ export function QrDialog({
       ) : qrFits(url) ? (
         <p className="muted">{t("Zu viel Text für den QR-Code.", "Too much text for the QR code.")}</p>
       ) : (
-        <p className="form-qr-too-long" role="alert">
+        <p className="form-qr-too-long m-[0] text-danger" role="alert">
           {t(
             `Diese Adresse ist zu lang für einen QR-Code: ${qrBytes(url)} Zeichen, ein Code fasst höchstens ${QR_MAX_BYTES}. Eine kürzere Adresse der Instanz (APP_URL) hilft.`,
             `This address is too long for a QR code: ${qrBytes(url)} characters, a code holds at most ${QR_MAX_BYTES}. A shorter address of the instance (APP_URL) helps.`,

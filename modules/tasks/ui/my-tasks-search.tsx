@@ -57,7 +57,7 @@ export function useTaskSearch(phone: boolean, compact = false) {
       // A tap beside the input still goes to it.
       <div
         role="search"
-        className={`my-tasks-search inline-flex flex-row items-center gap-1.5 w-[13.75rem] h-9 m-0 py-0 pr-1.5 pl-3 border rounded-full bg-background font-normal focus-within:border-primary focus-within:shadow-field-glow tasks-touch:h-11 tasks-touch:pr-0 phone-sheet:flex-[1_1_100%] phone-sheet:w-auto ${searching ? "border-primary text-primary" : "border-border text-muted-foreground"}`}
+        className={`my-tasks-search inline-flex flex-row items-center gap-1.5 w-[13.75rem] h-9 m-0 py-0 pr-1.5 pl-3 border rounded-control bg-background font-normal focus-within:border-primary focus-within:shadow-field-glow tasks-touch:h-11 tasks-touch:pr-0 phone-sheet:flex-[1_1_100%] phone-sheet:w-auto ${searching ? "border-primary text-primary" : "border-border text-muted-foreground"}`}
         onMouseDown={(e) => {
           if (e.target !== searchInput.current && !(e.target as Element).closest("button")) {
             e.preventDefault();

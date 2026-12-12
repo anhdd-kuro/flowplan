@@ -342,16 +342,16 @@ export function AnnotateBar({ ann, onDone }: { ann: PdfAnnotations; onDone?: () 
   const { editor, versions } = ann;
   return (
     <InkToolbar editor={editor}>
-      <span className="ink-status" role="status">
+      <span className="ink-status text-sm whitespace-nowrap" role="status">
         {ann.saving ? t("Wird gespeichert …", "Saving …") : editor.dirty ? t("Nicht gespeichert", "Not saved") : t("Gespeichert", "Saved")}
       </span>
-      <div className="ink-menu-anchor">
+      <div className="ink-menu-anchor relative">
         <button type="button" aria-label={t("Versionen", "Versions")} title={t("Versionen", "Versions")} aria-expanded={!!versions} onClick={() => void ann.showVersions()}>
           <ClockCounterClockwise size={19} />
         </button>
         {versions && (
-          <div ref={placeMenu} className="ink-menu ink-versions" role="menu" aria-label={t("Versionen", "Versions")}>
-            {!versions.length && <span className="ink-menu-hint">{t("Noch keine gespeicherte Version.", "No saved version yet.")}</span>}
+          <div ref={placeMenu} className="ink-menu ink-versions max-h-half-screen overflow-y-auto" role="menu" aria-label={t("Versionen", "Versions")}>
+            {!versions.length && <span className="ink-menu-hint -mt-fixed-4 mr-0 mb-fixed-4 ml-fixed-26">{t("Noch keine gespeicherte Version.", "No saved version yet.")}</span>}
             {versions.map((v) => (
               <button key={v.version} type="button" role="menuitem" onClick={() => void ann.loadVersion(v.version)}>
                 <strong>{t(`Version ${v.version}`, `Version ${v.version}`)}</strong>

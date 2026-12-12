@@ -4,7 +4,7 @@
 // agent does not name the app – the pages say "Flowplan app"). The app keeps a
 // random verifier and opens /api/auth/desktop with its SHA-256 challenge;
 // the browser signs in as usual, confirms and hands a one-time code back to
-// the app (flowplan://sign-in). Only the app holding the verifier can redeem
+// the app (knote://sign-in, or flowplan://sign-in for existing clients). Only the app holding the verifier can redeem
 // it – within a minute, once.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { hash } from "./auth";
@@ -20,8 +20,8 @@ export const isDesktopChallenge = (value: unknown): value is string =>
   typeof value === "string" && challengePattern.test(value);
 
 // Where the browser goes after signing in (also kept through SSO).
-export const desktopReturnPath = (challenge: string) =>
-  `/api/auth/desktop?challenge=${challenge}`;
+export const desktopReturnPath = (challenge: string, knote = false) =>
+  `/api/auth/desktop?challenge=${challenge}${knote ? "&scheme=knote" : ""}`;
 
 export async function createDesktopCode(userId: string, groups: string[], challenge: string, authenticatedAt: number | null = null) {
   if (!isDesktopChallenge(challenge)) throw new Error("invalid challenge");

@@ -27,30 +27,30 @@ export default function UpdateHintCard({ hint, onLater, installMethod }: { hint:
   const security = hint.security.length > 0;
   return (
     <section className={`update-hint${security ? " security" : ""}`} aria-labelledby="update-hint-title" data-version={hint.latest}>
-      <div className="update-hint-head">
+      <div className="update-hint-head flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)]">
         {security ? <ShieldWarning size={20} aria-hidden="true" /> : <ArrowCircleUp size={20} aria-hidden="true" />}
         <h3 id="update-hint-title">
           {hint.beta
             ? t(`Du nutzt eine Beta (Basis ${hint.current}); ${hint.latest} ist als stabile Version erschienen`, `You run a beta (based on ${hint.current}); ${hint.latest} is out as a stable version`)
-            : t(`Flowplan ${hint.latest} ist verfügbar (du hast ${hint.current})`, `Flowplan ${hint.latest} is available (you have ${hint.current})`)}
+            : t(`K-Note ${hint.latest} ist verfügbar (du hast ${hint.current})`, `K-Note ${hint.latest} is available (you have ${hint.current})`)}
         </h3>
-        <span className="update-hint-badges">
+        <span className="update-hint-badges flex flex-wrap gap-fixed-6">
           {security && <StatusBadge tone="warn">{t("Sicherheitsupdate", "Security update")}</StatusBadge>}
           {hint.beta && <StatusBadge tone="info">{t("Beta", "Beta")}</StatusBadge>}
         </span>
       </div>
       {security && (
-        <ul className="update-hint-security" aria-label={t("Sicherheit", "Security")}>
+        <ul className="update-hint-security [display:grid] gap-fixed-4 m-[0] pl-fixed-20 text-secondary-text" aria-label={t("Sicherheit", "Security")}>
           {hint.security.map((line, i) => (
             <li key={i}>{line}</li>
           ))}
         </ul>
       )}
-      {howTo.kind === "coolify" && <p className="update-hint-howto">{t("In Coolify: „Redeploy“ in der Ressource holt das neue Image.", "In Coolify: “Redeploy” in the resource pulls the new image.")}</p>}
+      {howTo.kind === "coolify" && <p className="update-hint-howto m-[0] text-secondary-text [font-size:var(--text-sm-plus)]">{t("In Coolify: „Redeploy“ in der Ressource holt das neue Image.", "In Coolify: “Redeploy” in the resource pulls the new image.")}</p>}
       {command && (
-        <label className="update-hint-command">
+        <label className="update-hint-command [display:grid] gap-fixed-4">
           <span>{howTo.kind === "helm" ? t("Mit Helm aktualisieren", "Update with Helm") : t("Mit Docker Compose aktualisieren", "Update with Docker Compose")}</span>
-          <span className="copy-field">
+          <span className="copy-field flex gap-fixed-6">
             <input readOnly value={command} onFocus={(e) => e.target.select()} spellCheck={false} />
             <button
               type="button"
@@ -73,7 +73,7 @@ export default function UpdateHintCard({ hint, onLater, installMethod }: { hint:
           {refused && <small role="status">{copyRefusedText(t)}</small>}
         </label>
       )}
-      <div className="update-hint-actions">
+      <div className="update-hint-actions flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-16)]">
         {hint.url && (
           <a href={hint.url} target="_blank" rel="noreferrer">
             {t("Versionshinweise", "Release notes")}

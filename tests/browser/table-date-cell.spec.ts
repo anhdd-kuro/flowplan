@@ -97,13 +97,13 @@ test("#607: a table's date opens in a popover beside the cell, keys as in the ot
   await expect.poll(due).toBe("2026-11-03T10:30:00Z");
   await expect(cell).toContainText("10:30");
 
-  // Escape closes without saving.
+  // Escape closes without saving and returns focus to the cell.
   await cell.click();
   await expect(date).toBeFocused();
   await date.fill("2026-12-24");
   await date.press("Escape");
   await expect(editor).toHaveCount(0);
-  await expect(tr).toBeFocused();
+  await expect(cell).toBeFocused();
   await page.waitForTimeout(400);
   expect(await due()).toBe("2026-11-03T10:30:00Z");
 

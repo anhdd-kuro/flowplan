@@ -448,6 +448,7 @@ export async function bootstrap(user: Identity, wid?: string) {
   const { members, tag: membersTag } = await workspaceMembers(user, workspace.id, guestHere);
   // The workspace as a library and its hidden places (#564).
   const navigation = await workspaceNavigation(workspace.id);
+  const settings = await instanceSettings();
   return withKeptParts({
     // The session's unlock key stays on the server (#950).
     user: { ...user, unlockKey: undefined },
@@ -589,12 +590,12 @@ export async function bootstrap(user: Identity, wid?: string) {
     // The start page of this workspace (modules/home/home-layout.ts).
     home: await homeLayout(user, workspace.id),
     instance: {
-      name: (await instanceSettings()).name,
-      announcement: (await instanceSettings()).announcement,
+      name: settings.name,
+      announcement: settings.announcement,
+      displayTimeZone: settings.displayTimeZone,
       // Banners to click away once (modules/admin/instance-banners.ts).
       banners: await bannersFor(user),
-      allowWorkspaceCreation:
-        (await instanceSettings()).allowWorkspaceCreation || user.isAdmin,
+      allowWorkspaceCreation: settings.allowWorkspaceCreation || user.isAdmin,
       transcription: transcriptionEnabled() && !user.demo,
       // The draw.io editor (DRAWIO_URL or the shipped copy, modules/document-model/drawio.ts); null when the
       // address set is not usable, or while draw.io is switched off for the
@@ -4170,7 +4171,7 @@ async function runCommand(
           const token = target
             ? undefined
             : (await orm.select({ token: invitesTable.token }).from(invitesTable).where(and(eq(invitesTable.workspace_id, wid()), eq(invitesTable.email, email))).limit(1))[0]?.token as string | undefined;
-          const invite = { email, inviter: user.name, workspace: ws?.name || "Flowplan", guest: b.guest === true, token };
+          const invite = { email, inviter: user.name, workspace: ws?.name || "K-Note", guest: b.guest === true, token };
           if (mailAllowed(email))
             afterCommit.push(async () => {
               if (await queueInviteMail(invite)) void dispatchMail();
@@ -4217,7 +4218,7 @@ async function runCommand(
             token = inviteToken();
             await orm.update(invitesTable).set({ token }).where(eq(invitesTable.id, uuid.parse(b.inviteId)));
           }
-          const mail = { email: invite.email!, inviter: user.name, workspace: ws?.name || "Flowplan", guest: !!invite.guest, page: invite.guest ? page?.title : undefined, token };
+          const mail = { email: invite.email!, inviter: user.name, workspace: ws?.name || "K-Note", guest: !!invite.guest, page: invite.guest ? page?.title : undefined, token };
           limitInviter(user.id);
           if (!mailAllowed(invite.email!)) throw new HttpError(429, "Zu viele Einladungen in kurzer Zeit. Bitte später erneut versuchen.");
           await orm.update(invitesTable).set({ created_at: Date.now() }).where(eq(invitesTable.id, uuid.parse(b.inviteId)));
@@ -4832,6 +4833,13 @@ async function runCommand(
       default:
         throw new HttpError(400, "Unbekannte Aktion.");
     }
+    // Save the new Yjs positions before committing this exact document
+    // revision. A second request can be cancelled by an immediate reload.
+    if (b.movedComments && (action === "document.sync" || action === "row.document.sync")) {
+      const pageId = pid(), rowId = action === "row.document.sync" ? uuid.parse(b.rowId) : undefined;
+      if (await syncCommentMoves(user, pageId, rowId, b.movedComments))
+        afterCommit.push(() => threadsChanged(pageId, rowId ?? null));
+    }
     // A change of one record answers with the record's version after it –
     // automations included –, so the next change of the same record can
     // carry it right away (modules/databases/row-queue.ts, #104).
@@ -5103,7 +5111,7 @@ async function createWorkspaceInner(user: string, name: string) {
   await createPage(wid, sid, user, "Willkommen");
   return wid;
 }
-import { inlineCommentCommand, messageInput } from "@/modules/comments/inline-comments";
+import { inlineCommentCommand, messageInput, syncCommentMoves } from "@/modules/comments/inline-comments";
 import { commentAttachments, commentMentions, MAX_COMMENT_TEXT, richCommentSchema } from "@/modules/document-model/comment-content";
 import { attachmentNote, trashDroppedAttachments } from "@/modules/document-model/comment-extras";
 import { gettingStartedAfterCommand } from "@/modules/onboarding/getting-started-events";

@@ -4,16 +4,7 @@
    multiples of --u (modules/database-model/qr-labels.ts: labelSheetCss): 1mm in print, a few
    pixels in the preview. Labels are always black on white. */
 .qr-labels-layout {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 18px;
-  align-items: start;
-  margin-top: 12px;
-}
-.qr-labels-form {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
 }
 .qr-labels-form .print-fields {
   padding-bottom: 0;
@@ -26,20 +17,11 @@
     width: 100%;
   }
 }
-.qr-labels-custom {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 .qr-labels-custom legend {
   margin-bottom: 4px;
   padding: 0;
   color: var(--muted);
   font-size: var(--text-sm-plus);
-}
-.qr-labels-skip {
-  width: 80px;
 }
 .qr-labels-placement {
   justify-self: start;
@@ -47,12 +29,6 @@
 }
 .qr-labels-preview {
   position: sticky;
-  top: 0;
-  max-width: 100%;
-  padding: 10px;
-  overflow: auto;
-  border-radius: 8px;
-  background: var(--surface);
 }
 .qr-labels-preview .qrl-root {
   --u: 1.6px;
@@ -60,22 +36,12 @@
 .qr-labels-preview .qrl-page {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
-.qr-labels-status {
-  display: grid;
-  gap: 4px;
-  margin-top: 12px;
-}
 .qr-labels-status p {
   margin: 0;
 }
-.qr-labels-print-source {
-  display: none;
-}
 .qrl-root {
   --u: 1mm;
-  color: #000;
   -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
 }
 .qrl-page {
   position: relative;
@@ -92,9 +58,6 @@
 .qrl-empty {
   outline: 1px dashed #c4c4c4;
   outline-offset: -1px;
-}
-.qrl-skipped {
-  background: repeating-linear-gradient(45deg, #e6e6e6 0 3px, #fff 3px 6px);
 }
 .qrl-code {
   position: absolute;

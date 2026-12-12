@@ -45,6 +45,7 @@
 // limits: the person's own rule, else the most generous of their groups
 // and roles that go on (a period one of them leaves open is open), else
 // the default.
+import { displayDateTime } from "@/modules/shared/display-date";
 import { z } from "zod";
 import { and, asc, eq, gte, inArray, lt, notExists, sql } from "drizzle-orm";
 import { audit, id } from "@/modules/platform/db";
@@ -63,8 +64,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { Temporal, validZone } from "@/modules/shared/date-values";
-import { contentLocale, ct } from "@/modules/platform/content-locale";
-import { localeTag } from "@/modules/i18n/i18n";
+import { ct } from "@/modules/platform/content-locale";
 import { dispatchPushNow } from "@/modules/notifications/push-dispatch";
 import { costOf, instanceAiSettings, priceRank, type AiPrice } from "./settings";
 import { personGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
@@ -414,7 +414,7 @@ export function quotaMessage(state: Pick<QuotaPeriodState, "level" | "period" | 
   const [de, en] = HEADS[`${state.level}.${state.period}.${state.used >= state.limit ? "used" : "cross"}`];
   let when = new Date(state.resetAt).toISOString();
   try {
-    when = new Intl.DateTimeFormat(localeTag(contentLocale()), { dateStyle: "medium", timeStyle: "short", timeZone: settings.timeZone }).format(state.resetAt);
+    when = displayDateTime(state.resetAt, settings.timeZone);
   } catch {}
   const alt = alternatives.own && alternatives.device ? ALTERNATIVES.both : alternatives.own ? ALTERNATIVES.own : alternatives.device ? ALTERNATIVES.device : null;
   return [ct(de, en), ct(`Es gilt wieder ab ${when}.`, `It is available again from ${when}.`), alt ? ct(alt[0], alt[1]) : ""].filter(Boolean).join(" ");
@@ -424,7 +424,7 @@ export function quotaMessage(state: Pick<QuotaPeriodState, "level" | "period" | 
 export function afterQuotaMessage(period: QuotaPeriod, model: string, resetAt: number, settings: Pick<QuotaSettings, "timeZone">, alternatives: { own: boolean; device: boolean }) {
   let when = new Date(resetAt).toISOString();
   try {
-    when = new Intl.DateTimeFormat(localeTag(contentLocale()), { dateStyle: "medium", timeStyle: "short", timeZone: settings.timeZone }).format(resetAt);
+    when = displayDateTime(resetAt, settings.timeZone);
   } catch {}
   const head =
     period === "day"

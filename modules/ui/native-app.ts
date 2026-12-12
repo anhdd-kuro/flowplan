@@ -319,7 +319,7 @@ export function openInWindow(): ((url: string) => void) | undefined {
   return desktop ? (url) => desktop(url) : undefined;
 }
 
-// "Open in desktop app": the page as a flowplan://open link, which the
+// "Open in desktop app": the page as a knote://open link, which the
 // desktop app (installed on macOS, Windows or Linux) opens in the profile of
 // this instance – or asks before adding the instance. Offered in a browser
 // on a computer only: not inside the desktop app itself, not in the mobile
@@ -327,7 +327,7 @@ export function openInWindow(): ((url: string) => void) | undefined {
 export function desktopPageLink(origin: string, pageId: string, rowId?: string | null) {
   const params = new URLSearchParams({ instance: origin, page: pageId });
   if (rowId) params.set("row", rowId);
-  return `flowplan://open?${params}`;
+  return `knote://open?${params}`;
 }
 export function offerDesktopApp(os: DeviceOS, inDesktop: boolean, app: { platform?: string } | undefined) {
   return !inDesktop && !app && (os === "macos" || os === "windows" || os === "linux");

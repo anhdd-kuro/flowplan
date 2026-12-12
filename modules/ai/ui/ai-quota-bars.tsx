@@ -17,7 +17,7 @@ export function QuotaBarList({ status: s, periods }: { status: QuotaStatus; peri
         const label = periodLabel(p, t);
         return (
           <li key={`${p.level}-${p.period}`} className={`ai-quota-bar ${tone}`}>
-            <div className="ai-quota-bar-text">
+            <div className="ai-quota-bar-text flex flex-wrap justify-between gap-y-fixed-4 gap-x-fixed-12 text-secondary-text text-sm-plus">
               <span>{label}</span>
               <strong>{t(`${formatQuotaAmount(p.left, s)} von ${formatQuotaAmount(p.limit, s)} übrig`, `${formatQuotaAmount(p.left, s)} of ${formatQuotaAmount(p.limit, s)} left`)}</strong>
             </div>

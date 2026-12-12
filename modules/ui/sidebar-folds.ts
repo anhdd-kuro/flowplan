@@ -8,7 +8,7 @@
 //                       library starts folded, modules/document-model/library.ts)
 //   g:favorites         the favourites folded
 //   g:collections       the collections folded
-//   g:nav               the navigation at the top folded into a row of icons (#452)
+//   g:nav               legacy key accepted for older clients, ignored by the sidebar
 //   g:chat              the chat section folded (#951)
 //   go:favorites        the favourites unfolded by hand (phones start with them
 //   go:collections      … and the collections folded, #616)

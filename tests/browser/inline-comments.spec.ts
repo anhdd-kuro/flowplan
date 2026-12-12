@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
@@ -746,7 +747,7 @@ test("unauthenticated comment links retain their destination after signing in", 
   }
 });
 
-test("formatted comments support keyboard mentions, links, lists and rich edits without changing document content", async ({
+fixedToolbarTest("formatted comments support keyboard mentions, links, lists and rich edits without changing document content", async ({
   page,
   browser,
 }, info) => {

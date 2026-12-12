@@ -45,7 +45,7 @@ export function SidebarToolsSettings() {
           "What you untick leaves the toolbar – or right-click a symbol (long-press it on touch screens) and choose “Hide from toolbar”. It stays reachable through the quick search, and “Settings” then shows in the menu at the top left and on phones under “More”. Applies on all devices.",
         )}
       >
-        <div className="sidebar-tools-choice">
+        <div className="sidebar-tools-choice [display:grid] gap-fixed-10">
           <ul role="group" aria-label={t("Symbole unten in der Seitenleiste", "Symbols at the bottom of the sidebar")}>
             {SIDEBAR_TOOL_IDS.map((id) => {
               const { label, icon: ToolIcon } = names[id];
@@ -60,7 +60,7 @@ export function SidebarToolsSettings() {
               );
             })}
           </ul>
-          <div className="sidebar-tools-choice-actions">
+          <div className="sidebar-tools-choice-actions flex items-center gap-fixed-8 min-h-fixed-28">
             <SaveState status={status} />
             {hidden.length > 0 && (
               <button type="button" className="button compact" onClick={() => save([])}>

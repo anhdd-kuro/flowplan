@@ -509,7 +509,7 @@ export default function DrawBlockEditor({ node, editor: doc, extension, updateAt
     >
       {active && writable && (
         <InkToolbar editor={ink} label={t("Zeichenwerkzeuge", "Drawing tools")}>
-          <label className="ink-block-paper">
+          <label className="ink-block-paper flex-row items-center m-[0_theme(--spacing-fixed-4)_0_0]">
             <Select value={paper} aria-label={t("Papier", "Paper")} onChange={(e) => updateAttributes({ paper: drawBlockPaper(e.target.value) })}>
               {DRAW_BLOCK_PAPERS.map((value) => (
                 <option key={value} value={value}>
@@ -518,7 +518,7 @@ export default function DrawBlockEditor({ node, editor: doc, extension, updateAt
               ))}
             </Select>
           </label>
-          <span className="ink-status" role="status">
+          <span className="ink-status [font-size:var(--text-sm)] whitespace-nowrap" role="status">
             {status}
           </span>
           <button
@@ -571,16 +571,16 @@ export default function DrawBlockEditor({ node, editor: doc, extension, updateAt
       {tip && active && (
         // Any press on it dismisses it (a pen's too: its taps give no click
         // outside buttons, pen-hover.ts).
-        <div className="ink-block-tip" role="status" aria-live="polite" onPointerDown={() => setTip(false)}>
+        <div className="ink-block-tip absolute top-fixed-8 left-[50%] z-4 flex items-center gap-fixed-4 max-w-[calc(100%_-_theme(--spacing-fixed-16))] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-4)_theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] [background:var(--bg)] text-secondary-text [box-shadow:0_theme(--spacing-fixed-2)_theme(--spacing-fixed-8)_#0000001a] [font-size:var(--text-md)] [line-height:1.35] cursor-default" role="status" aria-live="polite" onPointerDown={() => setTip(false)}>
           <span>{t("Tipp: Nach „Fertig“ änderst du die Höhe am unteren Rand.", "Tip: After “Done”, change the height at the bottom edge.")}</span>
-          <button type="button" className="ink-block-tip-close" aria-label={t("Hinweis schließen", "Dismiss")} onClick={() => setTip(false)}>
+          <button type="button" className="ink-block-tip-close flex-[none] place-items-center w-fixed-28 h-fixed-28" aria-label={t("Hinweis schließen", "Dismiss")} onClick={() => setTip(false)}>
             ×
           </button>
         </div>
       )}
       {active && writable && shielded && <InkTouchShield block={root} onDone={finish} />}
       {notice && (
-        <p className="notebook-notice" role="status">
+        <p className="notebook-notice flex items-center gap-fixed-8 m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="status">
           {notice}
           <button type="button" className="icon-button" aria-label={t("Hinweis schließen", "Dismiss")} onClick={() => setNotice("")}>
             ×
@@ -605,7 +605,7 @@ export default function DrawBlockEditor({ node, editor: doc, extension, updateAt
             label={t("Handschrift", "Handwriting")}
           />
         )}
-        {writable && active && <div ref={dotRef} className="ink-pen-dot" aria-hidden="true" />}
+        {writable && active && <div ref={dotRef} className="ink-pen-dot absolute left-[var(--dot-x,_0)] top-[var(--dot-y,_0)] z-3 rounded-[50%] pointer-events-none" aria-hidden="true" />}
       </div>
       {/* Only while not drawing (#324): a palm resting on the block's edge
           must not change its height mid-stroke. */}

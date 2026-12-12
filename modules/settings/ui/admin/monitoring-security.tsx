@@ -85,7 +85,7 @@ function Events({ events }: { events: MonitoringEvent[] }) {
           <button
             key={f}
             type="button"
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-[62.4375rem] border border-solid border-border bg-background px-3 py-0 text-[0.78125rem] text-secondary-text aria-[pressed=false]:hover:bg-hover aria-pressed:border-primary aria-pressed:bg-blue-light aria-pressed:text-foreground admin-main-narrow:min-h-11"
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-control border border-solid border-border bg-background px-3 py-0 text-[0.78125rem] text-secondary-text aria-[pressed=false]:hover:bg-hover aria-pressed:border-primary aria-pressed:bg-blue-light aria-pressed:text-foreground admin-main-narrow:min-h-11"
             aria-pressed={filter === f}
             onClick={() => setFilter(f)}
           >

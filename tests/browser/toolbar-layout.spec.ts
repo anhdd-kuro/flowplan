@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -31,7 +32,7 @@ const toolbarNames = (page: Page) =>
 // keyboard and one by dragging, add a divider, group buttons (a preset and
 // one by hand); the toolbar follows – a group is one button with a menu –,
 // the layout is saved for the person, "Zurücksetzen" restores the default.
-test("customizing the formatting toolbar: hide, reorder, group, reset", async ({ page }, info) => {
+fixedToolbarTest("customizing the formatting toolbar: hide, reorder, group, reset", async ({ page }, info) => {
   test.setTimeout(120_000);
   const { command, host } = await setup(page);
   try {
@@ -125,7 +126,7 @@ test("customizing the formatting toolbar: hide, reorder, group, reset", async ({
 // Follow-ups to #292: the preview while customizing (a group's menu opens
 // there), "Trennlinie einfügen" and removing a divider, blocks of the "/"
 // menu as buttons that insert their block, and the status line with Reset.
-test("customizing the toolbar: preview, dividers, blocks as buttons, customized status", async ({ page }, info) => {
+fixedToolbarTest("customizing the toolbar: preview, dividers, blocks as buttons, customized status", async ({ page }, info) => {
   test.setTimeout(150_000);
   const { command, host } = await setup(page);
   try {
@@ -215,7 +216,7 @@ test("customizing the toolbar: preview, dividers, blocks as buttons, customized 
 
 // The instance's default toolbar (Administration → Instanz): it applies to
 // everyone without their own; their Reset goes back to it.
-test("admins set a default toolbar for everyone without their own", async ({ page, browser }, info) => {
+fixedToolbarTest("admins set a default toolbar for everyone without their own", async ({ page, browser }, info) => {
   test.skip(!process.env.FLOWPLAN_DATA_DIR, "Needs the test server data directory.");
   test.skip(info.project.name !== "desktop", "Instance settings are global.");
   test.setTimeout(150_000);

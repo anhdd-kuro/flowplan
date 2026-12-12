@@ -312,13 +312,13 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
       </ViewerStage>
       {/* Sheet tabs below, as in a spreadsheet. */}
       {sheets.length > 1 && (
-        <div className="flex shrink-0 gap-0.5 py-0 px-2 border-t border-t-border bg-surface overflow-x-auto [scrollbar-width:thin]" role="tablist" aria-label={t("Tabellenblätter", "Sheets")}>
+        <div className="flex shrink-0 gap-0.5 py-0 px-2 border-t border-t-border bg-surface overflow-x-auto" role="tablist" aria-label={t("Tabellenblätter", "Sheets")}>
           {sheets.map((label, i) => (
             <button
               key={i}
               type="button"
               role="tab"
-              className="shrink-0 max-w-55 h-9 py-0 px-3.5 overflow-hidden border-t-2 border-t-transparent bg-transparent text-secondary-text text-md text-ellipsis whitespace-nowrap cursor-pointer [&:hover:not([aria-selected=true])]:bg-hover [&:hover]:text-foreground aria-selected:border-t-primary aria-selected:bg-background aria-selected:text-foreground aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+              className="shrink-0 max-w-55 h-9 py-0 px-3.5 overflow-hidden rounded-control border-t-2 border-t-transparent bg-transparent text-secondary-text text-md text-ellipsis whitespace-nowrap cursor-pointer [&:hover:not([aria-selected=true])]:bg-hover [&:hover]:text-foreground aria-selected:border-t-primary aria-selected:bg-background aria-selected:text-foreground aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
               aria-selected={i === sheet}
               onClick={() => setSheet(i)}
             >

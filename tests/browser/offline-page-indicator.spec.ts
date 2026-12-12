@@ -67,8 +67,23 @@ test("offline on an open page: one indicator, no connection toast (#332)", async
   await expect(page.locator("textarea.page-title")).toHaveValue(/^Andere Seite/);
   await page.goBack();
   await expect(editor).toContainText("Offline weitergeschrieben.");
-  await editor.getByText("Offline weitergeschrieben.").click();
-  await page.keyboard.press("End");
+  // End stops at the visible line break when this paragraph wraps.
+  const paragraph = editor.getByText("Offline weitergeschrieben.");
+  await paragraph.click();
+  // A deferred focus update on touch devices can put the caret back where
+  // the paragraph was tapped. Check the entire paragraph after it settles.
+  await expect(async () => {
+    await paragraph.evaluate((el) => window.getSelection()!.collapse(el, el.childNodes.length));
+    await page.waitForTimeout(50);
+    const atEnd = await paragraph.evaluate((el) => {
+      const selection = window.getSelection();
+      if (!selection?.isCollapsed || !selection.anchorNode || !el.contains(selection.anchorNode)) return false;
+      const remaining = selection.getRangeAt(0).cloneRange();
+      remaining.setEnd(el, el.childNodes.length);
+      return remaining.toString() === "";
+    });
+    expect(atEnd).toBe(true);
+  }).toPass({ timeout: 5_000 });
   await page.keyboard.type(" Noch mehr.");
   // Past the save delay, the 10 s refresh and the comments' 5 s check.
   await page.waitForTimeout(12_000);
@@ -90,6 +105,13 @@ test("offline on an open page: one indicator, no connection toast (#332)", async
   expect(visibleIcons).toBe(1);
   await expect(offlineIcon).toBeVisible();
   await expect(topbar.getByRole("status").filter({ hasText: /^Offline$/ })).toHaveCount(1);
+  // The page actions leave less room than Home on a compact phone.
+  if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 844 });
+  await offlineIcon.click();
+  const notePopup = topbar.locator(".offline-status-note");
+  await expect(notePopup).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(notePopup).toHaveCount(0);
   await expect(editor).toContainText("Offline weitergeschrieben. Noch mehr.");
   expect(await alerts()).toEqual([]);
   await expect(page.locator(".toast-error")).toHaveCount(0);

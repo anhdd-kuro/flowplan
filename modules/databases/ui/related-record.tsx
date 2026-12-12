@@ -171,7 +171,7 @@ export function RelatedRecord({
     );
   const href = pageLocationHash(target);
   return (
-    <Modal open onClose={onClose} title={t("Eintrag", "Record")} wide sheet className="record-dialog related-record-pending">
+    <Modal open onClose={onClose} title={t("Eintrag", "Record||database noun")} wide sheet className="record-dialog related-record-pending">
       {!data && !failed ? (
         <ViewSkeleton />
       ) : data?.locked?.protected ? (

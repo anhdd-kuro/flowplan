@@ -38,7 +38,8 @@ test("selects as their labels, dates and numbers formatted, checkboxes named", (
   assert.equal(cellLabel(field({ id: "tags", type: "multiselect" }), ["A", "B"]), "A, B");
   const day = field({ id: "d", type: "date" });
   assert.equal(cellLabel(day, "2026-12-24", { zone: "UTC" }), formatFieldDate("2026-12-24", day, "UTC"));
-  assert.notEqual(cellLabel(day, "2026-12-24", { zone: "UTC" }), "2026-12-24");
+  assert.equal(cellLabel(day, "2026-12-24", { zone: "UTC" }), "2026-12-24");
+  assert.equal(cellLabel(day, "2026-12-24T18:30Z", { zone: "Asia/Tokyo" }), "2026-12-25 03:30");
   const amount = field({ id: "n", type: "number", unit: "kg" });
   assert.equal(cellLabel(amount, 1234.5), formatFieldNumber(1234.5, amount).replace(/\s+/g, " "));
   assert.match(cellLabel(amount, 1234.5), /kg/);

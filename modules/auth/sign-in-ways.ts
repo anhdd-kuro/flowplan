@@ -1,6 +1,6 @@
 // Which ways the sign-in page offers and which of them comes first
-// (modules/auth/ui/login.tsx): one large button for the way last used on this
-// device, the others below it. On a first visit the portal of a reverse
+// (modules/auth/ui/login.tsx): the last used provider comes first. The
+// password form follows the providers. On a first visit the portal of a reverse
 // proxy and single sign-on come first where the instance has them, then
 // passkeys, then e-mail and password. Ways
 // the instance has turned off are not offered at all.
@@ -22,15 +22,12 @@ export function availableSignInWays(flags: { proxy?: boolean; sso: boolean; pass
 }
 
 export type SignInChoice = {
-  // The large button; null when the instance offers no way at all.
+  // The preferred way; null when the instance offers no way at all.
   main: SignInWay | null;
   // The main way is the one last used on this device ("Zuletzt verwendet").
   lastUsed: boolean;
-  // Outlined buttons below the main one (never the password: it has its own
-  // text button that opens the form).
+  // Other providers, excluding the password form.
   secondary: SignInWay[];
-  // "Mit E-Mail und Passwort" below the buttons (the form is not the main way).
-  passwordLink: boolean;
 };
 
 export function chooseSignInWays(available: SignInWay[], last: unknown): SignInChoice {
@@ -40,7 +37,6 @@ export function chooseSignInWays(available: SignInWay[], last: unknown): SignInC
     main,
     lastUsed: !!remembered,
     secondary: available.filter((way) => way !== main && way !== "password"),
-    passwordLink: main !== "password" && available.includes("password"),
   };
 }
 

@@ -13,7 +13,7 @@
 }
 .wb-relations > p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 .wb-relations-start {
   display: flex;

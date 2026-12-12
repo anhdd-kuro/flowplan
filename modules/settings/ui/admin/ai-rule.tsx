@@ -47,7 +47,7 @@ export function LimitInput({ value, unit, label, placeholder, disabled, onCommit
     <input
       type="number"
       inputMode="decimal"
-      className="ai-quota-limit"
+      className="ai-quota-limit w-full [font-variant-numeric:tabular-nums]"
       min={0}
       step={unit === "tokens" ? 1000 : 0.01}
       placeholder={placeholder ?? t("ohne", "none")}
@@ -90,7 +90,7 @@ export function AfterLimitField({ value, unit, currency, label, onChange }: { va
   }, [current]);
   const amount = current ? (value![current] as number) : null;
   return (
-    <span className="ai-quota-after-limit">
+    <span className="ai-quota-after-limit flex flex-wrap items-center gap-fixed-4 [font-size:var(--text-sm)]">
       <span className="muted">{t("höchstens", "at most")}</span>
       <LimitInput value={amount} unit={unit} placeholder={t("unbegrenzt", "unlimited")} label={t(`${label}: höchstens (leer = unbegrenzt, ${unit === "tokens" ? "Tokens" : currency})`, `${label}: at most (empty = unlimited, ${unit === "tokens" ? "tokens" : currency})`)} onCommit={(v) => onChange(v === null ? null : { [period]: v })} />
       <Select
@@ -184,7 +184,7 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
     }
   };
   const head = (
-    <div className="ai-rule-head">
+    <div className="ai-rule-head flex items-center justify-between gap-fixed-8 min-h-fixed-28">
       <h3>
         <Sparkle size={15} aria-hidden /> {t("KI", "AI")}
       </h3>
@@ -240,7 +240,7 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
     <section className={`ai-rule ${className}`} aria-label={t(`KI für ${name}`, `AI for ${name}`)}>
       {head}
       {error && (
-        <p className="ai-rule-note ai-rule-error" role="alert">
+        <p className="ai-rule-note ai-rule-error text-danger" role="alert">
           {error}
         </p>
       )}
@@ -248,8 +248,8 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
         <p className="muted ai-rule-note">{t("Die Instanz hat noch keinen KI-Anbieter (Einstellungen → Instanz → KI).", "The instance has no AI provider yet (Settings → Instance → AI).")}</p>
       ) : (
         <>
-          <div className="ai-rule-row">
-            <span className="ai-rule-text">
+          <div className="ai-rule-row flex items-center justify-between gap-fixed-14 min-h-fixed-50 p-[theme(--spacing-fixed-6)_0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+            <span className="ai-rule-text [display:grid] content-center min-w-[0]">
               <label htmlFor={ids.model}>{t("Modell", "Model")}</label>
               <small>
                 {own && !view.model.active
@@ -259,7 +259,7 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
                     : t(`Verwendet: ${effective?.model || view.provider.model} (${modelSource(effective, t, view.groupNames)})`, `In use: ${effective?.model || view.provider.model} (${modelSource(effective, t, view.groupNames)})`)}
               </small>
             </span>
-            <span className="ai-rule-control">
+            <span className="ai-rule-control flex flex-[none] items-center gap-fixed-4">
               <Select
                 id={ids.model}
                 className="ai-rule-select"
@@ -302,22 +302,22 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
             </span>
           </div>
           {own?.choice && own.model && (
-            <div className="ai-rule-row">
-              <span className="ai-rule-text">
+            <div className="ai-rule-row flex items-center justify-between gap-fixed-14 min-h-fixed-50 p-[theme(--spacing-fixed-6)_0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+              <span className="ai-rule-text [display:grid] content-center min-w-[0]">
                 <label htmlFor={ids.modelDefault}>{t("Standardmodell", "Default model")}</label>
                 <small>{t("Was die Mitglieder bekommen, bis sie selbst ein Modell wählen.", "What the members get until they pick a model themselves.")}</small>
               </span>
-              <span className="ai-rule-control">
+              <span className="ai-rule-control flex flex-[none] items-center gap-fixed-4">
                 <DefaultModelSelect id={ids.modelDefault} className="ai-rule-select" label={t("Standardmodell", "Default model")} value={own.defaultModel ?? "largest"} onChange={(d) => save({ model: own.model, choice: true, defaultModel: d })} />
               </span>
             </div>
           )}
-          <div className="ai-rule-row">
-            <span className="ai-rule-text">
+          <div className="ai-rule-row flex items-center justify-between gap-fixed-14 min-h-fixed-50 p-[theme(--spacing-fixed-6)_0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+            <span className="ai-rule-text [display:grid] content-center min-w-[0]">
               <label htmlFor={ids.quota}>{t("Kontingent", "Quota")}</label>
               <small>{quotaValue === "inherit" && scope === "user" ? inheritedText : quotaValue === "exempt" ? t("Keine persönlichen Grenzen; die Grenze der Instanz gilt weiter.", "No personal limits; the instance's ceiling still applies.") : scope === "user" ? t(`In ${unitName}; leer heißt: keine Grenze für diesen Zeitraum.`, `In ${unitName}; empty means: no limit for that period.`) : t(`Für jedes Mitglied, in ${unitName}; es gilt die höchste Grenze der Gruppen und Rollen einer Person.`, `For every member, in ${unitName}; a person gets the highest limit of their groups and roles.`)}</small>
             </span>
-            <span className="ai-rule-control">
+            <span className="ai-rule-control flex flex-[none] items-center gap-fixed-4">
               <Select
                 id={ids.quota}
                 className="ai-rule-select"
@@ -337,12 +337,12 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
             </span>
           </div>
           {quotaValue === "own" && (
-            <div className="ai-rule-row">
-              <span className="ai-rule-text">
+            <div className="ai-rule-row flex items-center justify-between gap-fixed-14 min-h-fixed-50 p-[theme(--spacing-fixed-6)_0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+              <span className="ai-rule-text [display:grid] content-center min-w-[0]">
                 <label htmlFor={ids.after}>{t("Nach Erreichen des Kontingents", "Once the quota is reached")}</label>
                 <small>{t("KI aus – oder weiter mit einem anderen Modell: gezählt, aber nicht begrenzt; die Grenze der ganzen Instanz gilt weiter.", "AI off – or go on with another model: counted, but not limited; the whole instance's ceiling still applies.")}</small>
               </span>
-              <span className="ai-rule-control">
+              <span className="ai-rule-control flex flex-[none] items-center gap-fixed-4">
                 <AfterSelect
                   id={ids.after}
                   className="ai-rule-select"
@@ -357,7 +357,7 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
           )}
           {quotaValue === "inherit" && scope === "user" && view.quota.after && <p className="muted ai-rule-note">{t(`Danach weiter mit ${view.quota.after}.`, `Then goes on with ${view.quota.after}.`)}</p>}
           {quotaValue === "own" && (
-            <div className="ai-rule-limits">
+            <div className="ai-rule-limits [display:grid] gap-fixed-8 p-[theme(--spacing-fixed-2)_0_theme(--spacing-fixed-10)]">
               {QUOTA_PERIODS.map((p) => (
                 <label key={p}>
                   <span>{t(PERIOD_NAMES[p][0], PERIOD_NAMES[p][1])}</span>
@@ -378,15 +378,15 @@ export function AiRulePanel({ scope, target, name, className = "" }: { scope: Sc
 function Usage({ view, amount, t }: { view: AiRuleView; amount: (n: number) => string; t: T }) {
   if (view.scope === "role") return null;
   return (
-    <div className="ai-rule-usage">
-      <p className="ai-rule-usage-head">{view.scope === "group" ? t(`Verbrauch der ${view.members ?? 0} Mitglieder`, `Usage of the ${view.members ?? 0} members`) : t("Verbrauch", "Usage||quota")}</p>
+    <div className="ai-rule-usage p-[theme(--spacing-fixed-8)_0_theme(--spacing-fixed-2)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+      <p className="ai-rule-usage-head m-[0_0_theme(--spacing-fixed-8)] text-secondary-text [font-size:var(--text-sm-plus)] [font-weight:500]">{view.scope === "group" ? t(`Verbrauch der ${view.members ?? 0} Mitglieder`, `Usage of the ${view.members ?? 0} members`) : t("Verbrauch", "Usage||quota")}</p>
       <ul className="ai-quota-bars">
         {view.usage.map((u) => {
           const share = u.limit !== null ? quotaShare({ limit: u.limit, used: u.used }) : 0;
           const label = t(PERIOD_NAMES[u.period][0], PERIOD_NAMES[u.period][1]);
           return (
             <li key={u.period} className={`ai-quota-bar${share >= 1 ? " full" : share >= 0.8 ? " high" : ""}`}>
-              <span className="ai-quota-bar-text">
+              <span className="ai-quota-bar-text flex flex-wrap justify-between gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] text-secondary-text [font-size:var(--text-sm-plus)]">
                 <span>{label}</span>
                 <strong>
                   {u.limit === null || view.scope === "group"

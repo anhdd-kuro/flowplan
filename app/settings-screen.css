@@ -123,15 +123,4 @@
 .sv-ring.full .sv-ring-value {
   stroke: var(--danger);
 }
-.sv-ring-text {
-  fill: var(--text);
-  font-size: 17px;
-  font-weight: 650;
-}
 /* Instance storage */
-.sv-stack-a {
-  fill: var(--chart-1);
-}
-.sv-stack-b {
-  fill: var(--chart-3);
-}

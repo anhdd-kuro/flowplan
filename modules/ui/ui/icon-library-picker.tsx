@@ -44,7 +44,7 @@ export function IconLibraryPicker({
         onChange={(e) => setQuery(e.target.value)}
       />
       {!tinted && (
-        <div className="icon-colors" role="radiogroup" aria-label={t("Symbolfarbe", "Icon colour")}>
+        <div className="icon-colors flex flex-wrap gap-fixed-6" role="radiogroup" aria-label={t("Symbolfarbe", "Icon colour")}>
           {iconColors.map(([label, value]) => (
             <button
               key={value}
@@ -52,7 +52,7 @@ export function IconLibraryPicker({
               role="radio"
               aria-checked={color === value}
               aria-label={t(`Farbe ${label}`, `Colour ${label}`)}
-              className="icon-color"
+              className="icon-color w-fixed-22 h-fixed-22"
               style={{ background: value }}
               onClick={() => setColor(value)}
             />

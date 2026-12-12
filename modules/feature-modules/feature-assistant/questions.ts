@@ -32,7 +32,7 @@ export const QUESTIONS: readonly Question[] = [
     id: "purpose",
     audience: "everyone",
     multiple: true,
-    label: { de: "Wofür nutzt du Flowplan?", en: "What do you use Flowplan for?" },
+    label: { de: "Wofür nutzt du K-Note?", en: "What do you use K-Note for?" },
     answers: [
       { id: "personal", label: { de: "Persönliches", en: "Personal things" } },
       { id: "work", label: { de: "Arbeit & Projekte", en: "Work & projects" } },
@@ -57,7 +57,7 @@ export const QUESTIONS: readonly Question[] = [
     multiple: false,
     label: { de: "Wie sprecht ihr euch im Team ab?", en: "How does your team keep in touch?" },
     answers: [
-      { id: "flowplan", label: { de: "Im Chat von Flowplan", en: "In Flowplan's chat" } },
+      { id: "flowplan", label: { de: "Im Chat von K-Note", en: "In K-Note's chat" } },
       { id: "other", label: { de: "Mit einem anderen Tool wie Slack oder Teams", en: "With another tool such as Slack or Teams" } },
       { id: "none", label: { de: "Gar nicht – kein Chat nötig", en: "Not at all – no chat needed" } },
     ],
@@ -115,7 +115,7 @@ export const QUESTIONS: readonly Question[] = [
     id: "automation",
     audience: "everyone",
     multiple: false,
-    label: { de: "Soll Flowplan Abläufe für dich erledigen?", en: "Should Flowplan run routines for you?" },
+    label: { de: "Soll K-Note Abläufe für dich erledigen?", en: "Should K-Note run routines for you?" },
     answers: [
       { id: "none", label: { de: "Nein", en: "No" } },
       { id: "some", label: { de: "Ein paar", en: "A few" } },

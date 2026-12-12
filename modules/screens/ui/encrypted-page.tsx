@@ -59,7 +59,7 @@ export function EncryptedPage({
     };
   }, [state.unlocked, spaceId]);
   const gate = (text: string, action?: { label: string; run: () => void }) => (
-    <div className="e2ee-gate">
+    <div className="e2ee-gate flex flex-col items-center gap-fixed-12 m-[theme(--spacing-fixed-48)_auto] max-w-fixed-440 p-[theme(--spacing-fixed-28)_theme(--spacing-fixed-24)] [background:var(--surface)] text-secondary-text text-center">
       <LockKey size={40} weight="duotone" />
       <p>{text}</p>
       {action && (

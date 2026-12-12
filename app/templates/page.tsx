@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await serverT();
   return {
-    title: t("Vorlagen · Flowplan", "Templates · Flowplan"),
+    title: t("Vorlagen · K-Note", "Templates · K-Note"),
     description: t(
-      "Fertige Seiten und Datenbanken für Flowplan: Projektplanung, Meeting-Notizen, Team-Wiki, OKRs, Kontakte und mehr – ansehen ohne Konto, mit einem Klick übernehmen.",
-      "Ready-made pages and databases for Flowplan: project plans, meeting notes, a team wiki, OKRs, contacts and more – view without an account, take over in one click.",
+      "Fertige Seiten und Datenbanken für K-Note: Projektplanung, Meeting-Notizen, Team-Wiki, OKRs, Kontakte und mehr – ansehen ohne Konto, mit einem Klick übernehmen.",
+      "Ready-made pages and databases for K-Note: project plans, meeting notes, a team wiki, OKRs, contacts and more – view without an account, take over in one click.",
     ),
     alternates: { canonical: "/templates" },
     robots: { index: true, follow: true },
@@ -32,8 +32,8 @@ export default async function Templates({
   const builtIn = Object.entries(catalogFor(await requestLocale())).filter(([, t]) => !active || t.category === active);
   return (
     <main className="public-page template-gallery-page">
-      <a href="/" className="public-brand">
-        flowplan <span className="muted">/ {t("Vorlagen", "Templates")}</span>
+      <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+        K-Note <span className="muted">/ {t("Vorlagen", "Templates")}</span>
       </a>
       <h1>{t("Vorlagengalerie", "Template gallery")}</h1>
       <p className="muted">
@@ -53,10 +53,10 @@ export default async function Templates({
           </a>
         ))}
       </nav>
-      <div className="template-cards">
+      <div className="template-cards [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-200),_1fr))] gap-fixed-12 m-[theme(--spacing-fixed-16)_0]">
         {builtIn.map(([key, template]) => (
-          <a key={key} className="template-card" href={`/templates/starter-${key}`}>
-            <span className="template-emoji" aria-hidden="true">
+          <a key={key} className="template-card [display:grid] gap-fixed-6 p-fixed-14 [text-decoration:none]" href={`/templates/starter-${key}`}>
+            <span className="template-emoji text-[length:theme(--spacing-fixed-24)] [line-height:1] mb-fixed-4" aria-hidden="true">
               {template.icon}
             </span>
             <strong>{template.name}</strong>
@@ -67,7 +67,7 @@ export default async function Templates({
           </a>
         ))}
         {list.map((template) => (
-          <a key={template.id} className="template-card" href={`/templates/${template.id}`}>
+          <a key={template.id} className="template-card [display:grid] gap-fixed-6 p-fixed-14 [text-decoration:none]" href={`/templates/${template.id}`}>
             <PageIcon
               name={template.kind === "database" ? "table" : "file"}
               size={22}
@@ -82,7 +82,7 @@ export default async function Templates({
         ))}
 
       </div>
-      <footer className="home-footnote">{t("Mit Flowplan veröffentlicht", "Published with Flowplan")}</footer>
+      <footer className="home-footnote">{t("Mit K-Note veröffentlicht", "Published with K-Note")}</footer>
     </main>
   );
 }

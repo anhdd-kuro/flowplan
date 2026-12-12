@@ -66,7 +66,7 @@ export function FieldAccessEditor({
         </SettingsRow>
         {choice === "groups" && (
           <SettingsBlock>
-            <div className="field-access-groups" role="group" aria-label={t("Gruppen", "Groups")}>
+            <div className="field-access-groups flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)]" role="group" aria-label={t("Gruppen", "Groups")}>
               {groups.map((g) => (
                 <label key={g.id} className="checkbox-label">
                   <input
@@ -117,7 +117,7 @@ export function FieldLock({ field, groups }: { field: Field; groups: Group[] }) 
   if (!restrictedAccess(field.access)) return null;
   const label = `${describeRule(field.access?.read, "read", groups, t)} · ${describeRule(field.access?.write, "write", groups, t)}`;
   return (
-    <span className="field-lock" title={label} aria-label={label} role="img">
+    <span className="field-lock inline-flex items-center ml-fixed-4 text-muted-foreground" title={label} aria-label={label} role="img">
       <Lock size={12} weight="bold" />
     </span>
   );

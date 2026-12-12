@@ -40,7 +40,7 @@ export function Root({
           {icon}
         </Dropdown.Trigger>
         <Dropdown.Portal>
-          <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown" align="end">
+          <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown page-menu" align="end">
             {children}
           </Dropdown.Content>
         </Dropdown.Portal>
@@ -77,7 +77,7 @@ export function Root({
         }}
       >
         <SheetMenu.Provider value={() => setOpen(false)}>
-          <div className="page-menu-sheet-list" role="menu" aria-label={label} onKeyDown={moveFocus}>
+          <div className="page-menu-sheet-list [display:grid] gap-fixed-2 m-[0_calc(-1_*_theme(--spacing-fixed-12))]" role="menu" aria-label={label} onKeyDown={moveFocus}>
             {children}
           </div>
         </SheetMenu.Provider>

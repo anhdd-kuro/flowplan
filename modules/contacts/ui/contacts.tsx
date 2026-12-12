@@ -3,6 +3,7 @@
 // contact's page, the "Kontakte" menu of the database toolbar (LDAP import
 // and sync, vCard import and export, CardDAV address book) and the import
 // dialog with the directory's organizational units.
+import { displayDate } from "@/modules/shared/display-date";
 import { formatDateTime } from "@/modules/ui/clock";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
@@ -58,7 +59,7 @@ const CARD =
   "relative display-grid grid-cols-[auto_minmax(0,1fr)_auto] [align-items:start] gap-4 mx-0 mt-1 mb-4.5 px-4.5 py-4 border border-border rounded-[calc(var(--radius)+0.125rem)] bg-surface at-sheet:grid-cols-[auto_minmax(0,1fr)] at-sheet:gap-3 at-sheet:p-3.5 at-sheet:[&>.contact-avatar]:size-14!";
 // An e-mail address or phone number: a pill, filled under the pointer (also after a tap) and with the focus.
 const ACTION =
-  "inline-flex items-center gap-1.5 max-w-full min-h-8 px-2.75 py-1 border border-border rounded-full bg-background text-foreground text-md no-underline hover:border-primary hover:bg-blue-light touch-hover:border-primary touch-hover:bg-blue-light focus-visible:border-primary focus-visible:bg-blue-light";
+  "inline-flex items-center gap-1.5 max-w-full min-h-8 px-2.75 py-1 border border-border rounded-control bg-background text-foreground text-md no-underline hover:border-primary hover:bg-blue-light touch-hover:border-primary touch-hover:bg-blue-light focus-visible:border-primary focus-visible:bg-blue-light";
 // The address (a link to the map, its lines underlined under the pointer, also after a tap) and the birthday.
 const DETAIL = "flex items-start gap-1.5 m-0 text-inherit no-underline";
 const ADDRESS = "[&>span]:display-grid [&:hover_span]:text-primary [&:hover_span]:underline";
@@ -115,7 +116,7 @@ export function ContactCard({
     const now = new Date();
     let age = now.getFullYear() - date.getFullYear();
     if (now.getMonth() < date.getMonth() || (now.getMonth() === date.getMonth() && now.getDate() < date.getDate())) age--;
-    birthdayLabel = `${date.toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" })}${age >= 0 && age < 130 ? t(` (${age} Jahre)`, ` (${age} years)`) : ""}`;
+    birthdayLabel = `${displayDate(date)}${age >= 0 && age < 130 ? t(` (${age} Jahre)`, ` (${age} years)`) : ""}`;
   }
   return (
     <section className={CARD} aria-label={t("Kontaktkarte", "Contact card")}>
@@ -711,7 +712,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
   const field = (label: string, value: string) => (
     <label className="display-grid gap-1 text-[0.8125rem]">
       {label}
-      <span className="copy-field">
+      <span className="copy-field flex gap-fixed-6">
         <input readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
         <button type="button" className="button compact" onClick={() => void navigator.clipboard.writeText(value).catch(() => setError(t("Kopieren nicht möglich.", "Copying is not possible.")))}>
           <Copy size={14} /> {t("Kopieren", "Copy")}
@@ -724,8 +725,8 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
       <section className="mt-4.5 display-grid gap-2.5 border-t border-border pt-4">
         <p className="muted small">
           {t(
-            "Die Kontakte erscheinen in Apple Kontakte, Thunderbird oder DAVx⁵ (Android) – nur lesend: Änderungen machst du hier in Flowplan. Du siehst dort nur, was du hier lesen darfst.",
-            "The contacts appear in Apple Contacts, Thunderbird or DAVx⁵ (Android) – read-only: you make changes here in Flowplan. You see there only what you may read here.",
+            "Die Kontakte erscheinen in Apple Kontakte, Thunderbird oder DAVx⁵ (Android) – nur lesend: Änderungen machst du hier in K-Note. Du siehst dort nur, was du hier lesen darfst.",
+            "The contacts appear in Apple Contacts, Thunderbird or DAVx⁵ (Android) – read-only: you make changes here in K-Note. You see there only what you may read here.",
           )}
         </p>
         {access ? (
@@ -742,7 +743,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
             </p>
           </>
         ) : (
-          <div className="calendar-subscribe-actions">
+          <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
             <button className="button" disabled={busy} onClick={() => void run("carddav.create")}>
               {active ? t("Neues Passwort erzeugen", "Create new password") : t("Zugang einrichten", "Set up access")}
             </button>
@@ -760,7 +761,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
           <div className="display-grid justify-items-center gap-2">
             <p className="muted small">{t("Mit der Kamera des iPhones oder iPads scannen – der Link gilt einmal und zehn Minuten.", "Scan with the camera of the iPhone or iPad – the link works once and for ten minutes.")}</p>
             {qr && (
-              <svg className="totp-qr" viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")}>
+              <svg className="totp-qr w-fixed-200 h-fixed-200 max-w-full" viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")}>
                 <rect className="fill-white" x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} />
                 <path className="fill-black" d={qr.path} />
               </svg>

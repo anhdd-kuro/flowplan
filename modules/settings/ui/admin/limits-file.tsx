@@ -200,7 +200,7 @@ export function LimitsFile() {
       )}
     >
       <div className="setting-row wide limits-file">
-        <div className="limits-file-actions">
+        <div className="limits-file-actions flex flex-wrap items-center gap-fixed-8">
           <button type="button" className="button" disabled={busy} onClick={() => void exportFile()}>
             <DownloadSimple size={16} aria-hidden />
             {t("Exportieren", "Export")}
@@ -225,10 +225,10 @@ export function LimitsFile() {
             />
           </label>
         </div>
-        <label className="limits-file-label">
+        <label className="limits-file-label [display:grid] gap-fixed-4">
           {t("Datei (JSON)", "File (JSON)")}
           <textarea
-            className="limits-file-text"
+            className="limits-file-text w-full min-h-fixed-180 [font-family:var(--font-mono)]"
             rows={12}
             spellCheck={false}
             autoComplete="off"
@@ -240,7 +240,7 @@ export function LimitsFile() {
             }}
           />
         </label>
-        <div className="limits-file-actions">
+        <div className="limits-file-actions flex flex-wrap items-center gap-fixed-8">
           <button type="button" className="button" disabled={busy || !text.trim()} onClick={() => void check()}>
             {t("Prüfen", "Check")}
           </button>
@@ -252,10 +252,10 @@ export function LimitsFile() {
           <div className="limits-file-result" role="status" aria-label={t("Ergebnis der Prüfung", "Result of the check")}>
             {!current.ok ? (
               <>
-                <p className="limits-file-head" data-tone="error">
+                <p className="limits-file-head m-[0] [font-weight:600]" data-tone="error">
                   {t(`Die Datei enthält ${current.errorCount} Fehler – nichts wird geändert:`, `The file has ${current.errorCount} error(s) – nothing will be changed:`)}
                 </p>
-                <ul className="limits-file-list">
+                <ul className="limits-file-list m-[theme(--spacing-fixed-4)_0_0] pl-fixed-20 [font-size:var(--text-md)] wrap-anywhere">
                   {current.errors.map((e, i) => (
                     <li key={i}>{issueText(t, e)}</li>
                   ))}
@@ -263,18 +263,18 @@ export function LimitsFile() {
               </>
             ) : current.changes.length ? (
               <>
-                <p className="limits-file-head">{t(`${current.changes.length} Änderungen:`, `${current.changes.length} changes:`)}</p>
-                <ul className="limits-file-list">
+                <p className="limits-file-head m-[0] [font-weight:600]">{t(`${current.changes.length} Änderungen:`, `${current.changes.length} changes:`)}</p>
+                <ul className="limits-file-list m-[theme(--spacing-fixed-4)_0_0] pl-fixed-20 [font-size:var(--text-md)] wrap-anywhere">
                   {current.changes.map((c, i) => (
                     <li key={i}>{changeText(t, c)}</li>
                   ))}
                 </ul>
               </>
             ) : (
-              <p className="limits-file-head">{t("Keine Änderungen – alles ist schon so eingestellt.", "No changes – everything is already set this way.")}</p>
+              <p className="limits-file-head m-[0] [font-weight:600]">{t("Keine Änderungen – alles ist schon so eingestellt.", "No changes – everything is already set this way.")}</p>
             )}
             {current.notes.length > 0 && (
-              <ul className="limits-file-list limits-file-notes">
+              <ul className="limits-file-list m-[theme(--spacing-fixed-4)_0_0] pl-fixed-20 [font-size:var(--text-md)] wrap-anywhere limits-file-notes text-muted-foreground">
                 {current.notes.map((e, i) => (
                   <li key={i}>{issueText(t, e)}</li>
                 ))}
@@ -283,7 +283,7 @@ export function LimitsFile() {
           </div>
         )}
         {applied && (
-          <p className="limits-file-head" role="status" data-tone="ok">
+          <p className="limits-file-head m-[0] [font-weight:600]" role="status" data-tone="ok">
             {applied.applied ? t(`${applied.changes.length} Änderungen übernommen.`, `${applied.changes.length} changes applied.`) : t("Keine Änderungen.", "No changes.")}
           </p>
         )}

@@ -9,13 +9,8 @@
   margin-bottom: 14px;
 }
 .report-target {
-  display: grid;
-  gap: 4px;
-  margin: 22px 0;
-  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
 }
 .report-url,
 .content-report-url {
@@ -29,9 +24,7 @@
   resize: vertical;
 }
 .report-person {
-  display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 16px;
 }
 @media (max-width: 560px) {
   .report-person {
@@ -42,13 +35,6 @@
   margin: -6px 0 16px;
 }
 /* The honeypot: off the screen, never shown to people. */
-.report-website {
-  position: absolute;
-  left: -10000px;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
 .report-form .report-check {
   flex-direction: row;
   align-items: flex-start;
@@ -81,22 +67,8 @@
 .report-done h2 {
   margin: 0 0 10px;
 }
-.report-reference {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
-}
 
 /* Administration → Meldungen */
-.content-report-body {
-  padding: 0 22px 20px;
-}
-.content-report-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 14px;
-  align-items: end;
-  margin-bottom: 16px;
-}
 .content-report-filters label {
   display: flex;
   flex-direction: column;
@@ -115,14 +87,7 @@
 .content-report-filters input {
   width: 100%;
 }
-.content-report-search {
-  flex: 1 1 240px;
-}
 /* The magnifier sits inside the field, not in front of it. */
-.content-report-search-field {
-  position: relative;
-  display: block;
-}
 .content-report-search-field > svg {
   position: absolute;
   top: 50%;
@@ -134,19 +99,12 @@
 .content-report-search-field input {
   padding-left: 34px;
 }
-.content-report-list {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-}
 .content-report-list a {
   display: grid;
   gap: 3px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: inherit;
   text-decoration: none;
 }
@@ -156,19 +114,6 @@
 }
 .content-report-list li.closed a {
   opacity: 0.85;
-}
-.content-report-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.content-report-title {
-  overflow-wrap: anywhere;
-}
-.content-report-page {
-  display: grid;
-  gap: 18px;
 }
 .content-report-head h2 {
   margin: 8px 0 4px;
@@ -180,10 +125,8 @@
   margin: 0;
 }
 .content-report-facts {
-  display: grid;
   grid-template-columns: minmax(140px, max-content) 1fr;
   gap: 8px 16px;
-  margin: 0;
 }
 .content-report-facts dt {
   color: var(--muted);
@@ -217,10 +160,4 @@
 }
 .content-report-decide textarea {
   resize: vertical;
-}
-.content-report-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 6px 0 10px;
 }

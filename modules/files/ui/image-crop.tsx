@@ -128,8 +128,8 @@ export function ImageCropDialog({
     "Arrow keys move it, with Shift in bigger steps. Enter applies, Escape cancels.",
   );
   return (
-    <Modal open wide title={t("Bild zuschneiden", "Crop image")} className="image-crop-dialog" onClose={onClose}>
-      <div className="image-crop-tools">
+    <Modal open wide title={t("Bild zuschneiden", "Crop image")} onClose={onClose}>
+      <div className="image-crop-tools flex flex-wrap items-center justify-between gap-fixed-8 mb-fixed-12">
         <div className="image-crop-ratios" role="group" aria-label={t("Seitenverhältnis", "Aspect ratio")}>
           {RATIOS.map((name) => (
             <button
@@ -162,8 +162,8 @@ export function ImageCropDialog({
           </button>
         </div>
       </div>
-      <div className="image-crop-stage">
-        <div className="image-crop-frame" hidden={!natural}>
+      <div className="image-crop-stage flex justify-center p-fixed-12 rounded-fixed-8 bg-crop-stage">
+        <div className="image-crop-frame relative w-fit max-w-full touch-none select-none" hidden={!natural}>
           <span ref={box} className="image-crop-box">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -174,17 +174,17 @@ export function ImageCropDialog({
               onLoad={(event) => setNatural({ width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight })}
             />
           </span>
-          <div className="image-crop-layer" ref={layer} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
+          <div className="image-crop-layer absolute inset-0" ref={layer} onPointerMove={move} onPointerUp={() => (drag.current = null)} onPointerCancel={() => (drag.current = null)}>
             <div
-              className="image-crop-shade"
+              className="image-crop-shade absolute inset-0 bg-black/55 pointer-events-none"
               style={{
                 clipPath: `polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${pct(rect.x)} ${pct(rect.y)}, ${pct(rect.x)} ${pct(rect.y + rect.h)}, ${pct(rect.x + rect.w)} ${pct(rect.y + rect.h)}, ${pct(rect.x + rect.w)} ${pct(rect.y)}, ${pct(rect.x)} ${pct(rect.y)})`,
               }}
             />
-            <div className="image-crop-rect" style={{ left: pct(rect.x), top: pct(rect.y), width: pct(rect.w), height: pct(rect.h) }}>
+            <div className="image-crop-rect absolute shadow-crop" style={{ left: pct(rect.x), top: pct(rect.y), width: pct(rect.w), height: pct(rect.h) }}>
               <button
                 type="button"
-                className="image-crop-move"
+                className="image-crop-move absolute inset-0 w-full h-full p-0"
                 aria-label={t("Ausschnitt verschieben", "Move the crop")}
                 aria-describedby="image-crop-hint"
                 onPointerDown={(event) => down(event, "move")}
@@ -194,7 +194,7 @@ export function ImageCropDialog({
                 <button
                   key={handle}
                   type="button"
-                  className={`image-crop-handle ${handle}`}
+                  className={`image-crop-handle size-hit -mt-half-hit mr-0 mb-0 -ml-half-hit p-0 z-1 ${handle}`}
                   aria-label={handleLabel[handle]}
                   aria-describedby="image-crop-hint"
                   onPointerDown={(event) => down(event, handle)}
@@ -208,7 +208,7 @@ export function ImageCropDialog({
       <p id="image-crop-hint" className="sr-only">
         {hint}
       </p>
-      <p className="image-crop-size muted" aria-live="polite">
+      <p className="image-crop-size min-h-body-line text-center tabular-nums muted" aria-live="polite">
         {said && t(`Ausschnitt: ${said} Pixel`, `Crop: ${said} pixels`)}
       </p>
       <div className="modal-actions image-crop-actions">

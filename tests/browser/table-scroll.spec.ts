@@ -120,7 +120,10 @@ test("a wide table scrolls sideways: scrollbar thumb and track, shift+wheel, whe
   const box = (await cell.boundingBox())!;
   await page.mouse.move(box.x + 40, box.y + box.height / 2);
   await page.keyboard.down("Shift");
-  await page.mouse.wheel(0, 300);
+  // Cocoa converts Shift + wheel to deltaX before Chromium receives it.
+  // Playwright sends deltas directly to Chromium, bypassing that conversion.
+  if (process.platform === "darwin") await page.mouse.wheel(300, 0);
+  else await page.mouse.wheel(0, 300);
   await page.keyboard.up("Shift");
   await expect.poll(() => scrollLeft(wrapper)).toBeGreaterThan(100);
   await wrapper.evaluate((w: HTMLElement) => (w.scrollLeft = 0));

@@ -27,7 +27,7 @@ export function PaperImageLayer({ image, size, width, eager = false, src }: { im
   const tile = image.fit === "tile" && image.width && image.height;
   return (
     <span
-      className="notebook-paper-image"
+      className="notebook-paper-image absolute inset-[0] pointer-events-none"
       aria-hidden="true"
       style={{
         backgroundImage: `url("${url}")`,
@@ -93,13 +93,13 @@ export function CustomPaperSection({
     }
   };
   return (
-    <fieldset className="paper-dialog-section notebook-own-paper">
+    <fieldset className="paper-dialog-section [display:grid] gap-fixed-8 min-w-[0] m-[0] p-[0] [border:0] notebook-own-paper">
       <legend>{t("Eigene", "Own||paper templates")}</legend>
-      <div className="paper-dialog-templates">
+      <div className="paper-dialog-templates gap-fixed-8">
         {templates?.map((template) => (
           <label key={template.id} className={`notebook-own-template${chosen === template.id ? " chosen" : ""}`}>
             <input type="radio" name="notebook-template" checked={chosen === template.id} onChange={() => onChoose({ template: template.id, fit: template.fit }, template)} />
-            <span className={`paper-dialog-tile${draft.color === "dark" ? " is-dark" : ""}`} style={{ aspectRatio: `${template.width} / ${template.height}` }}>
+            <span className={`paper-dialog-tile relative block w-full max-w-fixed-46 aspect-595/842 overflow-hidden rounded-[theme(--spacing-fixed-2)]${draft.color === "dark" ? " is-dark" : ""}`} style={{ aspectRatio: `${template.width} / ${template.height}` }}>
               <TemplatePreview template={template} />
             </span>
             {renaming?.id === template.id ? (
@@ -120,11 +120,11 @@ export function CustomPaperSection({
             ) : (
               <span className="paper-dialog-tile-name">{template.name}</span>
             )}
-            <span className="paper-dialog-check" aria-hidden="true">
+            <span className="paper-dialog-check absolute top-fixed-5 right-fixed-5 place-items-center w-fixed-18 h-fixed-18 rounded-[50%] [background:var(--blue)] text-primary-foreground" aria-hidden="true">
               <Check size={11} weight="bold" />
             </span>
             {template.canEdit && (
-              <span className="notebook-own-actions">
+              <span className="notebook-own-actions flex gap-[var(--action-gap)]">
                 <button type="button" className="icon-button" aria-label={t(`${template.name} umbenennen`, `Rename ${template.name}`)} onClick={(e) => (e.preventDefault(), setRenaming({ id: template.id, name: template.name }))}>
                   <PencilSimple size={13} />
                 </button>
@@ -211,7 +211,7 @@ function AddTemplateDialog({ open, pageId, onClose, onAdded, onError }: { open: 
   };
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Papiervorlage hinzufügen", "Add paper template")} className="notebook-template-dialog">
-      <div className="notebook-paper-form">
+      <div className="notebook-paper-form [display:grid] gap-fixed-14">
         <p>
           {t(
             "Ein Bild oder eine PDF-Seite (z. B. eine Planerseite) wird Papier für Blätter. Alle im Arbeitsbereich können die Vorlage nutzen; wer sie anlegt, kann sie umbenennen und löschen.",
@@ -235,7 +235,7 @@ function AddTemplateDialog({ open, pageId, onClose, onAdded, onError }: { open: 
           }}
         />
         {preview && (
-          <div className="notebook-template-chosen">
+          <div className="notebook-template-chosen relative w-fixed-160 max-h-fixed-240 overflow-hidden rounded-[theme(--spacing-fixed-6)] [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-3)_#0003]">
             {pdf ? <PdfBackground src={preview} page={page} width={160} eager /> : <img src={preview} alt="" />}
           </div>
         )}
@@ -243,7 +243,7 @@ function AddTemplateDialog({ open, pageId, onClose, onAdded, onError }: { open: 
           <label>
             {t("Seite", "Page")}
             <input className="input" type="number" min={1} max={pages} value={page} onChange={(e) => setPage(Math.max(1, Math.min(pages, Number(e.target.value) || 1)))} />
-            <span className="notebook-insert-hint">{t(`von ${pages}`, `of ${pages}`)}</span>
+            <span className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t(`von ${pages}`, `of ${pages}`)}</span>
           </label>
         )}
         <label>

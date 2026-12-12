@@ -1,10 +1,9 @@
 "use client";
 // Health alerts to a webhook of the operator (modules/admin/admin-ops.ts), a card of
 // Administration → Überwachung.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useId, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import type { AlertEvent, OpsOverview } from "@/modules/admin/admin-ops";
@@ -17,7 +16,7 @@ const CHECK = "flex flex-row items-center gap-2.5 min-h-9 m-0 text-md-plus font-
 const CHECK_INPUT = "flex-none size-4.5 m-0";
 
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) : "–";
+  ms ? displayDateTime(ms) : "–";
 
 export function AlertsForm({
   alerts,
@@ -50,8 +49,8 @@ export function AlertsForm({
       id={id}
       title={t("Warnungen per Webhook", "Alerts by webhook")}
       description={t(
-        "Flowplan sendet eine signierte JSON-Nachricht (X-Flowplan-Signature: sha256=HMAC des Inhalts), sobald ein Ereignis eintritt – je Ereignis höchstens einmal am Tag. Leere Adresse schaltet die Warnungen aus.",
-        "Flowplan sends a signed JSON message (X-Flowplan-Signature: sha256=HMAC of the body) when an event occurs – at most once a day per event. An empty address turns alerts off.",
+        "K-Note sendet eine signierte JSON-Nachricht (X-Flowplan-Signature: sha256=HMAC des Inhalts), sobald ein Ereignis eintritt – je Ereignis höchstens einmal am Tag. Leere Adresse schaltet die Warnungen aus.",
+        "K-Note sends a signed JSON message (X-Flowplan-Signature: sha256=HMAC of the body) when an event occurs – at most once a day per event. An empty address turns alerts off.",
       )}
       actions={<StatusBadge tone={alerts.url ? "ok" : "off"}>{alerts.url ? t("Eingerichtet", "Set up") : t("Aus", "Off")}</StatusBadge>}
     >

@@ -61,7 +61,7 @@ const NOOP = () => {};
 // A tab of the head (Editor, Runs, Approvals, Versions); a waiting approval
 // for the reader marks its tab bold with a dot.
 const TAB = cn(
-  "-mb-px rounded-t-[0.375rem] rounded-b-none border-b-2 border-b-transparent px-3 py-1.75 text-md-plus font-[550] text-secondary-text hover:bg-hover aria-selected:border-b-primary aria-selected:text-foreground",
+  "-mb-px rounded-control border-b-2 border-b-transparent px-3 py-1.75 text-md-plus font-[550] text-secondary-text hover:bg-hover aria-selected:border-b-primary aria-selected:text-foreground",
 );
 const TAB_ATTENTION = cn(
   "font-[650] after:ms-1.5 after:inline-block after:h-1.75 after:w-1.75 after:rounded-[50%] after:bg-primary after:align-middle after:content-['']",

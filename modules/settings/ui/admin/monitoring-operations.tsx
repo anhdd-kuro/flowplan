@@ -362,8 +362,8 @@ function Statistics({ d, onChange }: { d: MonitoringOperationsTab; onChange: () 
         id="metrics"
         title={t("Statistik", "Statistics")}
         description={t(
-          `Flowplan zählt Anfragen, Fehler und Antwortzeiten je Minute, aktive Personen je Stunde, Speicher je Tag und KI-Tokens je Funktion – nur Zahlen, keine Adressen, Pfade oder Namen. Minuten bleiben ${d.keep.minuteHours} Stunden, Stunden ${d.keep.hourDays} Tage, Tage ${d.keep.days} Tage.`,
-          `Flowplan counts requests, errors and response times per minute, active people per hour, storage per day and AI tokens per feature – numbers only, no addresses, paths or names. Minutes are kept ${d.keep.minuteHours} hours, hours ${d.keep.hourDays} days, days ${d.keep.days} days.`,
+          `K-Note zählt Anfragen, Fehler und Antwortzeiten je Minute, aktive Personen je Stunde, Speicher je Tag und KI-Tokens je Funktion – nur Zahlen, keine Adressen, Pfade oder Namen. Minuten bleiben ${d.keep.minuteHours} Stunden, Stunden ${d.keep.hourDays} Tage, Tage ${d.keep.days} Tage.`,
+          `K-Note counts requests, errors and response times per minute, active people per hour, storage per day and AI tokens per feature – numbers only, no addresses, paths or names. Minutes are kept ${d.keep.minuteHours} hours, hours ${d.keep.hourDays} days, days ${d.keep.days} days.`,
         )}
       >
         <SettingRow

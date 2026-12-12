@@ -81,13 +81,13 @@ function PointerLayer({ size, laser, strokes, scale }: { size: PageSize; laser: 
   const trail = pointerTrail(laser, now, LASER_MS);
   const head = laser[laser.length - 1];
   return (
-    <svg className="notebook-pointer-layer" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
+    <svg className="notebook-pointer-layer absolute inset-[0] w-full h-full overflow-visible pointer-events-none" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
       {strokes.map((s, i) => {
         const fade = s.ended === null ? 1 : Math.max(0, Math.min(1, (MARKER_MS - (now - s.ended)) / 1000));
         return (
           <polyline
             key={i}
-            className="notebook-marker-stroke"
+            className="notebook-marker-stroke fill-none mix-blend-multiply"
             points={s.points.map((p) => `${p.x},${p.y}`).join(" ")}
             strokeWidth={unit * 18}
             style={{ opacity: 0.45 * fade }}
@@ -99,8 +99,8 @@ function PointerLayer({ size, laser, strokes, scale }: { size: PageSize; laser: 
       ))}
       {head && now - head.t < LASER_MS && (
         <>
-          <circle className="notebook-laser-glow" cx={head.x} cy={head.y} r={unit * 14} />
-          <circle className="notebook-laser-dot" cx={head.x} cy={head.y} r={unit * 5} />
+          <circle className="notebook-laser-glow fill-[#ff2d2d] opacity-[0.28]" cx={head.x} cy={head.y} r={unit * 14} />
+          <circle className="notebook-laser-dot fill-[#ff3b3b]" cx={head.x} cy={head.y} r={unit * 5} />
         </>
       )}
     </svg>
@@ -338,7 +338,7 @@ export function NotebookPresentation({
     >
       <div
         ref={surface}
-        className={`notebook-sheet notebook-presentation-sheet${dark ? " is-dark" : ""}`}
+        className={`notebook-sheet notebook-presentation-sheet touch-none${dark ? " is-dark" : ""}`}
         data-tool={follow ? undefined : tool}
         style={{ width, height }}
         onPointerDown={down}
@@ -357,9 +357,9 @@ export function NotebookPresentation({
         <PointerLayer size={size} laser={ink.laser} strokes={ink.strokes} scale={scale} />
         <SheetLinks links={sheet.links || []} size={size} editable={false} areas={tool === "hand" || !!follow} sheetName={sheetName} onFollow={followLink} />
       </div>
-      <div className="notebook-presentation-bar" role="toolbar" aria-label={t("Präsentation", "Presentation")} onPointerDown={wake}>
+      <div className="notebook-presentation-bar [position:fixed] left-[50%] bottom-[max(theme(--spacing-fixed-16),_var(--safe-bottom,_theme(--spacing-fixed-0)))] flex items-center gap-fixed-4 p-fixed-6 rounded-[theme(--spacing-fixed-14)] [background:#222228ee] [box-shadow:0_theme(--spacing-fixed-6)_theme(--spacing-fixed-24)_#0006]" role="toolbar" aria-label={t("Präsentation", "Presentation")} onPointerDown={wake}>
         {follow ? (
-          <span className="notebook-presentation-follow" role="status">
+          <span className="notebook-presentation-follow p-[0_theme(--spacing-fixed-10)] whitespace-nowrap [font-size:var(--text-base)] [font-weight:600]" role="status">
             {t(`Du folgst ${follow.name}`, `You follow ${follow.name}`)}
           </span>
         ) : (
@@ -367,7 +367,7 @@ export function NotebookPresentation({
             <button type="button" aria-label={t("Vorheriges Blatt", "Previous sheet")} title={t("Vorheriges Blatt", "Previous sheet")} disabled={shownIndex === 0} onClick={() => go(-1)}>
               <CaretLeft size={20} />
             </button>
-            <div role="radiogroup" aria-label={t("Zeiger", "Pointer")} className="notebook-presentation-tools">
+            <div role="radiogroup" aria-label={t("Zeiger", "Pointer")} className="notebook-presentation-tools flex gap-[var(--action-gap)] p-[0_theme(--spacing-fixed-4)] [border-inline:theme(--spacing-fixed-1)_solid_#ffffff22]">
               <button type="button" role="radio" aria-checked={tool === "laser"} className={tool === "laser" ? "active" : ""} title={t("Laserpointer (L)", "Laser pointer (L)")} aria-label={t("Laserpointer", "Laser pointer")} onClick={() => setTool("laser")}>
                 <CursorClick size={19} />
               </button>
@@ -383,7 +383,7 @@ export function NotebookPresentation({
             </button>
           </>
         )}
-        <span className="notebook-presentation-count" aria-live="polite">
+        <span className="notebook-presentation-count min-w-fixed-64 p-[0_theme(--spacing-fixed-8)] [font-size:var(--text-md)] [font-variant-numeric:tabular-nums] text-center" aria-live="polite">
           {t(`${shownIndex + 1} / ${sheets.length}`, `${shownIndex + 1} / ${sheets.length}`)}
         </span>
         <button type="button" aria-label={follow ? t("Nicht mehr folgen", "Stop following") : t("Präsentation beenden", "End presentation")} title={(follow ? t("Nicht mehr folgen", "Stop following") : t("Präsentation beenden", "End presentation")) + " (Esc)"} onClick={close}>

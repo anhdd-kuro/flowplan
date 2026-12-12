@@ -1,6 +1,5 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { Copy, EnvelopeSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -46,7 +45,7 @@ export default function TicketThread({
   }, [load]);
   if (!thread?.ticket) return null;
   const date = (at: number) =>
-    new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+    displayDateTime(new Date(at));
   return (
     <section className="settings-section" aria-label={t("Kundenanfrage", "Customer request")}>
       <h3>{t("Kundenanfrage", "Customer request")}</h3>

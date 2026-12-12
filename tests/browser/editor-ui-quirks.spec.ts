@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 import { toggleReadingMode } from "./page-top-bar";
 
@@ -25,7 +26,7 @@ async function fixture(page: Page, title: string, html: string) {
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>
   a.x < b.x + b.width - 0.5 && b.x < a.x + a.width - 0.5 && a.y < b.y + b.height - 0.5 && b.y < a.y + a.height - 0.5;
 
-test("text style and alignment are menus in the toolbar", async ({ page }, info) => {
+fixedToolbarTest("text style and alignment are menus in the toolbar", async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -43,7 +44,10 @@ test("text style and alignment are menus in the toolbar", async ({ page }, info)
   const alignMenu = page.getByRole("menu", { name: "Ausrichtung" });
   await expect(alignMenu.getByRole("menuitemradio")).toHaveText([/Linksbündig/, /Zentriert/, /Rechtsbündig/, /Blocksatz/]);
   await expect(alignMenu.getByRole("menuitemradio", { name: /Linksbündig/ })).toHaveAttribute("aria-checked", "true");
-  if (info.project.name === "desktop") await expect(alignMenu.getByRole("menuitemradio", { name: /Zentriert/ })).toContainText("Shift");
+  if (info.project.name === "desktop") {
+    const shortcut = process.platform === "darwin" ? "⇧ ⌘ E" : "Shift";
+    await expect(alignMenu.getByRole("menuitemradio", { name: /Zentriert/ })).toContainText(shortcut);
+  }
   await page.screenshot({ path: "test-results/toolbar-align-menu.png" });
   await alignMenu.getByRole("menuitemradio", { name: /Rechtsbündig/ }).click();
   await expect(editor.locator("p").first()).toHaveCSS("text-align", "right");
@@ -91,7 +95,7 @@ test("text style and alignment are menus in the toolbar", async ({ page }, info)
   await f.command({ action: "page.delete", pageId: f.host.id });
 });
 
-test("the suggest mode's label has a surface of its own and covers no button", async ({ page }, info) => {
+fixedToolbarTest("the suggest mode's label has a surface of its own and covers no button", async ({ page }, info) => {
   test.setTimeout(150_000);
   const f = await fixture(page, `Vorschlagen ${info.project.name} ${Date.now()}`, "<p>Ein Satz</p>");
   await page.goto(`/#page=${f.host.id}`);

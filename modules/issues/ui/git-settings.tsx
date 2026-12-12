@@ -96,7 +96,7 @@ export function GitSettings({
         <>
           <label>
             {t("Webhook-Adresse (Payload URL)", "Webhook address (payload URL)")}
-            <div className="copy-field">
+            <div className="copy-field flex gap-fixed-6">
               <input readOnly value={url} onFocus={(e) => e.target.select()} />
               <button type="button" className="button compact" onClick={(e) => void copy(e.currentTarget, url, "url")}>
                 <Copy /> {copied === "url" ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
@@ -105,7 +105,7 @@ export function GitSettings({
           </label>
           <label>
             {t("Secret (bei GitLab: Secret token)", "Secret (GitLab: secret token)")}
-            <div className="copy-field">
+            <div className="copy-field flex gap-fixed-6">
               <input readOnly value={config.secret} onFocus={(e) => e.target.select()} />
               <button type="button" className="button compact" onClick={(e) => void copy(e.currentTarget, config.secret, "secret")}>
                 <Copy /> {copied === "secret" ? t("Kopiert", "Copied") : t("Kopieren", "Copy")}
@@ -229,8 +229,8 @@ function BackLinkSettings({
       </h3>
       <p className="muted">
         {t(
-          "Mit einem Zugangstoken schreibt Flowplan in jeden Pull/Merge Request, der eine Ticketnummer dieser Datenbank nennt, einen Kommentar mit dem Link zum Eintrag – und aktualisiert ihn später, statt neue zu schreiben. Er zeigt Ticketnummer und Titel; bei privaten Einträgen nur die Ticketnummer.",
-          "With an access token, Flowplan comments on every pull/merge request that names a ticket number of this database with the link to the record – and later updates that comment instead of writing new ones. It shows the ticket number and title; for private records only the ticket number.",
+          "Mit einem Zugangstoken schreibt K-Note in jeden Pull/Merge Request, der eine Ticketnummer dieser Datenbank nennt, einen Kommentar mit dem Link zum Eintrag – und aktualisiert ihn später, statt neue zu schreiben. Er zeigt Ticketnummer und Titel; bei privaten Einträgen nur die Ticketnummer.",
+          "With an access token, K-Note comments on every pull/merge request that names a ticket number of this database with the link to the record – and later updates that comment instead of writing new ones. It shows the ticket number and title; for private records only the ticket number.",
         )}
       </p>
       {access ? (

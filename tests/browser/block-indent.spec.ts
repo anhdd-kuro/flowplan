@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // Indent and outdent without a keyboard (#302): "Einrücken" / "Ausrücken"
@@ -32,7 +33,7 @@ async function setup(page: Page, html: string) {
     else document.addEventListener("DOMContentLoaded", hide);
   });
   await page.goto(`/#page=${host.id}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   await expect(editor.getByText("Ende")).toBeVisible({ timeout: 30_000 });
@@ -106,7 +107,7 @@ test("the handle menu outdents and indents a nested list item (#302)", async ({ 
   expect(errors).toEqual([]);
 });
 
-test("toolbar buttons: indent and outdent at the caret, in lists and text, disabled where nothing moves (#302, #785)", async ({ page }, info) => {
+fixedToolbarTest("toolbar buttons: indent and outdent at the caret, in lists and text, disabled where nothing moves (#302, #785)", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   const press = tapOrClick(mobile);
   const L = await import("../../modules/shared/toolbar-layout");
@@ -177,7 +178,7 @@ test("toolbar buttons: indent and outdent at the caret, in lists and text, disab
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.toolbarLayout", toolbarLayout: null } });
 });
 
-test("several chosen list items indent at once and come back with one undo (#302)", async ({ page }, info) => {
+fixedToolbarTest("several chosen list items indent at once and come back with one undo (#302)", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   const { editor } = await setup(page, HTML);
   if (mobile) {

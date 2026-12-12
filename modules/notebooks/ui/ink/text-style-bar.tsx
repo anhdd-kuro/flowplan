@@ -46,7 +46,7 @@ export function FontList({ value, onChange, labelledBy }: { value: InkFont | und
   const t = useT();
   const kinds = fontKinds(t);
   return (
-    <div className="ink-panel-fonts" role="radiogroup" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : t("Schrift", "Font")}>
+    <div className="ink-panel-fonts [display:grid] gap-fixed-4" role="radiogroup" aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : t("Schrift", "Font")}>
       {([undefined, ...INK_FONTS] as (InkFont | undefined)[]).map((font) => {
         const on = value !== null && (value || undefined) === font;
         return (
@@ -54,7 +54,7 @@ export function FontList({ value, onChange, labelledBy }: { value: InkFont | und
             <span className={`ink-panel-font-name font-${font || "default"}`} style={{ fontFamily: inkFontFamily(font) }}>
               {font ? INK_FONT_NAMES[font] : t("Standard", "Default||font")}
             </span>
-            <span className="ink-panel-font-meta">{on ? <Check size={16} weight="bold" aria-hidden="true" /> : font ? kinds[font] : "Helvetica"}</span>
+            <span className="ink-panel-font-meta flex shrink-0 [font-family:var(--font-ui)] [font-size:var(--text-sm)]">{on ? <Check size={16} weight="bold" aria-hidden="true" /> : font ? kinds[font] : "Helvetica"}</span>
           </button>
         );
       })}
@@ -118,7 +118,7 @@ export function SizeControls({ value, onChange }: { value: number | null; onChan
           value: s,
           label: names[i],
           icon: (
-            <span className="ink-size" style={{ fontSize: 11 + i * 3 }} aria-hidden="true">
+            <span className="ink-size [font-weight:600] [line-height:1]" style={{ fontSize: 11 + i * 3 }} aria-hidden="true">
               A
             </span>
           ),
@@ -132,10 +132,10 @@ export function SizeControls({ value, onChange }: { value: number | null; onChan
         ticks={TEXT_SIZES}
         valueText={shown}
         onChange={(v) => set(v, "size")}
-        lo={<span className="ink-slider-a small">A</span>}
-        hi={<span className="ink-slider-a">A</span>}
+        lo={<span className="ink-slider-a [font-weight:600] [line-height:1] small">A</span>}
+        hi={<span className="ink-slider-a [font-weight:600] [line-height:1]">A</span>}
       />
-      <div className="ink-text-size-field">
+      <div className="ink-text-size-field flex items-center gap-fixed-6">
         <button type="button" aria-label={t("Kleiner", "Smaller")} title={t("Kleiner", "Smaller")} disabled={value !== null && value <= min} onClick={() => step(-1)}>
           <Minus size={14} weight="bold" />
         </button>
@@ -228,7 +228,7 @@ function ColorControls({
   const own = recent.filter((c) => !PEN_COLORS.includes(c));
   return (
     <>
-      <div className="ink-selection-colors" role="group" aria-label={t("Farbe", "Colour")}>
+      <div className="ink-selection-colors flex flex-wrap gap-fixed-6" role="group" aria-label={t("Farbe", "Colour")}>
         {[...PEN_COLORS, ...own].map((c) => (
           <button
             key={c}
@@ -274,12 +274,12 @@ export function TextStyleBar({
         title={`${t("Schrift", "Font")}: ${fontName}`}
         className="ink-text-font"
         button={
-          <span className={`ink-text-font-name${look.font === null ? " is-mixed" : ""}`} style={{ fontFamily: look.font === null ? undefined : inkFontFamily(look.font) }}>
+          <span className={`ink-text-font-name overflow-hidden [line-height:1.1] whitespace-nowrap text-ellipsis${look.font === null ? " is-mixed" : ""}`} style={{ fontFamily: look.font === null ? undefined : inkFontFamily(look.font) }}>
             {look.font === null ? `${t("Schrift", "Font")} ${MIXED}` : fontName}
           </span>
         }
       >
-        <div className="ink-text-menu">
+        <div className="ink-text-menu [display:grid] gap-fixed-10">
           <SectionHead id={fontId} label={t("Schrift", "Font")} value={look.font === null ? MIXED : undefined} />
           <FontList value={look.font} onChange={(font) => onChange({ font })} labelledBy={fontId} />
         </div>
@@ -295,20 +295,20 @@ export function TextStyleBar({
           </span>
         }
       >
-        <div className="ink-text-menu">
+        <div className="ink-text-menu [display:grid] gap-fixed-10">
           <SectionHead id={sizeId} label={t("Schriftgröße", "Text size")} value={look.size === null ? MIXED : `${sizeShown} pt`} />
           <SizeControls value={look.size} onChange={(size, merge) => onChange({ size }, merge)} />
         </div>
       </InkPopover>
-      <span className="ink-text-sep" aria-hidden="true" />
+      <span className="ink-text-sep shrink-0 w-fixed-1 h-fixed-20 m-[0_theme(--spacing-fixed-3)] [background:#ffffff2e]" aria-hidden="true" />
       <LookToggles look={look} onChange={onChange} />
-      <span className="ink-text-sep" aria-hidden="true" />
+      <span className="ink-text-sep shrink-0 w-fixed-1 h-fixed-20 m-[0_theme(--spacing-fixed-3)] [background:#ffffff2e]" aria-hidden="true" />
       <InkPopover
         label={t("Ausrichtung und Zeilenabstand", "Alignment and line spacing")}
         className="ink-text-align"
-        button={AlignIcon ? <AlignIcon size={17} /> : <span className="ink-text-mixed">{MIXED}</span>}
+        button={AlignIcon ? <AlignIcon size={17} /> : <span className="ink-text-mixed [font-size:var(--text-base)] [font-weight:600]">{MIXED}</span>}
       >
-        <div className="ink-text-menu">
+        <div className="ink-text-menu [display:grid] gap-fixed-10">
           <SectionHead id={alignId} label={t("Ausrichtung", "Alignment")} value={look.align === null ? MIXED : undefined} />
           <AlignControls look={look} onChange={onChange} />
         </div>
@@ -318,7 +318,7 @@ export function TextStyleBar({
           label={t("Farbe", "Colour")}
           title={`${t("Farbe", "Colour")}: ${look.color ? look.color.toUpperCase() : MIXED}`}
           className="ink-selection-style"
-          button={<span className="ink-selection-dot" style={{ "--swatch": look.color || "#868e96" } as React.CSSProperties} />}
+          button={<span className="ink-selection-dot block w-fixed-18 h-fixed-18 rounded-[50%] [background:var(--swatch)] [box-shadow:0_0_0_theme(--spacing-fixed-2)_#ecebf1]" style={{ "--swatch": look.color || "#868e96" } as React.CSSProperties} />}
         >
           <ColorControls value={look.color} recent={color.recent} onChange={(c, merge) => onChange({ color: c }, merge)} onRemember={color.onRemember} />
         </InkPopover>

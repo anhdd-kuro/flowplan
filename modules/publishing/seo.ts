@@ -5,7 +5,7 @@
 export const siteUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
 export const WEBSITE_URL = "https://flowplan.org";
 export const DOCS_URL = "https://docs.flowplan.org";
-export const GITHUB_URL = "https://github.com/anhdd-kuro/flowplan";
+export const GITHUB_URL = "https://github.com/anhdd-kuro/knote";
 
 // Indexed pages besides the template gallery (modules/templates/public-templates.ts,
 // galleryPaths): always the same for every reader, so no language versions.
@@ -13,13 +13,13 @@ export const publicPaths = () => ["/login", "/register"];
 
 export function llmsText() {
   return [
-    "# Flowplan (app)",
+    "# K-Note (app)",
     "",
-    "> This is a Flowplan instance: the open-source workspace (AGPL-3.0) for documents, databases, whiteboards and a daily journal. Workspaces are private and need an account; only sign-in, sign-up and the template gallery are public.",
+    "> This is a K-Note instance: the open-source workspace (AGPL-3.0) for documents, databases, whiteboards and a daily journal. Workspaces are private and need an account; only sign-in, sign-up and the template gallery are public.",
     "",
     "## Links",
     "",
-    `- [What Flowplan is](${WEBSITE_URL}/llms.txt)`,
+    `- [What K-Note is](${WEBSITE_URL}/llms.txt)`,
     `- [Documentation](${DOCS_URL}/llms.txt)`,
     `- [Template gallery](${siteUrl()}/templates)`,
     `- [Source code](${GITHUB_URL})`,

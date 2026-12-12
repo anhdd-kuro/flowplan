@@ -172,7 +172,7 @@
 // Dragging to a group keeps the group's dates (modules/tasks/board-due.ts).
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { CaretRight, CheckSquare, MagnifyingGlass } from "@phosphor-icons/react";
+import { CaretRight, MagnifyingGlass } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { WorkspaceIcon } from "@/modules/workspaces/ui/workspace-icon";
@@ -1055,13 +1055,7 @@ export function MyTasks({
       return t("Keine eigenen Aufgaben offen. Schreib oben eine – sie landet auf deiner Seite „Aufgaben“.", "No tasks of your own are open. Write one above – it goes to your page “Tasks”.");
     if (filtered || done || (everywhere && chosenShown.length)) return t("Nichts passt zu diesen Filtern.", "Nothing matches these filters.");
     if (everywhere) return t("Keine offenen Aufgaben in deinen Arbeitsbereichen.", "No open tasks in your workspaces.");
-    return (
-      <>
-        {t("Keine offenen Aufgaben in diesem Arbeitsbereich. Schreib in einem Dokument eine Aufgabe mit", "No open tasks in this workspace. Write a task in a document with")}{" "}<code>[]</code> {t("und erwähne jemanden mit", "and mention someone with")}{" "}
-        <code>@</code>{t(", um sie zu vergeben; das Datum setzt du mit dem Kalender-Knopf in der Werkzeugleiste.", " to assign it; set the date with the calendar button in the toolbar.")}{" "}
-        {t("Einträge aus Datenbanken mit Status erscheinen hier, wenn du in einer Personen-Eigenschaft stehst.", "Records from databases with a status show here when you are in a person property.")}
-      </>
-    );
+    return t("Keine offenen Aufgaben.", "No open tasks.");
   };
 
   const target = personal.target;
@@ -1154,15 +1148,8 @@ export function MyTasks({
   }
   return (
     <div className={`utility-content my-tasks ${layout === "board" ? " max-w-[90rem]" : ""}${dragging ? " pb-[calc(5rem+100vh)]" : ""}`} ref={list}>
-      <div className="utility-title">
-        <CheckSquare size={30} />
-        <h1>{t("Meine Aufgaben", "My tasks")}</h1>
-        <p>
-          {t(
-            "Aufgaben, die dir mit @Name gegeben wurden, deine eigenen, die aus deinen Journalen und Einträge aus Datenbanken mit Status, in denen du als Person eingetragen bist.",
-            "Tasks given to you with @name, your own, those from your journals and records from databases with a status that list you in a person property.",
-          )}
-        </p>
+      <div className="utility-title mb-5">
+        <h1 className="m-0 text-[1.75rem] leading-[1.2] phone-sheet:text-[1.5rem]">{t("Meine Aufgaben", "My tasks")}</h1>
       </div>
       {add}
       <MyTasksFilterRow
@@ -1238,7 +1225,7 @@ export function MyTasks({
       ) : search.searching && !found.length ? (
         // Nothing found (#865) – unless only the other workspaces have some.
         !otherShown.length && (
-          <div className="empty-state my-tasks-search-empty">
+          <div className="empty-state text-center items-center my-tasks-search-empty">
             <MagnifyingGlass size={28} />
             <p>{t(`Keine Aufgaben zu „${search.search.trim()}“`, `No tasks for “${search.search.trim()}”`)}</p>
             <button type="button" className="button mt-1" onClick={() => search.reset(true)}>
@@ -1247,8 +1234,7 @@ export function MyTasks({
           </div>
         )
       ) : !entries.length ? (
-        <div className="empty-state">
-          <CheckSquare size={28} />
+        <div className="empty-state text-center items-center mx-auto max-w-120 py-10">
           <p>{empty()}</p>
         </div>
       ) : layout === "board" ? (
@@ -1286,7 +1272,7 @@ export function MyTasks({
                 {foldable ? (
                   <button
                     type="button"
-                    className="my-tasks-group-toggle inline-flex items-baseline gap-2 my-0 mr-0 ml-[-0.375rem] py-0.5 px-1.5 [border:0] rounded-[0.375rem] [background:none] text-inherit font-inherit tracking-[inherit] [text-transform:inherit] cursor-pointer hover-any:[background:var(--hover)] tasks-touch:min-h-10 tasks-touch:items-center"
+                    className="my-tasks-group-toggle inline-flex items-baseline gap-2 my-0 mr-0 ml-[-0.375rem] py-0.5 px-1.5 [border:0] rounded-control [background:none] text-inherit font-inherit tracking-[inherit] [text-transform:inherit] cursor-pointer hover-any:[background:var(--hover)] tasks-touch:min-h-10 tasks-touch:items-center"
                     aria-expanded={!isFolded}
                     aria-controls={listId}
                     title={isFolded ? t("Aufklappen", "Expand") : t("Zuklappen", "Collapse")}

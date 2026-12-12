@@ -18,11 +18,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/anhdd-kuro/flowplan.git",
+    "url": "git+https://github.com/anhdd-kuro/knote.git",
     "directory": "integrations/n8n"
   },
   "bugs": {
-    "url": "https://github.com/anhdd-kuro/flowplan/issues"
+    "url": "https://github.com/anhdd-kuro/knote/issues"
   },
   "scripts": {
     "build": "n8n-node build",

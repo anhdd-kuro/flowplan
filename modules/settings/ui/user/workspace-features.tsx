@@ -112,8 +112,8 @@ function ChatRetention({ workspaceId }: { workspaceId: string }) {
     <SettingRow
       label={t("Chatnachrichten aufbewahren", "Keep chat messages")}
       description={t(
-        "Ältere Nachrichten – mit den Dateien, die in sie hochgeladen wurden – löscht Flowplan automatisch. Nur Eigentümer des Arbeitsbereichs können das ändern.",
-        "Flowplan deletes older messages automatically – with the files uploaded into them. Only the workspace's owners can change this.",
+        "Ältere Nachrichten – mit den Dateien, die in sie hochgeladen wurden – löscht K-Note automatisch. Nur Eigentümer des Arbeitsbereichs können das ändern.",
+        "K-Note deletes older messages automatically – with the files uploaded into them. Only the workspace's owners can change this.",
       )}
     >
       <select

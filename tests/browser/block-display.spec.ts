@@ -41,7 +41,7 @@ async function shots(page: Page, name: string) {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 }
 const dismissWelcome = async (page: Page) => {
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
 };
 

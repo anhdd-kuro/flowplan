@@ -24,7 +24,7 @@ type PersonView = { groups: DirectoryMembership[]; names: string[]; existing: st
 function Sources({ m }: { m: Pick<DirectoryMembership, "sources" | "byHand"> }) {
   const t = useT();
   return (
-    <span className="dir-group-sources">
+    <span className="dir-group-sources flex flex-wrap gap-fixed-4">
       {m.sources.map((s) => (
         <StatusBadge key={s} tone="info">
           {s.toUpperCase()}
@@ -88,7 +88,7 @@ export function PersonDirectoryGroups({ user }: { user: Pick<User, "id" | "name"
   const known = view?.existing.some((n) => n.toLowerCase() === trimmed.toLowerCase());
   return (
     <section className="ux-block dir-groups" aria-label={t("Verzeichnisgruppen", "Directory groups")}>
-      <h3 className="dir-groups-head">
+      <h3 className="dir-groups-head flex justify-between gap-fixed-12 m-[0_0_theme(--spacing-fixed-8)] text-secondary-text [font-size:var(--text-md)] [font-weight:500]">
         {t("Verzeichnisgruppen", "Directory groups")}
         {view && <strong>{view.groups.length}</strong>}
       </h3>
@@ -97,13 +97,13 @@ export function PersonDirectoryGroups({ user }: { user: Pick<User, "id" | "name"
       ) : view.groups.length === 0 ? (
         <p className="ux-more-note muted">{t("In keiner Verzeichnisgruppe (SCIM, LDAP, SSO).", "In no directory group (SCIM, LDAP, SSO).")}</p>
       ) : (
-        <ul className="dir-group-list">
+        <ul className="dir-group-list [display:grid] gap-fixed-4 m-[0_0_theme(--spacing-fixed-10)] p-[0] [list-style:none]">
           {view.groups.map((g) => (
-            <li key={g.name} className="dir-group-item">
-              <span className="dir-group-text">
+            <li key={g.name} className="dir-group-item flex items-center gap-fixed-10 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)]">
+              <span className="dir-group-text [display:grid] flex-[1] gap-fixed-2 min-w-[0] wrap-anywhere">
                 <strong>{g.name}</strong>
                 <Sources m={g} />
-                {fixedHint(g, t) && <small className="limit-source">{fixedHint(g, t)}</small>}
+                {fixedHint(g, t) && <small className="limit-source block text-secondary-text [font-size:var(--text-sm)]">{fixedHint(g, t)}</small>}
               </span>
               {g.removable && (
                 <button
@@ -120,10 +120,10 @@ export function PersonDirectoryGroups({ user }: { user: Pick<User, "id" | "name"
           ))}
         </ul>
       )}
-      <label className="dir-group-add-label" htmlFor={inputId}>
+      <label className="dir-group-add-label block m-[theme(--spacing-fixed-4)_0] [font-weight:600]" htmlFor={inputId}>
         {t("Zu Gruppe hinzufügen", "Add to group")}
       </label>
-      <span className="dir-group-add">
+      <span className="dir-group-add flex flex-wrap items-center gap-fixed-6 mb-fixed-4">
         <input
           id={inputId}
           className="control-md"
@@ -152,7 +152,7 @@ export function PersonDirectoryGroups({ user }: { user: Pick<User, "id" | "name"
           <Plus size={15} aria-hidden /> {t("Hinzufügen", "Add")}
         </button>
       </span>
-      <small id={hintId} className="limit-source">
+      <small id={hintId} className="limit-source block text-secondary-text [font-size:var(--text-sm)]">
         {trimmed && !known
           ? t(`„${trimmed}“ gibt es noch nicht: wird als SCIM-Gruppe angelegt, die SCIM-Clients (z. B. die Abrechnung) ebenso sehen.`, `“${trimmed}” does not exist yet: created as a SCIM group that SCIM clients (e.g. billing) see as well.`)
           : t(
@@ -227,15 +227,15 @@ export function DirectoryMembersDialog({ name, onClose }: { name: string; onClos
       ) : info.members.length === 0 ? (
         <p className="muted">{t("Noch keine Mitglieder.", "No members yet.")}</p>
       ) : (
-        <ul className="dir-group-list" aria-label={t("Mitglieder", "Members")}>
+        <ul className="dir-group-list [display:grid] gap-fixed-4 m-[0_0_theme(--spacing-fixed-10)] p-[0] [list-style:none]" aria-label={t("Mitglieder", "Members")}>
           {info.members.map((m) => (
-            <li key={m.userId} className="dir-group-item">
+            <li key={m.userId} className="dir-group-item flex items-center gap-fixed-10 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)]">
               <Avatar name={m.userName} userId={m.userId} />
-              <span className="dir-group-text">
+              <span className="dir-group-text [display:grid] flex-[1] gap-fixed-2 min-w-[0] wrap-anywhere">
                 <strong>{m.userName}</strong>
                 {m.email && <small className="muted">{m.email}</small>}
                 <Sources m={m} />
-                {fixedHint(m, t) && <small className="limit-source">{fixedHint(m, t)}</small>}
+                {fixedHint(m, t) && <small className="limit-source block text-secondary-text [font-size:var(--text-sm)]">{fixedHint(m, t)}</small>}
               </span>
               {m.removable && (
                 <button
@@ -253,22 +253,22 @@ export function DirectoryMembersDialog({ name, onClose }: { name: string; onClos
         </ul>
       )}
       <h3 className={monitoringSubhead}>{t("Person hinzufügen", "Add a person")}</h3>
-      <span className="admin-search dir-members-search">
+      <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground dir-members-search mb-fixed-8">
         <MagnifyingGlass size={16} aria-hidden />
         <input type="search" aria-label={t("Person suchen", "Search a person")} placeholder={t("Name oder E-Mail suchen …", "Search name or email …")} value={query} onChange={(e) => setQuery(e.target.value)} />
       </span>
       {needle && candidates.length === 0 && <p className="muted">{t("Niemand gefunden.", "Nobody found.")}</p>}
-      <ul className="merge-candidates">
+      <ul className="merge-candidates [display:grid] gap-fixed-4 m-[0] p-[0] [list-style:none]">
         {candidates.map((u) => (
           <li key={u.id}>
             <button
               type="button"
-              className="merge-candidate"
+              className="merge-candidate flex items-center gap-fixed-10 w-full p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] text-start"
               disabled={busy}
               onClick={() => void change({ action: "admin.directoryGroupAdd", userId: u.id, name: groupName }, t(`${u.name} ist jetzt in „${groupName}“.`, `${u.name} is now in “${groupName}”.`)).then(() => setQuery(""))}
             >
               <Avatar name={u.name} userId={u.id} />
-              <span className="merge-candidate-text">
+              <span className="merge-candidate-text [display:grid] flex-[1] min-w-[0]">
                 <strong>{u.name}</strong>
                 <small>{u.email}</small>
               </span>

@@ -165,18 +165,18 @@ test("date values reject impossible dates and times and resolve DST gaps and fol
     localValue("2026-09-23T00:15:00Z", "America/Los_Angeles").slice(0, 16),
     "2026-09-22T17:15",
   );
-  assert.match(formatDateValue("2026-09-23", "America/Los_Angeles"), /^23\./);
-  assert.match(
+  assert.equal(formatDateValue("2026-09-23", "America/Los_Angeles"), "2026-09-23");
+  assert.equal(
     formatDateValue("2026-09-23T00:15:00Z", "America/Los_Angeles"),
-    /22\..*17:15/,
+    "2026-09-22 17:15",
   );
-  assert.match(
+  assert.equal(
     formatDateValue("2026-10-25T02:30", "Europe/Berlin"),
-    /Zeitzone prüfen/,
+    "2026-10-25 02:30 (Zeitzone prüfen)",
   );
-  assert.match(
+  assert.equal(
     formatDateValue("2026-03-29T02:30", "Europe/Berlin"),
-    /Zeitzone prüfen/,
+    "2026-03-29 02:30 (Zeitzone prüfen)",
   );
 });
 test("hour grids reflect actual day lengths, half-hour DST and exclusive timed midnight ends", () => {
@@ -508,13 +508,10 @@ test("exported repeat rules clamp month ends like the app and skip in the expans
   );
 });
 
-test("calendar times follow the property's 12-hour format (#714)", () => {
-  const at = "2026-03-10T13:05:00Z";
-  assert.equal(calendarClock(at, "Europe/Berlin"), "14:05");
-  assert.equal(calendarClock(at, "Europe/Berlin", "24"), "14:05");
-  assert.equal(calendarClock(at, "Europe/Berlin", "12"), "2:05 PM");
-  assert.equal(calendarClock("2026-03-10T23:30:00Z", "Europe/Berlin", "12"), "12:30 AM");
-  assert.equal(calendarClock("2026-03-10T11:00:00Z", "UTC", "12"), "11:00 AM");
-  assert.equal(calendarClock("2026-03-10T12:00:00Z", "UTC", "12"), "12:00 PM");
+test("calendar times use the 24-hour clock in the calendar zone (#714)", () => {
+  assert.equal(calendarClock("2026-03-10T13:05:00Z", "Europe/Berlin"), "14:05");
+  assert.equal(calendarClock("2026-03-10T23:30:00Z", "Europe/Berlin"), "00:30");
+  assert.equal(calendarClock("2026-03-10T11:00:00Z", "UTC"), "11:00");
+  assert.equal(calendarClock("2026-03-10T12:00:00Z", "UTC"), "12:00");
   assert.equal(calendarClock("2026-03-10T08:07:00Z", "UTC"), "08:07");
 });

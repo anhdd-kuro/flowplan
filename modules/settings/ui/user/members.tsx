@@ -3,10 +3,9 @@
 // their role and badges (guest, SSO), the invitations still open, the
 // invitation links for several people (#320) and the invitation itself in
 // a sheet. Links and invitations may bring workspace groups (#861).
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDate, displayDateTime } from "@/modules/shared/display-date";
 import { useState } from "react";
 import { Copy, EnvelopeSimple, LinkSimple, Plus, UserPlus, X } from "@phosphor-icons/react";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { Bootstrap } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
@@ -45,15 +44,15 @@ function MemberItem({ member: m }: { member: Member }) {
       return true;
     });
   return (
-    <li className="ws-item ws-member">
+    <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-member">
       <Avatar name={m.name} userId={m.id} />
-      <div className="ws-item-text">
+      <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
         <strong>
           {m.name}
-          {m.id === boot.user.id && <span className="ws-you">{t("du", "you")}</span>}
+          {m.id === boot.user.id && <span className="ws-you p-[0_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:var(--hover)] text-secondary-text [font-size:var(--text-sm)] [font-weight:500]">{t("du", "you")}</span>}
         </strong>
-        <small className="ws-break">{m.email}</small>
-        <span className="ws-badges">
+        <small className="ws-break wrap-anywhere">{m.email}</small>
+        <span className="ws-badges flex flex-wrap items-center gap-fixed-6 mt-fixed-2">
           {(m.role === "owner" || !owner) && <StatusBadge tone={m.role === "owner" ? "info" : "off"}>{roleName(m.role)}</StatusBadge>}
           {!!m.guest && <StatusBadge tone="warn">{t("Gast", "Guest")}</StatusBadge>}
           {via && (
@@ -70,7 +69,7 @@ function MemberItem({ member: m }: { member: Member }) {
         </span>
       </div>
       {owner && (
-        <div className="ws-item-controls">
+        <div className="ws-item-controls min-w-[0]">
           <Select
             className="ws-role"
             aria-label={t(`Rolle für ${m.name}`, `Role for ${m.name}`)}
@@ -147,7 +146,7 @@ function GroupsLine({ groups }: { groups?: { id: string; name: string }[] }) {
   if (!groups?.length) return null;
   const names = groups.map((g) => g.name).join(", ");
   return (
-    <small className="ws-break" data-invite-groups>
+    <small className="ws-break wrap-anywhere" data-invite-groups>
       {groups.length === 1 ? t(`Gruppe: ${names}`, `Group: ${names}`) : t(`Gruppen: ${names}`, `Groups: ${names}`)}
     </small>
   );
@@ -162,11 +161,11 @@ function GroupPicker({ id, value, onChange, disabled, note }: { id: string; valu
   const groups = [...(settings?.groups || [])].sort((a, b) => a.name.localeCompare(b.name));
   if (!groups.length) return null;
   return (
-    <div className="ws-field" role="group" aria-labelledby={`${id}-label`}>
+    <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]" role="group" aria-labelledby={`${id}-label`}>
       <span className="ws-field-label" id={`${id}-label`}>
         {t("Gruppen", "Groups")}
       </span>
-      <div className="ws-checks ws-group-picker">
+      <div className="ws-checks [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-200),_1fr))] gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-16)] ws-group-picker max-h-fixed-220 overflow-y-auto">
         {groups.map((g) => (
           <label key={g.id} className="ws-check">
             <input
@@ -175,7 +174,7 @@ function GroupPicker({ id, value, onChange, disabled, note }: { id: string; valu
               disabled={disabled}
               onChange={(e) => onChange(e.target.checked ? [...value, g.id] : value.filter((v) => v !== g.id))}
             />
-            <span className="ws-break">{g.name}</span>
+            <span className="ws-break wrap-anywhere">{g.name}</span>
           </label>
         ))}
       </div>
@@ -189,20 +188,20 @@ function InviteItem({ invite: i }: { invite: Invite }) {
   const roleName = useRoleName();
   const { boot, act, onError } = useUserSettings();
   return (
-    <li className="ws-item ws-invite">
-      <span className="ws-item-icon" aria-hidden>
+    <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-invite">
+      <span className="ws-item-icon [display:grid] place-items-center rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" aria-hidden>
         <EnvelopeSimple size={18} />
       </span>
-      <div className="ws-item-text">
-        <strong className="ws-break">{i.email}</strong>
-        <span className="ws-badges">
+      <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
+        <strong className="ws-break wrap-anywhere">{i.email}</strong>
+        <span className="ws-badges flex flex-wrap items-center gap-fixed-6 mt-fixed-2">
           <StatusBadge tone="warn">{t("Ausstehend", "Pending")}</StatusBadge>
           <StatusBadge tone="off">{roleName(i.role)}</StatusBadge>
           {!!i.guest && <StatusBadge tone="off">{i.pages?.length ? t(`Gast für ${i.pages.join(", ")}`, `Guest for ${i.pages.join(", ")}`) : t("Gast", "Guest")}</StatusBadge>}
         </span>
         <small>
           {[
-            i.created_at ? t(`eingeladen am ${new Date(i.created_at).toLocaleDateString(LOCALE_TAG)}`, `invited on ${new Date(i.created_at).toLocaleDateString(LOCALE_TAG)}`) : null,
+            i.created_at ? t(`eingeladen am ${displayDate(new Date(i.created_at))}`, `invited on ${displayDate(new Date(i.created_at))}`) : null,
             i.inviter ? t(`von ${i.inviter}`, `by ${i.inviter}`) : null,
           ]
             .filter(Boolean)
@@ -210,7 +209,7 @@ function InviteItem({ invite: i }: { invite: Invite }) {
         </small>
         <GroupsLine groups={i.groups} />
       </div>
-      <div className="ws-item-controls">
+      <div className="ws-item-controls min-w-[0]">
         {boot.instance?.mail && (
           <button
             type="button"
@@ -272,15 +271,15 @@ function InviteLinkItem({ link: l }: { link: InviteLinkRow }) {
   const roleName = useRoleName();
   const { act } = useUserSettings();
   const copy = useCopyLink();
-  const until = new Date(l.expiresAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+  const until = displayDateTime(l.expiresAt);
   return (
-    <li className="ws-item ws-invite" data-invite-link={l.id}>
-      <span className="ws-item-icon" aria-hidden>
+    <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-invite" data-invite-link={l.id}>
+      <span className="ws-item-icon [display:grid] place-items-center rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" aria-hidden>
         <LinkSimple size={18} />
       </span>
-      <div className="ws-item-text">
+      <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
         <strong>{t("Einladungslink", "Invite link")}</strong>
-        <span className="ws-badges">
+        <span className="ws-badges flex flex-wrap items-center gap-fixed-6 mt-fixed-2">
           {l.usedUp ? <StatusBadge tone="warn">{t("Ausgeschöpft", "Used up")}</StatusBadge> : <StatusBadge tone="ok">{t("Aktiv", "Active")}</StatusBadge>}
           <StatusBadge tone="off">{roleName(l.role)}</StatusBadge>
           {l.guest && <StatusBadge tone="off">{t("Gast", "Guest")}</StatusBadge>}
@@ -296,7 +295,7 @@ function InviteLinkItem({ link: l }: { link: InviteLinkRow }) {
         </small>
         <GroupsLine groups={l.groups} />
       </div>
-      <div className="ws-item-controls">
+      <div className="ws-item-controls min-w-[0]">
         {l.url && (
           <button type="button" className="button" onClick={() => void copy(l.url!)}>
             <Copy aria-hidden />
@@ -332,8 +331,8 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal open sheet className="ws-sheet" title={t("Einladungslink erstellen", "Create invite link")} onClose={() => !busy && onClose()}>
       {created ? (
-        <div className="ws-form">
-          <div className="ws-field">
+        <div className="ws-form [display:grid] gap-fixed-14">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="invite-link-url">{t("Einladungslink", "Invite link")}</label>
             <input id="invite-link-url" readOnly value={created} onFocus={(e) => e.currentTarget.select()} />
             <small>{t("Wer den Link hat, kann beitreten, solange er gilt. Teile ihn nur mit Personen, die dazugehören sollen.", "Whoever has the link can join while it is valid. Share it only with people who should belong.")}</small>
@@ -350,7 +349,7 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form
-          className="ws-form"
+          className="ws-form [display:grid] gap-fixed-14"
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
@@ -366,7 +365,7 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
             }
           }}
         >
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="invite-link-role">{t("Rolle", "Role")}</label>
             <Select id="invite-link-role" value={role} onChange={(e) => setRole(e.target.value)} disabled={busy}>
               <option value="editor">{t("Bearbeiten", "Edit")}</option>
@@ -380,7 +379,7 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
               <small>{t("Gäste sehen nur Seiten, die mit ihnen geteilt sind.", "Guests see only pages shared with them.")}</small>
             </span>
           </label>
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="invite-link-expires">{t("Gültig für", "Valid for")}</label>
             <Select id="invite-link-expires" value={expires} onChange={(e) => setExpires(e.target.value)} disabled={busy}>
               <option value="24h">{t("24 Stunden", "24 hours")}</option>
@@ -388,7 +387,7 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
               <option value="30d">{t("30 Tage", "30 days")}</option>
             </Select>
           </div>
-          <div className="ws-field">
+          <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
             <label htmlFor="invite-link-max">{t("Höchstens so viele Beitritte", "At most this many joins")}</label>
             <input id="invite-link-max" type="number" inputMode="numeric" min={1} max={1000} placeholder={t("unbegrenzt", "unlimited")} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} disabled={busy} />
             <small>{t("Leer lassen für beliebig viele, bis der Link abläuft.", "Leave empty for any number until the link expires.")}</small>
@@ -400,7 +399,7 @@ function InviteLinkSheet({ onClose }: { onClose: () => void }) {
             disabled={busy}
             note={t("Wer über den Link beitritt, kommt zusätzlich in diese Gruppen. Später ändern geht nicht – zieh den Link dann zurück und erstelle einen neuen.", "Whoever joins through the link is also added to these groups. They cannot be changed later – revoke the link and create a new one instead.")}
           />
-          <p className="ws-note">
+          <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">
             {t(
               "Wer den Link öffnet, meldet sich an oder registriert sich – auch wenn die Registrierung sonst geschlossen ist – und tritt mit dieser Rolle bei. Du kannst den Link jederzeit zurückziehen.",
               "Whoever opens the link signs in or signs up – even if sign-ups are otherwise closed – and joins with this role. You can revoke the link at any time.",
@@ -432,7 +431,7 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
   return (
     <Modal open sheet className="ws-sheet" title={t("Mitglied einladen", "Invite member")} onClose={() => !busy && onClose()}>
       <form
-        className="ws-form"
+        className="ws-form [display:grid] gap-fixed-14"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -446,11 +445,11 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
           }
         }}
       >
-        <div className="ws-field">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="invite-email">{t("E-Mail-Adresse", "E-mail address")}</label>
           <input id="invite-email" required type="email" autoComplete="off" placeholder={t("name@unternehmen.de", "name@company.com")} value={email} onChange={(e) => setEmail(e.target.value)} disabled={busy} />
         </div>
-        <div className="ws-field">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="invite-role">{t("Rolle", "Role")}</label>
           <Select id="invite-role" value={role} onChange={(e) => setRole(e.target.value)} disabled={busy}>
             <option value="editor">{t("Bearbeiten", "Edit")}</option>
@@ -471,11 +470,11 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
           disabled={busy}
           note={t("Nimmt die Person die Einladung an, kommt sie zusätzlich in diese Gruppen.", "When the person takes the invitation, they are also added to these groups.")}
         />
-        <p className="ws-note">
+        <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">
           {boot.instance?.mail
             ? t(
-                "Die Person bekommt eine Einladung per E-Mail. Mit einem bestehenden Konto sieht sie den Arbeitsbereich beim nächsten Öffnen von Flowplan, sonst nach der Registrierung mit dieser Adresse – auch wenn die Registrierung sonst geschlossen ist.",
-                "The person gets an invitation by e-mail. With an existing account they see the workspace the next time they open Flowplan, otherwise after signing up with this address – even if sign-ups are otherwise closed.",
+                "Die Person bekommt eine Einladung per E-Mail. Mit einem bestehenden Konto sieht sie den Arbeitsbereich beim nächsten Öffnen von K-Note, sonst nach der Registrierung mit dieser Adresse – auch wenn die Registrierung sonst geschlossen ist.",
+                "The person gets an invitation by e-mail. With an existing account they see the workspace the next time they open K-Note, otherwise after signing up with this address – even if sign-ups are otherwise closed.",
               )
             : t(
                 "Auf dieser Instanz werden keine E-Mails verschickt: Kopiere danach unter „Ausstehende Einladungen“ den Link und schick ihn der Person. Wer ihn angemeldet öffnet (oder sich darüber registriert), nimmt die Einladung an.",
@@ -525,7 +524,7 @@ export default function MembersSection() {
         }
         actions={owner ? inviteButton : undefined}
       >
-        <ul className="ws-list" aria-label={t("Mitglieder", "Members")}>
+        <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Mitglieder", "Members")}>
           {members.map((m) => (
             <MemberItem key={m.id} member={m} />
           ))}
@@ -534,7 +533,7 @@ export default function MembersSection() {
       {owner && (
         <SettingGroup id="invitations" title={t(`Ausstehende Einladungen · ${invites.length}`, `Pending invitations · ${invites.length}`)} description={t("Eingeladen, aber noch nicht angenommen.", "Invited, but not accepted yet.")}>
           {invites.length ? (
-            <ul className="ws-list" aria-label={t("Ausstehende Einladungen", "Pending invitations")}>
+            <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Ausstehende Einladungen", "Pending invitations")}>
               {invites.map((i) => (
                 <InviteItem key={i.id} invite={i} />
               ))}
@@ -567,7 +566,7 @@ export default function MembersSection() {
           }
         >
           {links.length ? (
-            <ul className="ws-list" aria-label={t("Einladungslinks", "Invite links")}>
+            <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Einladungslinks", "Invite links")}>
               {links.map((l) => (
                 <InviteLinkItem key={l.id} link={l} />
               ))}

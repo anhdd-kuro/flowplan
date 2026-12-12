@@ -144,7 +144,7 @@ async function MonthNav({
 }) {
   const t = await serverT();
   return (
-    <nav className="public-month" aria-label={t("Zeitraum", "Period")}>
+    <nav className="public-month flex items-center gap-fixed-12" aria-label={t("Zeitraum", "Period")}>
       <a href={link(shiftMonth(month, -1))} aria-label={t("Vorheriger Monat", "Previous month")}>
         ←
       </a>
@@ -261,18 +261,18 @@ export async function PublicChecklist({
     .filter((f): f is Field => !!f && f.id !== fields[0]?.id && publicIds.has(f.id));
   const untitled = t("Ohne Titel", "Untitled");
   const item = (row: Row, ticked: boolean) => (
-    <li key={row.id} className={`checklist-item${ticked ? " checklist-item-done" : ""}`}>
-      <span className="checklist-check">
+    <li key={row.id} className={`checklist-item flex items-center gap-fixed-2 min-h-fixed-48 [border-bottom:theme(--spacing-fixed-1)_solid_color-mix(in_srgb,_var(--border)_60%,_transparent)]${ticked ? " checklist-item-done" : ""}`}>
+      <span className="checklist-check inline-flex flex-[none] items-center justify-center w-fixed-48 h-fixed-48">
         <input type="checkbox" checked={ticked} disabled readOnly aria-label={ticked ? t("Erledigt", "Completed") : t("Offen", "Open")} />
       </span>
-      <a className="checklist-title" href={recordLink(row)}>
-        <span className="checklist-title-text">{title(row, fields, untitled)}</span>
+      <a className="checklist-title flex justify-center min-w-[0] min-h-fixed-48 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-start" href={recordLink(row)}>
+        <span className="checklist-title-text wrap-anywhere">{title(row, fields, untitled)}</span>
         {meta.some((f) => cellText(row.cells[f.id])) && (
-          <span className="checklist-meta">
+          <span className="checklist-meta flex flex-wrap gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-10)] text-muted-foreground [font-size:var(--text-sm)]">
             {meta
               .filter((f) => cellText(row.cells[f.id]))
               .map((f) => (
-                <span key={f.id} className="checklist-meta-value" title={f.name}>
+                <span key={f.id} className="checklist-meta-value inline-flex max-w-full overflow-hidden whitespace-nowrap text-ellipsis" title={f.name}>
                   {value(f, row)}
                 </span>
               ))}
@@ -283,11 +283,11 @@ export async function PublicChecklist({
   );
   const doneList = (list: Row[]) =>
     list.length > 0 && (
-      <details className="checklist-done">
-        <summary className="checklist-done-toggle">
+      <details className="checklist-done mt-fixed-2">
+        <summary className="checklist-done-toggle items-center gap-fixed-6 min-h-fixed-40 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)]">
           {t("Erledigt", "Completed")} ({list.length})
         </summary>
-        <ul className="checklist-items">{list.map((r) => item(r, true))}</ul>
+        <ul className="checklist-items m-[0] p-[0] [list-style:none]">{list.map((r) => item(r, true))}</ul>
       </details>
     );
   return (
@@ -296,8 +296,8 @@ export async function PublicChecklist({
         .filter((section) => section.open.length + section.done.length > 0)
         .map((section) => (
           <div key={section.key} className="checklist-group">
-            {grouped && <h2 className="checklist-group-header public-checklist-group">{section.label}</h2>}
-            {section.open.length > 0 && <ul className="checklist-items">{section.open.map((r) => item(r, false))}</ul>}
+            {grouped && <h2 className="checklist-group-header public-checklist-group p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-6)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-weight:600]">{section.label}</h2>}
+            {section.open.length > 0 && <ul className="checklist-items m-[0] p-[0] [list-style:none]">{section.open.map((r) => item(r, false))}</ul>}
             {doneList(section.done)}
           </div>
         ))}
@@ -376,13 +376,13 @@ export async function PublicChart({
     return (
       <section className="public-chart" aria-label={t(`Sankey-Diagramm: ${measure}`, `Sankey diagram: ${measure}`)}>
         {/* At least 520 px wide: it scrolls sideways in its own box, not the page (#685). */}
-        <div className="public-chart-scroll">
+        <div className="public-chart-scroll max-w-full overflow-x-auto">
           <div
-            className="chart-flow"
+            className="chart-flow min-w-fixed-520 p-[theme(--spacing-fixed-4)_0]"
             dangerouslySetInnerHTML={{ __html: flowSvg(graph, { unit: chartFlowUnit(config), locale: tag, palette: colors, t, label: measure }) }}
           />
         </div>
-        <table className="data-table public-chart-table">
+        <table className="data-table border-collapse text-left public-chart-table">
           <caption className="muted">{measure}</caption>
           <thead>
             <tr>
@@ -420,15 +420,15 @@ export async function PublicChart({
     <section className="public-chart" aria-label={t(`Diagramm: ${measure}`, `Chart: ${measure}`)}>
       {donut ? (
         <div
-          className="public-donut"
+          className="public-donut w-fixed-180 [aspect-ratio:1] rounded-[50%] m-[0_auto_theme(--spacing-fixed-16)] [mask:radial-gradient(circle,_transparent_42%,_#000_43%)]"
           style={{ background: donut }}
           role="img"
           aria-label={measure}
         />
       ) : (
-        <div className="public-bars" role="img" aria-label={measure}>
+        <div className="public-bars [display:grid] gap-fixed-6 mb-fixed-16" role="img" aria-label={measure}>
           {series.length > 0 && (
-            <p className="public-chart-legend">
+            <p className="public-chart-legend flex flex-wrap gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] m-[0_0_theme(--spacing-fixed-10)] [font-size:var(--text-md)] text-secondary-text">
               {series.map((sr: { key: string; label: string }, i: number) => (
                 <span key={sr.key}>
                   <i style={{ background: colors[i % colors.length] }} />
@@ -438,15 +438,15 @@ export async function PublicChart({
             </p>
           )}
           {series.length > 0 && points.map((p) => (
-            <div key={p.key} className="public-bar-row">
+            <div key={p.key} className="public-bar-row [display:grid] grid-cols-[minmax(theme(--spacing-fixed-80),_theme(--spacing-fixed-180))_1fr_auto] gap-fixed-10 items-center [font-size:var(--text-md)]">
               <span className="public-bar-label">{p.label}</span>
-              <span className="public-bar-stack">
+              <span className="public-bar-stack [display:grid] gap-fixed-3">
                 {series.map((sr: { key: string; label: string }, i: number) => {
                   const v = values.get(p.key)?.get(sr.key)?.value ?? null;
                   return (
-                    <span key={sr.key} className="public-bar-track" title={`${sr.label}: ${format(v)}`}>
+                    <span key={sr.key} className="public-bar-track h-fixed-16 [background:var(--surface)] rounded-[theme(--spacing-fixed-4)] overflow-hidden" title={`${sr.label}: ${format(v)}`}>
                       <span
-                        className="public-bar"
+                        className="public-bar block h-full"
                         style={{
                           width: `${seriesMax ? (Math.abs(v || 0) / seriesMax) * 100 : 0}%`,
                           background: colors[i % colors.length],
@@ -459,11 +459,11 @@ export async function PublicChart({
             </div>
           ))}
           {!series.length && points.map((p, i) => (
-            <div key={p.key} className="public-bar-row">
+            <div key={p.key} className="public-bar-row [display:grid] grid-cols-[minmax(theme(--spacing-fixed-80),_theme(--spacing-fixed-180))_1fr_auto] gap-fixed-10 items-center [font-size:var(--text-md)]">
               <span className="public-bar-label">{p.label}</span>
-              <span className="public-bar-track">
+              <span className="public-bar-track h-fixed-16 [background:var(--surface)] rounded-[theme(--spacing-fixed-4)] overflow-hidden">
                 <span
-                  className="public-bar"
+                  className="public-bar block h-full"
                   style={{
                     width: `${max ? (Math.abs(p.value || 0) / max) * 100 : 0}%`,
                     background:
@@ -478,7 +478,7 @@ export async function PublicChart({
           ))}
         </div>
       )}
-      <table className="data-table public-chart-table">
+      <table className="data-table border-collapse text-left public-chart-table">
         <caption className="muted">{measure}</caption>
         <thead>
           <tr>
@@ -496,7 +496,7 @@ export async function PublicChart({
               <td>
                 {donut && (
                   <span
-                    className="public-legend"
+                    className="public-legend inline-block w-fixed-10 h-fixed-10 rounded-[theme(--spacing-fixed-2)] mr-fixed-6"
                     style={{ background: colors[i % colors.length] }}
                   />
                 )}

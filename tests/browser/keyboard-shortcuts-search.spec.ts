@@ -5,12 +5,16 @@ import { expect, test, type Page } from "@playwright/test";
 // rounded – the list scrolls inside it, not the dialog itself (#205).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-async function openShortcuts(page: Page) {
+async function signIn(page: Page) {
   await page.request.post("/api/auth/demo", { headers: { origin } });
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
+}
+
+async function openShortcuts(page: Page) {
   await page.goto(`${origin}/#home`);
   await expect(page.locator("aside.sidebar")).toBeVisible();
-  await page.locator("body").click({ position: { x: 5, y: 5 } }).catch(() => {});
+  // The server renders the sidebar before the browser installs the key handlers.
+  await expect(page.locator("html")).toHaveAttribute("data-keyboard-hints", "on", { timeout: 20_000 });
   await page.keyboard.press("ControlOrMeta+/");
   const dialog = page.getByRole("dialog", { name: "Tastenkürzel" });
   await expect(dialog).toBeVisible();
@@ -19,6 +23,7 @@ async function openShortcuts(page: Page) {
 
 test("the search field filters the shortcuts by name and keys; Escape clears it first", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop layout.");
+  await signIn(page);
   const dialog = await openShortcuts(page);
   const search = dialog.getByRole("searchbox", { name: "Tastenkürzel durchsuchen" });
   await expect(search).toBeFocused();
@@ -55,9 +60,14 @@ test("the search field filters the shortcuts by name and keys; Escape clears it 
 
 test("own combinations are found by their keys", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop layout.");
-  await page.request.post("/api/auth/demo", { headers: { origin } });
-  await page.request.post("/api/command", { headers: { origin }, data: { action: "shortcuts.save", bindings: { theme: ["Mod+Alt+J"] } } });
+  await signIn(page);
+  const previous = (await (await page.request.get("/api/bootstrap")).json()).shortcuts.theme ?? null;
+  const setTheme = async (theme: string[] | null) => {
+    const response = await page.request.post("/api/command", { headers: { origin }, data: { action: "shortcuts.save", set: { theme } } });
+    expect(response.ok(), await response.text()).toBe(true);
+  };
   try {
+    await setTheme(["Mod+Alt+J"]);
     const dialog = await openShortcuts(page);
     const search = dialog.getByRole("searchbox", { name: "Tastenkürzel durchsuchen" });
     await search.fill("ctrl alt j");
@@ -67,13 +77,14 @@ test("own combinations are found by their keys", async ({ page }, info) => {
     await search.fill("eigene");
     await expect(rows).toHaveCount(1);
   } finally {
-    await page.request.post("/api/command", { headers: { origin }, data: { action: "shortcuts.save", bindings: {} } });
+    await setTheme(previous);
   }
 });
 
 test("the dialog itself does not scroll: its list does, inside the rounded box", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Desktop layout.");
   await page.setViewportSize({ width: 1000, height: 600 });
+  await signIn(page);
   const dialog = await openShortcuts(page);
   const boxes = await dialog.evaluate((el) => {
     const body = el.querySelector(".shortcuts-body") as HTMLElement;

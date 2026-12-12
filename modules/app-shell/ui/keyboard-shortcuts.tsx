@@ -350,7 +350,7 @@ function Keys({ keys }: { keys: string[] }) {
     <>
       {keys.map((key, i) => (
         <span key={`${key}-${i}`}>
-          {i > 0 && <span className="shortcut-or">{t("oder", "or")}</span>}
+          {i > 0 && <span className="shortcut-or [font-size:var(--text-sm)] text-muted-foreground">{t("oder", "or")}</span>}
           <kbd>{key}</kbd>
         </span>
       ))}
@@ -566,13 +566,13 @@ export function KeyboardShortcuts({
           spellCheck={false}
         />
       </div>
-      <div className="shortcuts-body">
+      <div className="shortcuts-body relative flex-[1_1_auto] min-h-[0] overflow-x-hidden overflow-y-auto overscroll-contain p-[theme(--spacing-fixed-4)_var(--shortcuts-pad)_var(--shortcuts-pad)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
       {nothing && (
-        <p className="muted shortcut-empty" role="status">
+        <p className="muted shortcut-empty text-center" role="status">
           {t("Keine Tastenkürzel gefunden", "No keyboard shortcuts found")}
         </p>
       )}
-      <div className="shortcut-groups">
+      <div className="shortcut-groups [display:grid] gap-fixed-18 mt-fixed-4">
         {(actions.length > 0 || !searching) && (
         <section className="shortcut-group shortcut-group-editable" aria-label={t("Überall", "Everywhere")}>
           <h3>{t("Überall", "Everywhere")}</h3>
@@ -587,14 +587,14 @@ export function KeyboardShortcuts({
               const own = overrides[action] !== undefined;
               const isRecording = recording === action;
               return (
-                <div key={action} className={`shortcut-row${isRecording ? " recording" : ""}${own ? " custom" : ""}`} data-action={action}>
+                <div key={action} className={`shortcut-row items-center justify-between [font-size:var(--text-md)]${isRecording ? " recording" : ""}${own ? " custom" : ""}`} data-action={action}>
                   <dt>
                     {actionLabel(action, t)}
-                    {own && <span className="shortcut-custom">{t("eigene", "custom")}</span>}
+                    {own && <span className="shortcut-custom [background:var(--blue-light)] text-accent-strong">{t("eigene", "custom")}</span>}
                   </dt>
                   <dd>
                     {isRecording ? (
-                      <span className="shortcut-recording" role="status">
+                      <span className="shortcut-recording text-accent-strong [font-weight:600]" role="status">
                         {isDigitAction(action)
                           ? refused
                             ? refusedText
@@ -682,7 +682,7 @@ export function KeyboardShortcuts({
                     {conflicts.length > 0 && !isRecording && (
                       <span className="shortcut-conflicts">
                         {conflicts.map((c, i) => (
-                          <span key={i} className="shortcut-conflict">
+                          <span key={i} className="shortcut-conflict inline-flex items-center gap-fixed-4">
                             <Warning size={13} aria-hidden="true" />
                             {shown(action, c.combo)}: {conflictText(c, t)}
                           </span>
@@ -711,11 +711,11 @@ export function KeyboardShortcuts({
         {groups.map((group) => (
           <section key={group.title} className="shortcut-group" aria-label={group.title}>
             <h3>
-              {group.title} <span className="shortcut-fixed">{t("fest", "fixed")}</span>
+              {group.title} <span className="shortcut-fixed [background:var(--hover)] text-muted-foreground">{t("fest", "fixed")}</span>
             </h3>
             <dl>
               {group.items.map((item) => (
-                <div key={item.label} className="shortcut-row">
+                <div key={item.label} className="shortcut-row items-center justify-between [font-size:var(--text-md)]">
                   <dt>{item.label}</dt>
                   <dd>
                     <Keys keys={item.keys} />

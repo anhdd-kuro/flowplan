@@ -13,12 +13,8 @@
 }
 .contact-initials {
   display: grid;
-  place-items: center;
-  font-weight: 600;
-  letter-spacing: 0.02em;
   color: hsl(var(--contact-hue, 210) 55% 30%);
   background: hsl(var(--contact-hue, 210) 70% 90%);
-  user-select: none;
 }
 [data-theme="dark"] .contact-initials {
   color: hsl(var(--contact-hue, 210) 70% 85%);
@@ -28,10 +24,10 @@
   display: inline-flex;
   align-items: center;
   padding: 1px 7px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--blue-light);
   color: var(--accent-strong);
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.6;
   white-space: nowrap;
@@ -45,11 +41,6 @@
 .link-preview.contact-preview {
   pointer-events: auto;
   gap: 6px;
-}
-.contact-preview-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 .contact-preview-head > span {
   display: grid;
@@ -67,8 +58,4 @@
 }
 .contact-preview .ldap-marker {
   justify-self: start;
-}
-.contact-preview-open {
-  margin-top: 2px;
-  font-weight: 600;
 }

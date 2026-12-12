@@ -24,7 +24,7 @@ export type PickerItem = {
 
 // The picker below its field (in a rule it stays in the flow: className).
 const PICKER = cn("absolute inset-x-0 top-full z-20 mt-1 flex flex-col gap-1.5 rounded-md border border-border bg-background p-2 shadow-raised");
-const OPTION = cn("flex cursor-pointer items-baseline gap-2 rounded-[0.375rem] py-1.25 pr-2 pl-2.5 text-md");
+const OPTION = cn("flex cursor-pointer items-baseline gap-2 rounded-control py-1.25 pr-2 pl-2.5 text-md");
 
 export function PickerList({
   items,
@@ -81,7 +81,7 @@ export function PickerList({
         value={query}
         onChange={(e) => onQuery(e.target.value)}
         onKeyDown={key}
-        className="rounded-[0.4375rem] border border-border bg-background px-2.25 py-1.5"
+        className="rounded-control border border-border bg-background px-2.25 py-1.5"
       />
       <ul id={list} role="listbox" aria-label={t("Platzhalter", "Placeholders")} className="m-0 max-h-65 list-none overflow-y-auto p-0">
         {items.map((item, i) => {

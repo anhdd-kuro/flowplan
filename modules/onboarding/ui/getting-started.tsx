@@ -52,7 +52,7 @@ export default function GettingStarted({
     app: { label: t("Die App installieren", "Install the app"), action: t("Apps und Geräte öffnen", "Open apps and devices") },
     search: { label: t("Suche und Befehle ausprobieren", "Try search and commands") + (searchKey ? ` (${searchKey})` : ""), action: t("Suche öffnen", "Open search") },
     import: { label: t("Inhalte importieren", "Import content"), action: t("Import öffnen", "Open import") },
-    shortcuts: { label: t("Lerne Flowplans Tastenkürzel", "Learn Flowplan's keyboard shortcuts"), action: t("Lernkarten anlegen", "Create the flashcards") },
+    shortcuts: { label: t("Lerne K-Notes Tastenkürzel", "Learn K-Note's keyboard shortcuts"), action: t("Lernkarten anlegen", "Create the flashcards") },
   };
   const total = state.items.length;
   const all = total > 0 && state.doneCount === total;
@@ -70,11 +70,11 @@ export default function GettingStarted({
   };
   return (
     <section className="getting-started" aria-labelledby="getting-started-title">
-      <div className="getting-started-head">
-        <button type="button" className="getting-started-toggle" aria-expanded={open} aria-controls="getting-started-list" onClick={() => fold(!open)}>
+      <div className="getting-started-head flex items-center gap-fixed-4">
+        <button type="button" className="getting-started-toggle flex flex-[1] items-center gap-fixed-6 min-w-[0] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)] text-left" aria-expanded={open} aria-controls="getting-started-list" onClick={() => fold(!open)}>
           <CaretDown size={13} aria-hidden data-open={open || undefined} />
           <span id="getting-started-title">{t("Erste Schritte", "Getting started")}</span>
-          <span className="getting-started-count">{t(`${state.doneCount} von ${total}`, `${state.doneCount} of ${total}`)}</span>
+          <span className="getting-started-count ml-auto text-secondary-text [font-weight:500] whitespace-nowrap">{t(`${state.doneCount} von ${total}`, `${state.doneCount} of ${total}`)}</span>
         </button>
         <button
           type="button"
@@ -87,11 +87,11 @@ export default function GettingStarted({
           <X size={14} />
         </button>
       </div>
-      <progress className="getting-started-progress" max={total || 1} value={state.doneCount} aria-hidden />
+      <progress className="getting-started-progress block w-full h-fixed-4 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-6)] appearance-none" max={total || 1} value={state.doneCount} aria-hidden />
       {open && (
         <div id="getting-started-list">
           {all && (
-            <p className="getting-started-all">
+            <p className="getting-started-all flex gap-fixed-6 items-center m-[0_0_theme(--spacing-fixed-6)] text-primary [font-weight:600]">
               <Confetti size={16} aria-hidden /> {t("Geschafft – du kennst dich aus!", "Done – you know your way around!")}
             </p>
           )}
@@ -125,7 +125,7 @@ export default function GettingStarted({
             ))}
           </ul>
           {sample && (
-            <p className="getting-started-sample">
+            <p className="getting-started-sample m-[theme(--spacing-fixed-6)_0_0]">
               <button
                 type="button"
                 className="text-button"

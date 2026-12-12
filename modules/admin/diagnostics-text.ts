@@ -67,7 +67,7 @@ export function backendSummary(d: Omit<BackendDiagnostics, "text" | "scope">) {
     d.storage === "s3" ? "S3 storage" : d.storage === "local" ? "local disk" : "",
     d.mode === "cluster" ? "cluster" : d.mode === "single" ? "single instance" : "",
   ].filter(Boolean);
-  return `Flowplan ${d.version || "(version unknown)"}${details.length ? ` (${details.join(", ")})` : ""}`;
+  return `K-Note ${d.version || "(version unknown)"}${details.length ? ` (${details.join(", ")})` : ""}`;
 }
 
 // No "Backend: " label in front: iOS takes text that starts with "word:" for
@@ -156,7 +156,7 @@ export function clientDiagnostics(hints: ClientHints): ClientDiagnostics {
   const desktopVersion = versionOf(/\bFlowplanDesktop\/([\w.+-]{1,20})/.exec(ua)?.[1]) || versionOf(hints.desktop?.version);
   const inMobileApp = !!bridge || /\bFlowplanMobile\//.test(ua);
   const inDesktopApp = !inMobileApp && (!!hints.desktop || /\bFlowplanDesktop\//.test(ua));
-  const app = inMobileApp ? `Flowplan app ${mobileVersion}`.trim() : inDesktopApp ? `Flowplan desktop ${desktopVersion}`.trim() : "";
+  const app = inMobileApp ? `K-Note app ${mobileVersion}`.trim() : inDesktopApp ? `K-Note desktop ${desktopVersion}`.trim() : "";
   const device = os === "ios" ? (/\biPod\b/.test(ua) ? "iPod" : "iPhone") : os === "ipados" ? "iPad" : os === "android" ? androidModel(ua) : "";
   const version = osVersion(os, ua);
   return {

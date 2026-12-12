@@ -139,7 +139,7 @@ export default function TagsSection() {
           </form>
         )}
         {tags.length ? (
-          <ul className="ws-list tag-settings-list" aria-label={t("Tags", "Tags")}>
+          <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none] tag-settings-list" aria-label={t("Tags", "Tags")}>
             {tags.map((tag, i) => (
               <TagRow
                 key={tag.id}
@@ -180,16 +180,16 @@ export default function TagsSection() {
         }
       >
         {properties.length ? (
-          <ul className="ws-list" aria-label={t("Seiteneigenschaften", "Page properties")}>
+          <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Seiteneigenschaften", "Page properties")}>
             {properties.map((def, i) => {
               const TypeIcon = TYPE_ICONS[def.type];
               return (
-                <li className="ws-item ws-item-inline" key={def.id}>
-                  <span className="ws-item-icon" aria-hidden>
+                <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-item-inline" key={def.id}>
+                  <span className="ws-item-icon [display:grid] place-items-center rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" aria-hidden>
                     <TypeIcon size={18} />
                   </span>
-                  <div className="ws-item-text">
-                    <strong className="ws-break">
+                  <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
+                    <strong className="ws-break wrap-anywhere">
                       {def.name} <ScopeBadge spaceId={def.spaceId} spaces={spaces} />
                     </strong>
                     <span className="muted">
@@ -198,8 +198,8 @@ export default function TagsSection() {
                     </span>
                   </div>
                   {mayManage(def) && (
-                    <div className="ws-item-controls">
-                      <span className="ws-order-buttons">
+                    <div className="ws-item-controls min-w-[0]">
+                      <span className="ws-order-buttons inline-flex gap-[var(--action-gap)]">
                         <button type="button" className="icon-button" aria-label={t(`${def.name} nach oben`, `Move ${def.name} up`)} disabled={busy || i === 0} onClick={() => move(properties, i, -1, "property.reorder")}>
                           <ArrowUp size={16} />
                         </button>
@@ -323,7 +323,7 @@ function ScopeDialog({
   return (
     <Modal open sheet onClose={() => !busy && onClose()} title={t(`Geltungsbereich von „${item.name}“`, `Scope of “${item.name}”`)}>
       <form
-        className="scope-dialog"
+        className="scope-dialog [display:grid] gap-fixed-12"
         onSubmit={async (e) => {
           e.preventDefault();
           const result = await run({
@@ -435,14 +435,14 @@ function TagRow({
   const pages = count === 1 ? t("1 Seite", "1 page") : t(`${count} Seiten`, `${count} pages`);
   if (!manage)
     return (
-      <li className="ws-item ws-item-inline">
+      <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-item-inline">
         <TagChip tag={tag} onOpen={() => (location.hash = `tags/${tag.id}`)} />
         <ScopeBadge spaceId={tag.spaceId} spaces={spaces} />
         <span className="muted">{pages}</span>
       </li>
     );
   return (
-    <li className="ws-item ws-item-inline tag-settings-row">
+    <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-item-inline tag-settings-row">
       <TagChip tag={{ name: name || tag.name, color: tag.color, icon: tag.icon }} />
       <ScopeBadge spaceId={tag.spaceId} spaces={spaces} />
       <input
@@ -478,8 +478,8 @@ function TagRow({
       <a className="text-button tag-settings-count" href={`#tags/${tag.id}`}>
         {pages}
       </a>
-      <div className="ws-item-controls">
-        <span className="ws-order-buttons">
+      <div className="ws-item-controls min-w-[0]">
+        <span className="ws-order-buttons inline-flex gap-[var(--action-gap)]">
           <button type="button" className="icon-button" aria-label={t(`${tag.name} nach oben`, `Move ${tag.name} up`)} disabled={busy || first} onClick={() => onMove(-1)}>
             <ArrowUp size={16} />
           </button>

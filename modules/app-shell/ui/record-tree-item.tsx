@@ -7,7 +7,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { CaretRight, Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Collapse } from "@/modules/ui/ui/motion";
-import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
+import { PageIcon, SIDEBAR_LIST_ICON } from "@/modules/ui/ui/ui";
 import type { TreeKeyItem } from "@/modules/journal/ui/journal-nav";
 
 export function RecordTreeItem({
@@ -69,10 +69,11 @@ export function RecordTreeItem({
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        style={{ paddingLeft: 12 + level * 14 }}
+        style={{ "--sidebar-tree-level": level } as React.CSSProperties}
       >
         <button
           className="tree-toggle"
+          aria-expanded={open}
           tabIndex={-1}
           aria-label={open ? t("Unterseiten schließen", "Collapse sub-pages") : t("Unterseiten öffnen", "Expand sub-pages")}
           onClick={() => onToggle(!open)}
@@ -81,7 +82,7 @@ export function RecordTreeItem({
         </button>
         {/* A real link: ⌘/Ctrl or the middle button open a new tab. */}
         <a className="page-nav-title" tabIndex={-1} href={href} onClick={onOpen}>
-          <PageIcon name={icon || "file"} size={17} emojiSize={SIDEBAR_EMOJI} />
+          <PageIcon name={icon || "file"} size={SIDEBAR_LIST_ICON} />
           <span className="page-nav-label">{label || t("Ohne Titel", "Untitled")}</span>
         </a>
         {onAdd && (

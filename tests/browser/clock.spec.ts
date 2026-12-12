@@ -1,12 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "Uhrzeit" (#986, modules/ui/clock.ts): Settings → Darstellung & Sprache offers
-// Automatisch / 24 Stunden / 12 Stunden for every time of day – the report
-// was "An diesem Tag erledigt" in the journal showing AM/PM on a phone set
-// to 24 hours. Automatic follows the device's clock the iPhone, iPad and
-// Android app hands the page (window.FlowplanApp.hours24, the event
-// "flowplan:clock" when it changes). A test server may sign every test in
-// as the same person, so the test puts the default back.
+// Legacy clients may still send clock preferences. All visible journal
+// times stay in HH:mm, even after reloading or a device clock change.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const localDay = () => {
   const d = new Date();
@@ -19,11 +14,10 @@ async function command(page: Page, data: Record<string, unknown>) {
 }
 async function open(page: Page, hash: string) {
   await page.goto(`/#${hash}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
 }
 const H24 = /^\d{2}:\d{2}$/;
-const H12 = /^\d{1,2}:\d{2}\s?(AM|PM)$/i;
 
 test.afterEach(async ({ page }) => {
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.clock", clock: "auto" } });
@@ -52,7 +46,7 @@ async function dayWithCompleted(page: Page, stamp: string) {
 }
 const completedTime = (page: Page, stamp: string) => page.locator(".journal-completed li", { hasText: `Erledigt ${stamp}` }).locator("time");
 
-test("the setting changes the times in the journal's completed list, and is saved for the person", async ({ page }, info) => {
+test("the journal uses 24 hours without offering an ineffective 12-hour choice", async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -66,22 +60,16 @@ test("the setting changes the times in the journal's completed list, and is save
   await open(page, `page=${dayId}`);
   await expect(completedTime(page, stamp)).toHaveText(H24, { timeout: 30_000 });
 
-  // 12 hours in the settings: the example follows at once, the choice is saved.
   await open(page, "settings/appearance");
-  const group = page.getByRole("radiogroup", { name: "Uhrzeit" });
-  await expect(group).toBeVisible({ timeout: 30_000 });
-  const example = page.locator(".clock-example");
-  await expect(example).toHaveText("21:05");
-  await group.locator("label", { hasText: "12 Stunden" }).click();
-  await expect(group.getByRole("radio", { name: "12 Stunden" })).toBeChecked();
-  await expect(example).toHaveText(H12);
+  await expect(page.locator(".clock-example")).toHaveText("YYYY-MM-DD HH:mm", { timeout: 30_000 });
+  await expect(page.locator('input[name="clock"]')).toHaveCount(0);
+  await command(page, { action: "profile.clock", clock: "12" });
   await expect.poll(async () => (await (await page.request.get("/api/bootstrap")).json()).clock).toBe("12");
 
-  // The journal day now reads 12 hours – after a reload too.
   await open(page, `page=${dayId}`);
-  await expect(completedTime(page, stamp)).toHaveText(H12, { timeout: 30_000 });
+  await expect(completedTime(page, stamp)).toHaveText(H24, { timeout: 30_000 });
   await page.reload();
-  await expect(completedTime(page, stamp)).toHaveText(H12, { timeout: 30_000 });
+  await expect(completedTime(page, stamp)).toHaveText(H24, { timeout: 30_000 });
 
   // 24 hours again.
   await command(page, { action: "profile.clock", clock: "24" });
@@ -90,7 +78,7 @@ test("the setting changes the times in the journal's completed list, and is save
   expect(errors).toEqual([]);
 });
 
-test("automatic follows the clock the app reports, also when it changes", async ({ page }, info) => {
+test("device clock changes leave journal times in 24-hour format", async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -116,13 +104,13 @@ test("automatic follows the clock the app reports, also when it changes", async 
   // the day changes only the hash and keeps the page that has no app.
   await page.goto("about:blank");
   await open(page, `page=${dayId}`);
-  await expect(completedTime(page, stamp)).toHaveText(H12, { timeout: 30_000 });
+  await expect(completedTime(page, stamp)).toHaveText(H24, { timeout: 30_000 });
   // Back in the foreground with the phone switched to 24 hours.
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("flowplan:clock", { detail: true })));
   await expect(completedTime(page, stamp)).toHaveText(H24);
-  // An explicit choice wins over the device.
+  // Legacy profiles also display 24 hours.
   await command(page, { action: "profile.clock", clock: "12" });
   await page.reload();
-  await expect(completedTime(page, stamp)).toHaveText(H12, { timeout: 30_000 });
+  await expect(completedTime(page, stamp)).toHaveText(H24, { timeout: 30_000 });
   expect(errors).toEqual([]);
 });

@@ -1,4 +1,4 @@
-# Flowplan – Designsystem „Papier und Tinte“
+# K-Note – Designsystem „Papier und Tinte“
 
 Verbindliche Gestaltungsregeln für Flowplan. Produktkontext steht in
 [PRODUCT.md](PRODUCT.md). Die Tokens leben in `app/globals.css` (`:root` und
@@ -8,30 +8,28 @@ sie nimmt.
 ## Idee
 
 Flowplan ist ein Werkzeug, in dem man stundenlang arbeitet. Die Oberfläche
-ist deshalb **warmes Papier mit dunkler Tinte**: ruhige, leicht gelbliche
-Neutraltöne statt kaltem Weiß und Grau, ein einziger kräftiger
-**Ultramarin**-Akzent für Handlungen und Auswahl, und ein kleiner
-**Signalton** (Orange) für seltene, persönliche Momente. Ausdruck entsteht an
-den Eingängen (Anmeldung, Startseite) und in präzisen Details – nicht in
-Dekoration, die beim Arbeiten stört.
+verwendet im Dunkelmodus eine anthrazitfarbene Arbeitsfläche und eine
+etwas hellere Seitenleiste. Im hellen Modus ist das Blatt weiß. Aktive
+Navigationsziele haben einen neutralen Hintergrund und kräftige Schrift.
+Blau markiert Aktionen, Links und Fokus. Orange bleibt der Marke vorbehalten.
 
 ## Farben
 
 | Token | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| `--bg` | `#fcfbf8` | `#16151b` | Seitenfläche, Karten, Editor |
-| `--surface` | `#f6f4ef` | `#1d1c23` | abgesetzte Flächen, Tabellenköpfe, Anmeldung |
-| `--sidebar` | `#f3f1eb` | `#121117` | Seitenleiste |
-| `--hover` | `#ebe8e0` | `#29272f` | Hover- und gedrückte Zustände |
-| `--border` | `#e4e0d6` | `#2e2c35` | Linien, Rahmen |
-| `--text` | `#1d1c22` | `#ecebf1` | Fließtext, Titel |
-| `--secondary` | `#5e5a66` | `#b3afbd` | Beschreibungen, sekundäre Beschriftung |
-| `--muted` | `#8a8691` | `#8e8a98` | Metadaten, Platzhalter |
-| `--blue` (Akzent) | `#3b3fd8` | `#959bff` | Hauptknöpfe, Auswahl, Links, Fokus |
-| `--blue-light` | `#ecebfc` | `#2a2a55` | aktive Einträge, Hinweisflächen |
-| `--accent-strong` | `#2c2fb5` | `#b9bcff` | Akzent auf Akzentflächen, Hover des Hauptknopfs |
-| `--on-accent` | `#ffffff` | `#121117` | Schrift/Symbol auf `--blue` |
-| `--signal` | `#f0663a` | `#ff8a5c` | nur Markenmomente (Punkt der Begrüßung) |
+| `--bg` | `#ffffff` | `#202020` | Seitenfläche, Karten, Editor |
+| `--surface` | `#f6f5f4` | `#262626` | abgesetzte Flächen, Tabellenköpfe |
+| `--sidebar` | `#f8f8f7` | `#252525` | Seitenleiste |
+| `--hover` | `#efefee` | `#313131` | Hover- und gedrückte Zustände |
+| `--border` | `#e6e6e6` | `#383838` | Linien, Rahmen |
+| `--text` | `#252522` | `#f0efed` | Fließtext, Titel |
+| `--secondary` | `#514f4b` | `#c4c1bd` | Beschreibungen, sekundäre Beschriftung |
+| `--muted` | `#696660` | `#a39f99` | Metadaten, Platzhalter |
+| `--blue` (Akzent) | `#0069c4` | `#62aef0` | Hauptknöpfe, Auswahl, Links, Fokus |
+| `--blue-light` | `#e5f2ff` | `#22394e` | aktive Einträge, Hinweisflächen |
+| `--accent-strong` | `#005bab` | `#90caff` | Akzent auf Akzentflächen, Hover des Hauptknopfs |
+| `--on-accent` | `#ffffff` | `#202020` | Schrift/Symbol auf `--blue` |
+| `--signal` | `#f0663a` | `#ff8a5c` | Hervorhebungen wie Suchtreffer im Graphen und überschrittene WIP-Limits |
 | `--danger` | `#b42318` | `#ff8f96` | Fehlertexte, Pflicht-`*`, rote Schrift destruktiver Aktionen, „voll“ bei Speicher und Kontingent |
 | `--danger-solid` | `#b42318` | `#c62f33` | gefüllte destruktive Knöpfe (`.button.danger-solid`), Schrift `--on-danger` (weiß) |
 | `--danger-soft` / `--danger-border` | `#fdecea` / `#e3b3b4` | `#3a2224` / `#7a3a3c` | getönte Warnflächen und ihre Rahmen |
@@ -40,7 +38,7 @@ Dekoration, die beim Arbeiten stört.
 
 Regeln:
 
-- **Ein Akzent.** Ultramarin ist die einzige Handlungsfarbe. Der Tokenname
+- **Ein Akzent.** Blau ist die einzige Handlungsfarbe. Der Tokenname
   `--blue` bleibt aus Kompatibilitätsgründen.
 - Schrift auf Akzentflächen immer `--on-accent` – nie fest `white`, sonst
   kippt der Kontrast im Dunkelmodus (heller Akzent).
@@ -70,19 +68,95 @@ geladen – keine externen Dienste, offline über den Service Worker verfügbar.
 | Token | Schrift | Rolle |
 | --- | --- | --- |
 | `--font-ui` | **Instrument Sans** (400–700, variable Breite) | gesamte Oberfläche und Dokumente |
-| `--font-display` | **Instrument Serif** (400, kursiv) | nur Markenmomente: Anmeldung, Begrüßung der Startseite |
+| `--font-display` | **Instrument Serif** (400, kursiv) | ergänzende Kontoseiten und Schriftvorschau |
 | `--font-mono` | **JetBrains Mono** (100–800) | Code, Tastenkürzel, Monospace-Seiten |
 
 Regeln:
 
-- Grundgröße 14 px, Überschriften mit leicht negativer Laufweite
-  (`-0.018em`, Seitentitel `-0.028em`, Gewicht 650).
-- Die Serifenschrift erscheint **nur an Eingängen**, nie in Menüs, Tabellen
-  oder Dialogen. Sie ist Stimme, keine Arbeitsschrift.
+- UI-Grundgröße 16 px. Größen der gemeinsamen Skala sind gerade Pixelwerte;
+  Rollen werden aus der Grundgröße abgeleitet und auf den nächsten geraden
+  Pixelwert gerundet. Überschriften haben leicht negative Laufweite
+  (`-0.018em`). Seitentitel auf dem Desktop haben 40 px, Gewicht 700,
+  Laufweite `-0.025em` und Zeilenhöhe 1,2. Dokumenttext hat regulär 16 px
+  und 24 px Zeilenhöhe.
+- Startseite, Anmeldung und Registrierung, Menüs, Tabellen und Dialoge verwenden
+  `--font-ui`.
 - Zahlen, die verglichen werden (Tabellen, Zähler, Timer, Statistiken),
   nutzen `font-variant-numeric: tabular-nums`.
 - Die Seitenoption „Serif“ im Editor bleibt Georgia (Lesetext des Nutzers,
   kein Markenelement).
+
+### Schriftgrößen der Oberfläche
+
+- Neue UI-Texte verwenden die responsive Skala in `app/globals.css`:
+  sekundäre Hinweise und Beschriftungen 12/14 px, Standardtext 16 px,
+  hervorgehobener Text und Abschnittstitel 18 px. Überschriften steigen in
+  geraden Stufen (20, 22 px und weiter). Die Rollen bleiben auf schmalen
+  Viewports erkennbar; keine UI-Rolle fällt unter 12 px.
+- Menüs, Formulare und Eingabefelder bleiben bei jeder Breite auf 16 px.
+  Menüeinträge sind mindestens 32 px hoch und auf Touchscreens mindestens
+  44 px hoch. Eingaben bleiben 16 px, damit iOS beim Fokussieren nicht zoomt.
+- Beschriftungen der Web-Seitenleiste verwenden `--text-sidebar` (14 px) auf
+  Desktop und Mobilgeräten: Arbeitsbereich, Navigation, Suche, Seitenbaum,
+  Chat und Abschnittstitel. Sekundäre Hinweise können 12 px bleiben;
+  Menüeinträge und Eingaben behalten ihre 16 px-Rolle.
+- Tabellen, Formulare und kompakte Metadaten dürfen 12 px verwenden.
+  Vergleichbare Zahlen und wichtige Informationen bleiben mindestens
+  14 px. Feste Größen verwenden benannte Rollen statt beliebiger Werte.
+- Seitentitel und Ladezustand teilen sich `--text-page-title` (40 px) und
+  `--text-page-title-compact` (32 px). Für die Anmeldung gilt
+  `--text-login-title` (24 px), für Einstellungen `--text-settings-title`
+  (26 px) bzw. `--text-settings-title-compact` (22 px). Im Editor bleibt die
+  persönliche Skalierung `--text-scale` erhalten; UI-Tokens überschreiben
+  diese Nutzereinstellung nicht.
+- Text und interaktive Beschriftungen erreichen in beiden Themen mindestens
+  4.5:1 Kontrast; große Schrift mindestens 3:1. Farbe allein vermittelt keinen
+  Status. Responsive Größen dürfen Text nicht abschneiden oder Trefferflächen
+  unter ihre Mindesthöhe bringen.
+
+## Anmeldung und Registrierung
+
+`Login` zeigt auf allen Bildschirmgrößen eine mittige Spalte von maximal
+340 px direkt auf `--bg`, ohne Logo, Farbfläche oder Karte. Titel und
+Instanzname stehen linksbündig in 24 px und Gewicht 650, die zweite Zeile
+in `--muted`. Die Felder und Schaltflächen füllen die Spalte aus und haben
+7 px Eckenradius. Auf Touchscreens sind sie mindestens 44 px hoch.
+Rechtliche Hinweise, Quellcode und Sprachwahl folgen direkt unter dem
+Formular. Andere Kontoseiten behalten die geteilte Ansicht auf großen
+Bildschirmen.
+
+## Seitenleiste
+
+In der oberen Werkzeugleiste steht der Seitenfilter links. Rechts folgen
+Posteingang, neue Seite und Schließen. Die Suche darunter behält am
+Desktop ihr Tastenkürzel und 12 px Seitenabstand. Die Navigation zeigt
+ihre Ziele immer als beschriftete, volle Zeilen. Zwischen den Zielen
+und innerhalb der Werkzeuggruppen liegen jeweils 2 px. Auf Touchscreens
+sind die Schaltflächen mindestens 44 px groß. In schmalen Tabletleisten
+bleibt der Posteingang über die Navigationszeile erreichbar.
+
+Der Seitenbaum scrollt unabhängig von der Navigation. Unten bleiben
+in einer 44 px hohen Zeile der Arbeitsbereichswechsel, die Einstellungen
+und weitere Werkzeuge erreichbar. Zwischen Einstellungen und „Mehr“ liegen
+8 px. „Mehr“ öffnet darüber rechtsbündig eine Liste mit Symbol und Namen
+je Werkzeug, ohne den Seitenbaum zu verschieben. Auf dem Telefon öffnet
+sich die Liste als Bottom Sheet. Das Arbeitsbereichsmenü zeigt das Konto, die Mitgliederzahl
+und den Instanznamen.
+
+Beschriftungen der Web-Seitenleiste nutzen auf Desktop und Mobilgeräten
+`--text-sidebar` (14 px). Jede Bereichszeile zeigt ihr Auf-/Zuklappsymbol
+fest direkt nach der Beschriftung; Hover setzt den Symbolbereich hervor,
+ohne die Zeilenfläche zu ändern. Seitenzeilen tauschen ihr normales Symbol
+beim Hover gegen den Griff aus, ohne den Inhalt einzurücken oder zu bewegen.
+Verschachtelte Ebenen rücken je Stufe etwa 18 px ein. Die Zeile erhält bei
+Hover eine Fläche mit 5 % `--text`-Mischung in `--sidebar`, als aktives Ziel
+8 % plus Schriftgewicht 600. Der Tastaturfokus liegt innerhalb der Zeile.
+Die Aktionen `+` und `…` einer Seitenzeile verwenden auf dem Desktop
+`--sidebar-action-size` (20 px), `--action-gap` (2 px; also
+`--sidebar-action-gap`) und `--sidebar-action-inset` (8 px). Ihre 20-px-Symbole sitzen mit 5 px
+vertikalem Innenabstand in der 30-px-Zeile; jede Aktion erhält ihren eigenen
+Hoverzustand, ohne die Zeilenfläche zu färben. Auf groben Zeigegeräten bleiben
+die Trefferflächen mindestens 44 px hoch.
 
 ## Logo
 
@@ -90,7 +164,7 @@ Regeln:
   nach unten „auslaufen“ (Deckkraft 100 % → 72 % → 42 %), weiß auf einer
   abgerundeten Kachel mit Verlauf `#4146e6 → #6a3fe0`. Weiterentwicklung der
   bisherigen Ebenen-Marke.
-- **Wortmarke:** `flowplan` klein geschrieben, Instrument Sans, Gewicht
+- **Wortmarke:** `K-Note`, Instrument Sans, Gewicht
   ~620, Laufweite `-0.035em`.
 - Quelle: `modules/ui/ui/brand-mark.tsx` (React) und `public/icon.svg`
   (Favicon, in `app/layout.tsx` eingetragen; keine `app/icon.*`-Datei, sie
@@ -103,8 +177,19 @@ Regeln:
 
 ## Form und Tiefe
 
-- `--radius: 10px` für Knöpfe, Felder, Karten; Dialoge und die
-  Anmeldekarte runder (16–17 px), Chips und Tags kleiner (4–6 px).
+- Die Scrollleiste misst in beiden Richtungen 12 px (`--scrollbar-size`).
+  Der sichtbare Griff misst 8 px mit je 2 px Luft (`--scrollbar-inset`).
+  Der abgerundete Griff verwendet die Tokens
+  `--scrollbar-thumb`, `--scrollbar-thumb-hover` und `--scrollbar-thumb-active`.
+  Die Spur bleibt transparent, ohne Rahmen oder Pfeile. In Firefox gilt
+  die native schmale Breite, bei erzwungenen Farben die Systemdarstellung.
+
+- `--radius-control` (7 px, Tailwind `rounded-control`) gilt für Knöpfe,
+  Felder, Tabs, Menüeinträge, Chips und Tags. Avatare, Statuspunkte und
+  Schalter behalten ihre runde Form.
+- `--radius` (10 px) für Karten und Menüs. Dialoge haben 12 px Eckenradius
+  und 20 px Innenabstand. Menüeinträge sind mindestens 32 px hoch, auf
+  Touchscreens mindestens 44 px. Menüs und Dialoge nutzen `--popover-bg`.
 - Linien vor Schatten. Schatten (`--shadow`) nur für schwebende Ebenen:
   Menüs, Dialoge, Popover, gezogene Elemente. Warm getönt, nie grau-blau.
 
@@ -140,7 +225,7 @@ Regeln:
   gestaltet darüber gerendert.
 - **Symbole:** Phosphor Icons, Stärke „regular“, 16–20 px in der
   Oberfläche.
-- **Aktiver Eintrag** in Navigation und Tabs: `--blue-light`-Fläche plus
+- **Aktiver Tab** außerhalb der Seitenleiste: `--blue-light`-Fläche plus
   Akzentschrift.
 - **Leere Zustände und Skelette** nutzen `--surface`/`--hover`, keine
   eigenen Grautöne.

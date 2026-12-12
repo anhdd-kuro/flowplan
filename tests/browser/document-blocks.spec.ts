@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 async function fixture(page: Page, title: string, kind = "document") {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -96,7 +97,7 @@ async function dragBlock(
   // The moved block's handle must not stay highlighted after the drop.
   await expect(page.locator(".document-block-handle.selected")).toHaveCount(0);
 }
-test("block handles drag with mouse or touch, bulk actions preserve content and mobile placement enters containers", async ({
+fixedToolbarTest("block handles drag with mouse or touch, bulk actions preserve content and mobile placement enters containers", async ({
   page,
 }, info) => {
   const f = await fixture(

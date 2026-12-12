@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 // The language picker (modules/documents/ui/code-language-picker.tsx): a button with
 // the full name, a search in a list below it.
@@ -33,7 +34,7 @@ async function fixture(page: Page, title: string, kind = "document") {
     (await page.request.get(`/api/pages/${host.id}`)).json();
   return { host, read, command, origin };
 }
-test("code blocks select languages, preserve literal input, indent, wrap and copy on desktop and mobile", async ({
+fixedToolbarTest("code blocks select languages, preserve literal input, indent, wrap and copy on desktop and mobile", async ({
   page,
   context,
 }, info) => {

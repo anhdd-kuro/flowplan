@@ -228,7 +228,7 @@ export function BlockMenu({
   const shortcut = (item: Entry) => {
     const keys = item.shortcut ? hints.keys(item.shortcut) : "";
     return keys ? (
-      <kbd className="block-menu-shortcut" aria-hidden>
+      <kbd className="block-menu-shortcut flex-[none] ms-auto p-[0] [border:0] [background:none] text-muted-foreground whitespace-nowrap" aria-hidden>
         {keys}
       </kbd>
     ) : null;
@@ -270,7 +270,7 @@ export function BlockMenu({
       {item.icon}
       <span>
         {context && item.ariaLabel ? item.ariaLabel : item.label}
-        {context && <small className="block-menu-context"> · {context}</small>}
+        {context && <small className="block-menu-context [font-size:var(--text-fixed-xs-plus)] text-muted-foreground"> · {context}</small>}
       </span>
       {item.value && <span className="block-menu-value">{item.value}</span>}
       {shortcut(item)}
@@ -283,7 +283,7 @@ export function BlockMenu({
       item === "separator" ? (
         <div key={`${key}-${index}`} className="dropdown-separator" role="separator" />
       ) : "heading" in item ? (
-        <div key={`${key}-${index}`} className="block-menu-heading" role="presentation">
+        <div key={`${key}-${index}`} className="block-menu-heading [font-size:var(--text-fixed-xs)] [font-weight:600] text-muted-foreground" role="presentation">
           {item.heading}
         </div>
       ) : (
@@ -318,7 +318,7 @@ export function BlockMenu({
   };
 
   const searchField = searchable ? (
-    <div className="block-menu-search">
+    <div className="block-menu-search flex items-center gap-fixed-6 m-[theme(--spacing-fixed-2)_theme(--spacing-fixed-2)_theme(--spacing-fixed-6)] p-[0_theme(--spacing-fixed-8)] [background:var(--surface)] text-muted-foreground">
       <MagnifyingGlass size={14} aria-hidden />
       <input
         ref={search}
@@ -356,11 +356,11 @@ export function BlockMenu({
     </div>
   ) : null;
   const results = (
-    <div className="block-menu-items" onKeyDown={keys(0, null)}>
+    <div className="block-menu-items [display:grid]" onKeyDown={keys(0, null)}>
       {found.length ? (
         found.map(({ item, context }, index) => row(item, `found-${index}`, 0, context))
       ) : (
-        <p className="block-menu-note" role="status">
+        <p className="block-menu-note m-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-fixed-xs)] text-muted-foreground" role="status">
           {t("Keine passende Aktion", "No matching action")}
         </p>
       )}
@@ -369,16 +369,16 @@ export function BlockMenu({
   const list = searching ? (
     results
   ) : (
-    <div className="block-menu-items" onKeyDown={keys(0, back)}>
+    <div className="block-menu-items [display:grid]" onKeyDown={keys(0, back)}>
       {items(current.items, view, 0)}
-      {current.note && <p className="block-menu-note">{current.note}</p>}
+      {current.note && <p className="block-menu-note m-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-fixed-xs)] text-muted-foreground">{current.note}</p>}
     </div>
   );
   // A level with a form (a text field): Escape there goes back as well.
   const content =
     current.content && !searching ? (
       <div
-        className="block-menu-content"
+        className="block-menu-content [display:grid] gap-fixed-6 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)_theme(--spacing-fixed-6)]"
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;
           e.preventDefault();
@@ -404,7 +404,7 @@ export function BlockMenu({
       >
         {!back && searchField}
         {back && (
-          <button type="button" className="block-menu-back" onClick={back}>
+          <button type="button" className="block-menu-back flex items-center gap-fixed-6 w-full p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_theme(--spacing-fixed-8)] mb-fixed-4 [font-weight:600]" onClick={back}>
             <CaretLeft size={15} aria-hidden />
             <span>{t("Zurück", "Back")}</span>
           </button>
@@ -414,7 +414,7 @@ export function BlockMenu({
       </Modal>
     );
   return (
-    <div ref={root} className="block-menu-root">
+    <div ref={root} className="block-menu-root contents">
       <div
         ref={menu}
         data-layer=""
@@ -427,12 +427,12 @@ export function BlockMenu({
       >
         {!back && searchField}
         {!back && heading && !searching && (
-          <div className="block-menu-heading block-menu-kind" role="presentation">
+          <div className="block-menu-heading [font-size:var(--text-fixed-xs)] [font-weight:600] text-muted-foreground block-menu-kind" role="presentation">
             {heading}
           </div>
         )}
         {back && (
-          <button type="button" className="block-menu-back" onClick={back}>
+          <button type="button" className="block-menu-back flex items-center gap-fixed-6 w-full p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_theme(--spacing-fixed-8)] mb-fixed-4 [font-weight:600]" onClick={back}>
             <CaretLeft size={13} aria-hidden />
             <span>{current.title}</span>
           </button>
@@ -449,7 +449,7 @@ export function BlockMenu({
             <Fragment key={`${index}-${flyout.view}`}>
               <Flyout entry={flyout.entry} leftward={!!place?.leftward} level={index + 1} title={level.title} className={className} onKeyDown={keys(index + 1, closeFlyout(index + 1))}>
                 {items(level.items, flyout.view, index + 1)}
-                {level.note && <p className="block-menu-note">{level.note}</p>}
+                {level.note && <p className="block-menu-note m-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-fixed-xs)] text-muted-foreground">{level.note}</p>}
               </Flyout>
             </Fragment>
           );
@@ -516,7 +516,7 @@ function Flyout({
       tabIndex={-1}
       style={{ position: "fixed", left: place?.left ?? -9999, top: place?.top ?? 0, maxHeight: place?.maxHeight }}
     >
-      <div className="block-menu-items" onKeyDown={onKeyDown}>
+      <div className="block-menu-items [display:grid]" onKeyDown={onKeyDown}>
         {children}
       </div>
     </div>

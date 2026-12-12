@@ -31,7 +31,7 @@ export function OfflineStatus() {
     };
   }, [open]);
   return (
-    <span className="offline-tints relative ml-auto inline-flex flex-none items-center" ref={box}>
+    <span className="offline-tints above-sheet:relative ml-auto inline-flex flex-none items-center" ref={box}>
       <button
         type="button"
         className="icon-button offline-status-button text-offline-icon [background:var(--offline-bg)] hover-any:[background:var(--offline-bg-hover)] aria-expanded:[background:var(--offline-bg-hover)]"
@@ -48,7 +48,7 @@ export function OfflineStatus() {
       </span>
       {open && (
         <span
-          className="offline-status-note absolute top-[calc(100%+0.375rem)] right-0 z-60 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-[0.5rem] border border-offline-border bg-offline-bg px-3 py-2 text-md leading-[1.4] text-offline-text shadow-offline-note"
+          className="offline-status-note absolute top-[calc(100%+0.375rem)] right-0 at-sheet:right-3 z-60 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-[0.5rem] border border-offline-border bg-offline-bg px-3 py-2 text-md leading-[1.4] text-offline-text shadow-offline-note"
           id="offline-status-note"
           role="note"
         >

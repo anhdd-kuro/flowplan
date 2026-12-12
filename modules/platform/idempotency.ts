@@ -257,6 +257,32 @@ async function lookup(scope: string, key: string, now: number): Promise<Row | un
   }
   return row;
 }
+// A form's receipt and its answer commit in the same transaction. Public
+// forms have no principal, and even a signed-in anonymous submission must
+// stay unlinked. Never retain the link, key, answers or portal ticket.
+export async function claimFormReceipt(token: string, userId: string | null, key: string, digest: string) {
+  if (!isIdempotencyKey(key)) throw new HttpError(400, "Ungültiger Idempotency-Key (8–128 Zeichen: A–Z, a–z, 0–9, _ und -).");
+  const scope = `form:${sha256(JSON.stringify([token, userId]))}`;
+  // Equal answers in different forms must not link an anonymous receipt
+  // to a named one, even if the client reuses its key across forms.
+  const keyHash = sha256(JSON.stringify([scope, key]));
+  const requestHash = sha256(JSON.stringify([scope, key, digest]));
+  const now = Date.now();
+  const prior = await lookup(scope, keyHash, now);
+  if (!prior) {
+    const inserted = await changes(
+      orm.insert(idempotencyKeysTable).values({
+        scope, key: keyHash, user_id: userId, request_hash: requestHash, status: "done",
+        http_status: 200, response: '{"ok":true}', created_at: now,
+      }).onConflictDoNothing({ target: [idempotencyKeysTable.scope, idempotencyKeysTable.key] }),
+    );
+    if (inserted) return true;
+  }
+  const receipt = prior ?? await lookup(scope, keyHash, now);
+  if (receipt?.request_hash !== requestHash) throw new HttpError(422, "Dieser Idempotency-Key wurde schon für eine andere Anfrage verwendet.");
+  return false;
+}
+
 // What is kept of an answer: the body when it is JSON, small enough and
 // free of secrets; otherwise only the status ('secret' / 'large').
 function storedForm(status: number, body: string | null, secret: boolean): { stored: string; response: string | null } {

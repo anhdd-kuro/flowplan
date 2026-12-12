@@ -182,14 +182,14 @@ export function TwoFactorSettings({
               "Keep them safe, e.g. in your password manager. Each code works once when you cannot reach the app. They are shown only now.",
             )}
           </p>
-          <ol className="recovery-code-list">
+          <ol className="recovery-code-list [display:grid] grid-cols-[repeat(2,_minmax(0,_1fr))] gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-18)] m-[0] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-12)_theme(--spacing-fixed-12)_theme(--spacing-fixed-34)] [background:var(--surface)]">
             {codes.map((c) => (
               <li key={c}>
                 <code>{c}</code>
               </li>
             ))}
           </ol>
-          <div className="two-factor-actions">
+          <div className="two-factor-actions flex flex-wrap gap-fixed-8">
             <button
               type="button"
               className="button compact"
@@ -224,7 +224,7 @@ export function TwoFactorSettings({
               }}
             >
               {enforced
-                ? t("Weiter zu Flowplan", "Continue to Flowplan")
+                ? t("Weiter zu K-Note", "Continue to K-Note")
                 : t("Gespeichert", "Saved")}
             </button>
           </div>
@@ -239,7 +239,7 @@ export function TwoFactorSettings({
           </p>
           {setup.qr && (
             <svg
-              className="totp-qr"
+              className="totp-qr w-fixed-200 h-fixed-200 max-w-full"
               role="img"
               aria-label={t(
                 "QR-Code für die Authenticator-App",
@@ -283,7 +283,7 @@ export function TwoFactorSettings({
               autoFocus
             />
           </label>
-          <div className="two-factor-actions">
+          <div className="two-factor-actions flex flex-wrap gap-fixed-8">
             <button className="button primary compact" disabled={!!busy}>
               {busy === "confirm" && <SpinnerGap className="spin" />}
               {t("Bestätigen", "Confirm")}
@@ -321,7 +321,7 @@ export function TwoFactorSettings({
               onChange={(e) => setConfirm(e.target.value)}
             />
           </label>
-          <div className="two-factor-actions">
+          <div className="two-factor-actions flex flex-wrap gap-fixed-8">
             <button
               type="button"
               className="button compact"
@@ -381,8 +381,8 @@ export function TwoFactorSettings({
                   "Two-factor sign-in is required on this instance.",
                 )
               : t(
-                  "Nach dem Passwort fragt Flowplan nach einem Code aus einer Authenticator-App. Wer sich mit einem Passkey anmeldet, braucht keinen Code.",
-                  "After the password, Flowplan asks for a code from an authenticator app. Signing in with a passkey needs no code.",
+                  "Nach dem Passwort fragt K-Note nach einem Code aus einer Authenticator-App. Wer sich mit einem Passkey anmeldet, braucht keinen Code.",
+                  "After the password, K-Note asks for a code from an authenticator app. Signing in with a passkey needs no code.",
                 )}
           </p>
           <button

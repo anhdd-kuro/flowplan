@@ -60,7 +60,7 @@ export function FieldDefaultEditor({ draft, disabled, onChange }: { draft: Field
   else if (draft.type === "multiselect") {
     const chosen = Array.isArray(value) ? value : [];
     control = options.length ? (
-      <div className="field-default-options" role="group" aria-label={t("Standardwert", "Default value")}>
+      <div className="field-default-options flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)]" role="group" aria-label={t("Standardwert", "Default value")}>
         {options.map((o) => (
           <label key={o} className="checkbox-label">
             <input

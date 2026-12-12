@@ -892,3 +892,25 @@ test("sync rejects a misspelled dry run or missing revision before checking the 
     assert.match(result.stderr, /usage: sync-upstream/);
   }
 });
+
+test("partial CSS edits require review in the retained sheet and every JSX destination", () => {
+  const partial = { from: CSS_FILE, selector: ".html-viewer-bar", to: [VIEWER_TSX, "tools.tsx"], properties: ["display", "width"] };
+  const items = byName(analyzeCss({ partials: [partial, { ...partial, from: "other.css", selector: ".page-title" }] }));
+  const bar = items["@media (max-width: 600px) › .html-viewer-bar"];
+  assert.equal(bar.category, "rewritten");
+  assert.equal(bar.to, [CSS_FILE, VIEWER_TSX, "tools.tsx"].join(", "));
+  assert.match(bar.note ?? "", /display, width/);
+  assert.equal(items[".page-title"].category, "auto");
+});
+
+test("a removed group keeps partial CSS and full rewrite destinations together", () => {
+  const base = lines(".one, .two { gap: 0 }");
+  const items = analyzeCss({
+    baseRules: cssRulesOf(base), tipRules: [], hunks: diffOf(CSS_FILE, base, ""),
+    partials: [{ from: CSS_FILE, selector: ".one", to: [VIEWER_TSX], properties: ["gap"] }],
+    rewrites: [{ from: CSS_FILE, selectors: [".two"], to: "two.tsx", note: "Full conversion" }],
+  });
+  assert.equal(items[0].category, "rewritten");
+  assert.equal(items[0].to, ["two.tsx", CSS_FILE, VIEWER_TSX].join(", "));
+  assert.match(items[0].note ?? "", /Full conversion.*gap/);
+});

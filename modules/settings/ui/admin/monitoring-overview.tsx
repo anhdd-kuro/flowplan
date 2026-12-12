@@ -303,12 +303,12 @@ function SecondInstanceWarning({ s }: { s: SystemOverview }) {
         <span className={noteText}>
           {waiting.self
             ? t(
-                `Dieser Container (${host}) wartet seit ${since} auf das Datenverzeichnis: Ein anderer Flowplan-Container nutzt dieselbe SQLite-Datenbank.`,
-                `This container (${host}) has been waiting for the data folder since ${since}: another Flowplan container uses the same SQLite database.`,
+                `Dieser Container (${host}) wartet seit ${since} auf das Datenverzeichnis: Ein anderer K-Note-Container nutzt dieselbe SQLite-Datenbank.`,
+                `This container (${host}) has been waiting for the data folder since ${since}: another K-Note container uses the same SQLite database.`,
               )
             : t(
-                `Ein zweiter Flowplan-Container (${host}) nutzt seit ${since} dasselbe Datenverzeichnis und wartet darauf, dass dieser Container beendet wird.`,
-                `A second Flowplan container (${host}) has been using the same data folder since ${since} and waits for this container to stop.`,
+                `Ein zweiter K-Note-Container (${host}) nutzt seit ${since} dasselbe Datenverzeichnis und wartet darauf, dass dieser Container beendet wird.`,
+                `A second K-Note container (${host}) has been using the same data folder since ${since} and waits for this container to stop.`,
               )}{" "}
           {waiting.litestream
             ? t(
@@ -335,8 +335,8 @@ function SecondInstanceWarning({ s }: { s: SystemOverview }) {
       <WarningCircle size={16} aria-hidden />
       <span className={noteText}>
         {t(
-          `Eine zweite Flowplan-Instanz läuft ohne Cluster-Modus gegen dieselbe Datenbank (${names}, seit ${dateTime(since)}). Geplante Aufgaben wie Erinnerungen, Zusammenfassungen, Sicherungen und Workflows laufen dann doppelt, und Live-Änderungen erreichen die andere Instanz nicht. Schalte auf allen Instanzen den Cluster-Modus ein (FLOWPLAN_CLUSTER=1 mit Redis und S3) oder beende eine der Instanzen. Während eines Neustarts im laufenden Betrieb ist das kurz normal.`,
-          `A second Flowplan instance is running against the same database without cluster mode (${names}, since ${dateTime(since)}). Timed jobs such as reminders, digests, backups and workflows then run twice, and live changes do not reach the other instance. Switch cluster mode on for every instance (FLOWPLAN_CLUSTER=1 with Redis and S3) or stop one of the instances. During a rolling restart this is normal for a moment.`,
+          `Eine zweite K-Note-Instanz läuft ohne Cluster-Modus gegen dieselbe Datenbank (${names}, seit ${dateTime(since)}). Geplante Aufgaben wie Erinnerungen, Zusammenfassungen, Sicherungen und Workflows laufen dann doppelt, und Live-Änderungen erreichen die andere Instanz nicht. Schalte auf allen Instanzen den Cluster-Modus ein (FLOWPLAN_CLUSTER=1 mit Redis und S3) oder beende eine der Instanzen. Während eines Neustarts im laufenden Betrieb ist das kurz normal.`,
+          `A second K-Note instance is running against the same database without cluster mode (${names}, since ${dateTime(since)}). Timed jobs such as reminders, digests, backups and workflows then run twice, and live changes do not reach the other instance. Switch cluster mode on for every instance (FLOWPLAN_CLUSTER=1 with Redis and S3) or stop one of the instances. During a rolling restart this is normal for a moment.`,
         )}{" "}
         <a href={docs("cluster")} target="_blank" rel="noreferrer">
           {t("Cluster-Modus", "Cluster mode")}

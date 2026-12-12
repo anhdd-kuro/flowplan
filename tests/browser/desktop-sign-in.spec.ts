@@ -38,11 +38,11 @@ test("the desktop app signs in through the browser", async ({ browser }, testInf
   await expect(page.getByRole("heading", { name: "Link ungültig" })).toBeVisible();
   await page.goto(`${origin}/api/auth/desktop?challenge=${challenge}`);
   await expect(page).toHaveURL(new RegExp(`desktop=${challenge}`));
-  await expect(page.getByText("Melde dich an, um die Flowplan-App mit deinem Konto zu verbinden.")).toBeVisible();
+  await expect(page.getByText("Melde dich an, um die K-Note-App mit deinem Konto zu verbinden.")).toBeVisible();
   await page.getByRole("button", { name: "Lokalen Arbeitsbereich öffnen" }).click();
-  await expect(page.getByRole("heading", { name: "Bei der Flowplan-App anmelden" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("heading", { name: "Bei der K-Note-App anmelden" })).toBeVisible({ timeout: 60_000 });
   await page.getByRole("button", { name: "In der App anmelden" }).click();
-  const link = await page.getByRole("link", { name: "Flowplan-App öffnen" }).getAttribute("href");
+  const link = await page.getByRole("link", { name: "K-Note-App öffnen" }).getAttribute("href");
   const handoff = new URL(String(link));
   expect(handoff.protocol).toBe("flowplan:");
   expect(handoff.searchParams.get("server")).toBe(new URL(origin).origin);
@@ -59,9 +59,10 @@ test("the desktop app signs in through the browser", async ({ browser }, testInf
   // The app opens the browser again – a new tab. (In the tab that tried
   // to open flowplan:// Chromium ignores the next click on the form.)
   const again = await web.newPage();
-  await again.goto(`${origin}/api/auth/desktop?challenge=${challenge}`);
+  await again.goto(`${origin}/api/auth/desktop?challenge=${challenge}&scheme=knote`);
   await again.getByRole("button", { name: "In der App anmelden" }).click();
-  const second = new URL(String(await again.getByRole("link", { name: "Flowplan-App öffnen" }).getAttribute("href")));
+  const second = new URL(String(await again.getByRole("link", { name: "K-Note-App öffnen" }).getAttribute("href")));
+  expect(second.protocol).toBe("knote:");
   expect((await redeem({ code: second.searchParams.get("code"), verifier })).ok()).toBe(true);
   expect((await appPage.request.get(`${origin}/api/bootstrap`)).ok()).toBe(true);
   expect((await redeem({ code: second.searchParams.get("code"), verifier })).status()).toBe(400);
@@ -124,7 +125,7 @@ test("the Windows desktop app signs in with passkeys in its window", async ({ br
 
 // The Mac app with Touch ID in its window (#356): its authenticator never
 // sees the iCloud Keychain, so "Mit Passkey anmelden" stays the browser
-// hand-off – said under the button – and the app's own Touch ID passkey is
+// hand-off – described on the link – and the app's own Touch ID passkey is
 // the second way. A passkey from the window the instance does not know
 // ("Dieser Passkey ist hier nicht bekannt.") links to the browser in the error.
 test("the Mac desktop app signs in with the Keychain through the browser, Touch ID second", async ({ browser }, testInfo) => {
@@ -177,7 +178,10 @@ test("the Mac desktop app signs in with the Keychain through the browser, Touch 
   const mac = await plain.newPage();
   await mac.goto(origin + "/");
   await expect(mac.getByRole("link", { name: "Mit Passkey anmelden" })).toHaveAttribute("href", "/api/auth/desktop");
-  await expect(mac.locator("[data-keychain-note]")).toBeVisible();
+  const keychain = mac.getByRole("link", { name: "Mit Passkey anmelden" });
+  await expect(keychain).toHaveAccessibleDescription(/Öffnet deinen Browser – für Passkeys aus dem Schlüsselbund/);
+  await expect(keychain).toHaveAttribute("title", "Öffnet deinen Browser – für Passkeys aus dem Schlüsselbund");
+  await expect(mac.locator(".login-label-row").getByRole("link", { name: "Im Browser anmelden" })).toHaveAttribute("href", "/api/auth/desktop");
   await expect(mac.getByRole("button", { name: "Mit Touch ID dieser App" })).toHaveCount(0);
   await plain.close();
 
@@ -224,10 +228,9 @@ test("the mobile app signs in with passkeys and SSO through the browser", async 
   await page.goto(origin + "/");
   await expect(page.getByRole("link", { name: "Mit Passkey anmelden" })).toHaveAttribute("href", "/api/auth/desktop");
   // Password managers fill in nothing in the app's web view (flowplan-app#5):
-  // the same hand-off shows the password form in the system browser – a
-  // link under the form, once "Mit E-Mail und Passwort" opened it.
-  await expect(page.getByRole("link", { name: "Im Browser anmelden" })).toBeHidden();
-  await openPasswordForm(page);
+  // the hand-off is available alongside the password form on first load.
+  const form = page.getByRole("form", { name: "Mit E-Mail und Passwort" });
+  await expect(form.locator('input[type="password"]')).toBeVisible();
   await expect(page.getByRole("link", { name: "Im Browser anmelden" })).toHaveAttribute("href", "/api/auth/desktop");
   await expect(page.getByRole("link", { name: "Im Browser anmelden" })).toBeVisible();
   await app.close();
@@ -308,10 +311,10 @@ test("the mobile app signs in with password and two-factor code through the brow
   await code.fill(totpCode(secret, Date.now() + 30_000));
   await page.getByRole("button", { name: "Bestätigen" }).click();
   // Back to the hand-off, not into the workspace.
-  await expect(page.getByRole("heading", { name: "Bei der Flowplan-App anmelden" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Bei der K-Note-App anmelden" })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(account.email)).toBeVisible();
   await page.getByRole("button", { name: "In der App anmelden" }).click();
-  const handoff = new URL(String(await page.getByRole("link", { name: "Flowplan-App öffnen" }).getAttribute("href")));
+  const handoff = new URL(String(await page.getByRole("link", { name: "K-Note-App öffnen" }).getAttribute("href")));
   expect(handoff.searchParams.get("challenge")).toBe(challenge);
 
   // The app redeems the code: its web view is signed in as that account.

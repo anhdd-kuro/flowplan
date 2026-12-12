@@ -53,14 +53,14 @@ export function ClipperSettings({
         id="clipper"
         title={t("Web-Clipper", "Web clipper")}
         description={t(
-          "Speichert die geöffnete Webseite in Flowplan – als Seite (auf Wunsch mit dem Artikeltext), als Eintrag in einer Datenbank oder als Lesezeichen. Markierter Text wird mitgenommen. Auf dem Handy geht das über „Teilen“ → Flowplan.",
-          "Saves the open web page to Flowplan – as a page (with the article text if you like), as a record in a database or as a bookmark. Selected text comes along. On the phone use “Share” → Flowplan.",
+          "Speichert die geöffnete Webseite in K-Note – als Seite (auf Wunsch mit dem Artikeltext), als Eintrag in einer Datenbank oder als Lesezeichen. Markierter Text wird mitgenommen. Auf dem Handy geht das über „Teilen“ → K-Note.",
+          "Saves the open web page to K-Note – as a page (with the article text if you like), as a record in a database or as a bookmark. Selected text comes along. On the phone use “Share” → K-Note.",
         )}
       >
         <SettingRow label={t("Lesezeichen-Knopf", "Bookmark button")} description={t("Zieh den Knopf in die Lesezeichenleiste deines Browsers; ein Klick darauf speichert die Seite.", "Drag the button to your browser's bookmarks bar; a click on it saves the page.")}>
           {origin && (
             <a ref={link} className="button bookmarklet w-fit cursor-grab border-dashed" onClick={(e) => e.preventDefault()} draggable title={t("In die Lesezeichenleiste ziehen", "Drag to the bookmarks bar")}>
-              <BookmarkSimple aria-hidden /> {t("In Flowplan speichern", "Save to Flowplan")}
+              <BookmarkSimple aria-hidden /> {t("In K-Note speichern", "Save to K-Note")}
             </a>
           )}
         </SettingRow>
@@ -99,7 +99,7 @@ export function ClipperSettings({
         </SettingRow>
         <SettingRow label={t("Lesezeichen-Datei", "Bookmarks file")} description={canWrite ? t("HTML-Datei aus dem Browser.", "HTML file from the browser.") : t("Mit Leserechten lässt sich nichts importieren.", "With read access nothing can be imported.")}>
           {result && (
-            <span className={cn("save-state", result.error ? "error" : "saved")} role={result.error ? "alert" : "status"}>
+            <span className={cn("save-state gap-fixed-6 min-h-fixed-20", result.error ? "error" : "saved")} role={result.error ? "alert" : "status"}>
               {result.text}
             </span>
           )}

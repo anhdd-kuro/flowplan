@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 // The preview image for links to the app (sign-in, templates).
-export const alt = "Flowplan – open-source workspace";
+export const alt = "K-Note – open-source workspace";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -14,7 +14,7 @@ export default function Image() {
         <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/svg+xml;base64,${Buffer.from(mark).toString("base64")}`} width={84} height={84} alt="" />
-          <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>flowplan</span>
+          <span style={{ fontSize: 44, fontWeight: 700, letterSpacing: -1 }}>K-Note</span>
           
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>

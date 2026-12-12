@@ -7,46 +7,17 @@
   border-radius: 10px;
   background: var(--bg);
 }
-.page-embed-loading {
-  min-height: 56px;
-}
 .page-embed-inner {
   padding: 8px 14px 10px;
-  min-width: 0;
-}
-.page-embed-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  line-height: 1.4;
 }
 .page-embed-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  flex: 1 1 auto;
   color: var(--secondary);
-  text-decoration: none;
 }
 a.page-embed-source:hover .page-embed-title {
   text-decoration: underline;
 }
-.page-embed-title {
-  font-weight: 600;
-  color: var(--text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .page-embed-section {
   color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .page-embed-open {
   display: inline-flex;
@@ -61,7 +32,7 @@ a.page-embed-source:hover .page-embed-title {
   width: 28px;
   height: 28px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   opacity: 0.55;
   transition: opacity var(--motion-fast) var(--ease-standard);
@@ -86,10 +57,6 @@ a.page-embed-source:hover .page-embed-title {
     opacity: 1;
   }
 }
-.page-embed-body {
-  margin-top: 4px;
-  min-width: 0;
-}
 .page-embed-body[aria-busy] {
   opacity: 0.8;
 }
@@ -111,19 +78,9 @@ a.page-embed-source:hover .page-embed-title {
   margin: 8px 0;
 }
 .page-embed-note {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin: 4px 0;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 13px;
 }
 .page-embed-hint {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-family: var(--font-ui);
-  font-size: 12px;
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-standard);
 }
@@ -135,30 +92,10 @@ a.page-embed-source:hover .page-embed-title {
 /* The page picker */
 .page-embed-picker {
   display: grid;
-  gap: 8px;
-  margin: 8px 0;
-  padding: 10px;
-  border-radius: 8px;
-  background: var(--surface);
-  font-family: var(--font-ui);
-  font-size: 14px;
-}
-.page-embed-field {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.page-embed-label {
-  color: var(--secondary);
-  font-size: 12.5px;
-  font-weight: 600;
 }
 .page-embed-hits {
   margin: 0;
   padding: 0;
-  list-style: none;
-  max-height: 260px;
-  overflow-y: auto;
 }
 /* Left-aligned like every list of pages (the editor's and the buttons'
    own rules would centre them). */
@@ -173,18 +110,13 @@ a.page-embed-source:hover .page-embed-title {
 }
 .page-embed-hit {
   display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
   width: 100%;
-  min-height: 34px;
   padding: 4px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
 .page-embed-hit span {
@@ -197,11 +129,6 @@ a.page-embed-source:hover .page-embed-title {
 .page-embed-hit:focus-visible,
 .page-embed-hit.active {
   background: var(--hover);
-}
-.page-embed-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 @media (max-width: 640px) {
   .page-embed-inner {

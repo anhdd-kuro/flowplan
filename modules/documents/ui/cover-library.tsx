@@ -125,7 +125,7 @@ export function CoverLibrary({
     <div className="cover-library">
       <form
         role="search"
-        className="cover-library-search"
+        className="cover-library-search flex flex-wrap gap-fixed-8"
         onSubmit={(event) => {
           event.preventDefault();
           setShown({ q: query.trim().slice(0, 100), page: 1 });
@@ -157,25 +157,25 @@ export function CoverLibrary({
               : t("Ausgewählte Fotos", "Curated photos")
             : t("Keine Fotos gefunden.", "No photos found.")}
       </p>
-      <ul className="cover-library-grid" ref={list} tabIndex={-1} aria-label={t("Fotos", "Photos")} aria-busy={loading}>
+      <ul className="cover-library-grid [list-style:none] m-[0] p-fixed-4 [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-140),_1fr))] gap-fixed-10 max-h-fixed-320 overflow-y-auto overscroll-contain" ref={list} tabIndex={-1} aria-label={t("Fotos", "Photos")} aria-busy={loading}>
         {photos.map((photo) => (
           <li key={photo.id}>
             <button
               type="button"
-              className="cover-library-pick"
+              className="cover-library-pick relative block w-full p-[0] overflow-hidden"
               aria-label={photo.alt ? `${photo.alt} – ${photo.credit.author}` : t(`Foto von ${photo.credit.author}`, `Photo by ${photo.credit.author}`)}
               aria-busy={choosing === photo.id}
               onClick={() => void choose(photo)}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={photo.thumbnail} alt="" loading="lazy" />
-              <span className="cover-library-author">{photo.credit.author}</span>
+              <span className="cover-library-author absolute left-[0] right-[0] bottom-[0] p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-6)] [background:rgb(0_0_0_/_55%)] text-[#ffffff] [font-size:var(--text-sm)] text-left whitespace-nowrap overflow-hidden text-ellipsis">{photo.credit.author}</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="cover-library-footer">
-        <div className="cover-library-pages">
+      <div className="cover-library-footer flex flex-wrap items-center justify-between gap-fixed-8">
+        <div className="cover-library-pages inline-flex items-center gap-fixed-6">
           <button type="button" className="icon-button" disabled={loading || shown.page <= 1} aria-label={t("Vorherige Seite", "Previous page")} title={t("Vorherige Seite", "Previous page")} onClick={() => go(shown.page - 1)}>
             <CaretLeft size={16} aria-hidden />
           </button>

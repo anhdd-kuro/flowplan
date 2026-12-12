@@ -56,7 +56,7 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
     const others = (c.members ?? []).filter((m) => m.id !== ctx.me.id);
     return (
       <li key={c.id}>
-        <a href={`#${chatHash(c.id)}`} className={cn("flex items-center gap-2.5 rounded-md px-2.5 py-2 text-secondary-text no-underline hover-any:bg-hover focus-visible:bg-hover", (badge.count || badge.dot) && "font-semibold text-foreground")}>
+        <a href={`#${chatHash(c.id)}`} className={cn("flex items-center gap-2.5 rounded-control px-2.5 py-2 text-secondary-text no-underline hover-any:bg-hover focus-visible:bg-hover", (badge.count || badge.dot) && "font-semibold text-foreground")}>
           <span className={cn(NAV_ICON, c.kind === "direct" && "w-[1.4375rem]")} aria-hidden="true">
             {c.kind === "direct" ? (
               others.length === 1 ? (
@@ -78,7 +78,7 @@ export function ChatOverview({ ctx }: { ctx: ChatContext }) {
           {c.joined === false && <span className="chip">{t("Nicht beigetreten", "Not joined")}</span>}
           {c.kind === "direct" && others.length === 1 && <PresenceDot presence={presence[others[0].id]} withStatus className="ms-auto" />}
           {c.archived && <span className="chip">{t("Archiviert", "Archived")}</span>}
-          {badge.count > 0 && <span className={cn("notification-count", !badge.strong && "bg-hover text-secondary-text")}>{badge.count}</span>}
+          {badge.count > 0 && <span className={cn("notification-count rounded-control", !badge.strong && "bg-hover text-secondary-text")}>{badge.count}</span>}
         </a>
       </li>
     );

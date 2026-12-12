@@ -90,9 +90,14 @@ test("notebook: add and reorder sheets, write with the pen, reload, change paper
   await expect(controls.getByText("Blatt 1 von 2")).toBeVisible();
   const cdp = await page.context().newCDPSession(page);
   const box = (await sheet(page, 0).boundingBox())!;
+  // The previous "Saved" status can still be visible before the ink effect runs.
+  const savedInk = page.waitForResponse((response) =>
+    response.url().includes(`/api/pages/${id}/ink?surface=`) && response.request().method() === "POST",
+  );
   await pen(cdp, path({ x: box.x + 90, y: box.y + 140 }, { x: box.x + 380, y: box.y + 180 }));
   await expect(strokes(sheet(page, 0))).toHaveCount(1);
   await expect(strokes(sheet(page, 0)).first()).toHaveAttribute("fill", "#1f1f1f");
+  expect((await savedInk).ok()).toBe(true);
   await expect(controls.getByRole("status")).toHaveText("Gespeichert", { timeout: 10_000 });
   let data = await (await page.request.get(`/api/pages/${id}`)).json();
   const [first, second] = data.notebook.sheets.map((s: { id: string }) => s.id);

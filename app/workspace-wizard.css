@@ -2,39 +2,75 @@
    on the step dialog (app/step-dialog.css): the steps' own parts and the
    live preview of the new sidebar. The preview's accent comes from script
    as --wizard-accent (strict CSP: no style attributes). */
+/* The name alone creates a workspace. Only the configuration steps
+   need the preview column. The active step already labels the field. */
+@media (min-width: 601px) {
+  .modal.workspace-wizard:has(.wizard-name) {
+    width: min(660px, calc(100% - 32px));
+  }
+  .workspace-wizard .step-dialog-steps li {
+    flex: 1 1 auto;
+  }
+  .workspace-wizard .step-dialog-label {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .workspace-wizard .step-dialog-steps button {
+    height: 100%;
+  }
+}
+.workspace-wizard .step-dialog-step[data-step="name"] .step-dialog-title {
+  display: none;
+}
+.workspace-wizard .step-dialog-steps {
+  gap: 2px;
+}
+.workspace-wizard .step-dialog-steps button {
+  border-bottom: 0;
+  padding: 5px 6px;
+  gap: 6px;
+}
+.workspace-wizard .step-dialog-steps button:not(:disabled):hover {
+  background: var(--hover);
+}
+.workspace-wizard .step-dialog-steps li[aria-current="step"] button {
+  background: var(--blue-light);
+}
+.workspace-wizard .step-dialog-steps button:disabled {
+  opacity: 1;
+}
+.workspace-wizard .step-dialog-steps .step-dialog-number {
+  width: 20px;
+  height: 20px;
+}
+@media (pointer: coarse) {
+  .workspace-wizard .step-dialog-steps button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+.workspace-wizard .wizard-tile {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+}
+.workspace-wizard .wizard-tile:hover:not([data-checked]) {
+  background: var(--hover);
+}
 .wizard-hint {
   margin: 0;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
 }
 .wizard-name label {
   display: grid;
-  gap: 6px;
-  font-weight: 550;
+  margin: 0;
 }
 .wizard-name input {
   font-size: var(--text-lg);
 }
-.wizard-name {
-  display: grid;
-  gap: 10px;
-}
 .wizard-limit {
-  margin: 0;
-  padding: 10px 12px;
   border: 1px solid var(--danger-border);
   border-radius: 8px;
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: var(--text-sm-plus);
-}
-.wizard-purpose {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  display: grid;
-  gap: 12px;
 }
 .wizard-purpose legend {
   padding: 0;
@@ -46,25 +82,15 @@
 .wizard-tiles[data-count] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.wizard-tile-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
 .wizard-tile-text small {
   color: var(--secondary);
   font-weight: 400;
   font-size: var(--text-sm-plus);
   line-height: 1.35;
 }
-.wizard-features {
-  display: grid;
-  gap: 12px;
-}
 .wizard-ai {
   display: grid;
   gap: 8px;
-  justify-items: start;
 }
 .wizard-ai label {
   display: flex;
@@ -75,11 +101,6 @@
 .wizard-ai textarea {
   width: 100%;
   resize: vertical;
-}
-.wizard-section {
-  display: grid;
-  gap: 8px;
-  justify-items: start;
 }
 .wizard-section + .wizard-section {
   margin-top: 8px;
@@ -121,11 +142,7 @@
   width: 100%;
 }
 .wizard-invite {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px;
-  width: 100%;
-  align-items: center;
 }
 .wizard-invites li {
   display: grid;
@@ -139,25 +156,6 @@
 .wizard-invites small {
   color: var(--muted);
 }
-.wizard-link {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-}
-.wizard-link-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.wizard-switch-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
 .wizard-switch-row > span,
 .wizard-link label > span {
   display: grid;
@@ -167,14 +165,6 @@
   color: var(--secondary);
   font-size: var(--text-sm-plus);
 }
-.wizard-places {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 4px 0 0;
-  padding: 0;
-  border: 0;
-}
 .wizard-places legend {
   margin-bottom: 6px;
   padding: 0;
@@ -183,37 +173,13 @@
 }
 
 /* ---- The sidebar preview */
-.wizard-preview {
-  display: grid;
-  gap: 6px;
-}
-.wizard-preview-caption {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
 .wizard-preview-frame {
   --wizard-tint: var(--blue);
-  display: grid;
-  gap: 2px;
-  padding: 12px 10px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--sidebar);
-  font-size: var(--text-md);
 }
 .wizard-preview-frame[data-accent] {
   --wizard-tint: var(--wizard-accent);
-}
-.wizard-preview-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 6px 10px;
-  min-width: 0;
 }
 .wizard-preview-head strong {
   overflow: hidden;
@@ -235,7 +201,7 @@
   gap: 8px;
   min-height: 28px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--secondary);
   overflow: hidden;
   white-space: nowrap;
@@ -247,24 +213,6 @@
 }
 .wizard-preview-places li[data-current] svg {
   color: var(--wizard-tint);
-}
-.wizard-preview-section {
-  margin: 10px 8px 2px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-.wizard-preview-blocks {
-  margin: 10px 8px 0;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.wizard-created {
-  display: grid;
-  gap: 12px;
 }
 .wizard-created > p:first-child {
   display: flex;

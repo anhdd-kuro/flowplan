@@ -175,7 +175,7 @@ export function GuestMeeting({ token }: { token: string }) {
           <header className="display-grid gap-2">
             <span className="inline-flex flex-wrap items-center gap-1.5 text-sm font-semibold tracking-[0.04em] text-muted-foreground uppercase">
               <PhoneCall size={14} aria-hidden /> {landing.kind === "call" ? t("Einladung zum Anruf", "Invitation to a call") : t("Einladung zum Meeting", "Invitation to a meeting")}
-              {(landing.running || callRuns) && <span className="rounded-full bg-ok-soft px-2 py-px [letter-spacing:normal] text-ok normal-case">{t("läuft", "live")}</span>}
+              {(landing.running || callRuns) && <span className="rounded-control bg-ok-soft px-2 py-px [letter-spacing:normal] text-ok normal-case">{t("läuft", "live")}</span>}
             </span>
             <h1 id="meet-title" className={MEET_TITLE}>
               {title}
@@ -230,7 +230,7 @@ export function GuestMeeting({ token }: { token: string }) {
               <h2 className={STATE_HEADING}>{t("Du bist im Warteraum.", "You are in the waiting room.")}</h2>
               <p className={STATE_TEXT}>{t("Gleich lässt dich jemand herein. Lass diese Seite offen.", "Someone will let you in shortly. Keep this page open.")}</p>
               {position !== null && (
-                <p className={cn(STATE_TEXT, "rounded-full bg-hover px-3 py-1 text-md leading-[1.5] font-medium")}>{position <= 1 ? t("Du bist als Nächstes dran.", "You are next.") : t(`Vor dir warten ${position - 1}.`, `${position - 1} waiting before you.`)}</p>
+                <p className={cn(STATE_TEXT, "rounded-control bg-hover px-3 py-1 text-md leading-[1.5] font-medium")}>{position <= 1 ? t("Du bist als Nächstes dran.", "You are next.") : t(`Vor dir warten ${position - 1}.`, `${position - 1} waiting before you.`)}</p>
               )}
             </div>
           )}

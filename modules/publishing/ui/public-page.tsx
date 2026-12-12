@@ -1,11 +1,11 @@
+import { displayDate } from "@/modules/shared/display-date";
 import { PublicOutline } from "@/modules/documents/ui/document-outline";
 import { moduleOff, pageModule } from "@/modules/feature-modules/instance-modules";
 import { coloredChoices } from "./option-chips";
 import { LinkFileIcon } from "@/modules/databases/ui/link-cell";
 import { linkIconHref, showsLinkIcon } from "@/modules/database-model/cell-links";
 import { choiceChipClass, columnTint } from "@/modules/database-model/option-colors";
-import { requestLocale, serverT } from "@/modules/auth/i18n-server";
-import { localeTag } from "@/modules/i18n/i18n";
+import { serverT } from "@/modules/auth/i18n-server";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";
 import { CoverView } from "@/modules/document-model/ui/cover-frame";
@@ -123,10 +123,10 @@ export async function PublishedPage(props: PublishedPageProps) {
     const t = await serverT();
     return (
       <main className="public-page share-gate">
-        <a href="/" className="public-brand">
-          flowplan <span className="muted">/ {t("Geteilte Seite", "Shared page")}</span>
+        <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+          K-Note <span className="muted">/ {t("Geteilte Seite", "Shared page")}</span>
         </a>
-        <section className="share-gate-card">
+        <section className="share-gate-card max-w-fixed-420 m-[10vh_auto_0] p-fixed-28 [background:var(--surface)]">
           {state === "expired" ? (
             <>
               <h1>{t("Link abgelaufen", "Link expired")}</h1>
@@ -190,8 +190,8 @@ async function renderPublishedPage({
   if (await moduleOff(pageModule(page)))
     return (
       <main className="public-page">
-        <a className="public-brand" href="/">
-          flowplan
+        <a className="public-brand flex items-center gap-fixed-8 [font-weight:700]" href="/">
+          K-Note
         </a>
         <h1>{page.title || t("Ohne Titel", "Untitled")}</h1>
         <p>{t("Diese Seite ist nicht verfügbar: Seiten dieser Art sind auf dieser Instanz ausgeschaltet.", "This page is not available: pages of this kind are switched off on this instance.")}</p>
@@ -282,15 +282,9 @@ async function renderPublishedPage({
     root.public_token === token
       ? await publicationNotice(root.id)
       : undefined;
-  const tag = localeTag(await requestLocale());
   const date = (value: string | null | undefined) =>
     value
-      ? new Date(value.replace(" ", "T") + "Z").toLocaleDateString(tag, {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        })
+      ? displayDate(new Date(value.replace(" ", "T") + "Z"), "UTC")
       : "";
   const href = (id: string) =>
     customHost ? `/${id === root.id ? "" : id}` : `/share/${token}${id === root.id ? "" : "/" + id}`;
@@ -343,13 +337,13 @@ async function renderPublishedPage({
       <PersonalFontStyle font={look.font} />
       <header className="public-header">
         {theme?.logo ? (
-          <a href={href(root.id)} className="public-brand public-logo">
+          <a href={href(root.id)} className="public-brand flex items-center gap-fixed-8 [font-weight:700] public-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={theme.logo} alt={root.title} />
           </a>
         ) : (
-          <a href="/" className="public-brand">
-            {customHost ? root.title : "flowplan"}{" "}
+          <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+            {customHost ? root.title : "K-Note"}{" "}
             {!customHost && <span className="muted">/ {t("Geteilte Seite", "Shared page")}</span>}
           </a>
         )}
@@ -386,8 +380,8 @@ async function renderPublishedPage({
           {record && (
             <>
               {" / "}
-              <span className="public-breadcrumb-current" aria-current="page" title={crumbFull || undefined}>
-                {crumb || t("Eintrag", "Record")}
+              <span className="public-breadcrumb-current max-w-[min(40ch,_100%)] whitespace-nowrap [vertical-align:bottom]" aria-current="page" title={crumbFull || undefined}>
+                {crumb || t("Eintrag", "Record||database noun")}
               </span>
             </>
           )}
@@ -395,7 +389,7 @@ async function renderPublishedPage({
       )}
       {page.cover && !compactHead && (
         <div
-          className="public-cover"
+          className="public-cover h-fixed-150 rounded-[theme(--spacing-fixed-12)] mt-fixed-25"
           style={{
             backgroundColor: /^#[a-f\d]{3,8}$/i.test(page.cover)
               ? page.cover
@@ -419,7 +413,7 @@ async function renderPublishedPage({
       {compactHead ? (
         // "Kompakter Kopf" (#1078): the title and the views in one row,
         // without icon and cover.
-        <div className="public-compact-head">
+        <div className="public-compact-head flex flex-wrap items-end gap-x-fixed-20 m-[0_0_theme(--spacing-fixed-14)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
           <h1>{page.title}</h1>
           {publicViews.length > 1 && (
             <nav className="public-views" aria-label={t("Ansichten", "Views")}>
@@ -504,19 +498,19 @@ async function renderPublishedPage({
           recordLink={(r) => rowHref(r.id)}
         />
       ) : d && !record && activeView?.type === "feed" ? (
-        <div className="public-feed">
+        <div className="public-feed [display:grid] gap-fixed-28">
           {await mapAsync(records.slice(0, 50), async (r) => {
             const body = String(
               (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", r.id))?.html || r.content || "",
             );
             return (
-              <article key={r.id} className="public-feed-entry">
+              <article key={r.id} className="public-feed-entry [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] pb-fixed-24">
                 <h2>
                   <a href={rowHref(r.id)}>
                     {cellText(r.cells[d.fields[0]?.id]) || t("Ohne Titel", "Untitled")}
                   </a>
                 </h2>
-                <p className="public-feed-meta">
+                <p className="public-feed-meta flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)] m-[0_0_theme(--spacing-fixed-10)] [font-size:var(--text-md)] text-muted-foreground">
                   {(visible || [])
                     .filter((f) => f.id !== d.fields[0]?.id && r.cells[f.id] != null && r.cells[f.id] !== "")
                     .slice(0, 4)
@@ -596,7 +590,7 @@ async function renderPublishedPage({
           })}
         </div>
       ) : d && !record && activeView?.type === "list" ? (
-        <div className="record-list public-list">
+        <div className="record-list relative public-list">
           {records.map((r) => (
             <a
               key={r.id}
@@ -620,7 +614,7 @@ async function renderPublishedPage({
       ) : d && !record ? (
         <div className="data-table-scroll">
           {/* "Zellen umbrechen" (#638): the view's setting, as in the app. */}
-          <table className={activeView?.wrapCells ? "data-table wrap-cells" : "data-table"}>
+          <table className={activeView?.wrapCells ? "data-table border-collapse text-left wrap-cells" : "data-table border-collapse text-left"}>
             <thead>
               <tr>
                 {visible?.map((f) => (
@@ -714,7 +708,7 @@ async function renderPublishedPage({
       />
       {theme?.footer && <footer className="public-theme-footer">{theme.footer}</footer>}
       {!theme?.hideBranding && (
-        <footer className="home-footnote">{t("Mit Flowplan veröffentlicht", "Published with Flowplan")}</footer>
+        <footer className="home-footnote">{t("Mit K-Note veröffentlicht", "Published with K-Note")}</footer>
       )}
     </main>
   );
@@ -800,7 +794,7 @@ async function PublicRelation({
     ]),
   );
   return (
-    <span className="public-relations">
+    <span className="public-relations flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">
       {list
         .filter((rid) => titles.has(rid))
         .map((rid) => (
@@ -824,7 +818,7 @@ async function PublicFiles({
   const urls = fileUrls(value);
   if (!urls.length) return <>—</>;
   return (
-    <span className="public-relations">
+    <span className="public-relations flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">
       {await mapAsync(urls, async (url) => {
         const fid = fileIdOf(url);
         if (!fid)

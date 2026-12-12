@@ -46,7 +46,7 @@ export default function MailSection() {
       <AdminStatus items={items} action={!mail.configured ? <FixLink href={guide}>{t("So richtest du es ein", "How to set it up")}</FixLink> : undefined}>
         {mail.configured
           ? t(`${mail.sentWeek} E-Mails in 7 Tagen gesendet.`, `${mail.sentWeek} e-mails sent in 7 days.`)
-          : t("Ohne SMTP verschickt Flowplan keine E-Mails – Einladungen gehen nur per Link.", "Without SMTP Flowplan sends no e-mail – invitations only go by link.")}
+          : t("Ohne SMTP verschickt K-Note keine E-Mails – Einladungen gehen nur per Link.", "Without SMTP K-Note sends no e-mail – invitations only go by link.")}
       </AdminStatus>
       <SettingGroup
         id="smtp"
@@ -59,7 +59,7 @@ export default function MailSection() {
         {mail.configured ? (
           <>
             <SettingRow label={t("Server", "Server")} description={t("Aus SMTP_HOST und SMTP_PORT.", "From SMTP_HOST and SMTP_PORT.")}>
-              <code className="admin-break">{mail.host}</code>
+              <code className="admin-break wrap-anywhere [word-break:break-word]">{mail.host}</code>
             </SettingRow>
             {(mail.tlsUnverified || mail.tlsServername) && (
               <SettingRow
@@ -77,7 +77,7 @@ export default function MailSection() {
               </SettingRow>
             )}
             <SettingRow label={t("Absender", "Sender")} description={t("Aus SMTP_FROM.", "From SMTP_FROM.")}>
-              <code className="admin-break">{mail.from}</code>
+              <code className="admin-break wrap-anywhere [word-break:break-word]">{mail.from}</code>
             </SettingRow>
             <SettingRow
               label={t("Warteschlange", "Queue")}
@@ -126,11 +126,11 @@ export default function MailSection() {
               });
             }}
           >
-            <div className="setting-text">
+            <div className="setting-text [display:grid] min-w-[0]">
               <label htmlFor="mail-test-to">{t("Empfänger", "Recipient")}</label>
               <small role="status">{note || t("Eine Adresse, die du lesen kannst.", "An address you can read.")}</small>
             </div>
-            <div className="setting-control admin-inline-form">
+            <div className="setting-control min-w-[0] admin-inline-form">
               <input id="mail-test-to" className="control-md" type="email" required value={to} onChange={(e) => setTo(e.target.value)} />
               <button className="button" disabled={status.state === "saving"}>
                 <PaperPlaneTilt size={16} aria-hidden /> {t("Test-E-Mail senden", "Send test email")}

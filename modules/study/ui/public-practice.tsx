@@ -112,8 +112,8 @@ export default function PublicPractice({
       <Info aria-hidden size={18} />
       <p className="flex-[1_1_13.75rem] m-0">
         {persistent
-          ? t("Dein Fortschritt bleibt nur in diesem Browser. Flowplan speichert nichts davon.", "Your progress stays in this browser only. Flowplan stores none of it.")
-          : t("Dieser Browser speichert keinen Fortschritt – die Übung gilt nur für diese Sitzung. Flowplan speichert nichts davon.", "This browser keeps no progress – the practice lasts for this session only. Flowplan stores none of it.")}
+          ? t("Dein Fortschritt bleibt nur in diesem Browser. K-Note speichert nichts davon.", "Your progress stays in this browser only. K-Note stores none of it.")
+          : t("Dieser Browser speichert keinen Fortschritt – die Übung gilt nur für diese Sitzung. K-Note speichert nichts davon.", "This browser keeps no progress – the practice lasts for this session only. K-Note stores none of it.")}
       </p>
       <span className="no-select inline-flex gap-1.5 ml-auto">
         {persistent && (

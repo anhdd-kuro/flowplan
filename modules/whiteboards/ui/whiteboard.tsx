@@ -5888,7 +5888,7 @@ export default function Whiteboard({
                     }}
                   >
                     {r.title || t("Ohne Titel", "Untitled")}
-                    <small>{t("Eintrag", "Record")}</small>
+                    <small>{t("Eintrag", "Record||database noun")}</small>
                   </button>
                 ))
             )}

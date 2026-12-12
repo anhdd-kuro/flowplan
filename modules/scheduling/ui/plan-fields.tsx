@@ -5,6 +5,7 @@
 // day and times as wide as their contents, the time zone, the repeat, who is
 // invited, "Zeit finden" (only busy blocks, never what they are), the
 // reminder and the agenda.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useMemo, useState, type ReactNode } from "react";
 import { Globe, MagnifyingGlass } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -46,7 +47,7 @@ export const NOTE = cn("m-0 text-sm text-muted-foreground");
 export const FIELD = cn("m-0 flex min-w-0 flex-col gap-1.5 font-normal");
 export const FIELD_LABEL = cn("font-medium");
 export const MUTED_SMALL = cn("text-sm text-muted-foreground");
-// Day and times as wide as their contents (09:00 or 9:00 AM).
+// Keep the native controls wide enough to edit in the device locale.
 const DATE = cn("input w-auto");
 
 export const remindText = (t: T, n: number) => (n ? t(`${n} Minuten vorher`, `${n} minutes before`) : t("Keine", "None"));
@@ -95,7 +96,7 @@ export function TimeFields({ value, onChange, missing = [] }: { value: Time; onC
   const { end, nextDay } = endOf(value);
   return (
     <div className={TIMES}>
-      <input
+      <DatePart
         className={DATE}
         type="date"
         value={day}
@@ -105,11 +106,11 @@ export function TimeFields({ value, onChange, missing = [] }: { value: Time; onC
         onChange={(e) => e.target.value && onChange({ start: `${e.target.value}T${from}` })}
       />
       <span className={INLINE_BASE}>
-        <input className={DATE} type="time" value={from} required aria-label={t("Beginn", "Start")} onChange={(e) => e.target.value && onChange({ start: `${day}T${e.target.value}` })} />
+        <DatePart className={DATE} type="time" value={from} required aria-label={t("Beginn", "Start")} onChange={(e) => e.target.value && onChange({ start: `${day}T${e.target.value}` })} />
         <span className="text-secondary-text" aria-hidden="true">
           –
         </span>
-        <input
+        <DatePart
           className={DATE}
           type="time"
           value={end}
@@ -152,7 +153,7 @@ export function RepeatFields({ value, onChange, missing = [] }: { value: Repeat;
           </label>
           <label className={INLINE}>
             <span>{t("bis", "until")}</span>
-            <input
+            <DatePart
               className={DATE}
               type="date"
               value={value.until}

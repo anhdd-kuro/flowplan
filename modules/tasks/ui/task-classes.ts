@@ -46,7 +46,7 @@ export const PEOPLE_MORE = "ml-1 text-muted-foreground text-xs-plus";
 // The workspace of a task or record in "Alle Arbeitsbereiche": after the
 // text, in a record's main part or in a card's meta.
 const WORKSPACE =
-  "my-task-workspace inline-flex items-center gap-1 max-w-[11.25rem] py-px pl-0.5 pr-[0.4375rem] rounded-full bg-hover text-secondary-text text-xs-plus font-medium leading-[1.125rem] [&>span:last-child]:overflow-hidden [&>span:last-child]:text-ellipsis [&>span:last-child]:whitespace-nowrap";
+  "my-task-workspace inline-flex items-center gap-1 max-w-[11.25rem] py-px pl-0.5 pr-[0.4375rem] rounded-control bg-hover text-secondary-text text-xs-plus font-medium leading-[1.125rem] [&>span:last-child]:overflow-hidden [&>span:last-child]:text-ellipsis [&>span:last-child]:whitespace-nowrap";
 export const WORKSPACE_IN = {
   text: `${WORKSPACE} ml-2 align-[0.0625rem]`,
   record: `${WORKSPACE} ml-0 align-[0.0625rem] [justify-self:start]`,
@@ -67,7 +67,7 @@ export const TASK_RECORD =
 
 // The repeat, reminder and due date a new task's text sets.
 export const DRAFT_CHIP =
-  "inline-flex items-center gap-1 shrink-0 py-0.5 px-2 rounded-full bg-blue-light text-accent-strong text-sm whitespace-nowrap";
+  "inline-flex items-center gap-1 shrink-0 py-0.5 px-2 rounded-control bg-blue-light text-accent-strong text-sm whitespace-nowrap";
 
 // A group's heading (list) and a column's (board).
 export const GROUP_HEADING = "flex items-baseline gap-2 text-sm font-[650] tracking-[0.06em] uppercase";

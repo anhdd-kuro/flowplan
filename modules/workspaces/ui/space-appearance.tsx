@@ -86,8 +86,8 @@ export function SpaceAppearance({
   return (
     <fieldset className="space-appearance" disabled={disabled}>
       <legend>{t("Bereichssymbol", "Space icon")}</legend>
-      <div className="space-appearance-controls">
-        <div className="space-appearance-buttons">
+      <div className="space-appearance-controls [display:grid] gap-fixed-14">
+        <div className="space-appearance-buttons flex flex-wrap gap-fixed-8">
           <button
             type="button"
             className="button"

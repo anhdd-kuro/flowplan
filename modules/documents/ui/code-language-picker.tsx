@@ -158,7 +158,7 @@ export function CodeLanguagePicker({
           <div
             ref={panel}
             data-layer=""
-            className={`code-language-panel${place.up ? " up" : ""}`}
+            className={`code-language-panel [position:fixed] z-1000 flex flex-col max-h-[min(theme(--spacing-fixed-360),_60vh)] p-fixed-6 [background:var(--bg)] [box-shadow:0_theme(--spacing-fixed-10)_theme(--spacing-fixed-30)_#14244426,_0_theme(--spacing-fixed-2)_theme(--spacing-fixed-6)_#1424440f] [font-family:var(--font-ui)] [font-size:var(--text-md)]${place.up ? " up" : ""}`}
             style={{ top: place.top, left: place.left, width: place.width }}
           >
             <input
@@ -177,11 +177,11 @@ export function CodeLanguagePicker({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={keyDown}
             />
-            <div ref={list} id={`${id}-list`} role="listbox" aria-label={t("Sprachen", "Languages")} className="code-language-list">
+            <div ref={list} id={`${id}-list`} role="listbox" aria-label={t("Sprachen", "Languages")} className="code-language-list overflow-auto min-h-[0]">
               {sections.map((section) => (
                 <div role="group" aria-label={section.title || undefined} key={section.title || "results"}>
                   {section.title && (
-                    <div className="code-language-group" aria-hidden="true">
+                    <div className="code-language-group p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-sm)] [font-weight:600] [letter-spacing:0.04em] uppercase text-muted-foreground" aria-hidden="true">
                       {section.title}
                     </div>
                   )}
@@ -194,7 +194,7 @@ export function CodeLanguagePicker({
                         id={optionId(i)}
                         role="option"
                         aria-selected={selected}
-                        className={`code-language-option${i === active ? " active" : ""}${selected ? " selected" : ""}`}
+                        className={`code-language-option items-center justify-between gap-fixed-12 cursor-pointer${i === active ? " active" : ""}${selected ? " selected" : ""}`}
                         onPointerDown={(e) => e.preventDefault()}
                         onPointerEnter={() => setActive(i)}
                         onClick={() => choose(language)}
@@ -206,7 +206,7 @@ export function CodeLanguagePicker({
                   })}
                 </div>
               ))}
-              {!flat.length && <p className="code-language-empty">{t("Keine Sprache gefunden.", "No language found.")}</p>}
+              {!flat.length && <p className="code-language-empty m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] text-muted-foreground">{t("Keine Sprache gefunden.", "No language found.")}</p>}
             </div>
           </div>,
           // Inside a dialog (a record) the list stays in it: the dialog's

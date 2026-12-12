@@ -100,12 +100,12 @@ export function NotebookInsertMenu({ pageId, editor, insert, current, onError }:
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={onFiles} />
       <Modal open={!!pictures} onClose={() => setPictures(null)} title={t("Bild dieser Seite", "Picture of this page")} className="notebook-pictures-dialog" sheet>
         {pictures && !pictures.length && <p className="notebook-library-empty">{t("Diese Seite hat noch keine Bilder.", "This page has no pictures yet.")}</p>}
-        <div className="notebook-library-grid">
+        <div className="notebook-library-grid [display:grid] gap-fixed-10 mt-fixed-10">
           {pictures?.map((picture) => (
             <button
               key={picture.id}
               type="button"
-              className="notebook-library-tile"
+              className="notebook-library-tile [display:grid] justify-items-center content-center gap-fixed-6 min-h-fixed-72 p-fixed-8 [line-height:1.2]"
               title={picture.name}
               onClick={(e) => {
                 const img = e.currentTarget.querySelector("img");

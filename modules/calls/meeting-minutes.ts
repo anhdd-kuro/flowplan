@@ -1,4 +1,5 @@
 // Meeting minutes and occurrence pages use the same rights as other page creation commands.
+import { displayDateTime, displayTime } from "@/modules/shared/display-date";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { registeredCommandRunner } from "@/modules/platform/command-runner";
@@ -9,7 +10,7 @@ import { schedMeetingsTable } from "@/modules/platform/db-schema/sched-meetings"
 import { schedOccurrencesTable } from "@/modules/platform/db-schema/sched-occurrences";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { contentLocale } from "@/modules/platform/content-locale";
-import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
+import { translate, type Locale } from "@/modules/i18n/i18n";
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity } from "@/modules/shared/types";
 import { isOccurrence, localToMs, msToLocal } from "@/modules/shared/time";
@@ -17,11 +18,9 @@ import { meetingHash } from "./meeting-rules";
 import { attendeesOf, ruleOf, timeOf } from "./meeting-read";
 import type { MeetingRow } from "./meeting-read";
 
-export function whenText(m: Pick<MeetingRow, "start_local" | "time_zone" | "duration_min">, locale: Locale, start?: number) {
+export function whenText(m: Pick<MeetingRow, "start_local" | "time_zone" | "duration_min">, _locale: Locale, start?: number) {
   const at = start ?? localToMs(m.start_local, m.time_zone);
-  const tag = localeTag(locale);
-  const fmt = (ms: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(tag, { ...o, timeZone: m.time_zone }).format(ms);
-  return `${fmt(at, { dateStyle: "full", timeStyle: "short" })} – ${fmt(at + m.duration_min * 60_000, { timeStyle: "short" })} (${m.time_zone})`;
+  return `${displayDateTime(at, m.time_zone)} – ${displayTime(at + m.duration_min * 60_000, m.time_zone)} (${m.time_zone})`;
 }
 
 export async function organizerName(m: MeetingRow) {

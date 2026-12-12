@@ -74,8 +74,8 @@ function HtmlScripts({ data, act, busy }: { data: MySecurity; act: Act; busy: bo
       id="html-scripts"
       title={t("HTML-Dateien mit Skripten", "HTML files with scripts")}
       description={t(
-        "Bei diesen Dateien hast du im Viewer „Bei dieser Datei immer zulassen“ gewählt: Ihre Skripte laufen beim Öffnen abgeschottet, auf all deinen Geräten. Ändert sich eine Datei, fragt Flowplan erneut.",
-        "For these files you chose “Always allow for this file” in the viewer: their scripts run isolated when opened, on all your devices. If a file changes, Flowplan asks again.",
+        "Bei diesen Dateien hast du im Viewer „Bei dieser Datei immer zulassen“ gewählt: Ihre Skripte laufen beim Öffnen abgeschottet, auf all deinen Geräten. Ändert sich eine Datei, fragt K-Note erneut.",
+        "For these files you chose “Always allow for this file” in the viewer: their scripts run isolated when opened, on all your devices. If a file changes, K-Note asks again.",
       )}
       actions={
         !!files.length && (
@@ -199,7 +199,7 @@ function Checks({ data }: { data: MySecurity }) {
   const order = [...data.checks].sort((a, b) => Number(a.state === "ok") - Number(b.state === "ok"));
   return (
     <>
-      <div className={`security-verdict ${share === 1 ? "ok" : share >= 0.6 ? "warn" : "error"}`} role="status">
+      <div className={`security-verdict flex gap-fixed-14 ${share === 1 ? "ok" : share >= 0.6 ? "warn" : "error"}`} role="status">
         {share === 1 ? <ShieldCheck size={28} aria-hidden /> : <ShieldWarning size={28} aria-hidden />}
         <div>
           <strong>
@@ -210,13 +210,13 @@ function Checks({ data }: { data: MySecurity }) {
                 : t(`${todo} Punkte sind noch offen`, `${todo} points are still open`)}
           </strong>
           <span>{t(`${done} von ${scored.length} erledigt`, `${done} of ${scored.length} done`)}</span>
-          <div className="my-security-meter" role="progressbar" aria-valuemin={0} aria-valuemax={scored.length} aria-valuenow={done} aria-label={t("Erledigt", "Done")}>
+          <div className="my-security-meter h-fixed-6 mt-fixed-6 rounded-[theme(--spacing-fixed-3)] [background:rgba(0,_0,_0,_0.08)] overflow-hidden max-w-fixed-320" role="progressbar" aria-valuemin={0} aria-valuemax={scored.length} aria-valuenow={done} aria-label={t("Erledigt", "Done")}>
             <i style={{ width: `${Math.round(share * 100)}%` }} />
           </div>
         </div>
       </div>
       <SettingGroup id="checks" title={t("Sicherheitscheck", "Security check")} description={t("Zugeschnitten auf dein Konto. Offene Punkte stehen oben.", "Tailored to your account. Open points come first.")}>
-        <ul className="my-security-checks">
+        <ul className="my-security-checks [list-style:none] m-[0] p-[0] [display:grid]">
           {order.map((c) => {
             const text = checkText(c, t);
             return (
@@ -258,7 +258,7 @@ function Shared({ data, act, busy }: { data: MySecurity; act: Act; busy: boolean
       )}
       {!!data.links.length && (
         <>
-          <h3 className="security-sub">{t(`Freigabelinks (${data.links.length})`, `Share links (${data.links.length})`)}</h3>
+          <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`Freigabelinks (${data.links.length})`, `Share links (${data.links.length})`)}</h3>
           <ResponsiveTable
             label={t("Freigabelinks", "Share links")}
             rows={data.links}
@@ -292,7 +292,7 @@ function Shared({ data, act, busy }: { data: MySecurity; act: Act; busy: boolean
       )}
       {!!data.published.length && (
         <>
-          <h3 className="security-sub">{t(`Öffentliche Seiten (${data.published.length})`, `Public pages (${data.published.length})`)}</h3>
+          <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`Öffentliche Seiten (${data.published.length})`, `Public pages (${data.published.length})`)}</h3>
           <ResponsiveTable
             label={t("Öffentliche Seiten", "Public pages")}
             rows={data.published}
@@ -314,7 +314,7 @@ function Shared({ data, act, busy }: { data: MySecurity; act: Act; busy: boolean
       )}
       {!!data.people.length && (
         <>
-          <h3 className="security-sub">{t(`Personen mit Zugriff auf deine Seiten (${data.people.length})`, `People with access to your pages (${data.people.length})`)}</h3>
+          <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`Personen mit Zugriff auf deine Seiten (${data.people.length})`, `People with access to your pages (${data.people.length})`)}</h3>
           <ResponsiveTable
             label={t("Personen mit Zugriff", "People with access")}
             rows={data.people}
@@ -381,7 +381,7 @@ function Activity({ data }: { data: MySecurity }) {
             header: t("Was", "What"),
             primary: true,
             render: (e) => (
-              <span className="security-event-kind">
+              <span className="security-event-kind inline-flex items-center gap-fixed-7">
                 {e.kind === "login.failure" || e.kind === "login.refused" ? <WarningCircle size={16} className="my-security-warn" aria-hidden /> : null}
                 {title(e.kind)}
               </span>
@@ -400,15 +400,15 @@ function Tips({ data }: { data: MySecurity }) {
   const t = useT();
   const tips: ReactNode[] = [];
   if (data.account.kind === "local")
-    tips.push(t("Nutze einen Passwortmanager und für Flowplan ein Passwort, das du nirgends sonst verwendest.", "Use a password manager and a password for Flowplan that you use nowhere else."));
+    tips.push(t("Nutze einen Passwortmanager und für K-Note ein Passwort, das du nirgends sonst verwendest.", "Use a password manager and a password for K-Note that you use nowhere else."));
   tips.push(t("Teile Seiten lieber mit einzelnen Personen als per Link – dann siehst du, wer Zugriff hat, und kannst ihn gezielt entziehen.", "Prefer sharing pages with people over links – you see who has access and can remove it one by one."));
   tips.push(t("Gib Links zum Bearbeiten immer ein Passwort oder ein Ablaufdatum.", "Always give edit links a password or an end date."));
   if (data.tokens.length) tips.push(t("Gib API-Tokens nur so viel Recht wie nötig (Lesen statt Schreiben) und ein Ablaufdatum.", "Give API tokens only the rights they need (read instead of write) and an end date."));
   tips.push(t("Melde dich auf fremden oder geteilten Geräten ab und lass „Angemeldet bleiben“ dort aus.", "Sign out on other people's or shared devices and leave “Stay signed in” off there."));
-  tips.push(t("Flowplan fragt nie per E-Mail oder Chat nach deinem Passwort oder Codes. Gib sie nur auf dieser Seite ein.", "Flowplan never asks for your password or codes by e-mail or chat. Only enter them on this site."));
+  tips.push(t("K-Note fragt nie per E-Mail oder Chat nach deinem Passwort oder Codes. Gib sie nur auf dieser Seite ein.", "K-Note never asks for your password or codes by e-mail or chat. Only enter them on this site."));
   return (
     <SettingGroup id="tips" title={t("Tipps", "Tips")}>
-      <ul className="my-security-tips">
+      <ul className="my-security-tips m-[0] pl-fixed-18 [display:grid] gap-fixed-8 [font-size:var(--text-md)] [line-height:1.5] text-secondary-text">
         {tips.map((tip, i) => (
           <li key={i}>{tip}</li>
         ))}

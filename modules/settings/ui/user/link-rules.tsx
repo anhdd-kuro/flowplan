@@ -121,9 +121,9 @@ export default function LinkRulesSection() {
           </div>
         )}
         {draft.map((rule, index) => (
-          <fieldset key={rule.id} className="link-rule" disabled={!owner}>
+          <fieldset key={rule.id} className="link-rule [display:grid] gap-fixed-10 m-[0] min-w-[0]" disabled={!owner}>
             <legend className="sr-only">{rule.name || t(`Regel ${index + 1}`, `Rule ${index + 1}`)}</legend>
-            <div className="link-rule-head">
+            <div className="link-rule-head flex items-center gap-fixed-10">
               <input
                 aria-label={t("Name (optional)", "Name (optional)")}
                 placeholder={t("Name (optional)", "Name (optional)")}
@@ -138,11 +138,11 @@ export default function LinkRulesSection() {
                 </button>
               )}
             </div>
-            <label className="link-rule-field">
+            <label className="link-rule-field [display:grid] gap-fixed-4 m-[0] min-w-[0]">
               <span>{t("Muster (regulärer Ausdruck)", "Pattern (regular expression)")}</span>
               <input className="mono" spellCheck={false} autoCapitalize="off" autoCorrect="off" maxLength={AUTO_LINK_LIMITS.pattern} placeholder="\bABC-\d+\b" value={rule.pattern} onChange={(e) => update(index, { pattern: e.target.value })} />
             </label>
-            <label className="link-rule-field">
+            <label className="link-rule-field [display:grid] gap-fixed-4 m-[0] min-w-[0]">
               <span>{t("Link-Vorlage", "Link template")}</span>
               <input
                 className="mono"
@@ -157,7 +157,7 @@ export default function LinkRulesSection() {
               />
             </label>
             {owner && problems[index].length > 0 && (rule.pattern || rule.template !== "https://") && (
-              <ul className="link-rule-problems" role="status">
+              <ul className="link-rule-problems m-[0] pl-fixed-18 text-danger [font-size:var(--text-md)]" role="status">
                 {problems[index].map((p) => (
                   <li key={p}>{problemText(p, t)}</li>
                 ))}
@@ -165,7 +165,7 @@ export default function LinkRulesSection() {
             )}
           </fieldset>
         ))}
-        <p className="link-rule-help">
+        <p className="link-rule-help m-[0] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] text-muted-foreground [font-size:var(--text-md)] [line-height:1.5]">
           {t(
             "In der Vorlage steht {match} für den ganzen Treffer, $1 bis $9 (oder {1} bis {9}) für die Gruppen in Klammern. Die Werte werden URL-kodiert eingesetzt. Nicht in Code, vorhandenen Links, Formeln und Titeln.",
             "In the template, {match} is the whole match, $1 to $9 (or {1} to {9}) are the groups in parentheses. The values are inserted URL-encoded. Not in code, existing links, formulas and titles.",
@@ -174,7 +174,7 @@ export default function LinkRulesSection() {
       </SettingGroup>
       <SettingGroup id="link-rules-test" title={t("Ausprobieren", "Try it")} description={t("Beispieltext eingeben; Treffer der aktiven Regeln erscheinen als Links.", "Enter a sample text; matches of the enabled rules show as links.")}>
         <div className="setting-row wide">
-          <div className="setting-control link-rule-tester">
+          <div className="setting-control min-w-[0] link-rule-tester">
             <textarea
               rows={3}
               aria-label={t("Beispieltext", "Sample text")}
@@ -183,7 +183,7 @@ export default function LinkRulesSection() {
               onChange={(e) => setSample(e.target.value)}
             />
             {sample && (
-              <div className="link-rule-preview" aria-live="polite">
+              <div className="link-rule-preview [display:grid] gap-fixed-6 min-w-[0] wrap-anywhere" aria-live="polite">
                 <p>
                   {preview.map((part, i) =>
                     typeof part === "string" ? (

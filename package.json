@@ -7,10 +7,10 @@
   "homepage": "https://flowplan.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/anhdd-kuro/flowplan.git"
+    "url": "https://github.com/anhdd-kuro/knote.git"
   },
   "bugs": {
-    "url": "https://github.com/anhdd-kuro/flowplan/issues"
+    "url": "https://github.com/anhdd-kuro/knote/issues"
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -18,7 +18,7 @@
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
     "cn": "node scripts/cn-tables.mjs",
-    "lint": "oxlint --type-aware",
+    "lint": "node scripts/lint-css.mjs && oxlint --type-aware",
     "test": "node scripts/test.mjs",
     "test:tsx": "node --import tsx --import ./tests/helpers/cleanup.mjs --test ${TEST_FLAGS:-} tests/*.test.ts",
     "test:db": "node --import tsx --import ./tests/helpers/cleanup.mjs --test ${TEST_FLAGS:-} $(node scripts/db-tests.mjs)",

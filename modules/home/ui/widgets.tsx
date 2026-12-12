@@ -4,6 +4,7 @@
 // the others get their data from POST /api/home/data (modules/home/home-widgets.ts),
 // already limited to what the person may see. The editing tools live in
 // modules/home/ui/home-editor.tsx and load only when needed.
+import { displayDate, displayWeekdayDate } from "@/modules/shared/display-date";
 import { oneDayPerJournal } from "@/modules/shared/journal-nav";
 import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
@@ -153,7 +154,7 @@ export function WidgetFrame({ widget, children, tools }: { widget: HomeWidget; c
       aria-label={widget.kind === "greeting" ? widgetName(widget, t) : undefined}
     >
       {tools}
-      <div className="home-widget-body" inert={env.editing}>
+      <div className="home-widget-body [container-type:inline-size] min-w-[0]" inert={env.editing}>
         {children ?? <WidgetBody widget={widget} />}
       </div>
     </section>
@@ -164,7 +165,7 @@ function Heading({ widget, action, children }: { widget: HomeWidget; action?: Re
   const t = useT();
   const Icon = widgetIcon(widget);
   return (
-    <div className="section-heading home-widget-head">
+    <div className="section-heading flex items-center justify-between home-widget-head">
       <h2 id={`home-widget-${widget.id}`}>
         <Icon size={18} aria-hidden />
         {widgetName(widget, t)}
@@ -175,7 +176,7 @@ function Heading({ widget, action, children }: { widget: HomeWidget; action?: Re
   );
 }
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="home-empty">{children}</p>;
+  return <p className="home-empty text-muted-foreground [font-size:var(--text-md)] flex items-start gap-fixed-7">{children}</p>;
 }
 function More({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
@@ -196,7 +197,7 @@ function Loading() {
 function Failed({ result }: { result: Extract<WidgetResult, { ok: false }> }) {
   const t = useT();
   return (
-    <p className="home-empty home-failed">
+    <p className="home-empty text-muted-foreground [font-size:var(--text-md)] flex items-start gap-fixed-7 home-failed">
       <WarningCircle size={16} aria-hidden />
       {result.status === 404
         ? t("Nicht verfügbar – die Seite gibt es in diesem Arbeitsbereich nicht (mehr), oder du darfst sie nicht sehen.", "Not available – the page is not (or no longer) in this workspace, or you may not see it.")
@@ -209,7 +210,7 @@ function Failed({ result }: { result: Extract<WidgetResult, { ok: false }> }) {
 function Protected({ encrypted, onOpen }: { encrypted?: boolean; onOpen?: () => void }) {
   const t = useT();
   return (
-    <p className="home-empty home-protected">
+    <p className="home-empty text-muted-foreground [font-size:var(--text-md)] flex items-start gap-fixed-7 home-protected">
       <LockKey size={16} aria-hidden />
       <span>
         {encrypted
@@ -225,7 +226,7 @@ function Protected({ encrypted, onOpen }: { encrypted?: boolean; onOpen?: () => 
   );
 }
 function Unconfigured({ children }: { children: ReactNode }) {
-  return <p className="home-empty home-unconfigured">{children}</p>;
+  return <p className="home-empty text-muted-foreground [font-size:var(--text-md)] flex items-start gap-fixed-7 home-unconfigured p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)]">{children}</p>;
 }
 
 // ---- Bodies ----
@@ -312,12 +313,9 @@ function GreetingWidget({ config }: Props<"greeting">) {
   const env = useEnv();
   return (
     <div className="home-greeting">
-      <span className="eyebrow">{config.showDate && env.clock !== null ? longDate(env.clock).toLocaleUpperCase() : t("DEIN ARBEITSBEREICH", "YOUR WORKSPACE")}</span>
-      <h1>
-        {greeting(env.clock, t)}, {env.boot.user.name.split(" ")[0]}
-        <span className="greeting-dot">.</span>
-      </h1>
-      {config.showMessage && <p>{config.message || t("Gute Ideen beginnen hier. Mach dort weiter, wo du aufgehört hast.", "Good ideas start here. Pick up where you left off.")}</p>}
+      {config.showDate && env.clock !== null && <span className="eyebrow">{longDate(env.clock)}</span>}
+      <h1>{greeting(env.clock, t)}, {env.boot.user.name.split(" ")[0]}</h1>
+      {config.showMessage && config.message && <p>{config.message}</p>}
     </div>
   );
 }
@@ -354,27 +352,26 @@ function RecentWidget({ widget, config }: Props<"recent">) {
       </Heading>
       {!shown.length && <Empty>{viewed ? t("Noch nichts geöffnet.", "Nothing opened yet.") : t("Noch keine Seiten.", "No pages yet.")}</Empty>}
       {config.style === "cards" ? (
-        <div className="recent-grid">
+        <div className="recent-grid [display:grid]">
           {shown.map(({ page: p, at }, i) => (
             <button key={p.id} type="button" className="recent-card" data-prefetch-page={p.id} onClick={() => env.openPage(p.id)}>
               <div className={`recent-illustration illustration-${i % 4}`}>
                 <PageIcon name={shownPageIcon(p.icon, p.kind)} size={38} />
                 {p.kind === "database" ? (
-                  <div className="mini-board" aria-hidden>
+                  <div className="mini-board gap-fixed-5 absolute right-fixed-10 top-fixed-35" aria-hidden>
                     <i />
                     <i />
                     <i />
                   </div>
                 ) : (
-                  <div className="mini-document" aria-hidden>
+                  <div className="mini-document absolute h-fixed-102 p-[theme(--spacing-fixed-20)_theme(--spacing-fixed-11)]" aria-hidden>
                     <i />
                     <i />
                     <i />
                   </div>
                 )}
               </div>
-              <div className="recent-card-title">
-                <PageIcon name={p.icon} />
+              <div className="recent-card-title flex items-center min-w-[0]">
                 <strong>{p.title || t("Ohne Titel", "Untitled")}</strong>
               </div>
               <small>
@@ -384,7 +381,7 @@ function RecentWidget({ widget, config }: Props<"recent">) {
           ))}
         </div>
       ) : (
-        <div className="visited-list">
+        <div className="visited-list flex flex-wrap">
           {shown.map(({ page: p, at }) => (
             <button key={p.id} type="button" data-prefetch-page={p.id} onClick={() => env.openPage(p.id)}>
               <PageIcon name={p.icon} size={16} />
@@ -413,12 +410,12 @@ function QuickWidget({ widget, config }: Props<"quick">) {
   return (
     <div className="quick-section">
       <h2 id={`home-widget-${widget.id}`}>{widgetName(widget, t)}</h2>
-      <div className="quick-actions">
+      <div className="quick-actions [display:grid]">
         {config.actions.filter((key) => moduleShownIn(hiddenModules, QUICK_ACTION_MODULE[key])).map((key) => {
           const a = actions[key];
           return (
             <button key={key} type="button" disabled={disabled} onClick={a.run}>
-              <span className={`quick-icon ${a.tone}`}>
+              <span className={`quick-icon rounded-[theme(--spacing-fixed-9)] flex items-center justify-center ${a.tone}`}>
                 <a.icon size={25} />
               </span>
               <span>
@@ -454,7 +451,7 @@ function PagesWidget({ widget, config }: Props<"pages">) {
       {!top.length && <Empty>{t("Hier gibt es noch keine Seiten.", "There are no pages here yet.")}</Empty>}
       {top.map((p) => (
         <button key={p.id} type="button" className="home-page-row" data-prefetch-page={p.id} onClick={() => env.openPage(p.id)}>
-          <span className="page-row-icon">
+          <span className="page-row-icon items-center justify-center [background:var(--surface)]">
             <PageIcon name={p.icon} size={20} />
           </span>
           <strong>{p.title || t("Ohne Titel", "Untitled")}</strong>
@@ -476,7 +473,7 @@ function FavoritesWidget({ widget, config }: Props<"favorites">) {
     <>
       <Heading widget={widget} />
       {!total && <Empty>{t("Markiere Seiten mit dem Stern, dann erscheinen sie hier.", "Star pages and they show up here.")}</Empty>}
-      <ul className="home-list">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
         {pages.slice(0, config.max).map((p) => (
           <li key={p.id}>
             <button type="button" data-prefetch-page={p.id} onClick={() => env.openPage(p.id)}>
@@ -506,10 +503,10 @@ function InboxWidget({ widget, config }: Props<"inbox">) {
   return (
     <>
       <Heading widget={widget} action={<More onClick={() => env.go("inbox")}>{t("Alle", "All")}</More>}>
-        {unread > 0 && <span className="home-count">{t(`${unread} ungelesen`, `${unread} unread`)}</span>}
+        {unread > 0 && <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{t(`${unread} ungelesen`, `${unread} unread`)}</span>}
       </Heading>
       {!list.length && <Empty>{config.unreadOnly ? t("Alles gelesen.", "All read.") : t("Keine Benachrichtigungen.", "No notifications.")}</Empty>}
-      <ul className="home-list home-inbox">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1 home-inbox">
         {list.map((n) => (
           <li key={n.id} className={n.read_at ? "" : "unread"}>
             <button
@@ -527,7 +524,7 @@ function InboxWidget({ widget, config }: Props<"inbox">) {
               <ChatCircle size={16} aria-hidden />
               <span>
                 {/* The dot for the eyes, the word for screen readers (#773). */}
-                {!n.read_at && <span className="unread-dot" aria-hidden="true" />}
+                {!n.read_at && <span className="unread-dot inline-block w-fixed-8 h-fixed-8 mr-fixed-6 rounded-[50%] [background:var(--blue)] align-middle" aria-hidden="true" />}
                 {!n.read_at && <span className="sr-only">{t("Ungelesen", "Unread")} </span>}
                 {(() => {
                   // The inbox's line, short.
@@ -649,12 +646,12 @@ function NotesWidget({ widget, config }: Props<"notes">) {
   return (
     <>
       <Heading widget={widget}>
-        <span className="home-count" aria-live="polite">
+        <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap" aria-live="polite">
           {saved ? "" : t("Wird gespeichert …", "Saving …")}
         </span>
       </Heading>
       <textarea
-        className="home-notes"
+        className="home-notes w-full min-h-fixed-130 [line-height:1.55]"
         value={text}
         maxLength={4000}
         aria-label={widgetName(widget, t)}
@@ -691,7 +688,7 @@ function LinksWidget({ widget, config }: Props<"links">) {
     <>
       <Heading widget={widget} />
       {!config.links.length && <Empty>{t("Füge Links in den Einstellungen des Widgets hinzu.", "Add links in the widget's settings.")}</Empty>}
-      <ul className="home-list">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
         {config.links.map((link, i) => (
           <li key={i}>
             <a href={link.url} target="_blank" rel="noopener noreferrer">
@@ -734,7 +731,7 @@ function TasksWidget(props: DataProps<"tasks">) {
   return (
     <>
       <Heading widget={widget} action={data.url ? <More onClick={() => open(data.url)}>{t("Öffnen", "Open")}</More> : undefined}>
-        {data.total > 0 && <span className="home-count">{data.total}</span>}
+        {data.total > 0 && <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{data.total}</span>}
       </Heading>
       <TaskRows items={(data.items || []) as Task[]} empty={config.filter === "open" ? t("Keine offenen Aufgaben.", "No open tasks.") : t("Nichts fällig – schön!", "Nothing due – nice!")} />
     </>
@@ -772,13 +769,13 @@ function MyTasksWidget({ widget, config, data }: DataProps<"tasks">) {
         widget={widget}
         action={
           // A div: phones hide the heading's spans (the count).
-          <div className="home-tasks-tools">
+          <div className="home-tasks-tools inline-flex items-center gap-fixed-4 min-w-[0] ml-auto">
             {tools}
             <More onClick={() => env.go("tasks")}>{t("Alle", "All")}</More>
           </div>
         }
       >
-        {n > 0 && <span className="home-count">{n}</span>}
+        {n > 0 && <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{n}</span>}
       </Heading>
     );
   };
@@ -840,7 +837,7 @@ function TaskRows({ items, empty }: { items: Task[]; empty: string }) {
   };
   if (!items.length) return <Empty>{empty}</Empty>;
   return (
-    <ul className="home-list home-tasks">
+    <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1 home-tasks">
       {items.map((task) => {
         const key = keyOf(task);
         const checked = done.has(key) || !!task.done;
@@ -890,7 +887,7 @@ function JournalWidget({ widget, config, data }: DataProps<"journal">) {
     return (
       <>
         <Heading widget={widget}>
-          <span className="home-count">{name}</span>
+          <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{name}</span>
         </Heading>
         <Protected onOpen={() => open(journal.url)} />
       </>
@@ -907,9 +904,9 @@ function JournalWidget({ widget, config, data }: DataProps<"journal">) {
   return (
     <>
       <Heading widget={widget} action={<More onClick={() => open(journal.today)}>{journal.written ? t("Öffnen", "Open") : t("Schreiben", "Write")}</More>}>
-        {name && <span className="home-count">{name}</span>}
+        {name && <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{name}</span>}
       </Heading>
-      <div className="home-journal-status">
+      <div className="home-journal-status flex flex-wrap gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-16)] [font-size:var(--text-md)] text-secondary-text mb-fixed-10">
         <span className={journal.written ? "written" : ""}>
           <CheckCircle size={16} weight={journal.written ? "fill" : "regular"} aria-hidden />
           {journal.written ? t("Heute geschrieben", "Written today") : t("Heute noch nichts geschrieben", "Nothing written today yet")}
@@ -924,7 +921,7 @@ function JournalWidget({ widget, config, data }: DataProps<"journal">) {
       {journal.encrypted ? (
         <Protected encrypted />
       ) : (
-        journal.excerpt && <p className="home-excerpt">{journal.excerpt}</p>
+        journal.excerpt && <p className="home-excerpt [font-size:var(--text-md)] text-secondary-text [line-height:1.55] m-[0_0_theme(--spacing-fixed-10)] [display:-webkit-box] overflow-hidden">{journal.excerpt}</p>
       )}
       {config.quickWrite && journal.canWrite && !journal.encrypted && (
         <form
@@ -971,7 +968,7 @@ function CalendarWidget({ widget, data }: { widget: HomeWidget; data: Record<str
       {days.map((day) => (
         <div key={day} className="home-agenda-day">
           <h3>{dayHeading(day, env.today, t)}</h3>
-          <ul className="home-list">
+          <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
             {items
               .filter((i) => i.day === day)
               .map((i, n) => (
@@ -1003,12 +1000,12 @@ function DatabaseWidget({ widget, config, data }: DataProps<"database">) {
     );
   const title = config.title || data.title || env.pages.find((p) => p.id === config.pageId)?.title || widgetName(widget, t);
   const head = (
-    <div className="section-heading home-widget-head">
+    <div className="section-heading flex items-center justify-between home-widget-head">
       <h2 id={`home-widget-${widget.id}`}>
         <Table size={18} aria-hidden />
         {title}
       </h2>
-      {data.view && <span className="home-count">{data.view}</span>}
+      {data.view && <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">{data.view}</span>}
       {data.url && <More onClick={() => open(data.url)}>{t("Öffnen", "Open")}</More>}
     </div>
   );
@@ -1026,8 +1023,8 @@ function DatabaseWidget({ widget, config, data }: DataProps<"database">) {
       {head}
       {!items.length && <Empty>{t("Keine Einträge in dieser Ansicht.", "No records in this view.")}</Empty>}
       {config.style === "table" && items.length > 0 ? (
-        <div className="home-table-wrap">
-          <table className="home-table">
+        <div className="home-table-wrap overflow-x-auto">
+          <table className="home-table w-full border-collapse [font-size:var(--text-md)]">
             <thead>
               <tr>
                 <th scope="col">{t("Name", "Name")}</th>
@@ -1055,14 +1052,14 @@ function DatabaseWidget({ widget, config, data }: DataProps<"database">) {
           </table>
         </div>
       ) : config.style === "board" && items.length > 0 ? (
-        <div className="home-board" role="list">
+        <div className="home-board flex gap-fixed-10 overflow-x-auto pb-fixed-4" role="list">
           {[...new Set(items.map((r) => r.values[0] || ""))].map((group) => (
-            <div key={group} className="home-board-column" role="listitem">
+            <div key={group} className="home-board-column flex-[0_0_theme(--spacing-fixed-168)] [background:var(--surface)] rounded-[theme(--spacing-fixed-8)] p-fixed-8 [display:grid] gap-fixed-6 [align-content:start]" role="listitem">
               <h3>{group || (properties[0] ? t("Ohne Wert", "No value") : t("Einträge", "Records"))}</h3>
               {items
                 .filter((r) => (r.values[0] || "") === group)
                 .map((row) => (
-                  <button key={row.id} type="button" className="home-board-card" onClick={() => open(row.url)}>
+                  <button key={row.id} type="button" className="home-board-card justify-start text-left p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-8)]" onClick={() => open(row.url)}>
                     {row.title}
                   </button>
                 ))}
@@ -1070,7 +1067,7 @@ function DatabaseWidget({ widget, config, data }: DataProps<"database">) {
           ))}
         </div>
       ) : (
-        <ul className="home-list">
+        <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
           {items.map((row) => (
             <li key={row.id}>
               <button type="button" onClick={() => open(row.url)}>
@@ -1081,7 +1078,7 @@ function DatabaseWidget({ widget, config, data }: DataProps<"database">) {
           ))}
         </ul>
       )}
-      {data.total > items.length && <p className="home-foot">{t(`${data.total - items.length} weitere`, `${data.total - items.length} more`)}</p>}
+      {data.total > items.length && <p className="home-foot [font-size:var(--text-sm)] text-muted-foreground m-[theme(--spacing-fixed-8)_0_0]">{t(`${data.total - items.length} weitere`, `${data.total - items.length} more`)}</p>}
     </>
   );
 }
@@ -1103,7 +1100,7 @@ function PinnedWidget({ widget, config, data }: DataProps<"pinned">) {
   const items = (data.items || []) as { id: string; title: string; icon?: string; url: string; values?: string[] }[];
   return (
     <>
-      <div className="section-heading home-widget-head">
+      <div className="section-heading flex items-center justify-between home-widget-head">
         <h2 id={`home-widget-${widget.id}`}>
           <PageIcon name={icon} size={18} />
           {title}
@@ -1114,9 +1111,9 @@ function PinnedWidget({ widget, config, data }: DataProps<"pinned">) {
         <Protected encrypted={data.encrypted} />
       ) : (
         <>
-          {data.excerpt && <p className="home-excerpt">{data.excerpt}</p>}
+          {data.excerpt && <p className="home-excerpt [font-size:var(--text-md)] text-secondary-text [line-height:1.55] m-[0_0_theme(--spacing-fixed-10)] [display:-webkit-box] overflow-hidden">{data.excerpt}</p>}
           {items.length > 0 && (
-            <ul className="home-list">
+            <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
               {items.map((item) => (
                 <li key={item.id}>
                   <button type="button" onClick={() => open(item.url)}>
@@ -1129,7 +1126,7 @@ function PinnedWidget({ widget, config, data }: DataProps<"pinned">) {
             </ul>
           )}
           {!data.excerpt && !items.length && config.preview && <Empty>{t("Diese Seite ist noch leer.", "This page is still empty.")}</Empty>}
-          {data.updatedAt && <p className="home-foot">{t("Bearbeitet", "Edited")} {relativeTime(data.updatedAt, env.clock, env.locale)}</p>}
+          {data.updatedAt && <p className="home-foot [font-size:var(--text-sm)] text-muted-foreground m-[theme(--spacing-fixed-8)_0_0]">{t("Bearbeitet", "Edited")} {relativeTime(data.updatedAt, env.clock, env.locale)}</p>}
         </>
       )}
     </>
@@ -1206,7 +1203,7 @@ function FocusWidget({ widget, config, data }: DataProps<"focus">) {
       <Heading widget={widget} />
       <div className={`home-focus phase-${phase}`}>
         {phase === "idle" ? (
-          <div className="home-focus-start">
+          <div className="home-focus-start flex flex-wrap gap-fixed-8">
             {[...new Set([config.minutes, 25, 50])].slice(0, 3).map((minutes) => (
               <button key={minutes} type="button" className="button compact" disabled={busy} onClick={() => void run({ action: "focus.start", minutes, breakMinutes: 5, ...(linked ?? {}) })}>
                 <Play size={14} aria-hidden />
@@ -1215,9 +1212,9 @@ function FocusWidget({ widget, config, data }: DataProps<"focus">) {
             ))}
           </div>
         ) : (
-          <div className="home-focus-running">
-            <span className="home-focus-phase">{phase === "focus" ? t("Fokus", "Focus") : t("Pause", "Break")}</span>
-            <strong className="home-focus-clock" aria-live="off">
+          <div className="home-focus-running flex items-center gap-fixed-12 flex-wrap">
+            <span className="home-focus-phase [font-size:var(--text-sm)] uppercase text-muted-foreground [font-weight:600]">{phase === "focus" ? t("Fokus", "Focus") : t("Pause", "Break")}</span>
+            <strong className="home-focus-clock [font-size:var(--text-display-28)] [font-weight:600] [font-variant-numeric:tabular-nums]" aria-live="off">
               {countdown.text}
             </strong>
             <button type="button" className="button compact" disabled={busy} onClick={() => void run({ action: "focus.stop" })}>
@@ -1227,7 +1224,7 @@ function FocusWidget({ widget, config, data }: DataProps<"focus">) {
           </div>
         )}
         {timer && (
-          <div className="home-timer">
+          <div className="home-timer flex items-center gap-fixed-8 mt-fixed-10 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">
             <button type="button" className="text-button" onClick={() => open(timer.url)}>
               {timer.title || t("Zeiterfassung", "Time tracking")}
             </button>
@@ -1241,7 +1238,7 @@ function FocusWidget({ widget, config, data }: DataProps<"focus">) {
           <p className="home-track-note muted small">{t(`Fokuszeit wird auf „${timer!.title}“ gebucht.`, `Focus time is booked to “${timer!.title}”.`)}</p>
         )}
         <TrackTime suggestions={suggestions} busy={busy} picking={picking} setPicking={setPicking} onTrack={(target) => void track(target)} />
-        <p className="home-foot">
+        <p className="home-foot [font-size:var(--text-sm)] text-muted-foreground m-[theme(--spacing-fixed-8)_0_0]">
           {t("Heute", "Today")} {trackedTime(data.todaySeconds, data.today)} · {t("Diese Woche", "This week")} {trackedTime(data.weekSeconds, data.week)}
         </p>
       </div>
@@ -1270,24 +1267,24 @@ function TrackTime({
     s.reason === "now" ? t("Jetzt", "Now") : s.reason === "next" ? (s.startMs ? clockTime(new Date(s.startMs).toISOString()) : t("Heute", "Today")) : t("Zuletzt", "Recent");
   const ReasonIcon = (s: TimeTarget) => (s.reason === "now" ? Clock : s.reason === "next" ? CalendarBlank : ClockCounterClockwise);
   return (
-    <div className="home-track">
+    <div className="home-track flex flex-col gap-fixed-6 mt-fixed-10">
       {suggestions.length > 0 && (
-        <ul className="home-track-chips" aria-label={t("Vorschläge zum Buchen", "Suggestions to track")}>
+        <ul className="home-track-chips flex flex-wrap gap-fixed-6 m-[0] p-[0] [list-style:none]" aria-label={t("Vorschläge zum Buchen", "Suggestions to track")}>
           {suggestions.map((s) => {
             const Icon = ReasonIcon(s);
             return (
               <li key={s.rowId}>
                 <button
                   type="button"
-                  className="home-track-chip"
+                  className="home-track-chip inline-flex items-center gap-fixed-5 max-w-full min-h-fixed-28 p-[theme(--spacing-fixed-3)_theme(--spacing-fixed-10)]"
                   disabled={busy}
                   title={`${s.title} · ${s.database}`}
                   aria-label={t(`Zeit erfassen auf „${s.title}“ (${s.database}, ${reasonText(s)})`, `Track time on “${s.title}” (${s.database}, ${reasonText(s)})`)}
                   onClick={() => onTrack(s)}
                 >
                   <Icon size={13} aria-hidden />
-                  <span className="home-track-reason">{reasonText(s)}</span>
-                  <span className="home-track-title">{s.title}</span>
+                  <span className="home-track-reason [font-variant-numeric:tabular-nums] whitespace-nowrap">{reasonText(s)}</span>
+                  <span className="home-track-title min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{s.title}</span>
                 </button>
               </li>
             );
@@ -1335,7 +1332,7 @@ function TrackSearch({ busy, onTrack, onClose }: { busy: boolean; onTrack: (targ
   const buttons = () => [...(list.current?.querySelectorAll<HTMLButtonElement>("button") ?? [])];
   return (
     <div
-      className="home-track-search"
+      className="home-track-search flex flex-col gap-fixed-4"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -1352,7 +1349,7 @@ function TrackSearch({ busy, onTrack, onClose }: { busy: boolean; onTrack: (targ
         }
       }}
     >
-      <div className="home-track-field">
+      <div className="home-track-field flex items-center gap-fixed-6 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)_theme(--spacing-fixed-2)_theme(--spacing-fixed-8)] [background:var(--bg)]">
         <MagnifyingGlass size={14} aria-hidden />
         <input
           ref={input}
@@ -1370,11 +1367,11 @@ function TrackSearch({ busy, onTrack, onClose }: { busy: boolean; onTrack: (targ
       </div>
       {results !== null &&
         (results.length ? (
-          <ul ref={list} className="home-track-results" aria-label={t("Gefundene Einträge", "Records found")}>
+          <ul ref={list} className="home-track-results m-[0] p-[0] [list-style:none] max-h-fixed-200 overflow-y-auto" aria-label={t("Gefundene Einträge", "Records found")}>
             {results.map((r) => (
               <li key={r.rowId}>
                 <button type="button" disabled={busy} onClick={() => onTrack(r)}>
-                  <span className="home-track-title">{r.title}</span>
+                  <span className="home-track-title min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{r.title}</span>
                   <small>{r.database}</small>
                 </button>
               </li>
@@ -1413,14 +1410,14 @@ function HabitsWidget({ widget, data }: { widget: HomeWidget; data: Record<strin
   return (
     <>
       <Heading widget={widget}>
-        <span className="home-count">
+        <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap">
           {done}/{items.length}
         </span>
       </Heading>
-      <div className="home-progress" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done} aria-label={habits.name}>
+      <div className="home-progress h-fixed-6 rounded-[theme(--spacing-fixed-3)] [background:var(--surface)] overflow-hidden mb-fixed-8" role="progressbar" aria-valuemin={0} aria-valuemax={items.length} aria-valuenow={done} aria-label={habits.name}>
         <i style={{ width: `${items.length ? (done / items.length) * 100 : 0}%` }} />
       </div>
-      <ul className="home-list home-habits">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1 home-habits">
         {items.map((item) => {
           const checked = pending[item.fieldId] ?? item.done;
           return (
@@ -1473,11 +1470,11 @@ function CounterWidget({ widget, data }: { widget: HomeWidget; data: Record<stri
   const history = (data.history || []) as { value: number | null }[];
   return (
     <>
-      <div className="section-heading home-widget-head">
+      <div className="section-heading flex items-center justify-between home-widget-head">
         <h2 id={`home-widget-${widget.id}`}>{own || data.title || widgetName(widget, t)}</h2>
         {data.url && <More onClick={() => open(data.url)}>{t("Öffnen", "Open")}</More>}
       </div>
-      <p className="home-metric">
+      <p className="home-metric flex items-baseline gap-fixed-10 flex-wrap m-[0_0_theme(--spacing-fixed-6)]">
         <strong>{data.formatted}</strong>
         <span>
           {data.label}
@@ -1497,7 +1494,7 @@ function ActivityWidget({ widget, data }: { widget: HomeWidget; data: Record<str
     <>
       <Heading widget={widget} />
       {!items.length && <Empty>{t("Noch keine Änderungen.", "No changes yet.")}</Empty>}
-      <ul className="home-list home-activity">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1 home-activity">
         {items.map((item, i) => {
           // Titles of encrypted spaces come decrypted from the sidebar.
           const title = item.type === "page" ? env.pages.find((p) => p.id === item.pageId)?.title || item.title : item.title;
@@ -1534,7 +1531,7 @@ function StatsWidget({ widget, data }: { widget: HomeWidget; data: Record<string
   return (
     <>
       <Heading widget={widget} />
-      <dl className="home-stats">
+      <dl className="home-stats [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-120),_1fr))] gap-fixed-10 m-[0]">
         {tiles.map((tile) => (
           <div key={tile.label}>
             <dt>{tile.label}</dt>
@@ -1558,7 +1555,7 @@ function InstanceWidget({ widget, data }: { widget: HomeWidget; data: Record<str
         {data.level === "ok" ? t("Alles in Ordnung", "All good") : data.level === "critical" ? t("Kritisch", "Critical") : t("Warnung", "Warning")}
       </p>
       {issues.length > 0 && (
-        <ul className="home-list">
+        <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1">
           {issues.map((issue) => (
             <li key={issue.code}>
               <span>
@@ -1595,15 +1592,15 @@ function StudyWidget({ widget, data }: { widget: HomeWidget; data: Record<string
     <>
       <Heading widget={widget}>
         {streak > 0 && (
-          <span className="home-count home-study-streak" title={t(`${streak} Lerntage in Folge`, `${streak} study days in a row`)}>
+          <span className="home-count [font-variant-numeric:tabular-nums] overflow-hidden text-ellipsis whitespace-nowrap home-study-streak" title={t(`${streak} Lerntage in Folge`, `${streak} study days in a row`)}>
             {t(`Serie ${streak}`, `Streak ${streak}`)}
           </span>
         )}
       </Heading>
-      <p className="home-study-total">
+      <p className="home-study-total m-[theme(--spacing-fixed-2)_0_theme(--spacing-fixed-6)] text-secondary-text">
         <strong>{formatNumber(due)}</strong> {due === 1 ? t("Karte fällig", "card due") : t("Karten fällig", "cards due")}
       </p>
-      <ul className="home-list home-study-decks">
+      <ul className="home-list [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-1 home-study-decks">
         {decks.map((d) => (
           <li key={d.pageId}>
             <a href={`/#page=${d.pageId}`}>
@@ -1655,8 +1652,8 @@ function MyActivityWidget({ widget, config, data }: DataProps<"myActivity">) {
   const tip = (bucket: string) =>
     result.unit === "month"
       ? utc(bucket).toLocaleDateString(LOCALE_TAG, { month: "long", year: "numeric", timeZone: "UTC" })
-      : utc(bucket).toLocaleDateString(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  const day = (value: string) => utc(value).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+      : displayWeekdayDate(utc(bucket), LOCALE_TAG, "long", "UTC");
+  const day = (value: string) => displayDate(utc(value), "UTC");
   const span = current ? `${day(result.from)} – ${day(result.to)}` : "";
   const figures: { key: "created" | "edited"; label: string; color: number }[] = [
     { key: "created", label: t("Seiten erstellt", "Pages created"), color: 0 },
@@ -1684,13 +1681,13 @@ function MyActivityWidget({ widget, config, data }: DataProps<"myActivity">) {
         <Empty>{t("Noch nichts in diesem Zeitraum. Sobald du Seiten erstellst oder bearbeitest, erscheinen sie hier.", "Nothing in this period yet. Once you create or edit pages, they show up here.")}</Empty>
       ) : (
         <>
-          <div className="home-mine">
+          <div className="home-mine [display:grid] gap-fixed-10">
             {figures.map(({ key, label: name, color }) => {
               const f = result[key];
               return (
-                <section key={key} className="home-mine-figure" aria-label={name}>
+                <section key={key} className="home-mine-figure min-w-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)_theme(--spacing-fixed-6)] rounded-[theme(--spacing-fixed-9)] [background:var(--surface)]" aria-label={name}>
                   <h3>{name}</h3>
-                  <p className="home-mine-value">
+                  <p className="home-mine-value flex items-baseline flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)] m-[theme(--spacing-fixed-2)_0_theme(--spacing-fixed-4)]">
                     <strong>{formatNumber(f.total)}</strong>
                     <span title={t(`Vorheriger Zeitraum bis zum gleichen Tag: ${formatNumber(f.previous)}`, `Previous period up to the same day: ${formatNumber(f.previous)}`)}>{change(f)}</span>
                   </p>
@@ -1714,7 +1711,7 @@ function MyActivityWidget({ widget, config, data }: DataProps<"myActivity">) {
           />
         </>
       )}
-      <p className="home-mine-note">{t("Nur du siehst diese Zahlen.", "Only you see these numbers.")}</p>
+      <p className="home-mine-note m-[theme(--spacing-fixed-6)_0_0] [font-size:var(--text-sm)] text-muted-foreground">{t("Nur du siehst diese Zahlen.", "Only you see these numbers.")}</p>
     </>
   );
 }

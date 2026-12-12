@@ -1,28 +1,13 @@
 /* The destination picker of "Verschieben" (#929, modules/documents/ui/move-target-picker.tsx):
    a search field over a list that scrolls inside the dialog. */
-.move-page-target {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.move-page-label {
-  font-size: 13px;
-  font-weight: 500;
-}
 .move-target-picker {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 .move-target-search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--muted);
+  border-radius: var(--radius-control);
 }
 .move-target-search:focus-within {
   border-color: var(--focus-border);
@@ -42,49 +27,25 @@
 }
 /* Positioned: the options' offsetTop counts from here (scrolling them into view). */
 .move-target-list {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 1px;
   max-height: min(360px, 45vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
-}
-.move-target-group {
-  display: grid;
-  gap: 1px;
 }
 .move-target-group + .move-target-group {
   margin-top: 4px;
   padding-top: 4px;
   border-top: 1px solid var(--border);
 }
-.move-target-heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px 2px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted);
-}
 /* Indented by its level in the tree (data-level, at most 12). */
 .move-target-option {
   --move-level: 0;
   --move-step: 16px;
   display: flex;
-  align-items: center;
-  gap: 8px;
   min-height: 34px;
   padding: 5px 8px;
   padding-inline-start: calc(8px + var(--move-level) * var(--move-step));
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
-  user-select: none;
 }
 .move-target-option.active {
   background: var(--hover);
@@ -104,11 +65,6 @@
   flex: none;
   color: var(--muted);
 }
-.move-target-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
 .move-target-label,
 .move-target-path {
   overflow: hidden;
@@ -117,18 +73,12 @@
 }
 .move-target-hint,
 .move-target-path {
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 400;
   color: var(--muted);
 }
 .move-target-check {
   flex: none;
-}
-.move-target-hit {
-  padding: 0;
-  border-radius: 2px;
-  background: var(--mark-bg);
-  color: var(--mark-fg);
 }
 .move-target-empty {
   margin: 0;

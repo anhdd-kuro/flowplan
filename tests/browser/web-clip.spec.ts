@@ -19,7 +19,7 @@ test("clip a link as a bookmark and import browser bookmarks", async ({ page }, 
 
   await page.goto("/#settings/clipper");
   const section = page.locator(".clipper-settings");
-  await expect(section.getByRole("link", { name: "In Flowplan speichern" })).toHaveAttribute("href", /^javascript:/);
+  await expect(section.getByRole("link", { name: "In K-Note speichern" })).toHaveAttribute("href", /^javascript:/);
   await section.locator('input[type="file"]').setInputFiles({
     name: "bookmarks.html",
     mimeType: "text/html",

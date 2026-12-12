@@ -14,7 +14,7 @@ test("the introduction walks through settings, starter pages and the tour", asyn
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
   await page.goto("/#settings/appearance/introduction");
   await page.getByRole("button", { name: "Einführung starten" }).click();
-  const dialog = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const dialog = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await expect(dialog.getByRole("heading", { name: /^Hallo / })).toBeVisible();
   await dialog.getByRole("radiogroup", { name: "Erscheinungsbild" }).getByText("Dunkel").click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -34,7 +34,7 @@ test("the introduction walks through settings, starter pages and the tour", asyn
   await page.screenshot({ path: `test-results/onboarding-2-${info.project.name}.png` });
   await dialog.getByRole("button", { name: "1 anlegen und weiter" }).click();
 
-  await expect(dialog.getByRole("heading", { name: "Das kann Flowplan" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Das kann K-Note" })).toBeVisible();
   await dialog.getByRole("tab", { name: "Whiteboards" }).click();
   await expect(dialog.getByRole("tabpanel")).toContainText("Formen, Notizzettel");
   await dialog.getByRole("button", { name: "Nächste Funktion" }).click();

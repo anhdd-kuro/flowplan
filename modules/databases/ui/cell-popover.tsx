@@ -11,7 +11,7 @@
 // Keys as in the other cell editors: Enter in a field saves and closes,
 // Escape closes without saving, Tab past the last control (Shift+Tab before
 // the first) saves and goes on from the cell. A click elsewhere saves and
-// closes. The focus goes back to the row after Enter and Escape.
+// closes. Enter returns focus to the row; Escape returns it to the cell.
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { listPlacement, type ListPlacement } from "@/modules/ui/ui/select";
@@ -111,10 +111,10 @@ export function CellPopover({
   }, [placed]);
   useEffect(() => () => clearTimeout(blurTimer.current), []);
   const row = () => anchor.current?.closest<HTMLElement>("tr") ?? null;
-  // Back to the row (it takes ↑/↓ and Enter, modules/screens/ui/database-view.tsx).
+  // Return to the cell so arrow keys can navigate from it.
   const toRow = () => {
-    const r = row();
-    if (r) requestAnimationFrame(() => r.isConnected && r.focus({ preventScroll: true }));
+    const cell = anchor.current?.closest<HTMLElement>("td[data-keyboard-cell]");
+    if (cell) requestAnimationFrame(() => cell.isConnected && cell.focus({ preventScroll: true }));
   };
   // The control before or after the cell in the page, for Tab.
   const besideCell = (back: boolean) => {

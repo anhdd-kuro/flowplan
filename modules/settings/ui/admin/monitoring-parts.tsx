@@ -33,7 +33,7 @@ export function Card({ id, title, description, actions, wide, className, childre
           <h2 id={`${id}-title`}>{title}</h2>
           {description && <p>{description}</p>}
         </div>
-        {actions && <div className="setting-group-actions">{actions}</div>}
+        {actions && <div className="setting-group-actions flex flex-wrap gap-fixed-8">{actions}</div>}
       </header>
       <div className={monitoringCardBody}>{children}</div>
     </section>
@@ -135,7 +135,7 @@ export function eventText(e: MonitoringEvent, t: T): { title: string; detail?: s
     case "rate_limit_spike":
       return { title: t(`Viele Anfragen über dem Limit (${num(e.count || 0)} in einer Stunde)`, `Many requests over the limit (${num(e.count || 0)} in one hour)`) };
     case "update":
-      return { title: t(`Flowplan ${e.subject} ist verfügbar`, `Flowplan ${e.subject} is available`) };
+      return { title: t(`K-Note ${e.subject} ist verfügbar`, `K-Note ${e.subject} is available`) };
     case "mail_failed":
       return { title: t(`${num(e.count || 0)} E-Mails aufgegeben`, `${num(e.count || 0)} e-mails given up`) };
     case "webhook_failed":
@@ -145,7 +145,7 @@ export function eventText(e: MonitoringEvent, t: T): { title: string; detail?: s
     case "restore_pending":
       return { title: t("Wiederherstellung wartet auf den Neustart", "Restore waits for a restart") };
     case "started":
-      return { title: t("Flowplan gestartet", "Flowplan started"), detail: e.subject ? `v${e.subject}` : undefined };
+      return { title: t("K-Note gestartet", "K-Note started"), detail: e.subject ? `v${e.subject}` : undefined };
     case "restart":
       return { title: restartTitle(e.subject || "", t), detail: e.detail };
     case "admin": {

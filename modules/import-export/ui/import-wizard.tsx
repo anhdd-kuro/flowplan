@@ -699,10 +699,10 @@ export function ImportWizard({
       canContinue: ready,
       content: source ? (
         <section className="import-wizard-what">
-          <div className="import-wizard-found" role="region" aria-label={t("Vorschau des Imports", "Preview of the import")}>
+          <div className="import-wizard-found [display:grid] gap-fixed-10 p-fixed-14 [background:var(--surface)] min-w-[0]" role="region" aria-label={t("Vorschau des Imports", "Preview of the import")}>
             {checking && <ProgressLine progress={checking} />}
             {problem && step === 2 && (
-              <p className="step-dialog-failed" role="alert">
+              <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="alert">
                 {problem}
               </p>
             )}
@@ -843,7 +843,7 @@ function DropZone({ accept, multiple, label, disabled, onFiles, children }: { ac
   };
   return (
     <label
-      className="import-wizard-drop"
+      className="import-wizard-drop relative flex items-center gap-fixed-14"
       data-over={over || undefined}
       data-disabled={disabled || undefined}
       onDragOver={(e) => {
@@ -903,21 +903,21 @@ function SourceStep({
     const list = shown.filter((s) => s.kind === kind);
     if (!list.length) return null;
     return (
-      <fieldset className="import-wizard-group">
+      <fieldset className="import-wizard-group m-[0] p-[0] [border:0] min-w-[0]">
         <legend>{title}</legend>
-        <div className="import-wizard-tiles">
+        <div className="import-wizard-tiles [display:grid] gap-fixed-8">
           {list.map((s) => {
             const on = source === s.id;
             const Glyph = ICONS[s.id];
             return (
-              <label key={s.id} className="import-wizard-tile" data-checked={on || undefined} data-source={s.id}>
+              <label key={s.id} className="import-wizard-tile relative [display:grid] grid-cols-[auto_minmax(0,_1fr)_auto] items-center gap-fixed-10 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-weight:550]" data-checked={on || undefined} data-source={s.id}>
                 <input type="radio" name={name} value={s.id} checked={on} onChange={() => onChoose(s.id)} />
                 <Glyph size={22} weight={on ? "fill" : "duotone"} aria-hidden />
-                <span className="import-wizard-tile-text">
+                <span className="import-wizard-tile-text [display:grid] gap-fixed-1 min-w-[0]">
                   <span>{texts[s.id].label}</span>
                   <small>{texts[s.id].hint}</small>
                 </span>
-                <span className="import-wizard-tile-check" aria-hidden>
+                <span className="import-wizard-tile-check flex" aria-hidden>
                   {on ? <CheckCircle size={18} weight="fill" /> : <Circle size={18} />}
                 </span>
               </label>
@@ -929,28 +929,28 @@ function SourceStep({
   };
   return (
     <div className="import-wizard-source">
-      {!canWrite && <p className="step-dialog-failed">{t("Importieren dürfen nur Mitglieder mit Bearbeitungsrechten.", "Only members who may edit can import.")}</p>}
+      {!canWrite && <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("Importieren dürfen nur Mitglieder mit Bearbeitungsrechten.", "Only members who may edit can import.")}</p>}
       <DropZone label={t("Datei für den Import", "File to import")} multiple disabled={!canWrite} onFiles={onFiles}>
-        <span className="import-wizard-drop-text">
+        <span className="import-wizard-drop-text [display:grid] gap-fixed-2 min-w-[0]">
           <strong>{t("Datei hierher ziehen oder auswählen", "Drop a file here or choose one")}</strong>
           <small>
-            {t("Flowplan erkennt, woher sie kommt, und zeigt dir gleich, was importiert wird.", "Flowplan recognises where it comes from and shows you right away what will be imported.")}
+            {t("K-Note erkennt, woher sie kommt, und zeigt dir gleich, was importiert wird.", "K-Note recognises where it comes from and shows you right away what will be imported.")}
             {limit && <> {importLimitLine(t, limit)}</>}
           </small>
         </span>
       </DropZone>
       {problem && (
-        <p className="step-dialog-failed" role="alert">
+        <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="alert">
           {problem}
         </p>
       )}
-      <label className="import-wizard-search">
+      <label className="import-wizard-search flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)]">
         <MagnifyingGlass size={16} aria-hidden />
         <input type="search" value={query} placeholder={t("Quelle suchen …", "Search sources …")} aria-label={t("Quelle suchen", "Search sources")} onChange={(e) => onQuery(e.target.value)} />
       </label>
       {group("file", t("Datei hochladen", "Upload a file"))}
       {group("api", t("Direkt verbinden", "Connect directly"))}
-      {!shown.length && <p className="wizard-hint">{t("Keine Quelle gefunden.", "No source found.")}</p>}
+      {!shown.length && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Keine Quelle gefunden.", "No source found.")}</p>}
     </div>
   );
 }
@@ -981,8 +981,8 @@ function sourceNote(t: T, source: ImportSourceId) {
       );
     case "goodnotes":
       return t(
-        "In GoodNotes das Notizbuch über Teilen bzw. Exportieren als PDF sichern (mit Seitenvorlagen). Jedes PDF wird ein Notizbuch mit dem Dateinamen als Titel, jede Seite ein Blatt mit der Seite als Hintergrund – du schreibst darauf weiter. Mehrere PDFs auf einmal oder ein ZIP (etwa der Backup-Ordner im PDF-Format) ergeben mehrere Notizbücher, Ordner werden zu übergeordneten Seiten. Das GoodNotes-eigene Format (.goodnotes) kann Flowplan nicht lesen.",
-        "In GoodNotes, save the notebook as PDF via Share or Export (with page templates). Each PDF becomes a notebook titled by its file name, each page a sheet with the page as its background – you keep writing on it. Several PDFs at once or a ZIP (for example the backup folder in PDF format) give several notebooks, folders become parent pages. Flowplan cannot read GoodNotes' own format (.goodnotes).",
+        "In GoodNotes das Notizbuch über Teilen bzw. Exportieren als PDF sichern (mit Seitenvorlagen). Jedes PDF wird ein Notizbuch mit dem Dateinamen als Titel, jede Seite ein Blatt mit der Seite als Hintergrund – du schreibst darauf weiter. Mehrere PDFs auf einmal oder ein ZIP (etwa der Backup-Ordner im PDF-Format) ergeben mehrere Notizbücher, Ordner werden zu übergeordneten Seiten. Das GoodNotes-eigene Format (.goodnotes) kann K-Note nicht lesen.",
+        "In GoodNotes, save the notebook as PDF via Share or Export (with page templates). Each PDF becomes a notebook titled by its file name, each page a sheet with the page as its background – you keep writing on it. Several PDFs at once or a ZIP (for example the backup folder in PDF format) give several notebooks, folders become parent pages. K-Note cannot read GoodNotes' own format (.goodnotes).",
       );
     case "csv":
       return t(
@@ -1047,14 +1047,14 @@ function ConnectStep({
   const guide = MIGRATION_SOURCES.find((m) => m.id === GUIDES[source]);
   const note = sourceNote(t, source);
   const failed = problem && (
-    <p className="step-dialog-failed" role="alert">
+    <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="alert">
       {problem}
     </p>
   );
   if (source === "anki")
     return (
       <div className="import-wizard-connect">
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "Anki-Pakete haben einen eigenen Ablauf: Du ordnest dort die Notiztypen den Seiten der Karten zu und wählst, ob der Lernstand mitkommt.",
             "Anki packages have their own flow: there you map the note types to the sides of the cards and choose whether the learning progress comes along.",
@@ -1068,7 +1068,7 @@ function ConnectStep({
   if (source === "slack")
     return (
       <div className="import-wizard-connect">
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "Der Slack-Import hat einen eigenen Ablauf in den Einstellungen: Du ordnest dort die Personen aus Slack den Mitgliedern zu und wählst die Kanäle.",
             "The Slack import has its own flow in the settings: there you match the people from Slack to members and choose the channels.",
@@ -1082,7 +1082,7 @@ function ConnectStep({
   if (source === "notion" || source === "bookstack")
     return (
       <div className="import-wizard-connect">
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {source === "notion"
             ? t(
                 "Öffne notion.so/profile/integrations, lege mit „Neue Integration“ eine interne Integration für deinen Arbeitsbereich an (Berechtigung „Inhalte lesen“; „Benutzerinformationen lesen“, damit Personen zu Mitgliedern werden) und kopiere unter „Konfiguration“ das Secret. Teile dann die Seiten und Datenbanken mit ihr: auf der Seite oben rechts „…“ → Verbindungen → die Integration wählen (Unterseiten gehören dazu). Das Token wird nur für diesen Import verwendet und nicht gespeichert.",
@@ -1093,7 +1093,7 @@ function ConnectStep({
                 "In BookStack, create a token under your profile → “Access & Security” → “API Tokens” and copy the token ID and token secret; your role needs the permission “Access system API”. What your account may see is imported: shelves, books, chapters and pages with images, attachments and tags (without drafts and revisions). The token is only used for this import and not stored.",
               )}
         </p>
-        <div className="import-wizard-fields">
+        <div className="import-wizard-fields [display:grid] gap-fixed-10 max-w-fixed-520">
           {source === "notion" ? (
             <label>
               {t("Integrations-Token", "Integration token")}
@@ -1123,16 +1123,16 @@ function ConnectStep({
                 {t("Token-Secret", "Token secret")}
                 <input type="password" autoComplete="off" spellCheck={false} value={bookstack.tokenSecret} maxLength={200} disabled={!canWrite || connecting} onChange={(e) => onBookstack({ tokenSecret: e.target.value })} />
               </label>
-              <p className="wizard-hint">
+              <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
                 {t(
-                  "Läuft BookStack in deinem lokalen Netz (etwa http://192.168.…), muss die Administration von Flowplan das mit FLOWPLAN_IMPORT_ALLOW_PRIVATE=true erlauben.",
-                  "If BookStack runs in your local network (such as http://192.168.…), the administration of Flowplan has to allow it with FLOWPLAN_IMPORT_ALLOW_PRIVATE=true.",
+                  "Läuft BookStack in deinem lokalen Netz (etwa http://192.168.…), muss die Administration von K-Note das mit FLOWPLAN_IMPORT_ALLOW_PRIVATE=true erlauben.",
+                  "If BookStack runs in your local network (such as http://192.168.…), the administration of K-Note has to allow it with FLOWPLAN_IMPORT_ALLOW_PRIVATE=true.",
                 )}
               </p>
             </>
           )}
         </div>
-        <div className="import-wizard-test">
+        <div className="import-wizard-test flex flex-wrap items-center gap-fixed-10">
           <button
             type="button"
             className="button"
@@ -1142,7 +1142,7 @@ function ConnectStep({
             <PlugsConnected size={15} aria-hidden /> {connecting ? t("Wird geladen …", "Loading …") : t("Verbindung testen", "Test connection")}
           </button>
           {connected !== null && (
-            <span className="import-wizard-ok" role="status">
+            <span className="import-wizard-ok inline-flex items-center gap-fixed-6 m-[0] text-ok [font-size:var(--text-sm-plus)] [font-weight:550]" role="status">
               <CheckCircle size={16} weight="fill" aria-hidden />
               {source === "notion" ? t(`Verbunden: ${connected} Seiten und Datenbanken`, `Connected: ${connected} pages and databases`) : t(`Verbunden: ${connected} Regale und Bücher`, `Connected: ${connected} shelves and books`)}
             </span>
@@ -1154,7 +1154,7 @@ function ConnectStep({
   return (
     <div className="import-wizard-connect">
       {guide && (
-        <div className="import-wizard-guide">
+        <div className="import-wizard-guide p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] [font-size:var(--text-sm-plus)] [line-height:1.45]">
           <strong>{t(`So kommst du an deinen Export aus ${guide.name}`, `How to get your export from ${guide.name}`)}</strong>
           <ol>
             {guide.steps.map((s) => (
@@ -1163,9 +1163,9 @@ function ConnectStep({
           </ol>
         </div>
       )}
-      {note && <p className="wizard-hint">{note}</p>}
+      {note && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{note}</p>}
       <DropZone label={t("Datei für den Import", "File to import")} accept={def.accept} multiple={def.multiple} disabled={!canWrite} onFiles={onFiles}>
-        <span className="import-wizard-drop-text">
+        <span className="import-wizard-drop-text [display:grid] gap-fixed-2 min-w-[0]">
           <strong>{files.length ? t("Andere Datei wählen", "Choose another file") : t("Datei hierher ziehen oder auswählen", "Drop a file here or choose one")}</strong>
           <small>{limit ? importLimitLine(t, limit) : texts[source].hint}</small>
         </span>
@@ -1175,14 +1175,14 @@ function ConnectStep({
           {files.map((f) => (
             <li key={`${f.name}-${f.size}`}>
               <FileText size={15} aria-hidden />
-              <span className="ws-break">{f.name}</span>
+              <span className="ws-break wrap-anywhere">{f.name}</span>
               <small>{mb(f.size)} MB</small>
             </li>
           ))}
         </ul>
       )}
       {recognised && files.length > 0 && (
-        <p className="import-wizard-ok" role="status">
+        <p className="import-wizard-ok inline-flex items-center gap-fixed-6 m-[0] text-ok [font-size:var(--text-sm-plus)] [font-weight:550]" role="status">
           <CheckCircle size={16} weight="fill" aria-hidden /> {t(`Erkannt: ${texts[recognised].label}`, `Recognised: ${texts[recognised].label}`)}
         </p>
       )}
@@ -1202,7 +1202,7 @@ function SourcePreview({ preview, mode, options, name }: { preview: Preview; mod
   const shownTemplates = Math.max(0, (preview.templates || 0) - (templatesOff ? preview.templateNotes || 0 : 0));
   return (
     <>
-      <strong className="ws-break">
+      <strong className="ws-break wrap-anywhere">
         {preview.pdfAs === "file" ? "PDF" : name}: {preview.title}
       </strong>
       <ul className="import-wizard-counts">
@@ -1223,7 +1223,7 @@ function SourcePreview({ preview, mode, options, name }: { preview: Preview; mod
       </ul>
       <Warnings list={preview.warnings} />
       {preview.tooMany && (
-        <p className="step-dialog-failed">{t("Das sind mehr Seiten, als ein Import bringen darf. Teile den Export auf.", "That is more pages than one import may bring. Split the export.")}</p>
+        <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("Das sind mehr Seiten, als ein Import bringen darf. Teile den Export auf.", "That is more pages than one import may bring. Split the export.")}</p>
       )}
     </>
   );
@@ -1233,7 +1233,7 @@ function Warnings({ list }: { list: string[] }) {
   const t = useT();
   if (!list.length) return null;
   return (
-    <div className="import-wizard-warnings">
+    <div className="import-wizard-warnings [display:grid] gap-fixed-4 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:color-mix(in_srgb,_var(--warn)_10%,_var(--bg))] [font-size:var(--text-sm)]">
       <strong>
         <WarningCircle size={15} aria-hidden /> {t(`${list.length} Hinweise`, `${list.length} notes`)}
       </strong>
@@ -1250,7 +1250,7 @@ function ZipPreview({ summary, files }: { summary: ZipSummary; files: File[] }) 
   const t = useT();
   return (
     <>
-      <strong className="ws-break">{files.map((f) => f.name).join(", ")}</strong>
+      <strong className="ws-break wrap-anywhere">{files.map((f) => f.name).join(", ")}</strong>
       <ul className="import-wizard-counts">
         {summary.pages > 0 && <li>{t(`${summary.pages} Seiten`, `${summary.pages} pages`)}</li>}
         {summary.folders > 0 && <li>{t(`${summary.folders} Ordner als Seiten`, `${summary.folders} folders as pages`)}</li>}
@@ -1258,11 +1258,11 @@ function ZipPreview({ summary, files }: { summary: ZipSummary; files: File[] }) 
         {summary.whiteboards > 0 && <li>{t(`${summary.whiteboards} Whiteboards`, `${summary.whiteboards} whiteboards`)}</li>}
         <li>{t(`${summary.files} Dateien (${mb(summary.bytes)} MB)`, `${summary.files} files (${mb(summary.bytes)} MB)`)}</li>
       </ul>
-      {summary.notion && <p className="wizard-hint">{t("Ein Export aus Notion: Datensatzseiten werden den Einträgen ihrer Datenbank zugeordnet.", "An export from Notion: record pages are matched to the records of their database.")}</p>}
+      {summary.notion && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Ein Export aus Notion: Datensatzseiten werden den Einträgen ihrer Datenbank zugeordnet.", "An export from Notion: record pages are matched to the records of their database.")}</p>}
       {!summary.pages && !summary.databases && !summary.whiteboards && (
-        <p className="step-dialog-failed">{t("Im ZIP sind keine Markdown-, HTML- oder CSV-Dateien. Wähl die Quelle, aus der es kommt.", "The ZIP holds no Markdown, HTML or CSV files. Choose the source it comes from.")}</p>
+        <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("Im ZIP sind keine Markdown-, HTML- oder CSV-Dateien. Wähl die Quelle, aus der es kommt.", "The ZIP holds no Markdown, HTML or CSV files. Choose the source it comes from.")}</p>
       )}
-      <p className="wizard-hint">{t("Gezählt nach den Dateinamen im ZIP – was nicht übernommen werden kann, listet danach der Importbericht.", "Counted by the file names in the ZIP – what cannot be carried over is listed in the import report afterwards.")}</p>
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Gezählt nach den Dateinamen im ZIP – was nicht übernommen werden kann, listet danach der Importbericht.", "Counted by the file names in the ZIP – what cannot be carried over is listed in the import report afterwards.")}</p>
     </>
   );
 }
@@ -1275,7 +1275,7 @@ function FilesPreview({ files }: { files: File[] }) {
       <strong>{files.length === 1 ? t("1 Seite", "1 page") : t(`${files.length} Seiten`, `${files.length} pages`)}</strong>
       <ul className="import-wizard-counts">
         {files.slice(0, 8).map((f) => (
-          <li key={`${f.name}-${f.size}`} className="ws-break">
+          <li key={`${f.name}-${f.size}`} className="ws-break wrap-anywhere">
             {pageTitle(f.name)}
           </li>
         ))}
@@ -1292,20 +1292,20 @@ function SheetPreview({ file, csv }: { file?: File; csv: CsvLook | null }) {
   if (!csv)
     return (
       <>
-        <strong className="ws-break">{file.name}</strong>
-        <p className="wizard-hint">
-          {t("Die Arbeitsmappe liest der Server beim Import; hat sie mehrere Blätter, fragt Flowplan dann, welches.", "The server reads the workbook during the import; if it has several sheets, Flowplan asks which one then.")}
+        <strong className="ws-break wrap-anywhere">{file.name}</strong>
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
+          {t("Die Arbeitsmappe liest der Server beim Import; hat sie mehrere Blätter, fragt K-Note dann, welches.", "The server reads the workbook during the import; if it has several sheets, K-Note asks which one then.")}
         </p>
       </>
     );
-  if (csv.unreadable || !csv.columns.length) return <p className="step-dialog-failed">{t("CSV konnte nicht gelesen werden.", "The CSV could not be read.")}</p>;
+  if (csv.unreadable || !csv.columns.length) return <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("CSV konnte nicht gelesen werden.", "The CSV could not be read.")}</p>;
   const columns = csv.columns.slice(0, 6);
   return (
     <>
-      <strong className="ws-break">
+      <strong className="ws-break wrap-anywhere">
         {file.name}: {t(`${count(csv.rows)} Einträge, ${csv.columns.length} Spalten`, `${count(csv.rows)} records, ${csv.columns.length} columns`)}
       </strong>
-      <div className="import-wizard-table">
+      <div className="import-wizard-table overflow-x-auto [background:var(--bg)]">
         <table>
           <thead>
             <tr>
@@ -1327,17 +1327,17 @@ function SheetPreview({ file, csv }: { file?: File; csv: CsvLook | null }) {
           </tbody>
         </table>
       </div>
-      <p className="wizard-hint">{t("Die erste Zeile nennt die Eigenschaften der neuen Datenbank; ihre Typen erkennt Flowplan an den Werten.", "The first row names the properties of the new database; Flowplan recognises their types by the values.")}</p>
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Die erste Zeile nennt die Eigenschaften der neuen Datenbank; ihre Typen erkennt K-Note an den Werten.", "The first row names the properties of the new database; K-Note recognises their types by the values.")}</p>
     </>
   );
 }
 
 function TrackerPreview({ summary }: { summary: TrackerSummary }) {
   const t = useT();
-  if (!summary) return <p className="step-dialog-failed">{t("Die Datei ist kein Export aus Jira oder Trello.", "The file is not an export from Jira or Trello.")}</p>;
+  if (!summary) return <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("Die Datei ist kein Export aus Jira oder Trello.", "The file is not an export from Jira or Trello.")}</p>;
   return (
     <>
-      <strong className="ws-break">
+      <strong className="ws-break wrap-anywhere">
         {summary.kind === "trello" ? "Trello" : "Jira"}: {summary.name}
       </strong>
       <ul className="import-wizard-counts">
@@ -1361,27 +1361,27 @@ function NotionChoice({ items, chosen, setChosen }: { items: NotionItem[]; chose
     <>
       <strong>{t("Was importiert werden soll", "What to import")}</strong>
       {items.length ? (
-        <ul className="import-wizard-choice">
+        <ul className="import-wizard-choice max-h-fixed-260 overflow-auto">
           {items.map((item) => (
             <li key={item.id}>
               <label>
                 <input type="checkbox" checked={chosen.has(item.id)} onChange={() => toggle(item.id)} />
                 {item.icon ? <span aria-hidden>{item.icon}</span> : item.kind === "database" ? <Database aria-hidden /> : <FileText aria-hidden />}
-                <span className="ws-break">{item.title}</span>
+                <span className="ws-break wrap-anywhere">{item.title}</span>
                 {item.kind === "database" && <small>{t("Datenbank", "Database")}</small>}
               </label>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="step-dialog-failed">
+        <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">
           {t(
             "Die Integration sieht keine Seiten. Teile die Seiten in Notion über „…“ → Verbindungen mit ihr und lade erneut.",
             "The integration sees no pages. Share the pages with it in Notion via “…” → Connections and load again.",
           )}
         </p>
       )}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "Unterseiten, Datenbanken mit ihren Einträgen und Dateien kommen mit. Was nicht übernommen werden kann, steht danach im Importbericht.",
           "Sub-pages, databases with their records and files come along. What cannot be carried over is listed in the import report afterwards.",
@@ -1436,7 +1436,7 @@ function BookStackChoice({
       <label>
         <input type="checkbox" checked={books.has(book.id)} onChange={() => toggleBook(book.id)} />
         <BookOpen aria-hidden />
-        <span className="ws-break">{book.name}</span>
+        <span className="ws-break wrap-anywhere">{book.name}</span>
       </label>
     </li>
   );
@@ -1444,15 +1444,15 @@ function BookStackChoice({
     <div role="group" aria-label={t("Regale und Bücher aus BookStack", "Shelves and books from BookStack")}>
       <strong>{t("Was importiert werden soll", "What to import")}</strong>
       {!listing.shelves.length && !listing.books.length ? (
-        <p className="step-dialog-failed">{t("Das Token sieht keine Regale und Bücher. Prüfe die Rechte des Kontos in BookStack.", "The token sees no shelves and books. Check the account's permissions in BookStack.")}</p>
+        <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{t("Das Token sieht keine Regale und Bücher. Prüfe die Rechte des Kontos in BookStack.", "The token sees no shelves and books. Check the account's permissions in BookStack.")}</p>
       ) : (
-        <ul className="import-wizard-choice">
+        <ul className="import-wizard-choice max-h-fixed-260 overflow-auto">
           {listing.shelves.map((shelf) => (
             <li key={`shelf-${shelf.id}`}>
               <label>
                 <input type="checkbox" checked={shelves.has(shelf.id)} onChange={() => toggleShelf(shelf.id)} />
                 <Books aria-hidden />
-                <span className="ws-break">{shelf.name}</span>
+                <span className="ws-break wrap-anywhere">{shelf.name}</span>
                 <small>{t("Regal", "Shelf")}</small>
               </label>
               {shelf.books.length > 0 && <ul>{shelf.books.map((book) => bookBox(book, `shelf-${shelf.id}-${book.id}`))}</ul>}
@@ -1466,7 +1466,7 @@ function BookStackChoice({
           )}
         </ul>
       )}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "Jedes Regal wird eine Seite mit seinen Büchern darunter, jedes Buch eine Seite mit Kapiteln und Seiten als Unterseiten. Ein Buch in mehreren Regalen kommt einmal unter das erste.",
           "Each shelf becomes a page with its books below it, each book a page with chapters and pages as sub-pages. A book on several shelves comes once, below the first.",
@@ -1516,10 +1516,10 @@ function Target({
 }) {
   const t = useT();
   return (
-    <fieldset className="import-wizard-target">
+    <fieldset className="import-wizard-target [display:grid] gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)] m-[0] p-[0] [border:0] min-w-[0]">
       <legend>{t("Wohin", "Where")}</legend>
-      <p className="import-wizard-workspace">
-        {t("Arbeitsbereich", "Workspace")}: <strong className="ws-break">{workspace}</strong>
+      <p className="import-wizard-workspace col-span-full m-[0] text-secondary-text [font-size:var(--text-sm-plus)]">
+        {t("Arbeitsbereich", "Workspace")}: <strong className="ws-break wrap-anywhere">{workspace}</strong>
       </p>
       <label>
         {t("Zielbereich", "Target space")}
@@ -1552,7 +1552,7 @@ function Target({
 
 function OptionRow({ title, text, checked, onChange }: { title: string; text: string; checked: boolean; onChange: (on: boolean) => void }) {
   return (
-    <div className="import-wizard-option">
+    <div className="import-wizard-option flex items-center justify-between gap-fixed-14 p-[theme(--spacing-fixed-12)_0] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
       <span>
         <span>{title}</span>
         <small>{text}</small>
@@ -1569,20 +1569,20 @@ function OptionsStep({ source, preview, options, setOptions, csvInBatches }: { s
   if (!keys.length)
     return (
       <div className="import-wizard-options">
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {csvInBatches
             ? t(
-                "Die Datei ist größer als ein Import auf einmal: Flowplan legt die Datenbank an und öffnet sie, dort ordnest du die Spalten den Eigenschaften zu – neue Eigenschaften mit dem passenden Typ sind vorgeschlagen. Die Einträge kommen dann in Teilen, mit Fortschritt und Abbrechen.",
-                "The file is larger than one import at a time: Flowplan creates the database and opens it, where you match the columns to properties – new properties of the fitting type are proposed. The records then come in parts, with progress and cancel.",
+                "Die Datei ist größer als ein Import auf einmal: K-Note legt die Datenbank an und öffnet sie, dort ordnest du die Spalten den Eigenschaften zu – neue Eigenschaften mit dem passenden Typ sind vorgeschlagen. Die Einträge kommen dann in Teilen, mit Fortschritt und Abbrechen.",
+                "The file is larger than one import at a time: K-Note creates the database and opens it, where you match the columns to properties – new properties of the fitting type are proposed. The records then come in parts, with progress and cancel.",
               )
-            : t("Für diese Quelle gibt es nichts einzustellen – Flowplan nimmt die üblichen Einstellungen.", "There is nothing to set for this source – Flowplan uses the usual settings.")}
+            : t("Für diese Quelle gibt es nichts einzustellen – K-Note nimmt die üblichen Einstellungen.", "There is nothing to set for this source – K-Note uses the usual settings.")}
         </p>
       </div>
     );
   return (
     <div className="import-wizard-options">
       {keys.includes("mode") && (
-        <label className="import-wizard-mode">
+        <label className="import-wizard-mode max-w-fixed-420">
           {t("Importieren als", "Import as")}
           <Select value={options.mode} onChange={(e) => set({ mode: e.target.value as "pages" | "database" })}>
             <option value="pages">{t("Seiten (Ordner als Unterseiten)", "Pages (folders as sub-pages)")}</option>
@@ -1730,7 +1730,7 @@ function ProgressLine({ progress }: { progress: Progress }) {
             ? t(`Wird verarbeitet … ${percent} %`, `Processing … ${percent} %`)
             : t("Wird verarbeitet …", "Processing …");
   return (
-    <div className="import-wizard-progress" role="status">
+    <div className="import-wizard-progress flex-[1_1_auto] [display:grid] gap-fixed-6 [font-size:var(--text-sm-plus)] text-secondary-text" role="status">
       <progress max={1} value={progress.share ?? undefined} />
       <span>{text}</span>
     </div>
@@ -1759,11 +1759,11 @@ function ImportStep({
   const t = useT();
   return (
     <div className="import-wizard-run">
-      <dl className="import-wizard-summary">
+      <dl className="import-wizard-summary [display:grid] gap-fixed-6 m-[0] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] rounded-[theme(--spacing-fixed-10)] [background:var(--surface)]">
         {summary.map(([k, v]) => (
           <div key={k}>
             <dt>{k}</dt>
-            <dd className="ws-break">{v}</dd>
+            <dd className="ws-break wrap-anywhere">{v}</dd>
           </div>
         ))}
       </dl>
@@ -1779,7 +1779,7 @@ function ImportStep({
         </fieldset>
       )}
       {progress && (
-        <div className="import-wizard-running">
+        <div className="import-wizard-running flex items-center gap-fixed-12">
           <ProgressLine progress={progress} />
           {canCancel && (
             <button type="button" className="button compact" onClick={onCancel}>
@@ -1789,12 +1789,12 @@ function ImportStep({
         </div>
       )}
       {failure && (
-        <div className="step-dialog-failed" role="alert">
+        <div className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="alert">
           <p>{failure.text}</p>
           {failure.partial && <p>{failure.partial}</p>}
         </div>
       )}
-      {!progress && !failure && !sheets && <p className="wizard-hint">{t("„Importieren“ startet den Import. Große Exporte brauchen eine Weile – du kannst das Fenster offen lassen.", "“Import” starts the import. Large exports take a while – you can leave the window open.")}</p>}
+      {!progress && !failure && !sheets && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("„Importieren“ startet den Import. Große Exporte brauchen eine Weile – du kannst das Fenster offen lassen.", "“Import” starts the import. Large exports take a while – you can leave the window open.")}</p>}
     </div>
   );
 }
@@ -1804,20 +1804,20 @@ function Aside({ source, texts, files, space, ready }: { source: ImportSourceId;
   const t = useT();
   const Glyph = ICONS[source];
   return (
-    <aside className="import-wizard-aside" aria-label={t("Zusammenfassung", "Summary")}>
-      <p className="wizard-preview-caption" aria-hidden>
+    <aside className="import-wizard-aside [display:grid] gap-fixed-8" aria-label={t("Zusammenfassung", "Summary")}>
+      <p className="wizard-preview-caption m-[0] text-muted-foreground [font-size:var(--text-xs)] [font-weight:600] [letter-spacing:0.04em] uppercase" aria-hidden>
         {t("Import", "Import||section")}
       </p>
-      <div className="import-wizard-aside-card">
+      <div className="import-wizard-aside-card [display:grid] justify-items-start gap-fixed-6 p-fixed-16 [background:var(--surface)] [font-size:var(--text-sm-plus)] min-w-[0]">
         <Glyph size={28} weight="duotone" aria-hidden />
         <strong>{texts[source].label}</strong>
-        {files.length > 0 && <span className="ws-break">{files.length === 1 ? files[0].name : t(`${files.length} Dateien`, `${files.length} files`)}</span>}
+        {files.length > 0 && <span className="ws-break wrap-anywhere">{files.length === 1 ? files[0].name : t(`${files.length} Dateien`, `${files.length} files`)}</span>}
         {space && (
           <span>
             → {space}
           </span>
         )}
-        <span className="import-wizard-aside-state" data-ready={ready || undefined}>
+        <span className="import-wizard-aside-state inline-flex items-center gap-fixed-6 mt-fixed-4" data-ready={ready || undefined}>
           {ready ? <CheckCircle size={15} weight="fill" aria-hidden /> : <Circle size={15} aria-hidden />}
           {ready ? t("Bereit zum Import", "Ready to import") : t("Noch nicht bereit", "Not ready yet")}
         </span>
@@ -1829,14 +1829,14 @@ function Aside({ source, texts, files, space, ready }: { source: ImportSourceId;
 function Done({ outcome, onOpen, onAgain, onClose }: { outcome: Outcome; onOpen: (id: string) => void; onAgain: () => void; onClose: () => void }) {
   const t = useT();
   return (
-    <div className="import-wizard-done" role="status">
-      <p className="import-wizard-done-title">
+    <div className="import-wizard-done [display:grid] gap-fixed-10" role="status">
+      <p className="import-wizard-done-title flex items-center gap-fixed-8 [font-size:var(--text-lg)] [font-weight:600]">
         <CheckCircle size={22} weight="fill" aria-hidden /> {t("Import abgeschlossen", "Import finished")}
       </p>
       {outcome.lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      {outcome.partial && <p className="step-dialog-failed">{outcome.partial}</p>}
+      {outcome.partial && <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]">{outcome.partial}</p>}
       <Warnings list={outcome.warnings} />
       {outcome.report && (
         <p>
@@ -1846,7 +1846,7 @@ function Done({ outcome, onOpen, onAgain, onClose }: { outcome: Outcome; onOpen:
         </p>
       )}
       {outcome.report?.counts?.skipped ? (
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             `${outcome.report.counts.skipped} Inhalte hat Notion auch nach mehreren Versuchen nicht geliefert; sie wurden übersprungen und stehen mit dem Grund im Importbericht. Prüfe, ob sie mit der Integration geteilt sind („…“ → Verbindungen), und importiere sie noch einmal – oder nimm den Export von Notion als ZIP.`,
             `Notion did not deliver ${outcome.report.counts.skipped} items even after several attempts; they were skipped and are listed with the reason in the import report. Check that they are shared with the integration (“…” → Connections) and import them again – or use Notion's export as a ZIP.`,
@@ -1857,7 +1857,7 @@ function Done({ outcome, onOpen, onAgain, onClose }: { outcome: Outcome; onOpen:
         <button type="button" className="button" onClick={onAgain}>
           {t("Weiteren Import", "Another import")}
         </button>
-        <span className="step-dialog-gap" />
+        <span className="step-dialog-gap flex-[1_1_auto]" />
         <button type="button" className="button" onClick={onClose}>
           {t("Fertig", "Done")}
         </button>

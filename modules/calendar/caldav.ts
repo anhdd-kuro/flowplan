@@ -230,7 +230,7 @@ function calendarProps(ctx: Context, rows: Row[]) {
     : "<d:privilege><d:read/></d:privilege>";
   return (
     `<d:resourcetype><d:collection/><c:calendar/></d:resourcetype>` +
-    `<d:displayname>${esc(`${ctx.page.title || "Flowplan"} – ${ctx.view.name}`)}</d:displayname>` +
+    `<d:displayname>${esc(`${ctx.page.title || "K-Note"} – ${ctx.view.name}`)}</d:displayname>` +
     `<c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>` +
     `<cs:getctag>${ctag(ctx, rows)}</cs:getctag><d:sync-token>${ctag(ctx, rows)}</d:sync-token>` +
     `<d:current-user-privilege-set>${privileges}</d:current-user-privilege-set>` +
@@ -302,7 +302,7 @@ export async function handleCalDav(request: Request): Promise<Response> {
         );
       }
       if (request.method === "GET" || request.method === "HEAD")
-        return new Response(request.method === "HEAD" ? null : `Flowplan: ${ctx.page.title} – ${ctx.view.name}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        return new Response(request.method === "HEAD" ? null : `K-Note: ${ctx.page.title} – ${ctx.view.name}`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
       return new Response(null, { status: 405 });
     }
     // A single event.

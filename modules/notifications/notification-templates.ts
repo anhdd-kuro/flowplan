@@ -6,8 +6,9 @@
 // Markdown subset (**bold**, _italic_, `code`, [text](url), "- " lists and
 // "> " quotes) that is converted to each platform's own markup.
 // Client-safe: the settings show a live preview with the same renderers.
+import { displayDateTime } from "@/modules/shared/display-date";
 import { z } from "zod";
-import { DEFAULT_LOCALE, LOCALES, isLocale, localeTag, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, LOCALES, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 
 export const chatFormats = ["json", "slack", "matrix", "teams", "discord"] as const;
 export type ChatFormat = (typeof chatFormats)[number];
@@ -128,7 +129,7 @@ export function defaultTemplate(event: NoticeEvent | "test" | "workflow.message"
     case "workflow.message":
       return "{text}";
     default:
-      return say("Flowplan ist verbunden: [{title}]({url})", "Flowplan is connected: [{title}]({url})");
+      return say("K-Note ist verbunden: [{title}]({url})", "K-Note is connected: [{title}]({url})");
   }
 }
 
@@ -394,12 +395,12 @@ export function toDiscord(md: string) {
 
 /* ---------- Templates ---------- */
 
-function formatDate(iso: string, lang: Locale, timeZone?: string) {
+function formatDate(iso: string, timeZone?: string) {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + "T12:00:00Z") : new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
   try {
-    return date.toLocaleString(localeTag(lang), dateOnly ? { dateStyle: "medium", timeZone: "UTC" } : { dateStyle: "medium", timeStyle: "short", timeZone });
+    return dateOnly ? iso : displayDateTime(date, timeZone);
   } catch {
     return iso;
   }
@@ -411,7 +412,7 @@ function listMarkdown(notice: Notice, lang: Locale) {
   if (notice.items) {
     const shown = notice.items.slice(0, CAP.items).map((item) => {
       const title = escapeMarkdown(cap(item.title || say("Ohne Titel", "Untitled"), CAP.title));
-      const due = formatDate(item.due, lang);
+      const due = formatDate(item.due);
       return `- [${title}](${item.url}) · ${escapeMarkdown(cap(item.page, CAP.page))} · ${item.overdue ? `**${say("überfällig seit", "overdue since")} ${due}**` : due}`;
     });
     const more = notice.items.length - shown.length;
@@ -430,11 +431,11 @@ export function fillTemplate(template: string, notice: Notice, lang: Locale) {
   const say = translate(lang);
   const values: Record<string, string> = {
     title: escapeMarkdown(cap(notice.title || say("Ohne Titel", "Untitled"), CAP.title)),
-    actor: escapeMarkdown(cap(notice.actor || "Flowplan", CAP.actor)),
+    actor: escapeMarkdown(cap(notice.actor || "K-Note", CAP.actor)),
     page: escapeMarkdown(cap(notice.page, CAP.page)),
     url: notice.url,
     text: escapeMarkdown(cap(notice.text || "", CAP.text)).replace(/\n/g, " "),
-    date: notice.date ? formatDate(notice.date, lang) : formatDate(notice.at, lang),
+    date: notice.date ? formatDate(notice.date) : formatDate(notice.at),
     count: String(notice.items?.length ?? notice.changes.length),
     changes: listMarkdown(notice, lang),
   };
@@ -455,8 +456,8 @@ export function messageMarkdown(notice: Notice, options: RenderOptions = {}) {
 }
 
 const unix = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
-const contextLine = (notice: Notice, lang: Locale, timeZone?: string) =>
-  `${cap(notice.actor || "Flowplan", CAP.actor)} · ${formatDate(notice.at, lang, timeZone)}`;
+const contextLine = (notice: Notice, timeZone?: string) =>
+  `${cap(notice.actor || "K-Note", CAP.actor)} · ${formatDate(notice.at, timeZone)}`;
 const header = (notice: Notice, lang: Locale) =>
   notice.page && notice.event !== "digest.due" && notice.event !== "test" ? `${notice.event === "workflow.message" && notice.title ? notice.title : eventLabel(notice.event, lang)} · ${notice.page}` : eventLabel(notice.event, lang);
 
@@ -476,13 +477,13 @@ export function renderSlack(notice: Notice, options: RenderOptions = {}) {
         text: cap(`*${slackEscape(cap(c.name, CAP.name))}*\n${slackEscape(cap(c.value || "–", CAP.value))}`, 2000),
       })),
     });
-  const when = formatDate(notice.at, lang, options.config?.timeZone);
+  const when = formatDate(notice.at, options.config?.timeZone);
   blocks.push({
     type: "context",
     elements: [
       {
         type: "mrkdwn",
-        text: `${slackEscape(cap(notice.actor || "Flowplan", CAP.actor))} · <!date^${unix(notice.at)}^{date_short_pretty} {time}|${slackEscape(when)}>`,
+        text: `${slackEscape(cap(notice.actor || "K-Note", CAP.actor))} · <!date^${unix(notice.at)}^{date_short_pretty} {time}|${slackEscape(when)}>`,
       },
     ],
   });
@@ -494,7 +495,7 @@ export function renderMatrix(notice: Notice, options: RenderOptions = {}) {
   const { markdown, structured } = messageMarkdown(notice, options);
   const changes = structured ? "\n" + listMarkdown({ ...notice, items: undefined }, lang) : "";
   const full = `**${escapeMarkdown(header(notice, lang))}**\n${markdown}${changes}`;
-  const context = contextLine(notice, lang, options.config?.timeZone);
+  const context = contextLine(notice, options.config?.timeZone);
   const body = cap(`${toPlain(full)}\n${context}`, 8000);
   const html = `${toMatrixHtml(full)}<br><sub>${escapeHtml(context)}</sub>`;
   return { msgtype: "m.notice", body, format: "org.matrix.custom.html", formatted_body: html };
@@ -513,13 +514,13 @@ export function renderTeams(notice: Notice, options: RenderOptions = {}) {
       type: "FactSet",
       facts: notice.changes.slice(0, CAP.changes).map((c) => ({ title: cap(c.name, CAP.name), value: cap(c.value || "–", CAP.value) })),
     });
-  body.push({ type: "TextBlock", text: teamsEscape(contextLine(notice, lang, options.config?.timeZone)), isSubtle: true, size: "Small", spacing: "Small", wrap: true });
+  body.push({ type: "TextBlock", text: teamsEscape(contextLine(notice, options.config?.timeZone)), isSubtle: true, size: "Small", spacing: "Small", wrap: true });
   const card = {
     $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
     type: "AdaptiveCard",
     version: "1.4",
     body,
-    ...(notice.url ? { actions: [{ type: "Action.OpenUrl", title: say("In Flowplan öffnen", "Open in Flowplan"), url: notice.url }] } : {}),
+    ...(notice.url ? { actions: [{ type: "Action.OpenUrl", title: say("In K-Note öffnen", "Open in K-Note"), url: notice.url }] } : {}),
   };
   return { type: "message", attachments: [{ contentType: "application/vnd.microsoft.card.adaptive", contentUrl: null, content: card }] };
 }
@@ -532,13 +533,13 @@ export function renderDiscord(notice: Notice, options: RenderOptions = {}) {
     title: cap(header(notice, lang), 256),
     description: cap(toDiscord(markdown), 2500),
     color: 0x4f6bed,
-    footer: { text: cap(notice.actor || "Flowplan", CAP.actor) },
+    footer: { text: cap(notice.actor || "K-Note", CAP.actor) },
     timestamp: new Date(notice.at).toISOString(),
   };
   if (notice.url) embed.url = notice.url;
   if (structured)
     embed.fields = notice.changes.slice(0, CAP.changes).map((c) => ({ name: cap(c.name, CAP.name), value: cap(c.value || "–", CAP.value), inline: true }));
-  return { username: "Flowplan", embeds: [embed], allowed_mentions: { parse: [] } };
+  return { username: "K-Note", embeds: [embed], allowed_mentions: { parse: [] } };
 }
 
 // The body a webhook of the given format receives. JSON webhooks get the

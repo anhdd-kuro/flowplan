@@ -28,9 +28,9 @@ export function NotebookAttachments({
   if (!attachments.length) return null;
   return (
     <div className="notebook-attachments" role="group" aria-label={t("Anhänge", "Attachments")}>
-      <span className="notebook-attachments-label">{t("Anhänge", "Attachments")}</span>
+      <span className="notebook-attachments-label flex-[none] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600]">{t("Anhänge", "Attachments")}</span>
       {attachments.map((a) => (
-        <span key={a.id} className="notebook-attachment" data-pdf-src={fileUrl(a.id)} data-pdf={a.name}>
+        <span key={a.id} className="notebook-attachment inline-flex flex-[none] items-center gap-fixed-6 max-w-fixed-240 h-fixed-30 p-[0_theme(--spacing-fixed-4)_0_theme(--spacing-fixed-10)] [background:var(--sidebar)] text-foreground [font-size:var(--text-md)]" data-pdf-src={fileUrl(a.id)} data-pdf={a.name}>
           <button
             type="button"
             onClick={() => openPdfPanel(fileUrl(a.id), a.name)}
@@ -73,7 +73,7 @@ export function SheetSources({ items, size, fileUrl }: { items: InkItem[] | unde
         return (
           <a
             key={item.id}
-            className="notebook-source-chip"
+            className="notebook-source-chip absolute z-6 inline-flex items-center gap-fixed-4 max-w-[60%] mt-fixed-4 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)] [line-height:1.5] whitespace-nowrap overflow-hidden text-ellipsis pointer-events-auto"
             href={clipHref(fileUrl(file), page)}
             data-pdf={title}
             style={{ left: pct(item.x, size.width), top: pct(item.y + item.h, size.height) }}

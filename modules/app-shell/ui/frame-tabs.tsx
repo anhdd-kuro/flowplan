@@ -795,7 +795,7 @@ export function TabBar({
     >
     <div
       ref={list}
-      className="frame-tab-list"
+      className="frame-tab-list flex flex-[0_1_auto] items-stretch gap-fixed-2 min-w-[0] overflow-x-auto overflow-y-hidden"
       role="tablist"
       aria-label={
         frames < 2 ? t("Tabs", "Tabs")
@@ -874,9 +874,9 @@ export function TabBar({
                       }
                     }}
                   >
-                    <span className="frame-tab-group-name">{group.name}</span>
+                    <span className="frame-tab-group-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{group.name}</span>
                     {group.collapsed && (
-                      <span className="frame-tab-group-count" aria-hidden="true">
+                      <span className="frame-tab-group-count [display:grid] flex-[none] place-items-center [line-height:1] min-w-fixed-16 h-fixed-16 p-[0_theme(--spacing-fixed-4)] rounded-[var(--radius-control)] [background:color-mix(in_srgb,_var(--opt-fg)_16%,_transparent)] [font-size:var(--text-fixed-sm)]" aria-hidden="true">
                         {count}
                       </span>
                     )}
@@ -898,7 +898,7 @@ export function TabBar({
             tabIndex={selected ? 0 : -1}
             title={look.title}
             data-open-place=""
-            className={`frame-tab${selected ? " active" : ""}${tab.pinned ? " pinned" : ""}${group ? ` grouped opt-${group.color}` : ""}${drop?.tab === tab.id ? " dragged" : ""}${dropIndex === i ? " drop-before" : ""}${dropIndex === frame.tabs.length && i === frame.tabs.length - 1 ? " drop-after" : ""}`}
+            className={`frame-tab items-center gap-fixed-6 max-w-fixed-220 [font-size:var(--text-md)] cursor-default [user-select:none] [touch-action:pan-x]${selected ? " active" : ""}${tab.pinned ? " pinned" : ""}${group ? ` grouped opt-${group.color}` : ""}${drop?.tab === tab.id ? " dragged" : ""}${dropIndex === i ? " drop-before" : ""}${dropIndex === frame.tabs.length && i === frame.tabs.length - 1 ? " drop-after" : ""}`}
             onClick={() => {
               if (dragged.current) {
                 dragged.current = false;
@@ -978,11 +978,11 @@ export function TabBar({
               tabs.setDrag(null);
             }}
           >
-            <span className="frame-tab-icon" aria-hidden="true">
+            <span className="frame-tab-icon flex flex-[none]" aria-hidden="true">
               {look.icon}
             </span>
             {/* Pinned: the icon only; the title stays the tab's name. */}
-            <span className={`frame-tab-title${tab.pinned ? " sr-only" : ""}`}>{look.title}</span>
+            <span className={`frame-tab-title flex-[1] min-w-[0] text-ellipsis${tab.pinned ? " sr-only" : ""}`}>{look.title}</span>
             {tab.pinned && <span className="sr-only">{t(" (angeheftet)", " (pinned)")}</span>}
             {/* The tab chord held in the desktop app (⌘/Ctrl by default): the number of its digit (#991). */}
             {focused && !only && <HeldKeyBadge chord="tabs" number={tabBadge(i, frame.tabs.length)} />}
@@ -1009,7 +1009,7 @@ export function TabBar({
       {tabs.newTab && (
         <button
           type="button"
-          className="frame-tab-new"
+          className="frame-tab-new [display:grid] flex-[none] self-center place-items-center w-fixed-26 h-fixed-26 m-[0_0_theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]"
           aria-label={t("Neuer Tab", "New tab")}
           title={t("Neuer Tab", "New tab")}
           onClick={() => tabs.newTab?.(index)}
@@ -1028,7 +1028,7 @@ export function TabBar({
         return (
           <Dropdown.Root open modal={false} onOpenChange={(o) => !o && setMenu(null)}>
             <Dropdown.Trigger asChild>
-              <span className="context-anchor" style={{ left: menu.x, top: menu.y }} aria-hidden="true" />
+              <span className="context-anchor [position:fixed] w-[0] h-[0] pointer-events-none" style={{ left: menu.x, top: menu.y }} aria-hidden="true" />
             </Dropdown.Trigger>
             <Dropdown.Portal>
               <Dropdown.Content
@@ -1187,7 +1187,7 @@ export function TabBar({
         return (
           <Dropdown.Root open modal={false} onOpenChange={(o) => !o && setGroupMenu(null)}>
             <Dropdown.Trigger asChild>
-              <span className="context-anchor" style={{ left: groupMenu.x, top: groupMenu.y }} aria-hidden="true" />
+              <span className="context-anchor [position:fixed] w-[0] h-[0] pointer-events-none" style={{ left: groupMenu.x, top: groupMenu.y }} aria-hidden="true" />
             </Dropdown.Trigger>
             <Dropdown.Portal>
               <Dropdown.Content
@@ -1278,8 +1278,8 @@ export function FrameDrop({ tabs }: { tabs: FrameTabs }) {
     : side === "bottom" ? t("Hier ablegen, um den Tab darunter zu öffnen", "Drop here to open the tab below it")
     : t("Hier ablegen, um den Tab in diese Ansicht zu verschieben", "Drop here to move the tab into this view");
   return (
-    <div className="frame-drop" data-frame-drop={target} style={boxVars(box, 0)} aria-hidden="true">
-      <div className={`frame-drop-zone${refused ? " refused" : ""}`} data-side={side}>
+    <div className="frame-drop absolute top-[var(--frame-top,_0)] right-[var(--frame-right,_0)] bottom-[var(--frame-bottom,_0)] left-[var(--frame-left,_0)] z-40 pointer-events-none" data-frame-drop={target} style={boxVars(box, 0)} aria-hidden="true">
+      <div className={`frame-drop-zone absolute flex flex-col items-center justify-center gap-fixed-8 p-fixed-12 [font-size:var(--text-sm)] text-center${refused ? " refused" : ""}`} data-side={side}>
         {side === "top" || side === "bottom" ? <SquareSplitVertical size={24} /> : <SquareSplitHorizontal size={24} />}
         <span>{label}</span>
       </div>

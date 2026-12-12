@@ -37,7 +37,7 @@ export function useOutlineOpen(): [boolean, (open: boolean) => void] {
 }
 
 // Text and list fit side by side from this width of the page's text column
-// (.page-content in the main area: up to 820 px, less beside comments or a
+// (.page-content in the main area: up to 864 px, less beside comments or a
 // docked panel); the list takes 236 px of it. Without such a column (a
 // record dialog, a shared page) the window decides, from 901 px.
 export const OUTLINE_SIDE_MIN = 768;
@@ -271,12 +271,12 @@ export function DocumentOutline({
             }
       }
     >
-      <div className="document-outline-head">
+      <div className="document-outline-head [position:sticky] -top-fixed-12 z-1 flex items-center justify-between m-[calc(-1_*_theme(--spacing-fixed-12))_0_0] p-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-6)] [background:var(--bg)]">
         <strong>
           <TreeView aria-hidden /> {t("Inhalt", "Contents")}
         </strong>
         {editor && headings.length > 0 && (
-          <span className="document-outline-folds">
+          <span className="document-outline-folds flex ms-auto">
             <button
               type="button"
               className="icon-button"

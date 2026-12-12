@@ -99,7 +99,7 @@ export function CellInput({ keepRequired, ...props }: ComponentProps<typeof Cell
     <>
       <CellInputBody key={reset} {...props} keep={keep} onChange={change} />
       {refused && keep && (
-        <span className="cell-required-error" role="alert">
+        <span className="cell-required-error block [font-size:var(--text-sm)] text-[var(--required-missing)] whitespace-normal" role="alert">
           {t(`„${field.name}“ ist ein Pflichtfeld und kann nicht leer sein.`, `“${field.name}” is required and cannot be empty.`)}
         </span>
       )}
@@ -512,9 +512,9 @@ function CellInputBody({
   );
   if (!unit) return input;
   return (
-    <span className="number-unit-input">
+    <span className="number-unit-input flex items-center gap-fixed-6 min-w-[0]">
       {input}
-      <span className="number-unit" aria-hidden="true">
+      <span className="number-unit flex-[none] text-secondary-text whitespace-nowrap" aria-hidden="true">
         {unit}
       </span>
     </span>
@@ -665,14 +665,14 @@ function FilesInput({
     if (!urls.includes(parsed.data)) await onChange([...urls, parsed.data]);
   }
   return (
-    <div className="files-input" role="group" aria-label={name}>
+    <div className="files-input [display:grid] gap-fixed-8 min-w-[0]" role="group" aria-label={name}>
       {urls.length > 0 && (
         <ul>
           {urls.map((url) => (
             <li key={url}>
               {image(url) && (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt="" className="file-thumb" />
+                <img src={url} alt="" className="file-thumb w-fixed-32 h-fixed-32 object-cover rounded-[theme(--spacing-fixed-4)] shrink-0" />
               )}
               {/* A 3D file (#384): the link opens the 3D viewer. */}
               {!image(url) && isModelName(fileLabel(url, names)) && <Cube size={16} aria-hidden className="file-model-icon" />}
@@ -684,7 +684,7 @@ function FilesInput({
               {fileIdOf(url) && isHtmlName(fileLabel(url, names)) && (
                 <button
                   type="button"
-                  className="file-preview-button"
+                  className="file-preview-button inline-flex shrink-0 items-center gap-fixed-4 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)]"
                   onClick={() => openHtml(url, fileLabel(url, names))}
                   aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
                 >
@@ -696,7 +696,7 @@ function FilesInput({
               {fileIdOf(url) && isPreviewableSheet(fileLabel(url, names)) && (
                 <button
                   type="button"
-                  className="file-preview-button"
+                  className="file-preview-button inline-flex shrink-0 items-center gap-fixed-4 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)]"
                   onClick={() => openSheet(url, fileLabel(url, names))}
                   aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
                 >
@@ -708,7 +708,7 @@ function FilesInput({
               {fileIdOf(url) && isPreviewableOffice(fileLabel(url, names)) && (
                 <button
                   type="button"
-                  className="file-preview-button"
+                  className="file-preview-button inline-flex shrink-0 items-center gap-fixed-4 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)]"
                   onClick={() => openOffice(url, fileLabel(url, names))}
                   aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
                 >
@@ -731,7 +731,7 @@ function FilesInput({
         </ul>
       )}
       {!disabled && !full && (
-        <div className="files-actions">
+        <div className="files-actions flex flex-wrap gap-fixed-6 items-center">
           {upload && (
             <>
               {/* A real button (#712): the hidden file input in a <label>

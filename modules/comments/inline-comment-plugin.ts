@@ -14,6 +14,23 @@ import {
   type BlockMove,
   type CommentBinding,
 } from "@/modules/document-model/comment-positions";
+// Send positions with the exact Yjs update that created them. A later
+// move of the same passage must survive an earlier save's acknowledgement.
+export function pendingCommentMoves() {
+  type Positions = InlineThread["anchor"]["positions"];
+  const pending = new Map<string, Positions>();
+  return {
+    add(id: string, anchor: InlineThread["anchor"]) {
+      pending.set(id, anchor.positions);
+    },
+    snapshot: () => pending.size ? Object.fromEntries(pending) : undefined,
+    acknowledge(sent?: Record<string, Positions>) {
+      if (!sent) return;
+      for (const [id, positions] of Object.entries(sent))
+        if (pending.get(id) === positions) pending.delete(id);
+    },
+  };
+}
 // Passages of threads that moved with blocks (see movedCommentRange), in
 // the document after `source` and the transactions appended to it.
 type RelocatedComments = {
@@ -56,7 +73,7 @@ export function selectedCommentAnchor(editor: Editor, generation: string) {
 }
 // The threads whose passage moved in `tr` (a block moved up, down or
 // dragged), with fresh anchors now that Yjs holds the move – to store on
-// the server (thread.reanchor). Call it from the editor's transaction event.
+// the server with the document. Call it from the editor's transaction event.
 export function relocatedCommentAnchors(
   editor: Editor,
   tr: Transaction,

@@ -19,7 +19,7 @@ import { DiagnosticsCopy } from "../diagnostics-copy";
 function External({ href, children, label }: { href: string; children: ReactNode; label?: string }) {
   const t = useT();
   return (
-    <a className="about-link" href={href} target="_blank" rel="noopener" aria-label={label ? `${label} (${t("öffnet in neuem Tab", "opens in a new tab")})` : undefined}>
+    <a className="about-link inline-flex items-center gap-fixed-6 min-w-[0] min-h-fixed-32 [font-weight:500]" href={href} target="_blank" rel="noopener" aria-label={label ? `${label} (${t("öffnet in neuem Tab", "opens in a new tab")})` : undefined}>
       <span>{children}</span>
       <ArrowSquareOut size={14} aria-hidden />
     </a>
@@ -35,7 +35,7 @@ export default function AboutSection() {
   const { boot } = useUserSettings();
   const about = boot.instance?.about;
   const docsUrl = `https://docs.flowplan.org/${docsLanguage(locale)}`;
-  const source = about?.sourceUrl || "https://github.com/anhdd-kuro/flowplan";
+  const source = about?.sourceUrl || "https://github.com/anhdd-kuro/knote";
   const channel = about?.channel === "beta" ? t("Beta", "Beta") : about?.channel === "release" ? t("Release", "Release") : "";
   return (
     <>
@@ -44,8 +44,8 @@ export default function AboutSection() {
           label={t("Laufende Version", "Running version")}
           description={about?.builtAt ? t(`Gebaut am ${formatDateTime(new Date(about.builtAt), LOCALE_TAG)}`, `Built on ${formatDateTime(new Date(about.builtAt), LOCALE_TAG)}`) : undefined}
         >
-          <span className="about-version">
-            <strong>{about?.version ? `Flowplan ${about.version}` : t("Version unbekannt", "Version unknown")}</strong>
+          <span className="about-version flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">
+            <strong>{about?.version ? `K-Note ${about.version}` : t("Version unbekannt", "Version unknown")}</strong>
             {channel && (
               <StatusBadge tone={about?.channel === "beta" ? "warn" : "ok"} title={about?.channel === "beta" ? t("Vorabversion (Docker-Tag :beta)", "Pre-release (Docker tag :beta)") : t("Veröffentlichte Version", "Published release")}>
                 {channel}
@@ -71,9 +71,9 @@ export default function AboutSection() {
           </button>
         </SettingRow>
         {about?.update && (
-          <div className="callout about-update" role="status">
+          <div className="callout about-update flex-wrap" role="status">
             <ArrowCircleUp size={18} aria-hidden />
-            <span>{t(`Flowplan ${about.update.latest} ist verfügbar.`, `Flowplan ${about.update.latest} is available.`)}</span>
+            <span>{t(`K-Note ${about.update.latest} ist verfügbar.`, `K-Note ${about.update.latest} is available.`)}</span>
             <a href="#settings/instance/general">{t("Zur Instanz", "Go to the instance")}</a>
           </div>
         )}
@@ -81,10 +81,10 @@ export default function AboutSection() {
       <SettingGroup id="licence" title={t("Lizenz & Quellcode", "Licence & source code")}>
         <SettingRow
           // A non-breaking hyphen: "AGPL-3.0" stays on one line on phones.
-          label={t("Flowplan ist freie Software unter der GNU AGPL‑3.0", "Flowplan is free software under the GNU AGPL‑3.0")}
+          label={t("K-Note ist freie Software unter der GNU AGPL‑3.0", "K-Note is free software under the GNU AGPL‑3.0")}
           description={t(
-            "Du darfst Flowplan nutzen, verändern und weitergeben. Wer eine veränderte Fassung für andere betreibt, stellt ihnen deren Quellcode bereit.",
-            "You may use, change and share Flowplan. Whoever runs a changed version for others offers them its source code.",
+            "Du darfst K-Note nutzen, verändern und weitergeben. Wer eine veränderte Fassung für andere betreibt, stellt ihnen deren Quellcode bereit.",
+            "You may use, change and share K-Note. Whoever runs a changed version for others offers them its source code.",
           )}
         >
           <External href={LICENSE_URL} label={t("Lizenztext", "Licence text")}>
@@ -94,16 +94,16 @@ export default function AboutSection() {
         <SettingRow
           anchor="source"
           label={t("Quellcode", "Source code")}
-          description={about?.customSource ? t("Der Quellcode des Codes, der auf dieser Instanz läuft.", "The source of the code running on this instance.") : t("Der Quellcode von Flowplan auf GitHub.", "Flowplan’s source code on GitHub.")}
+          description={about?.customSource ? t("Der Quellcode des Codes, der auf dieser Instanz läuft.", "The source of the code running on this instance.") : t("Der Quellcode von K-Note auf GitHub.", "K-Note’s source code on GitHub.")}
         >
           <External href={source} label={t("Quellcode", "Source code")}>
             <span className="about-url">{shortUrl(source)}</span>
           </External>
         </SettingRow>
-        <p className="about-copyright">{t("© Yannic Schuller und Mitwirkende", "© Yannic Schuller and contributors")}</p>
+        <p className="about-copyright m-[0] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-22)_theme(--spacing-fixed-14)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] text-muted-foreground [font-size:var(--text-md)]">{t("© Yannic Schuller und Mitwirkende", "© Yannic Schuller and contributors")}</p>
       </SettingGroup>
       <SettingGroup id="links" title={t("Links", "Links")}>
-        <SettingRow label={t("Website", "Website")} description={t("Was Flowplan ist und kann.", "What Flowplan is and does.")}>
+        <SettingRow label={t("Website", "Website")} description={t("Was K-Note ist und kann.", "What K-Note is and does.")}>
           <External href="https://flowplan.org" label={t("Website", "Website")}>
             flowplan.org
           </External>

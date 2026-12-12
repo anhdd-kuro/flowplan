@@ -141,7 +141,7 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
         >
           <Stack size={18} />
           <span>{t("Layer", "Layers")}</span>
-          {ready && <span className="py-0 px-1.5 rounded-full bg-hover text-secondary-text text-xs tabular-nums">{`${shown}/${visible.length}`}</span>}
+          {ready && <span className="py-0 px-1.5 rounded-control bg-hover text-secondary-text text-xs tabular-nums">{`${shown}/${visible.length}`}</span>}
         </ViewerTool>
         <ViewerTool labelled disabled={!ready} aria-pressed={measuring} onClick={toggleMeasuring} aria-label={t("Messen", "Measure||3D tool")} title={t("Zwei Punkte anklicken – sie rasten an Endpunkten und Ecken ein", "Click two points – they snap to ends and corners")}>
           <Ruler size={18} />
@@ -183,7 +183,7 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
         {!scene && !problem && (
           <ViewerMessage className="in-data-[paper=light]:text-paper-ink in-data-[paper=dark]:text-paper-ink-dark" role="status">
             {format === "dwg"
-              ? t("DWG-Datei wird gelesen … Beim ersten Mal lädt Flowplan dafür den DWG-Leser (etwa 11 MB).", "Reading the DWG file … The first time, Flowplan loads the DWG reader for it (about 11 MB).")
+              ? t("DWG-Datei wird gelesen … Beim ersten Mal lädt K-Note dafür den DWG-Leser (etwa 11 MB).", "Reading the DWG file … The first time, K-Note loads the DWG reader for it (about 11 MB).")
               : t("Zeichnung wird geladen …", "Loading drawing …")}
           </ViewerMessage>
         )}

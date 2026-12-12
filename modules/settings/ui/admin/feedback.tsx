@@ -76,13 +76,13 @@ export function FeedbackSettings() {
         id={targetId}
         label={t("Feedback geht an", "Feedback goes to")}
         description={t(
-          "Flowplan-Projekt: die Formulare auf GitHub (mit Version, Browser, System und Art der Seite – nichts Persönliches) und der Discord. Formular: ein Formular dieser Instanz, so bekommt ihr das Feedback selbst. Aus: keine Einträge; unter Einstellungen → Über Flowplan bleiben die Links zum Projekt.",
-          "Flowplan project: the forms on GitHub (with version, browser, system and kind of page – nothing personal) and the Discord. Form: a form of this instance, so you get the feedback yourselves. Off: no entries; Settings → About Flowplan keeps the links to the project.",
+          "K-Note-Projekt: die Formulare auf GitHub (mit Version, Browser, System und Art der Seite – nichts Persönliches) und der Discord. Formular: ein Formular dieser Instanz, so bekommt ihr das Feedback selbst. Aus: keine Einträge; unter Einstellungen → Über K-Note bleiben die Links zum Projekt.",
+          "K-Note project: the forms on GitHub (with version, browser, system and kind of page – nothing personal) and the Discord. Form: a form of this instance, so you get the feedback yourselves. Off: no entries; Settings → About K-Note keeps the links to the project.",
         )}
       >
         <SaveState status={status} />
         <Select id={targetId} className="control-md" value={settings.feedback} disabled={status.state === "saving"} onChange={(e) => choose(e.target.value as FeedbackTarget)}>
-          <option value="github">{t("Flowplan-Projekt (GitHub)", "Flowplan project (GitHub)")}</option>
+          <option value="github">{t("K-Note-Projekt (GitHub)", "K-Note project (GitHub)")}</option>
           <option value="form" disabled={!stored && !choices.length}>
             {t("Formular dieser Instanz", "A form of this instance")}
           </option>

@@ -407,7 +407,7 @@ export function NotebookOverview({
         key={sheet.id}
         data-index={i}
         data-sheet={sheet.id}
-        className={`notebook-cell${sheet.id === current ? " is-current" : ""}${isSelected ? " is-selected" : ""}${matches.has(sheet.id) ? " is-match" : ""}${
+        className={`notebook-cell absolute rounded-[theme(--spacing-fixed-10)] [user-select:none]${sheet.id === current ? " is-current" : ""}${isSelected ? " is-selected" : ""}${matches.has(sheet.id) ? " is-match" : ""}${
           drag?.ids.includes(sheet.id) ? " is-dragging" : ""
         }`}
         style={{ left: at.left, top: at.top, width: cellWidth, height: rowHeight - GAP }}
@@ -442,8 +442,8 @@ export function NotebookOverview({
             onClose();
           }}
         >
-          <span className="notebook-cell-picture" style={{ height: pictureHeight }}>
-            <span style={{ width: portraitWidth, maxWidth: "100%" }} className="notebook-cell-frame">
+          <span className="notebook-cell-picture flex items-center justify-center w-full" style={{ height: pictureHeight }}>
+            <span style={{ width: portraitWidth, maxWidth: "100%" }} className="notebook-cell-frame relative block">
               <SheetPicture
                 sheet={sheet}
                 size={size}
@@ -454,12 +454,12 @@ export function NotebookOverview({
                 label={t(`Vorschau von Blatt ${index + 1}`, `Preview of sheet ${index + 1}`)}
               />
               {sheet.bookmark && <BookmarkRibbon label={t("Lesezeichen", "Bookmark")} />}
-              {selecting && <span className="notebook-cell-check" aria-hidden="true">{isSelected ? <CheckSquare size={22} weight="fill" /> : <Square size={22} />}</span>}
+              {selecting && <span className="notebook-cell-check absolute bottom-fixed-6 right-fixed-6 flex rounded-[theme(--spacing-fixed-5)] [background:var(--bg)] text-primary" aria-hidden="true">{isSelected ? <CheckSquare size={22} weight="fill" /> : <Square size={22} />}</span>}
             </span>
           </span>
-          <span className="notebook-cell-caption">
-            <span className="notebook-cell-number">{index + 1}</span>
-            {sheet.title && <span className="notebook-cell-title">{sheet.title}</span>}
+          <span className="notebook-cell-caption flex items-baseline justify-center gap-fixed-6 max-w-full [font-size:var(--text-sm)]">
+            <span className="notebook-cell-number text-secondary-text [font-variant-numeric:tabular-nums]">{index + 1}</span>
+            {sheet.title && <span className="notebook-cell-title overflow-hidden [font-weight:600] text-ellipsis whitespace-nowrap">{sheet.title}</span>}
           </span>
         </button>
         {!selecting && (
@@ -505,14 +505,14 @@ export function NotebookOverview({
           const i = Math.min(drag.to, shown.length);
           const at = i < shown.length ? cellAt(i) : cellAt(Math.max(0, shown.length - 1));
           const left = i < shown.length ? at.left - GAP / 2 - 2 : at.left + cellWidth + GAP / 2 - 2;
-          return <span className="notebook-drop-marker" style={{ left, top: at.top, height: rowHeight - GAP }} aria-hidden="true" />;
+          return <span className="notebook-drop-marker absolute w-fixed-4 rounded-[theme(--spacing-fixed-2)] [background:var(--blue)] pointer-events-none" style={{ left, top: at.top, height: rowHeight - GAP }} aria-hidden="true" />;
         })()
       : null;
 
   return (
     <section className="notebook-overview" role="dialog" aria-modal="false" aria-label={t("Seitenübersicht", "Page overview")}>
-      <header className="notebook-overview-head">
-        <div className="notebook-tabs" role="tablist" aria-label={t("Ansicht", "View")}>
+      <header className="notebook-overview-head flex flex-wrap items-center gap-fixed-8 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
+        <div className="notebook-tabs flex p-fixed-2 rounded-[theme(--spacing-fixed-9)] [background:var(--surface)]" role="tablist" aria-label={t("Ansicht", "View")}>
           <button type="button" role="tab" aria-selected={tab === "pages"} className={tab === "pages" ? "active" : ""} onClick={() => onTab("pages")}>
             {t("Seiten", "Pages")}
           </button>
@@ -522,7 +522,7 @@ export function NotebookOverview({
         </div>
         {tab === "pages" && (
           <>
-            <div className="notebook-search" role="search">
+            <div className="notebook-search flex items-center gap-fixed-6 min-h-fixed-34 p-[0_theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" role="search">
               <MagnifyingGlass size={16} aria-hidden="true" />
               <input
                 type="search"
@@ -539,7 +539,7 @@ export function NotebookOverview({
               />
             </div>
             {query.trim() && (
-              <span className="notebook-search-count" role="status">
+              <span className="notebook-search-count flex items-center gap-fixed-2 text-secondary-text [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums]" role="status">
                 {matchList.length ? t(`${matchAt + 1} von ${matchList.length}`, `${matchAt + 1} of ${matchList.length}`) : t("Keine Treffer", "No matches")}
                 <button type="button" className="icon-button" aria-label={t("Vorheriger Treffer", "Previous match")} disabled={!matchList.length} onClick={() => goToMatch(-1)}>
                   <CaretUp size={14} />
@@ -551,7 +551,7 @@ export function NotebookOverview({
             )}
             <button
               type="button"
-              className={`notebook-chip${onlyBookmarks ? " active" : ""}`}
+              className={`notebook-chip items-center gap-fixed-6 min-h-fixed-32${onlyBookmarks ? " active" : ""}`}
               aria-pressed={onlyBookmarks}
               onClick={() => {
                 setOnlyBookmarks((on) => !on);
@@ -561,7 +561,7 @@ export function NotebookOverview({
               <BookmarkSimple size={15} weight={onlyBookmarks ? "fill" : "regular"} /> {t("Nur Lesezeichen", "Bookmarks only")}
             </button>
             {canEdit && (
-              <button type="button" className={`notebook-chip${selecting ? " active" : ""}`} aria-pressed={selecting} onClick={() => (selecting ? endSelection() : setSelecting(true))}>
+              <button type="button" className={`notebook-chip items-center gap-fixed-6 min-h-fixed-32${selecting ? " active" : ""}`} aria-pressed={selecting} onClick={() => (selecting ? endSelection() : setSelecting(true))}>
                 <CheckSquare size={15} /> {selecting ? t("Fertig", "Done") : t("Auswählen", "Select")}
               </button>
             )}
@@ -572,8 +572,8 @@ export function NotebookOverview({
         </button>
       </header>
       {tab === "pages" && selecting && (
-        <div className="notebook-selection-bar" role="toolbar" aria-label={t("Auswahl", "Selection")}>
-          <span className="notebook-selection-count" role="status">
+        <div className="notebook-selection-bar flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--blue-light)] [font-size:var(--text-md)]" role="toolbar" aria-label={t("Auswahl", "Selection")}>
+          <span className="notebook-selection-count [font-weight:600] [font-variant-numeric:tabular-nums]" role="status">
             {t(`${count} ausgewählt`, `${count} selected`)}
           </span>
           <button type="button" className="text-button" onClick={() => setSelected(new Set(shown.map((s) => s.id)))}>
@@ -582,7 +582,7 @@ export function NotebookOverview({
           <button type="button" className="text-button" disabled={!count} onClick={() => setSelected(new Set())}>
             {t("Keine", "None")}
           </button>
-          <span className="notebook-selection-actions">
+          <span className="notebook-selection-actions flex flex-wrap gap-[var(--action-gap)]">
             <button type="button" disabled={!count} onClick={bulk(actions.duplicate)}>
               <CopySimple size={16} /> {t("Duplizieren", "Duplicate")}
             </button>
@@ -608,7 +608,7 @@ export function NotebookOverview({
         </div>
       )}
       {tab === "pages" ? (
-        <div className="notebook-overview-grid" ref={scroller} onScroll={(e) => {
+        <div className="notebook-overview-grid relative flex-[1] min-h-[0] overflow-y-auto overscroll-contain [touch-action:pan-y]" ref={scroller} onScroll={(e) => {
             const top = e.currentTarget.scrollTop;
             setBox((b) => ({ ...b, top }));
           }}>
@@ -618,14 +618,14 @@ export function NotebookOverview({
               {marker}
             </ol>
           ) : (
-            <p className="notebook-overview-empty">
+            <p className="notebook-overview-empty m-[theme(--spacing-fixed-24)_auto] max-w-fixed-420 text-secondary-text [font-size:var(--text-base)] text-center">
               {onlyBookmarks
                 ? t("Noch keine Lesezeichen. Tippe auf das Lesezeichen an einem Blatt.", "No bookmarks yet. Tap the bookmark on a sheet.")
                 : t("Keine Blätter.", "No sheets.")}
             </p>
           )}
           {drag && (
-            <span className="notebook-drag-ghost" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
+            <span className="notebook-drag-ghost [position:fixed] z-50 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--blue)] text-[#fff] [font-size:var(--text-md)] [font-weight:600] pointer-events-none [box-shadow:0_theme(--spacing-fixed-6)_theme(--spacing-fixed-18)_#0003]" style={{ left: drag.x, top: drag.y }} aria-hidden="true">
               {drag.ids.length > 1 ? t(`${drag.ids.length} Blätter`, `${drag.ids.length} sheets`) : t(`Blatt ${(indexOf.get(drag.ids[0]) ?? 0) + 1}`, `Sheet ${(indexOf.get(drag.ids[0]) ?? 0) + 1}`)}
             </span>
           )}
@@ -646,7 +646,7 @@ export function NotebookOverview({
       )}
       {moveTo !== null && (
         <form
-          className="notebook-moveto"
+          className="notebook-moveto flex flex-wrap items-center gap-fixed-8 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--surface)]"
           onSubmit={(e) => {
             e.preventDefault();
             const n = Math.round(Number(moveTo));

@@ -5,7 +5,7 @@
    bottom while the content scrolls. App tokens and controls only (.segmented,
    .switch, .fp-select, .button, .tag, .avatar, .icon-button). */
 .modal.share-dialog {
-  --sh-pad: 23px;
+  --sh-pad: var(--modal-pad);
   --sh-green: #2f7a4c;
   --sh-green-dot: #3f9d63;
   width: min(540px, calc(100% - 32px));
@@ -16,11 +16,6 @@
 }
 .modal.share-dialog > .modal-heading {
   margin-bottom: 0;
-}
-.sh-root {
-  display: flex;
-  flex-direction: column;
-  font-size: var(--text-md-plus);
 }
 .sh-root svg {
   flex-shrink: 0;
@@ -39,20 +34,6 @@
 }
 
 /* Summary line right below the title. */
-.sh-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 0;
-  margin: 0 0 16px;
-  font-size: var(--text-md);
-  color: var(--muted);
-}
-.sh-summary-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
 /* The separator ends the item before it: a wrapped line never starts
    with one. */
 .sh-summary-item:not(:last-child)::after {
@@ -90,11 +71,17 @@
   min-width: 0;
   margin: 0;
   padding: 6px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   font-size: var(--text-md);
   font-weight: 600;
   color: var(--secondary);
   white-space: nowrap;
+}
+@media (hover: hover) {
+  .sh-tabs [role="tab"]:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+    color: var(--text);
+  }
 }
 .sh-tabs [role="tab"][aria-selected="true"] {
   background: var(--bg);
@@ -110,15 +97,8 @@
   height: 15px;
 }
 .sh-count {
-  min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
   background: var(--border);
-  font-size: var(--text-xs);
-  line-height: 17px;
-  text-align: center;
   color: var(--secondary);
-  font-variant-numeric: tabular-nums;
 }
 .sh-tabs [aria-selected="true"] .sh-count {
   background: var(--blue-light);
@@ -139,23 +119,7 @@
 }
 
 /* Section label with a small (i) instead of a paragraph. */
-.sh-label-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 8px;
-  font-size: var(--text-md);
-  font-weight: 600;
-  color: var(--secondary);
-}
 .sh-hint {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
   border-radius: 50%;
   color: var(--muted);
   vertical-align: middle;
@@ -175,30 +139,10 @@
 .sh-tip:not([hidden]) {
   display: block;
 }
-.sh-tip {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 4px);
-  inset-inline-start: 0;
-  width: min(320px, 100%);
-  padding: 9px 11px;
-  border-radius: 8px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: var(--text-sm);
-  font-weight: 450;
-  line-height: 1.45;
-  text-align: start;
-  white-space: normal;
-  box-shadow: var(--shadow);
-  pointer-events: none;
-}
 
 /* Personen */
 .page-people-add {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) 128px auto;
-  gap: 8px;
 }
 .page-people-add input,
 .page-people-add .fp-select,
@@ -215,12 +159,6 @@
 .page-people-add .sh-request-text {
   grid-column: 1 / -1;
 }
-.sh-request-ask {
-  margin-top: 18px;
-}
-.sh-requests {
-  margin: 14px 0;
-}
 .sh-requests + .sh-people {
   margin-top: 0;
 }
@@ -229,24 +167,11 @@
   white-space: normal;
 }
 .sh-request-actions {
-  display: flex;
   flex: none;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
 }
 .sh-list {
-  list-style: none;
   margin: 12px 0 0;
-  padding: 0;
-}
-.sh-row {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 7px 6px;
-  margin: 0 -6px;
-  border-radius: 8px;
 }
 @media (hover: hover) {
   .sh-list .sh-row:hover {
@@ -258,10 +183,8 @@
   height: 32px;
 }
 .sh-who {
-  display: flex;
   flex-direction: column;
   flex: 1;
-  min-width: 0;
 }
 .sh-who strong {
   display: flex;
@@ -298,12 +221,6 @@
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
-.sh-role-fixed {
-  flex: none;
-  padding: 5px 8px;
-  font-size: var(--text-md);
-  color: var(--muted);
-}
 .sh-note,
 .sh-empty {
   position: relative;
@@ -313,22 +230,8 @@
   color: var(--muted);
 }
 .sh-empty {
-  padding: 14px;
   border: 1px dashed var(--border);
   border-radius: 8px;
-  text-align: center;
-}
-.sh-inherit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 12px 0 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--surface);
-  font-size: var(--text-md);
-  color: var(--secondary);
 }
 .sh-inherit svg {
   width: 16px;
@@ -340,9 +243,7 @@
   min-width: 0;
 }
 .sh-link-button {
-  padding: 2px 4px;
   font-size: var(--text-md);
-  font-weight: 500;
   color: var(--blue);
 }
 .sh-link-button:hover {
@@ -365,26 +266,12 @@
 
 /* Links */
 .sh-link-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
   border-radius: 8px;
-  background: var(--surface);
   border: 1px solid var(--border);
-  color: var(--secondary);
 }
 .sh-link-icon svg {
   width: 16px;
   height: 16px;
-}
-.sh-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin-top: 3px;
 }
 .sh-badges .tag {
   gap: 4px;
@@ -393,12 +280,6 @@
 .sh-badges .tag svg {
   width: 11px;
   height: 11px;
-}
-.sh-perm {
-  margin-inline-end: 2px;
-  font-size: var(--text-sm);
-  font-weight: 500;
-  color: var(--secondary);
 }
 .sh-row .icon-button svg {
   width: 18px;
@@ -418,18 +299,9 @@
   padding: 12px 14px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: var(--surface);
 }
 .sh-link-form {
   margin-top: 12px;
-}
-.sh-box-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
-  font-size: var(--text-md-plus);
 }
 .sh-box-head .icon-button {
   width: 26px;
@@ -441,7 +313,6 @@
   height: 16px;
 }
 .sh-grid-2 {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
@@ -456,25 +327,12 @@
   font-size: var(--text-md-plus);
   color: var(--text);
 }
-.sh-form-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 2px;
-}
 /* Password or end date of a link or the publication. */
 .protection-field {
   margin: 0 0 10px;
 }
 .protection-field:last-child {
   margin-bottom: 0;
-}
-.protection-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
 }
 .sh-root .protection-row input {
   flex: 1 1 180px;
@@ -483,20 +341,10 @@
 
 /* Web */
 .sh-publish {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }
 /* Why the switch is greyed out (#524). */
-.sh-publish-reason {
-  margin: 8px 2px 0;
-  color: var(--secondary);
-  font-size: var(--text-md);
-  line-height: 1.45;
-}
 .sh-root[data-published] .sh-publish {
   border-color: color-mix(in srgb, var(--blue) 35%, var(--border));
   background: var(--blue-light);
@@ -505,18 +353,11 @@
   color: var(--secondary);
   white-space: normal;
 }
-.sh-publish-icon {
-  display: inline-flex;
-  color: var(--blue);
-}
 .sh-publish-icon svg {
   width: 22px;
   height: 22px;
 }
 .sh-url {
-  display: flex;
-  gap: 6px;
-  align-items: center;
   margin: 10px 0 0;
 }
 .sh-panel-box .sh-url {
@@ -541,31 +382,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .sh-url a.icon-button:hover {
   background: var(--hover);
 }
-.sh-opts {
-  margin-top: 10px;
-}
 .sh-opt {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 12px;
-  min-height: 42px;
-  padding: 4px 0;
 }
 .sh-opts > .sh-opt,
 .sh-opts > .sh-opt-block {
   border-bottom: 1px solid var(--border);
 }
 /* Running text: a wrapped label keeps its (i) at the end of the last line. */
-.sh-opt-label {
-  min-width: 0;
-}
 .sh-opt-label .sh-hint {
   margin-inline-start: 2px;
   vertical-align: -5px;
@@ -580,22 +409,13 @@
   margin: 0 0 6px;
 }
 .sh-value {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   max-width: 60%;
-  padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   font-size: var(--text-md);
-  text-align: end;
-  overflow-wrap: anywhere;
 }
 button.sh-value:hover {
   background: var(--hover);
-}
-.sh-value-note {
-  font-size: var(--text-sm);
 }
 .sh-caret {
   width: 12px;
@@ -619,9 +439,6 @@ button.sh-value:hover {
 .sh-root .domain-add input {
   flex: 1 1 200px;
   width: auto;
-}
-.sh-appearance {
-  border-bottom: 1px solid var(--border);
 }
 .sh-appearance > summary {
   display: flex;
@@ -661,12 +478,6 @@ button.sh-value:hover {
 }
 /* The accent colour: a swatch of fixed size beside its value (the native
    colour input took the whole width and drew a line). */
-.sh-color {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-}
 .sh-color input[type="color"] {
   width: 44px;
   height: 34px;
@@ -692,27 +503,16 @@ button.sh-value:hover {
   color: var(--secondary);
 }
 .sh-web-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
   margin-top: 12px;
 }
 
 /* Footer: stays at the dialog's bottom edge. */
 .sh-footer {
-  position: sticky;
   /* Down to the dialog's scroll edge, above its thick bottom border
      (--modal-edge, app/globals.css .modal, #205). */
   bottom: calc(var(--modal-edge, 0px) - var(--sh-pad));
-  z-index: 5;
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
   margin: 20px calc(-1 * var(--sh-pad)) calc(var(--modal-edge, 0px) - var(--sh-pad));
   padding: 12px var(--sh-pad) calc(var(--sh-pad) - var(--modal-edge, 0px));
-  background: var(--bg);
-  border-top: 1px solid var(--border);
 }
 .sh-footer .button {
   gap: 7px;
@@ -727,11 +527,6 @@ button.sh-value:hover {
   height: 15px;
 }
 
-@media (max-width: 767.98px) {
-  .modal.share-dialog {
-    --sh-pad: 20px;
-  }
-}
 @media (max-width: 600px) {
   .modal.modal-sheet.share-dialog {
     width: 100%;
@@ -771,6 +566,7 @@ button.sh-value:hover {
     height: 44px;
   }
   .sh-tabs [role="tab"] {
+    flex: 1 0 auto;
     padding: 7px 6px;
   }
   .sh-grid-2 {
@@ -788,15 +584,20 @@ button.sh-value:hover {
   }
 }
 
+@media (max-width: 389px) {
+  .sh-tabs [role="tab"] {
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .sh-tabs [role="tab"] svg {
+    display: none;
+  }
+}
+
 /* "Eintrag teilen" (#231): the record's own Share menu. */
 .sh-record-title {
   color: var(--text);
   font-weight: 600;
-  min-width: 0;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .record-share-dialog .sh-record-note {
   margin: -8px 0 14px;

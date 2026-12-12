@@ -149,20 +149,20 @@ test("Ask AI is a side panel: the page stays usable while the answer streams", a
     await expect(panel).toBeHidden();
     await expect(page.locator(".app-shell")).not.toHaveClass(/ask-open/);
     // The keyboard shortcut opens it again, with the conversation kept.
-    await page.keyboard.press("Control+Alt+KeyA");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyA");
     await expect(panel).toBeVisible();
     await expect(field).toBeFocused();
     await expect(panel.locator(".ai-ask-answer").last()).toContainText("Hauptbahnhof um 9 Uhr");
     // … and from inside the panel the shortcut closes it again (a separate
     // press: one within 250 ms counts as the same, modules/mobile/app-shortcuts.ts).
     await page.waitForTimeout(300);
-    await page.keyboard.press("Control+Alt+KeyA");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyA");
     await expect(panel).toBeHidden();
     await sidebarAsk.click();
     await expect(panel).toBeVisible();
 
     // Comments and the panel share the right edge: one closes the other.
-    await page.keyboard.press("Control+Alt+KeyK");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyK");
     await expect(page.locator(".comments-panel")).toBeVisible();
     await expect(panel).toBeHidden();
     await sidebarAsk.click();
@@ -178,14 +178,14 @@ test("Ask AI is a side panel: the page stays usable while the answer streams", a
     expect(Number(await page.evaluate(() => localStorage.getItem("flowplan-ask-width")))).toBeGreaterThan(box.width + 40);
 
     // Focus mode hides the panel; it comes back afterwards.
-    await page.keyboard.press("Control+Alt+KeyZ");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyZ");
     await expect(panel).toBeHidden();
     await page.waitForTimeout(300);
-    await page.keyboard.press("Control+Alt+KeyZ");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyZ");
     await expect(panel).toBeVisible();
 
     // Presenting covers everything, the panel too.
-    await page.keyboard.press("Control+Alt+KeyP");
+    await page.keyboard.press("ControlOrMeta+Alt+KeyP");
     await expect(page.locator(".presentation")).toBeVisible();
     expect(await page.evaluate(() => !!document.elementFromPoint(1400, 400)?.closest(".presentation"))).toBe(true);
     await page.keyboard.press("Escape");
@@ -200,7 +200,7 @@ test("Ask AI is a side panel: the page stays usable while the answer streams", a
     // From the search: what was typed becomes the question, focus is in the panel.
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();
-    await page.keyboard.press("Control+KeyK");
+    await page.keyboard.press("ControlOrMeta+KeyK");
     await page.keyboard.type(`Wartung ${tag}`);
     await page.getByRole("dialog").getByRole("button", { name: "KI fragen" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);

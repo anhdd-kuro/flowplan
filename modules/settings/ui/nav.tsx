@@ -25,13 +25,14 @@ import type { SectionDef } from "./registry";
 // entry; on phones a finger-sized line in the text colour, its icon blue.
 // GROUP_SMALL: an entry's facts under its title, phones only (the rule
 // .sv-side-text small of the old CSS, shared with start.tsx, hides it).
-const LIST = "display-grid m-0 list-none gap-px p-0";
+const LIST = "display-grid m-0 list-none grid-cols-1 gap-0.5 p-0";
 const GROUP_LIST = cn(
   LIST,
   "main-narrow:overflow-hidden main-narrow:rounded-[0.875rem] main-narrow:border main-narrow:border-border main-narrow:bg-background main-narrow:[&_li+li]:border-t main-narrow:[&_li+li]:border-t-border",
 );
 const LINK = cn(
-  "flex items-center gap-2.25 rounded-[0.5rem] px-2 py-1.5 text-md-plus text-secondary-text no-underline hover-any:not-aria-[current=page]:bg-hover hover-any:not-aria-[current=page]:text-foreground aria-[current=page]:bg-blue-light aria-[current=page]:font-medium aria-[current=page]:text-primary",
+  "flex min-h-(--sidebar-list-height) items-center gap-(--sidebar-list-gap) rounded-(--sidebar-list-radius) px-2.25 py-1 text-base font-medium text-(color:--sidebar-list-text) no-underline",
+  "[&>svg:first-child]:size-(--sidebar-list-icon-size) [&>svg:first-child]:shrink-0 [&>svg:first-child]:text-(color:--sidebar-list-icon) hover-any:not-aria-[current=page]:bg-(--sidebar-list-hover) aria-[current=page]:bg-(--sidebar-list-active) aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
   "main-narrow:min-h-14 main-narrow:rounded-none main-narrow:px-3 main-narrow:py-2 main-narrow:text-lg main-narrow:text-foreground main-narrow:[&>svg:first-child]:text-primary main-narrow:aria-[current=page]:[background:none] main-narrow:aria-[current=page]:font-normal main-narrow:aria-[current=page]:text-foreground",
 );
 const GROUP_SMALL = "main-narrow:block main-narrow:truncate";
@@ -116,7 +117,7 @@ export function SettingsNav({
   return (
     <nav
       className={cn(
-        "sv-side flex max-h-[calc(100vh-5.625rem)] flex-col overflow-hidden rounded-[0.875rem] border border-border bg-background position-sticky top-3 [grid-area:side]",
+        "sv-side flex max-h-[calc(100vh-5.625rem)] flex-col overflow-hidden rounded-md bg-sidebar position-sticky top-3 [grid-area:side]",
         "main-narrow:order-2 main-narrow:max-h-none main-narrow:scroll-mt-3 main-narrow:overflow-visible main-narrow:[background:none] main-narrow:static main-narrow:[border:0]",
         home === null ? "main-narrow:hidden" : "main-narrow:block",
       )}
@@ -124,10 +125,10 @@ export function SettingsNav({
       {/* The card keeps its rounded corners and clips; the list scrolls in
           here, so a classic scrollbar runs inside the rounded border
           instead of squaring off its right corners (#825, as #205). */}
-      <div ref={nav} className="sv-side-scroll min-h-0 overflow-y-auto p-2.5 main-narrow:overflow-visible main-narrow:p-0">
+      <div ref={nav} className="sv-side-scroll min-h-0 overflow-y-auto px-(--sidebar-list-inset) py-2.5 main-narrow:overflow-visible main-narrow:p-0">
         {searchOn && (
           <div
-            className="settings-search mb-1.5 min-h-9 rounded-[0.5625rem] px-2.5 py-0 main-narrow:mb-2 main-narrow:min-h-11 main-narrow:rounded-[0.75rem] [&_input]:min-h-8.5 [&_input]:px-0 [&_input]:py-1.5 [&_input]:text-base"
+            className="settings-search flex items-center gap-fixed-10 bg-background text-muted-foreground mx-1.5 mb-1.5 min-h-9 rounded-control px-2.5 py-0 main-narrow:mb-2 main-narrow:min-h-11 main-narrow:rounded-control [&_input]:min-h-8.5 [&_input]:px-0 [&_input]:py-1.5 [&_input]:text-base"
             role="search"
           >
             <MagnifyingGlass size={16} aria-hidden />
@@ -140,9 +141,9 @@ export function SettingsNav({
             {results.map((r, i) => (
               <li key={`${r.section.area}-${r.section.id}-${i}`}>
                 <a href={settingsHash({ area: r.section.area, section: r.section.id, anchor: r.anchor })} className={LINK} onClick={() => setQuery("")}>
-                  <r.section.Icon size={17} aria-hidden />
+                  <r.section.Icon size={20} aria-hidden />
                   <span className="sv-side-text">
-                    <span>{r.entry ? tx(r.entry.title) : tx(r.section.title)}</span>
+                    <span title={tx(r.entry?.title ?? r.section.title)}>{tx(r.entry?.title ?? r.section.title)}</span>
                     <small className="block">
                       {r.section.area === "admin" ? `${t("Instanz", "Instance")} › ` : ""}
                       {r.entry ? tx(r.section.title) : tx(r.section.description)}
@@ -160,7 +161,7 @@ export function SettingsNav({
             <ul className={cn("sv-side-list sv-side-home mb-0.5 main-narrow:mt-2 main-narrow:-mb-1.5", LIST, shown.length > 1 || "main-narrow:hidden")}>
               <li className="flex items-center gap-1 main-narrow:justify-end">
                 <a href={settingsHash({ area: "settings" })} className={cn(LINK, "min-w-0 flex-1 main-narrow:hidden")} aria-current={home === "settings" ? "page" : undefined}>
-                  <SquaresFour size={17} aria-hidden />
+                  <SquaresFour size={20} aria-hidden />
                   <span className="sv-side-text">
                     <span>{t("Übersicht", "Overview")}</span>
                   </span>
@@ -168,7 +169,7 @@ export function SettingsNav({
                 {shown.length > 1 && (
                   <button
                     type="button"
-                    className="sv-side-fold-all size-8 flex-none rounded-[0.5rem] p-0 text-secondary-text hover-any:text-foreground main-narrow:size-11"
+                    className="sv-side-fold-all size-8 flex-none rounded-control p-0 text-secondary-text hover-any:text-foreground main-narrow:size-11"
                     aria-label={foldAllLabel} title={foldAllLabel} onClick={() => change(setAllGroups(folds, shown, !allOpen))}>
                     {allOpen ? <ArrowsInLineVertical size={16} aria-hidden /> : <ArrowsOutLineVertical size={16} aria-hidden />}
                   </button>
@@ -195,13 +196,13 @@ export function SettingsNav({
                       >
                         <ShieldCheck size={14} aria-hidden />
                         {t("Instanz", "Instance")}
-                        <span className="ml-auto rounded-full bg-blue-light px-1.75 py-px text-xs font-medium text-primary">{t("nur für Admins", "admins only")}</span>
+                        <span className="ml-auto rounded-control bg-blue-light px-1.75 py-px text-xs font-medium text-primary">{t("nur für Admins", "admins only")}</span>
                       </h2>
                       {/* The instance's overview (#832): outside the folds. */}
                       <ul className={cn("sv-side-list", GROUP_LIST, "mt-1.5 main-narrow:mt-2.5")} aria-labelledby="settings-nav-instance">
                         <li>
                           <a href={settingsHash({ area: "admin" })} className={LINK} data-area="admin" data-section="overview" aria-current={home === "admin" ? "page" : undefined}>
-                            <SquaresFour size={17} aria-hidden />
+                            <SquaresFour size={20} aria-hidden />
                             <span className="sv-side-text">
                               <span>{t("Übersicht", "Overview")}</span>
                               <small className={GROUP_SMALL}>{t("Zustand und Live-Diagramme", "State and live charts")}</small>
@@ -212,17 +213,17 @@ export function SettingsNav({
                       </ul>
                     </>
                   )}
-                  <h3 id={`settings-nav-${key}`} className="mx-0 mt-2 mb-0.5 text-xs-plus font-[650] tracking-[0.06em] text-foreground uppercase main-narrow:mt-3 main-narrow:mb-1">
+                  <h3 id={`settings-nav-${key}`} className="mx-0 mt-2 mb-0.5 text-sm font-semibold text-foreground main-narrow:mt-3 main-narrow:mb-1">
                     <button
                       type="button"
-                      className="flex min-h-8 w-full justify-between gap-2 rounded-[0.4375rem] px-2 py-1 text-left tracking-[inherit] text-inherit [font:inherit] [text-transform:inherit] disabled:cursor-default disabled:opacity-100 disabled:hover-any:[background:none] main-narrow:min-h-11 main-narrow:px-1 main-narrow:py-1.5"
+                      className="flex min-h-(--sidebar-list-height) w-full items-center justify-between gap-1 rounded-(--sidebar-list-radius) px-2 py-1 text-left hover-any:enabled:bg-(--sidebar-list-hover) tracking-[inherit] text-inherit [font:inherit] [text-transform:inherit] disabled:cursor-default disabled:opacity-100 disabled:hover-any:[background:none] main-narrow:min-h-11 main-narrow:px-1 main-narrow:py-1.5"
                       aria-expanded={open}
                       aria-controls={`settings-nav-list-${key}`}
                       disabled={locked}
                       title={locked ? t("Der geöffnete Bereich bleibt sichtbar.", "The open section stays visible.") : undefined}
                       onClick={() => change(setGroupOpen(folds, g, !open))}
                     >
-                      <span className="min-w-0 truncate">{groupName(g)}</span>
+                      <span className="min-w-0 truncate" title={groupName(g)}>{groupName(g)}</span>
                       <CaretDown
                         size={14}
                         className="flex-none text-muted-foreground [transition:transform_0.15s_ease] motion-reduce:[transition:none] [[aria-expanded=false]>&]:[transform:rotate(-90deg)] [:disabled>&]:opacity-40"
@@ -236,9 +237,9 @@ export function SettingsNav({
                       return (
                         <li key={`${s.area}-${s.id}`}>
                           <a href={settingsHash({ area: s.area, section: s.id })} data-section={s.id} data-area={s.area} className={LINK} aria-current={current && current.id === s.id && current.area === s.area ? "page" : undefined}>
-                            <s.Icon size={17} aria-hidden />
+                            <s.Icon size={20} aria-hidden />
                             <span className="sv-side-text">
-                              <span>{tx(s.title)}</span>
+                              <span title={tx(s.title)}>{tx(s.title)}</span>
                               <small className={GROUP_SMALL}>{summary?.line || tx(s.description)}</small>
                             </span>
                             {summary?.badge && summary.tone && summary.tone !== "off" && summary.tone !== "info" && (

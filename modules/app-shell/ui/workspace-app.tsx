@@ -1,4 +1,5 @@
 "use client";
+import { displayDateTime, setDisplayTimeZone } from "@/modules/shared/display-date";
 import { JournalDayBar } from "@/modules/journal/ui/journal-day-bar";
 import type { EntryData } from "@/modules/journal/journal-extras";
 import { setCanCreatePages } from "@/modules/workspaces/ui/create-rights";
@@ -22,7 +23,6 @@ import { useLocale, useT, writeLocaleCookie } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { OfflineStatus } from "@/modules/offline/ui/offline-status";
 import { SaveStatusBadge, useSaveStatusStore } from "@/modules/documents/ui/save-status-badge";
-import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { clearPlaceholders } from "@/modules/files/ui/image-placeholder";
 import { holdViewTransitions, transitionView, withoutViewTransition } from "@/modules/app-shell/view-transition";
 import { Select } from "@/modules/ui/ui/select";
@@ -88,7 +88,7 @@ import { TagOptionsContext } from "@/modules/document-model/ui/tag-options-conte
 import { DatabaseLabelsContext } from "@/modules/database-model/ui/database-picker";
 import { contextOf, type TemplatePropertyField } from "@/modules/document-model/page-properties";
 import { Tag as TagIcon, type Icon } from "@phosphor-icons/react";
-import { SidebarMore, SidebarToolRow, type SidebarTool } from "./sidebar-tools";
+import { SidebarMore, SidebarToolsPopover, SidebarToolRow, type SidebarTool } from "./sidebar-tools";
 import { FeedbackSheetPart, feedbackEntries, HelpMenu, openFeedbackEntry } from "./help-menu";
 import { feedbackArea, type FeedbackContext } from "@/modules/app-shell/feedback";
 import { clientDiagnostics, currentClientHints } from "@/modules/admin/diagnostics-text";
@@ -184,7 +184,6 @@ import {
   Cards,
   Stack,
   CaretDown,
-  CaretUp,
   CaretRight,
   ArrowUp,
   ArrowDown,
@@ -254,6 +253,7 @@ import {
   SquareSplitHorizontal,
   Browsers,
   SlidersHorizontal,
+  FunnelSimple,
   CalendarBlank,
   CalendarCheck,
   CalendarDot,
@@ -283,6 +283,7 @@ import {
   Modal,
   PageIcon,
   SIDEBAR_EMOJI,
+  SIDEBAR_LIST_ICON,
   Avatar,
   setAvatarDirectory,
   api,
@@ -725,9 +726,7 @@ export default function WorkspaceApp({
   // Phones (≤ 767 px, app/globals.css): the page's top bar keeps the title;
   // follow, favourite, share and reading mode move into its ⋯ menu.
   const phone = useMedia(PHONE_MEDIA);
-  // A phone held in the hand (app/mobile-ux.css): "Mehr" is the last entry
-  // of the drawer's list, with no bar of its own below it (#629). A narrow
-  // window with a mouse keeps the bar.
+  // On touch phones, the getting-started checklist scrolls with the tree.
   const touchPhone = useMedia(TOUCH_PHONE_MEDIA);
   // Touch screens, tablets included: pages move by their handle alone, the
   // rows are not draggable (WebKit's own drag would compete, #637).
@@ -863,11 +862,12 @@ export default function WorkspaceApp({
     [revealJournalDays, setRevealJournalDays] = useState<string | null>(null),
     // Quick filter above the page tree.
     [treeFilter, setTreeFilter] = useState(""),
+    [filterOpen, setFilterOpen] = useState(false),
     [online, setOnline] = useState(true),
     [move, setMove] = useState(false),
     // Right click on a page in the sidebar: its actions at the pointer.
     // `today`: the menu of a journal's "Heute" favourite (#537).
-    [pageMenu, setPageMenu] = useState<{ page: Page; x: number; y: number; today?: boolean } | null>(null),
+    [pageMenu, setPageMenu] = useState<{ page: Page; x: number; y: number; today?: boolean; focusBack?: HTMLElement } | null>(null),
     // The same for a sub-space's row (#909, modules/workspaces/ui/subspace-menu.tsx).
     [subspaceMenu, setSubspaceMenu] = useState<{ id: string; x: number; y: number } | null>(null),
     [templateName, setTemplateName] = useState(false),
@@ -902,6 +902,14 @@ export default function WorkspaceApp({
     const pages = withLocalPages(b.pages, offlineQueue.queue, offlineQueue.failed, b.workspace.id, b.user.id);
     return pages === b.pages ? b : { ...b, pages };
   }, [bootState, layers, offlineQueue.queue, offlineQueue.failed]);
+  // Apply the latest server policy before paint, never in a shared server
+  // render. Refresh time labels even when only this setting changed.
+  const zone = boot.instance?.displayTimeZone;
+  useLayoutEffect(() => {
+    setDisplayTimeZone(zone);
+    setClock(Date.now());
+    return () => setDisplayTimeZone(null);
+  }, [zone]);
   // The workspace's automatic link rules (#202) for every editor; set while
   // rendering so editors created in this render already have them.
   setAutoLinkRules(boot.linkRules);
@@ -945,6 +953,7 @@ export default function WorkspaceApp({
   primeHiddenSidebarTools(boot.hiddenSidebarTools);
   useEffect(() => setHiddenSidebarToolsFromServer(boot.hiddenSidebarTools), [boot.hiddenSidebarTools]);
   const hiddenTools = useHiddenSidebarTools();
+  const filterToggle = useRef<HTMLButtonElement>(null);
   // The sidebar's places the workspace does without (#564,
   // modules/workspaces/workspace-navigation.ts): their entries go, their screens still
   // open from links.
@@ -1011,7 +1020,8 @@ export default function WorkspaceApp({
   // A document known from the page tree, or a record in the address (its
   // own document): the editor (with TipTap) starts loading together with
   // the page's data instead of after it; so does a database's code.
-  const openingKind = screen === "page" && pageId ? boot.pages.find((p) => p.id === pageId)?.kind : undefined;
+  const openingPage = screen === "page" && pageId ? boot.pages.find((p) => p.id === pageId) : undefined;
+  const openingKind = openingPage?.kind;
   useEffect(() => {
     if (openingKind === "database") void loadDatabaseView().catch(() => {});
     if (openingKind === "document" || (openingKind === "database" && parsePageLocation(location.hash)?.rowId)) void loadEditor().catch(() => {});
@@ -1912,6 +1922,17 @@ export default function WorkspaceApp({
       writeOfflineJournal(withOfflineEntry(list, { ...entry, html: text, key: crypto.randomUUID(), at: Date.now() }));
     },
     [readOfflineJournal, writeOfflineJournal],
+  );
+  // The editor binds IndexedDB for the lifetime of its onHtml callback.
+  // A fresh callback on every status update would reconnect mid-keystroke.
+  const offlineDayId = data?.draft?.local ? data.page.id : null;
+  const setOfflineDayHtml = useCallback(
+    (value: string) => {
+      if (!offlineDayId) return;
+      if (currentId.current === offlineDayId) setHtml(value);
+      keepOfflineText(offlineDayId, value);
+    },
+    [offlineDayId, keepOfflineText, setHtml],
   );
   // Once online: the day is created (or found) and gets the text; an open
   // local page gives way to it. One attempt per entry at a time; a refusal
@@ -2924,7 +2945,7 @@ export default function WorkspaceApp({
         const now = parsePageLocation(location.hash);
         const title = (now?.rowId === target.rowId && open?.value.trim()) || "";
         return {
-          title: title || kept?.title || t("Eintrag", "Record"),
+          title: title || kept?.title || t("Eintrag", "Record||database noun"),
           detail: pageTitle || undefined,
           icon: <PageIcon name={page ? shownPageIcon(page.icon, page.kind) : kept?.icon || ""} size={16} />,
           remember: title ? { title, icon: page?.icon } : undefined,
@@ -3233,7 +3254,6 @@ export default function WorkspaceApp({
   // folded (p:<id> unfolds one), spaces and groups open (s:<id>, g:<name>
   // fold them), journal folders follow modules/shared/journal-nav.ts (jo:/jc:).
   const folds = useSidebarFolds(boot.workspace.id, boot.sidebar);
-  const navCompact = folds.has("g:nav");
   // Favoriten and Sammlungen: open on wider screens until folded (g:), on
   // phones folded until opened (go:, #616) – there the spaces come first.
   // Either choice is stored for every device, as before.
@@ -3294,6 +3314,14 @@ export default function WorkspaceApp({
     const list = (kind: string) => activePages.filter((p) => p.kind === kind && writable(p)).map((p) => ({ id: p.id, title: p.title || t("Ohne Titel", "Untitled") }));
     return { journals: list("journal"), databases: list("database") };
   }, [activePages, writableSpaces, boot.workspace.role, t]);
+  const inboxAction = {
+    "data-open-place": "",
+    onClick: (e: React.MouseEvent) => {
+      if (tabs.on && openModeOf(e) !== "here" && tabs.openPlace("inbox", openModeOf(e))) return;
+      go("inbox");
+    },
+    onAuxClick: (e: React.MouseEvent) => e.button === 1 && tabs.on && tabs.openPlace("inbox", openModeOf(e)),
+  };
   const openChatPlace = (place: string, e?: React.MouseEvent) => {
     if (e && tabs.on && openModeOf(e) !== "here" && tabs.openPlace(place, openModeOf(e))) return;
     setMobile(false);
@@ -3446,7 +3474,7 @@ export default function WorkspaceApp({
     if (open) foldSpace(spaceId, false);
   };
   // Opening a page unfolds its space.
-  const openSpaceId = screen === "page" && pageId ? boot.pages.find((p) => p.id === pageId)?.space_id : undefined;
+  const openSpaceId = openingPage?.space_id;
   useEffect(() => {
     // Not a library (#329): its book navigation leads on, the tree stays folded.
     if (openSpaceId && !boot.spaces.find((sp) => sp.id === openSpaceId)?.library) foldSpace(openSpaceId, false);
@@ -3472,6 +3500,11 @@ export default function WorkspaceApp({
     liveSpaces.find((sp) => !folds.has(`s:${sp.id}`))?.id ??
     liveSpaces[0]?.id ??
     "";
+  function newPageFromNavigation() {
+    setMobile(false);
+    // Prefer the open page's space when the reader can edit there.
+    addPage("document", null, screen === "page" && data && ["editor", "owner"].includes(data.role) ? data.page.space_id : undefined);
+  }
   function addPage(
     kind: PageKind = "document",
     parentId: string | null = null,
@@ -4212,7 +4245,7 @@ export default function WorkspaceApp({
   // The same long press for any row: `open` shows its menu at the finger.
   const pressOpen = (open: (x: number, y: number) => void) => ({
     onPointerDown: (e: React.PointerEvent) => {
-      if (e.pointerType !== "touch" || (e.target as HTMLElement).closest(".nav-drag, .nav-add, .tree-toggle")) return;
+      if (e.pointerType !== "touch" || (e.target as HTMLElement).closest(".nav-drag, .nav-add, .nav-more, .tree-toggle")) return;
       const { clientX: x, clientY: y } = e;
       clearTimeout(press.current?.timer);
       press.current = {
@@ -4340,7 +4373,7 @@ export default function WorkspaceApp({
   const treeRowActions = useStableActions<PageTreeRowActions>({
     focus: (id) => setTreeFocus(id),
     key: (e, p, children, closed, parentTree, root) => treeKey(e, p, children, closed, parentTree, root),
-    menu: (page, x, y) => setPageMenu({ page, x, y }),
+    menu: (page, x, y, focusBack) => setPageMenu({ page, x, y, focusBack }),
     press: (p) => pressMenu(p),
     pointerDownCapture: (e) => {
       rowPressedByTouch.current = e.pointerType === "touch";
@@ -4665,7 +4698,7 @@ export default function WorkspaceApp({
                 badge={
                   <>
                     {sub.visibility === "private" && <Lock size={12} className="subspace-lock" aria-label={t("Eigene Rechte", "Own access")} />}
-                    {count > 0 && <span className="nav-count" aria-hidden="true">{count}</span>}
+                    {count > 0 && <span className="nav-count flex-[none] pr-fixed-8 text-muted-foreground [font-size:var(--text-fixed-xs-plus)] [font-variant-numeric:tabular-nums]" aria-hidden="true">{count}</span>}
                   </>
                 }
                 onFocus={setTreeFocus}
@@ -5007,6 +5040,7 @@ export default function WorkspaceApp({
               fileDrop={fileDrop === `p:${p.id}`}
               tabStop={stop === p.id}
               hasChildren={children}
+              allowEmpty={!filterMatches && writesIn(sid)}
               closed={closed}
               root={!!place.root}
               today={!!place.today}
@@ -5053,11 +5087,11 @@ export default function WorkspaceApp({
     const shown = !filterMatches || filterMatches.has(root.id);
     return (
       <section className="nav-section tree-branch" aria-label={t(`Fokussiert: ${root.title || untitled}`, `Focused: ${root.title || untitled}`)}>
-        <div className="tree-branch-bar">
+        <div className="tree-branch-bar flex items-start gap-fixed-2 m-[0_theme(--spacing-fixed-10)_theme(--spacing-fixed-6)_theme(--spacing-fixed-7)] p-fixed-3 rounded-[theme(--spacing-fixed-7)] [background:var(--hover)]">
           <button type="button" className="icon-button tree-branch-up" title={upLabel} aria-label={upLabel} onClick={() => setTreeBranch(up, { moveFocus: true })}>
             <ArrowLeft size={14} />
           </button>
-          <nav className="tree-branch-path" aria-label={t("Pfad im Seitenbaum", "Path in the page tree")}>
+          <nav className="tree-branch-path flex-[1] min-w-[0] self-center" aria-label={t("Pfad im Seitenbaum", "Path in the page tree")}>
             <ol>
               <li>
                 <button type="button" title={t("Ganzen Seitenbaum zeigen", "Show whole page tree")} onClick={() => setTreeBranch(null, { moveFocus: true })}>
@@ -5098,7 +5132,7 @@ export default function WorkspaceApp({
         >
           {shown ? treeRow(root, root.space_id, 0, treeStop(root.space_id, root.id), { root: true }) : null}
         </div>
-        {!shown && <p className="sidebar-empty tree-filter-empty">{t("Keine Seite heißt so.", "No page has that name.")}</p>}
+        {!shown && <p className="sidebar-empty pl-fixed-25 tree-filter-empty block m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-10)]">{t("Keine Seite heißt so.", "No page has that name.")}</p>}
       </section>
     );
   }
@@ -5326,7 +5360,7 @@ export default function WorkspaceApp({
       // Feedback (#846): report a bug, suggest an idea, ask in Discord – or
       // the instance's own form; none when the instance switched it off.
       ...feedback().map((entry) => ({ label: entry.label, keywords: entry.keywords, icon: entry.icon, run: () => openFeedbackEntry(entry) })),
-      { label: t("Über Flowplan", "About Flowplan"), keywords: t("über info version lizenz quellcode hilfe", "über info about version licence license source code help"), icon: InfoIcon, run: () => void (toPlace("settings/about") || (location.hash = "settings/about")) },
+      { label: t("Über K-Note", "About K-Note"), keywords: t("über info version lizenz quellcode hilfe", "über info about version licence license source code help"), icon: InfoIcon, run: () => void (toPlace("settings/about") || (location.hash = "settings/about")) },
       { label: t("Was ist neu", "What’s new"), keywords: t("neu neuigkeiten update version änderungen changelog versionshinweise", "neu neuigkeiten new news update version changes changelog release notes"), icon: Gift, run: openWhatsNew },
       // The instance's part of the settings (#532; formerly "Administration").
       ...(boot.user.isAdmin
@@ -5480,8 +5514,7 @@ export default function WorkspaceApp({
     };
   };
   const feedback = () => feedbackEntries(boot.instance?.feedback, feedbackContext, t);
-  // The less used places at the sidebar's bottom: a row of symbols, on
-  // phones behind "Mehr" (modules/app-shell/ui/sidebar-tools.tsx).
+  // The workspace footer keeps Settings in reach and reveals other tools on demand.
   const sidebarTools: SidebarTool[] = [
     { id: "templates", label: t("Vorlagen", "Templates"), icon: SquaresFour, onSelect: () => setTemplates(true) },
     { id: "media", label: t("Medien", "Media"), icon: Images, selected: screen === "media", onSelect: () => go("media") },
@@ -5502,11 +5535,22 @@ export default function WorkspaceApp({
       icon: Question,
       className: "sidebar-help",
       onSelect: () => setShortcuts(true),
-      menu: (button) => (
-        <HelpMenu trigger={button} docsUrl={`https://docs.flowplan.org/${docsLanguage(locale)}`} onShortcuts={() => setShortcuts(true)} feedback={feedback} />
+      menu: (button, onChoose) => (
+        <HelpMenu
+          trigger={button}
+          docsUrl={`https://docs.flowplan.org/${docsLanguage(locale)}`}
+          onShortcuts={() => {
+            onChoose?.();
+            setShortcuts(true);
+          }}
+          feedback={feedback}
+        />
       ),
     },
   ];
+  const visibleTools = toolRowOf(sidebarTools, hiddenTools);
+  const settingsTools = visibleTools.filter((tool) => tool.id === "settings");
+  const extraTools = visibleTools.filter((tool) => tool.id !== "settings");
   // Each person's choice of symbols (#589, modules/shared/sidebar-tools-pref.ts): the
   // row leaves the hidden ones out; the phone's "Mehr" sheet too, but keeps
   // Settings; the quick search still has them all.
@@ -5541,7 +5585,7 @@ export default function WorkspaceApp({
   type AccountItem = { id: string; label: string; icon: Icon; href?: string; external?: boolean; onSelect?: () => void };
   const accountItems: AccountItem[] = [
     { id: "theme", label: dark ? t("Helles Design", "Light theme") : t("Dunkles Design", "Dark theme"), icon: dark ? Sun : Moon, onSelect: toggleTheme },
-    { id: "about", label: t("Über Flowplan", "About Flowplan"), icon: InfoIcon, href: "#settings/about" },
+    { id: "about", label: t("Über K-Note", "About K-Note"), icon: InfoIcon, href: "#settings/about" },
     { id: "whats-new", label: t("Was ist neu", "What’s new"), icon: Gift, onSelect: openWhatsNew },
     ...(legal?.imprint ? [{ id: "imprint", label: t("Impressum", "Legal notice"), icon: Scales, href: legal.imprint, external: true }] : []),
     ...(legal?.privacy ? [{ id: "privacy", label: t("Datenschutz", "Privacy"), icon: ShieldCheck, href: legal.privacy, external: true }] : []),
@@ -5699,7 +5743,7 @@ export default function WorkspaceApp({
       {/* The first Tab stop jumps over the sidebar; no hash change, so the
           router stays out of it. */}
       <a
-        className="skip-link"
+        className="skip-link [position:fixed] top-fixed-8 left-fixed-8 z-60 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-14)] [font-weight:600] [text-decoration:none]"
         href="#main-content"
         onClick={(e) => {
           e.preventDefault();
@@ -5714,21 +5758,42 @@ export default function WorkspaceApp({
         onClick={() => setMobile(false)}
       />
       <aside className="sidebar" tabIndex={mobile ? -1 : undefined} aria-label={mobile ? t("Navigation", "Navigation") : undefined}>
-        <div className="sidebar-top">
-          <a
-            href="#home"
-            className="brand"
-            onClick={(e) => {
-              e.preventDefault();
-              go("home");
+        <div className="sidebar-toolbar flex items-center flex-[none] gap-[var(--action-gap)]">
+          <button
+            ref={filterToggle}
+            type="button"
+            className="icon-button tree-filter-toggle"
+            aria-label={t("Seiten filtern", "Filter pages")}
+            title={t("Seiten filtern", "Filter pages")}
+            aria-expanded={filterOpen}
+            aria-controls={filterOpen ? "sidebar-filter" : undefined}
+            onClick={() => {
+              if (filterOpen) setTreeFilter("");
+              setFilterOpen(!filterOpen);
             }}
           >
-            <BrandMark size={28} />
-            <span>flowplan</span>
-            {boot.instance?.name && (
-              <small className="instance-name">{boot.instance.name}</small>
-            )}
-          </a>
+            <FunnelSimple size={17} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="icon-button sidebar-inbox"
+            aria-label={t("Posteingang öffnen", "Open inbox")}
+            title={t("Posteingang öffnen", "Open inbox")}
+            {...inboxAction}
+          >
+            <Tray size={19} aria-hidden="true" />
+          </button>
+          {canCreate && (
+            <button
+              type="button"
+              className="icon-button sidebar-new-page"
+              aria-label={t("Neue Seite", "New page")}
+              title={t("Neue Seite", "New page")}
+              onClick={newPageFromNavigation}
+            >
+              <NotePencil size={19} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             className="icon-button sidebar-hide"
@@ -5742,210 +5807,113 @@ export default function WorkspaceApp({
             <SidebarSimple size={19} />
           </button>
         </div>
-        <Dropdown.Root>
-          <Dropdown.Trigger className="workspace-switch">
-            <WorkspaceIcon
-              name={boot.workspace.name}
-              icon={boot.workspace.icon}
-            />
-            <span>
-              {boot.workspace.name}
-              <small>
-                {boot.members.length}{" "}
-                {boot.members.length === 1 ? t("Mitglied", "member") : t("Mitglieder", "members")}
-              </small>
-            </span>
-            {/* Its number while Ctrl/⌘ + Shift are held (#991). */}
-            {boot.workspaces.length > 1 && (
-              <HeldKeyBadge chord="workspaces" number={workspaceNumber(boot.workspaces, boot.workspace.id)} />
-            )}
-            <CaretDown size={14} />
-          </Dropdown.Trigger>
-          <Dropdown.Portal>
-            {/* One menu for the workspace and the account (#565): who is
-                signed in, the workspaces, then the account's entries (on
-                phones too: "Mehr" holds the tools alone, #613) and signing
-                out last, apart. */}
-            <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown workspace-menu" align="start" sideOffset={4}>
-              <Dropdown.Label className="workspace-menu-person">
-                <Avatar name={boot.user.name} userId={boot.user.id} small />
-                <span className="workspace-menu-person-name">
-                  {boot.user.name}
-                  {boot.user.email && <small>{boot.user.email}</small>}
-                </span>
-              </Dropdown.Label>
-              <Dropdown.Separator className="dropdown-separator" />
-              {/* In the person's own order, rearranged here (#991). */}
-              <WorkspaceMenuList
-                workspaces={boot.workspaces}
-                current={boot.workspace.id}
-                mac={isMacPlatform()}
-                onSwitch={(id) => void switchWorkspace(id, { fromSidebar: true })}
-                onReorder={reorderWorkspaces}
-              />
-              {boot.instance?.allowWorkspaceCreation !== false && (
-                <>
-                  <Dropdown.Separator className="dropdown-separator" />
-                  <Dropdown.Item
-                    className="dropdown-item"
-                    onSelect={() => setNewWorkspace(true)}
-                  >
-                    <Plus />
-                    {t("Arbeitsbereich erstellen", "Create workspace")}
-                  </Dropdown.Item>
-                </>
-              )}
-              {profileSwitcher && (
-                <>
-                  <Dropdown.Separator className="dropdown-separator" />
-                  <Dropdown.Item className="dropdown-item" onSelect={() => void openProfileSwitcher()}>
-                    <ArrowsLeftRight />
-                    {t("Instanz wechseln …", "Switch instance…")}
-                  </Dropdown.Item>
-                </>
-              )}
-              <Dropdown.Separator className="dropdown-separator" />
-              <Dropdown.Group aria-label={t("Konto", "Account")}>
-                {/* Settings hidden from the row (#589): here instead, so the
-                    choice can always be undone in one step. */}
-                {settingsInMenu(hiddenTools) && (
-                  <Dropdown.Item className="dropdown-item" onSelect={() => go("settings")}>
-                    <GearSix />
-                    {t("Einstellungen", "Settings")}
-                  </Dropdown.Item>
-                )}
-                {accountItems.map(({ id, label, icon: ItemIcon, href, external, onSelect }) =>
-                  href ? (
-                    <Dropdown.Item key={id} className="dropdown-item" asChild>
-                      <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
-                        <ItemIcon />
-                        {label}
-                      </a>
-                    </Dropdown.Item>
-                  ) : (
-                    <Dropdown.Item key={id} className="dropdown-item" onSelect={onSelect}>
-                      <ItemIcon />
-                      {label}
-                    </Dropdown.Item>
-                  ),
-                )}
-              </Dropdown.Group>
-              <Dropdown.Separator className="dropdown-separator" />
-              <Dropdown.Item className="dropdown-item workspace-menu-sign-out" onSelect={() => void signOut()}>
-                <SignOut />
-                {t("Abmelden", "Sign out")}
-              </Dropdown.Item>
-            </Dropdown.Content>
-          </Dropdown.Portal>
-        </Dropdown.Root>
-        <div className="sidebar-scroll" ref={treeRoot}>
-          {/* The navigation folds into one row of icons (#452): g:nav, stored
-              like the other sidebar folds. */}
-          <nav className={`main-nav${navCompact ? " compact" : ""}`} aria-label={t("Navigation", "Navigation")}>
-            <button title={navCompact ? t("Suchen", "Search") : undefined} onClick={() => openSearch()}>
-              <MagnifyingGlass size={19} />
-              <span className="main-nav-label">{t("Suchen", "Search")}</span>
-              {keyHints.visible && shortcutHint("search", mac) && <span className="keycap">{shortcutHint("search", mac)}</span>}
+        <nav className="main-nav" aria-label={t("Navigation", "Navigation")}>
+          <button onClick={() => openSearch()}>
+            <MagnifyingGlass size={19} />
+            <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Suchen", "Search")}</span>
+            {keyHints.visible && shortcutHint("search", mac) && <span className="keycap">{shortcutHint("search", mac)}</span>}
+          </button>
+          {canAsk && (
+            <button onClick={() => openAsk("")}>
+              <Sparkle size={19} />
+              <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("KI fragen", "Ask AI")}</span>
             </button>
-            {canAsk && (
-              <button title={navCompact ? t("KI fragen", "Ask AI") : undefined} onClick={() => openAsk("")}>
-                <Sparkle size={19} />
-                <span className="main-nav-label">{t("KI fragen", "Ask AI")}</span>
-              </button>
-            )}
-            <button title={navCompact ? t("Startseite", "Home") : undefined}
-              className={screen === "home" ? "selected" : ""}
-              data-open-place=""
-              onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace("home", openModeOf(e))) && go("home")}
-              onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace("home", openModeOf(e))}
-            >
-              <House size={19} />
-              <span className="main-nav-label">{t("Startseite", "Home")}</span>
+          )}
+          <button
+            className={screen === "home" ? "nav-tab selected" : "nav-tab"} aria-current={screen === "home" ? "page" : undefined}
+            data-open-place=""
+            onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace("home", openModeOf(e))) && go("home")}
+            onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace("home", openModeOf(e))}
+          >
+            <House size={19} weight={screen === "home" ? "fill" : "regular"} />
+            <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Startseite", "Home")}</span>
+          </button>
+          {/* Scheduled meetings (#953): only while switched on. */}
+          {meetingsShown && (
+            <button className={screen === "meetings" ? "nav-tab selected" : "nav-tab"} aria-current={screen === "meetings" ? "page" : undefined} onClick={() => go("meetings")}>
+              <CalendarCheck size={19} />
+              <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Meetings", "Meetings")}</span>
             </button>
-            {/* The library (#329): only with a space shown as a library. */}
-            {hasLibrary && (
-              <button title={navCompact ? t("Bibliothek", "Library") : undefined}
-                className={screen === "library" && !libraryPlace ? "selected" : ""}
-                data-open-place=""
-                aria-current={screen === "library" && !libraryPlace ? "page" : undefined}
-                onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace(LIBRARY_HOME, openModeOf(e))) && openLibraryHome()}
-                onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace(LIBRARY_HOME, openModeOf(e))}
-              >
-                <Books size={19} />
-                <span className="main-nav-label">{t("Bibliothek", "Library")}</span>
-              </button>
-            )}
-            <button title={navCompact ? t("Posteingang", "Inbox") : undefined}
-              className={screen === "inbox" ? "selected" : ""}
-              data-open-place=""
-              onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace("inbox", openModeOf(e))) && go("inbox")}
-              onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace("inbox", openModeOf(e))}
-            >
-              <Bell size={19} />
-              <span className="main-nav-label">{t("Posteingang", "Inbox")}</span>
-              {unreadNotifications > 0 && (
-                <span className="notification-count">
-                    {unreadNotifications}
-                </span>
-              )}
-            </button>
-            {/* Scheduled meetings (#953): only while switched on. */}
-            {meetingsShown && (
-              <button title={navCompact ? t("Meetings", "Meetings") : undefined} className={screen === "meetings" ? "selected" : ""} onClick={() => go("meetings")}>
-                <CalendarCheck size={19} />
-                <span className="main-nav-label">{t("Meetings", "Meetings")}</span>
-              </button>
-            )}
-            {/* Hidden by the workspace (#564) – while open, it stays. */}
-            {(placeShown("tasks") || screen === "tasks") && (
-            <button title={navCompact ? t("Meine Aufgaben", "My tasks") : undefined}
-              className={screen === "tasks" ? "selected" : ""}
-              data-open-place=""
-              onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace("tasks", openModeOf(e))) && go("tasks")}
-              onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace("tasks", openModeOf(e))}
-            >
-              <CheckSquare size={19} />
-              <span className="main-nav-label">{t("Meine Aufgaben", "My tasks")}</span>
-              {/* Given to me by others since I last opened My tasks (#208). */}
-              {!!boot.newTasks && screen !== "tasks" && (
-                <span
-                  className="notification-count new-tasks"
-                  title={boot.newTasks === 1 ? t("1 neue Aufgabe für dich", "1 new task for you") : t(`${boot.newTasks} neue Aufgaben für dich`, `${boot.newTasks} new tasks for you`)}
-                  aria-label={boot.newTasks === 1 ? t("1 neue Aufgabe für dich", "1 new task for you") : t(`${boot.newTasks} neue Aufgaben für dich`, `${boot.newTasks} new tasks for you`)}
-                >
-                  {boot.newTasks > 99 ? "99+" : boot.newTasks}
-                </span>
-              )}
-              {!!boot.dueTasks && (
-                <span className="notification-count" title={t("Heute fällig oder überfällig", "Due today or overdue")}>
-                  {boot.dueTasks}
-                </span>
-              )}
-            </button>
-            )}
+          )}
+          {/* The library (#329): only with a space shown as a library. */}
+          {hasLibrary && (
             <button
-              className="main-nav-toggle"
-              aria-expanded={!navCompact}
-              aria-label={navCompact ? t("Navigation ausklappen", "Expand navigation") : t("Navigation einklappen", "Collapse navigation")}
-              title={navCompact ? t("Navigation ausklappen", "Expand navigation") : t("Navigation einklappen", "Collapse navigation")}
-              onClick={() => folds.change({ "g:nav": !navCompact })}
+              className={screen === "library" && !libraryPlace ? "selected" : ""}
+              data-open-place=""
+              aria-current={screen === "library" && !libraryPlace ? "page" : undefined}
+              onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace(LIBRARY_HOME, openModeOf(e))) && openLibraryHome()}
+              onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace(LIBRARY_HOME, openModeOf(e))}
             >
-              {navCompact ? <CaretDown size={14} aria-hidden="true" /> : <CaretUp size={14} aria-hidden="true" />}
+              <Books size={19} />
+              <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Bibliothek", "Library")}</span>
             </button>
-          </nav>
-          <div className="tree-filter">
-            <MagnifyingGlass size={14} aria-hidden="true" />
-            <input
-              type="search"
-              value={treeFilter}
-              onChange={(e) => setTreeFilter(e.target.value)}
-              onKeyDown={(e) => e.key === "Escape" && setTreeFilter("")}
-              placeholder={t("Seiten filtern", "Filter pages")}
-              aria-label={t("Seiten filtern", "Filter pages")}
-            />
-          </div>
+          )}
+          <button
+            className={screen === "inbox" ? "selected" : ""}
+            aria-current={screen === "inbox" ? "page" : undefined}
+            {...inboxAction}
+          >
+            <Bell size={19} />
+            <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Posteingang", "Inbox")}</span>
+            {unreadNotifications > 0 && (
+              <span className="notification-count rounded-[var(--radius-control)]">
+                  {unreadNotifications}
+              </span>
+            )}
+          </button>
+          {/* Hidden by the workspace (#564) – while open, it stays. */}
+          {(placeShown("tasks") || screen === "tasks") && (
+          <button
+            className={screen === "tasks" ? "selected" : ""}
+            aria-current={screen === "tasks" ? "page" : undefined}
+            data-open-place=""
+            onClick={(e) => !(tabs.on && openModeOf(e) !== "here" && tabs.openPlace("tasks", openModeOf(e))) && go("tasks")}
+            onAuxClick={(e) => e.button === 1 && tabs.on && tabs.openPlace("tasks", openModeOf(e))}
+          >
+            <CheckSquare size={19} />
+            <span className="main-nav-label overflow-hidden text-ellipsis whitespace-nowrap">{t("Meine Aufgaben", "My tasks")}</span>
+            {/* Given to me by others since I last opened My tasks (#208). */}
+            {!!boot.newTasks && screen !== "tasks" && (
+              <span
+                className="notification-count rounded-[var(--radius-control)] new-tasks"
+                title={boot.newTasks === 1 ? t("1 neue Aufgabe für dich", "1 new task for you") : t(`${boot.newTasks} neue Aufgaben für dich`, `${boot.newTasks} new tasks for you`)}
+                aria-label={boot.newTasks === 1 ? t("1 neue Aufgabe für dich", "1 new task for you") : t(`${boot.newTasks} neue Aufgaben für dich`, `${boot.newTasks} new tasks for you`)}
+              >
+                {boot.newTasks > 99 ? "99+" : boot.newTasks}
+              </span>
+            )}
+            {!!boot.dueTasks && (
+              <span className="notification-count rounded-[var(--radius-control)]" title={t("Heute fällig oder überfällig", "Due today or overdue")}>
+                {boot.dueTasks}
+              </span>
+            )}
+          </button>
+          )}
+        </nav>
+        <div className="sidebar-scroll" ref={treeRoot}>
+          {filterOpen && (
+            <div className="tree-filter [position:sticky] top-[0] z-4 flex items-center gap-fixed-7 p-[0_theme(--spacing-fixed-9)] text-muted-foreground [box-shadow:0_theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_calc(-1_*_theme(--spacing-fixed-6))_var(--sidebar)]" id="sidebar-filter">
+              <FunnelSimple size={14} aria-hidden="true" />
+              <input
+                type="search"
+                autoFocus
+                value={treeFilter}
+                onChange={(e) => setTreeFilter(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setTreeFilter("");
+                  setFilterOpen(false);
+                  filterToggle.current?.focus();
+                }}
+                placeholder={t("Seiten filtern", "Filter pages")}
+                aria-label={t("Seiten filtern", "Filter pages")}
+              />
+            </div>
+          )}
           {filterMatches && !filterMatches.size && !branchPage && (
-            <p className="sidebar-empty tree-filter-empty">{t("Keine Seite heißt so.", "No page has that name.")}</p>
+            <p className="sidebar-empty pl-fixed-25 tree-filter-empty block m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-10)]">{t("Keine Seite heißt so.", "No page has that name.")}</p>
           )}
           {/* A focused branch (#318) is the tree alone, as while filtering. */}
           {!filterMatches && !branchPage && (favorites.length > 0 || todayFavorites.length > 0 || !!boot.favoriteRows?.length) && (
@@ -5963,7 +5931,6 @@ export default function WorkspaceApp({
                 >
                   <CaretRight size={10} className="space-caret" aria-hidden="true" />
                   <span className="space-name">{t("Favoriten", "Favourites")}</span>
-                  <Star size={13} aria-hidden="true" />
                 </button>
               </div>
               <Collapse open={!groupFolded("favorites")} className="space-tree">
@@ -5975,7 +5942,7 @@ export default function WorkspaceApp({
                   nine. */}
               {favoritePageItems.map(({ p, today }, index) => today ? (
                 <button
-                  className={`favorite-nav today-favorite ${screen === "page" && todayOpen(p.id) ? "selected" : ""}`}
+                  className={`favorite-nav flex justify-start today-favorite ${screen === "page" && todayOpen(p.id) ? "selected" : ""}`}
                   key={`today:${p.id}`}
                   data-today-favorite={p.id}
                   onClick={() => {
@@ -5994,7 +5961,7 @@ export default function WorkspaceApp({
                 </button>
               ) : (
                 <button
-                  className={`favorite-nav ${pageId === p.id && screen === "page" ? "selected" : ""}`}
+                  className={`favorite-nav flex justify-start ${pageId === p.id && screen === "page" ? "selected" : ""}`}
                   key={p.id}
                   data-prefetch-page={p.id}
                   data-open-place=""
@@ -6013,12 +5980,12 @@ export default function WorkspaceApp({
                   }}
                   {...pressMenu(p)}
                 >
-                  <PageIcon name={shownPageIcon(p.icon, p.kind)} emojiSize={SIDEBAR_EMOJI} />
+                  <PageIcon name={shownPageIcon(p.icon, p.kind)} size={SIDEBAR_LIST_ICON} />
                   <span>{p.title}</span>
                   {/* Locked and protected as in the page tree (#1007). */}
                   {p.locked === 1 && <Lock className="favorite-mark" size={12} role="img" aria-label={t("Gesperrt", "Locked")} />}
                   {!!p.protected_at && (
-                    <span className="favorite-mark tree-protected" title={t("Geschützt", "Protected")}>
+                    <span className="favorite-mark tree-protected inline-flex" title={t("Geschützt", "Protected")}>
                       <LockKey size={12} weight="fill" aria-hidden />
                       <span className="sr-only">{t("Geschützt", "Protected")}</span>
                     </span>
@@ -6032,14 +5999,14 @@ export default function WorkspaceApp({
                 const target = { pageId: f.pageId, rowId: f.rowId, full: true };
                 return (
                   <a
-                    className={`favorite-nav${recordView?.full && recordView.rowId === f.rowId && pageId === f.pageId && screen === "page" ? " selected" : ""}`}
+                    className={`favorite-nav flex justify-start${recordView?.full && recordView.rowId === f.rowId && pageId === f.pageId && screen === "page" ? " selected" : ""}`}
                     key={f.rowId}
                     href={pageLocationHash(target)}
                     aria-label={t(`Eintrag ${f.title}`, `Record ${f.title}`)}
                     // The address opens it (the hash route); the drawer closes.
                     onClick={() => setMobile(false)}
                   >
-                    <PageIcon name={shownPageIcon(f.icon, "document")} emojiSize={SIDEBAR_EMOJI} />
+                    <PageIcon name={shownPageIcon(f.icon, "document")} size={SIDEBAR_LIST_ICON} />
                     <span>{f.title}</span>
                     <HeldKeyBadge chord="favorites" number={favoriteNumber(favoritePageItems.length + row)} />
                   </a>
@@ -6080,7 +6047,7 @@ export default function WorkspaceApp({
           )}
           {(selecting || selectedPages.length > 0) && (
             <div
-              className="page-selection-bar"
+              className="page-selection-bar [position:sticky] top-fixed-40 z-3 [box-shadow:0_theme(--spacing-fixed-2)_theme(--spacing-fixed-8)_#14244414] flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)_theme(--spacing-fixed-8)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [font-size:var(--text-sm)]"
               role="toolbar"
               aria-label={t("Seitenauswahl", "Page selection")}
             >
@@ -6091,14 +6058,14 @@ export default function WorkspaceApp({
                 {t("Fertig", "Done")}
               </button>
               {tooManyPages && (
-                <p className="page-selection-limit" role="status">
+                <p className="page-selection-limit basis-full m-[0] text-muted-foreground [font-size:var(--text-xs)]" role="status">
                   {t(
                     `Höchstens ${PAGES_BULK_MAX} Seiten auf einmal. Wähle weniger Seiten aus, um sie zu verschieben, zu duplizieren oder in den Papierkorb zu legen.`,
                     `At most ${PAGES_BULK_MAX} pages at a time. Select fewer pages to move, duplicate or trash them.`,
                   )}
                 </p>
               )}
-              <div className="page-selection-actions">
+              <div className="page-selection-actions basis-full flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">
                 <button
                   className="text-button"
                   disabled={!selectedPages.length || bulkBusy || tooManyPages}
@@ -6221,6 +6188,7 @@ export default function WorkspaceApp({
                 <button
                   type="button"
                   className="space-toggle"
+                  data-navigable={docList || undefined}
                   aria-expanded={!spaceClosed}
                   aria-controls={`space-tree-${space.id}`}
                   title={spaceClosed ? t(`${space.name} aufklappen`, `Expand ${space.name}`) : t(`${space.name} zuklappen`, `Collapse ${space.name}`)}
@@ -6253,6 +6221,37 @@ export default function WorkspaceApp({
                 {/* The tools wrap under a long name instead of squeezing it; Export
                     is in the … menu (#674), one icon fewer to wrap. */}
                 <span className="nav-section-tools">
+                  {(space as { encrypted?: number }).encrypted ? (
+                    <button
+                      className="icon-button"
+                      title={t(`Mitglieder und Schlüssel von ${space.name}`, `Members and keys of ${space.name}`)}
+                      aria-label={t(`Mitglieder und Schlüssel von ${space.name}`, `Members and keys of ${space.name}`)}
+                      onClick={() => setSpaceKeys(space.id)}
+                    >
+                      <LockKey size={14} />
+                    </button>
+                  ) : null}
+                  {canCreate && (
+                    <button
+                      className={`icon-button ${selecting ? "active" : ""}`}
+                      title={t("Seiten auswählen", "Select pages")}
+                      aria-pressed={selecting}
+                      onClick={() =>
+                        selecting ? clearSelection() : setSelecting(true)
+                      }
+                    >
+                      <CheckSquare size={14} />
+                    </button>
+                  )}
+                  {canCreate && (
+                    <button
+                      className="icon-button"
+                      title={t(`Seite in ${space.name} hinzufügen`, `Add page in ${space.name}`)}
+                      onClick={() => addPage("document", null, space.id)}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  )}
                     <Dropdown.Root>
                       <Dropdown.Trigger
                         className="icon-button"
@@ -6360,42 +6359,11 @@ export default function WorkspaceApp({
                         </Dropdown.Content>
                       </Dropdown.Portal>
                     </Dropdown.Root>
-                  {(space as { encrypted?: number }).encrypted ? (
-                    <button
-                      className="icon-button"
-                      title={t(`Mitglieder und Schlüssel von ${space.name}`, `Members and keys of ${space.name}`)}
-                      aria-label={t(`Mitglieder und Schlüssel von ${space.name}`, `Members and keys of ${space.name}`)}
-                      onClick={() => setSpaceKeys(space.id)}
-                    >
-                      <LockKey size={14} />
-                    </button>
-                  ) : null}
-                  {canCreate && (
-                    <button
-                      className={`icon-button ${selecting ? "active" : ""}`}
-                      title={t("Seiten auswählen", "Select pages")}
-                      aria-pressed={selecting}
-                      onClick={() =>
-                        selecting ? clearSelection() : setSelecting(true)
-                      }
-                    >
-                      <CheckSquare size={14} />
-                    </button>
-                  )}
-                  {canCreate && (
-                    <button
-                      className="icon-button"
-                      title={t(`Seite in ${space.name} hinzufügen`, `Add page in ${space.name}`)}
-                      onClick={() => addPage("document", null, space.id)}
-                    >
-                      <Plus size={14} />
-                    </button>
-                  )}
                 </span>
               </div>
               {library && !filterMatches && (
                 <a
-                  className={`favorite-nav library-nav${screen === "library" && libraryPlace?.spaceId === space.id ? " selected" : ""}`}
+                  className={`favorite-nav flex justify-start library-nav${screen === "library" && libraryPlace?.spaceId === space.id ? " selected" : ""}`}
                   href={`#${libraryHash(space.id)}`}
                   aria-current={screen === "library" && libraryPlace?.spaceId === space.id && !libraryPlace.bookId ? "page" : undefined}
                   onClick={() => setMobile(false)}
@@ -6413,7 +6381,7 @@ export default function WorkspaceApp({
                       {subspaceRows(space.id, 0, treeStop(space.id))}
                     </div>
                     {!activePages.some((p) => p.space_id === space.id) && !childSpaces(boot.spaces, space.id).length && (
-                      <span className="sidebar-empty">{t("Noch keine Seiten", "No pages yet")}</span>
+                      <span className="sidebar-empty pl-fixed-25">{t("Noch keine Seiten", "No pages yet")}</span>
                     )}
                   </div>
                 ) : null}
@@ -6431,26 +6399,118 @@ export default function WorkspaceApp({
               {t("Bereich hinzufügen", "Add space")}
             </button>
           )}
-          {/* On a phone in the hand "Mehr" is an entry of the list, right
-              below the spaces – no bar of its own above the tab bar (#629);
-              "Erste Schritte" follows it. */}
-          {touchPhone && sidebarMore}
           {touchPhone && gettingStarted}
         </div>
-        {/* On a phone in the hand the drawer's list ends with "Mehr" and
-            "Erste Schritte" (#629, above); elsewhere they stay below it. */}
-        {!touchPhone && (
-          <div className="sidebar-bottom">
-            {gettingStarted}
-            {/* Less used places as one row of symbols (in a narrow window
-                behind "Mehr"): the page tree above keeps the height. Who is
-                signed in and the account's entries are in the workspace menu
-                at the top (#565), so there is no account row below it any
-                more (#570). */}
-            <SidebarToolRow tools={toolRowOf(sidebarTools, hiddenTools)} onHide={hideSidebarTool} onCustomize={customizeSidebarTools} />
-            {sidebarMore}
+        {!touchPhone && <div className="sidebar-bottom flex-[none] mx-fixed-10 max-h-[25%] overflow-auto">{gettingStarted}</div>}
+        <Dropdown.Root>
+          <div className="sidebar-account flex items-center flex-[none] min-h-fixed-44 [margin-inline:var(--sidebar-list-inset)]">
+            <Dropdown.Trigger className="workspace-switch" title={`${boot.workspace.name} · ${boot.user.name}`}>
+              <WorkspaceIcon
+                name={boot.workspace.name}
+                icon={boot.workspace.icon}
+              />
+              <span>{boot.workspace.name}</span>
+              {/* Its number while Ctrl/⌘ + Shift are held (#991). */}
+              {boot.workspaces.length > 1 && (
+                <HeldKeyBadge chord="workspaces" number={workspaceNumber(boot.workspaces, boot.workspace.id)} />
+              )}
+              <CaretDown size={14} />
+            </Dropdown.Trigger>
+            {phone ? sidebarMore : (
+              <>
+                {settingsTools.length > 0 && (
+                  <SidebarToolRow tools={settingsTools} onHide={hideSidebarTool} onCustomize={customizeSidebarTools} />
+                )}
+                {extraTools.length > 0 && (
+                  <SidebarToolsPopover tools={extraTools} onHide={hideSidebarTool} onCustomize={customizeSidebarTools} />
+                )}
+              </>
+            )}
           </div>
-        )}
+          <Dropdown.Portal>
+            {/* One menu for the workspace and the account (#565): who is
+                signed in, the workspaces, then the account's entries (on
+                phones too: "Mehr" holds the tools alone, #613) and signing
+                out last, apart. */}
+            <Dropdown.Content collisionPadding={safeCollisionPadding()} className="dropdown workspace-menu" side="top" align="start" sideOffset={4}>
+              <Dropdown.Label className="workspace-menu-person">
+                <Avatar name={boot.user.name} userId={boot.user.id} small />
+                <span className="workspace-menu-person-name min-w-[0] text-foreground [font-size:var(--text-base)] [font-weight:600]">
+                  {boot.user.name}
+                  {boot.user.email && <small>{boot.user.email}</small>}
+                  <small>
+                    {boot.members.length}{" "}
+                    {boot.members.length === 1 ? t("Mitglied", "member") : t("Mitglieder", "members")}
+                    {boot.instance?.name && (
+                      <> · <span className="instance-name">{boot.instance.name}</span></>
+                    )}
+                  </small>
+                </span>
+              </Dropdown.Label>
+              <Dropdown.Separator className="dropdown-separator" />
+              {/* In the person's own order, rearranged here (#991). */}
+              <WorkspaceMenuList
+                workspaces={boot.workspaces}
+                current={boot.workspace.id}
+                mac={isMacPlatform()}
+                onSwitch={(id) => void switchWorkspace(id, { fromSidebar: true })}
+                onReorder={reorderWorkspaces}
+              />
+              {boot.instance?.allowWorkspaceCreation !== false && (
+                <>
+                  <Dropdown.Separator className="dropdown-separator" />
+                  <Dropdown.Item
+                    className="dropdown-item"
+                    onSelect={() => setNewWorkspace(true)}
+                  >
+                    <Plus />
+                    {t("Arbeitsbereich erstellen", "Create workspace")}
+                  </Dropdown.Item>
+                </>
+              )}
+              {profileSwitcher && (
+                <>
+                  <Dropdown.Separator className="dropdown-separator" />
+                  <Dropdown.Item className="dropdown-item" onSelect={() => void openProfileSwitcher()}>
+                    <ArrowsLeftRight />
+                    {t("Instanz wechseln …", "Switch instance…")}
+                  </Dropdown.Item>
+                </>
+              )}
+              <Dropdown.Separator className="dropdown-separator" />
+              <Dropdown.Group aria-label={t("Konto", "Account")}>
+                {/* Settings hidden from the row (#589): here instead, so the
+                    choice can always be undone in one step. */}
+                {settingsInMenu(hiddenTools) && (
+                  <Dropdown.Item className="dropdown-item" onSelect={() => go("settings")}>
+                    <GearSix />
+                    {t("Einstellungen", "Settings")}
+                  </Dropdown.Item>
+                )}
+                {accountItems.map(({ id, label, icon: ItemIcon, href, external, onSelect }) =>
+                  href ? (
+                    <Dropdown.Item key={id} className="dropdown-item" asChild>
+                      <a href={href} {...(external ? { target: "_blank", rel: "noopener" } : {})}>
+                        <ItemIcon />
+                        {label}
+                      </a>
+                    </Dropdown.Item>
+                  ) : (
+                    <Dropdown.Item key={id} className="dropdown-item" onSelect={onSelect}>
+                      <ItemIcon />
+                      {label}
+                    </Dropdown.Item>
+                  ),
+                )}
+              </Dropdown.Group>
+              <Dropdown.Separator className="dropdown-separator" />
+              <Dropdown.Item className="dropdown-item workspace-menu-sign-out" onSelect={() => void signOut()}>
+                <SignOut />
+                {t("Abmelden", "Sign out")}
+              </Dropdown.Item>
+            </Dropdown.Content>
+          </Dropdown.Portal>
+        </Dropdown.Root>
         {/* Over the page (open drawer) the sidebar has a width of its own –
             on tablets; on phones it is as wide as the screen and has no
             edge to drag (#621, #622). */}
@@ -6503,7 +6563,7 @@ export default function WorkspaceApp({
       )}
       <main className="main" id="main-content" tabIndex={-1} ref={mainRef} inert={mobile || (phone && docListShown)}>
         {boot.user.demo && (
-          <div className="demo-banner" role="note">
+          <div className="demo-banner flex-wrap items-center gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-14)] [background:var(--blue-light)] [border-bottom:theme(--spacing-fixed-1)_solid_color-mix(in_srgb,_var(--blue)_25%,_var(--border))] [font-size:var(--text-md)]" role="note">
             <span>
               <strong>{t("Demo", "Demo")}</strong> {t("– probier alles aus. Dein Arbeitsbereich wird gelöscht, sobald du die Demo beendest oder 45 Minuten nichts tust.", "– try everything. Your workspace is deleted as soon as you end the demo or do nothing for 45 minutes.")}
             </span>
@@ -6524,7 +6584,7 @@ export default function WorkspaceApp({
           </div>
         )}
         {boot.instance?.announcement && (
-          <div className="instance-announcement" role="note">
+          <div className="instance-announcement [background:var(--blue-light)] text-foreground [font-size:var(--text-md)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]" role="note">
             {boot.instance.announcement}
           </div>
         )}
@@ -6539,7 +6599,7 @@ export default function WorkspaceApp({
         {offlineNotice}
         {appOfflineNotice}
         {signedOut && (
-          <div className="offline-banner signed-out-banner" role="alert">
+          <div className="offline-banner [font-size:var(--text-md)] signed-out-banner" role="alert">
             {t("Du wurdest abgemeldet – melde dich erneut an, um deine Änderungen zu behalten.", "You were signed out – sign in again to keep your changes.")}{" "}
             {/* The same address again: "/" shows the sign-in page and returns here. */}
             <a
@@ -6553,7 +6613,7 @@ export default function WorkspaceApp({
             </a>
           </div>
         )}
-        <header className="topbar" ref={guardChromeTouches}>
+        <header className="topbar relative" ref={guardChromeTouches}>
           <div className="breadcrumb">
             <button
               className="icon-button mobile-menu"
@@ -6587,7 +6647,7 @@ export default function WorkspaceApp({
               describe={describeStep}
             />
             <a className="breadcrumb-workspace" href="#home">{boot.workspace.name}</a>
-            <span className="breadcrumb-divider">/</span>
+            <span className="breadcrumb-divider text-muted-foreground">/</span>
             {screen === "page" && data ? (
               <PageBreadcrumb
                 segments={[
@@ -6605,17 +6665,17 @@ export default function WorkspaceApp({
             ) : screen === "subspace" && subspaceId && boot.spaces.some((sp) => sp.id === subspaceId) ? (
               <PageBreadcrumb segments={spaceCrumbs(subspaceId, true)} room={phone ? 2 : 4} />
             ) : screen === "library" && librarySpace ? (
-              <span className="library-crumbs">
+              <span className="library-crumbs inline-flex items-center gap-fixed-6 min-w-[0]">
                 <a href={`#${LIBRARY_HOME}`}>{t("Bibliothek", "Library")}</a>
-                <span className="breadcrumb-divider">/</span>
+                <span className="breadcrumb-divider text-muted-foreground">/</span>
                 {libraryPlace?.bookId ? (
                   <>
                     <a href={`#${libraryHash(librarySpace.id)}`}>{librarySpace.name}</a>
-                    <span className="breadcrumb-divider">/</span>
+                    <span className="breadcrumb-divider text-muted-foreground">/</span>
                     {libraryPlace.chapterId ? (
                       <>
                         <a href={`#${libraryHash(librarySpace.id, libraryPlace.bookId)}`}>{titledPages.find((p) => p.id === libraryPlace.bookId)?.title || t("Buch", "Book")}</a>
-                        <span className="breadcrumb-divider">/</span>
+                        <span className="breadcrumb-divider text-muted-foreground">/</span>
                         <span>{titledPages.find((p) => p.id === libraryPlace.chapterId)?.title || t("Kapitel", "Chapter")}</span>
                       </>
                     ) : (
@@ -6653,7 +6713,7 @@ export default function WorkspaceApp({
           {/* Offline: a small icon instead of a banner over the page (#296). */}
           {!online && <OfflineStatus />}
           {screen === "page" && data?.offlineNew && localOpen ? (
-            <span className="topbar-note journal-draft-note">
+            <span className="topbar-note items-center gap-fixed-7 text-muted-foreground [font-size:var(--text-xs)] journal-draft-note">
               <OfflineMark state={localOpen.state} />
               {localOpen.state === "failed"
                 ? t("Nicht synchronisiert", "Not synced")
@@ -6662,14 +6722,14 @@ export default function WorkspaceApp({
                   : t("Noch nicht synchronisiert", "Not yet synced")}
             </span>
           ) : screen === "page" && data?.draft ? (
-            <span className="topbar-note journal-draft-note" role="status">
-              <span className="subtle-dot" />
+            <span className="topbar-note items-center gap-fixed-7 text-muted-foreground [font-size:var(--text-xs)] journal-draft-note" role="status">
+              <span className="subtle-dot h-fixed-5 w-fixed-5 [background:#83a8a0] rounded-[50%]" />
               {data.draft.local
                 ? t("Offline-Entwurf – wird angelegt, sobald die Verbindung zurück ist", "Offline draft – created once the connection is back")
                 : t("Entwurf – wird beim ersten Schreiben angelegt", "Draft – created when you start writing")}
             </span>
           ) : screen === "page" && data ? (
-            <div className="page-top-actions">
+            <div className="page-top-actions items-center shrink-0">
               {/* Saving and offline states cross-fade instead of switching hard.
                   On phones the cloud shows only when there is something to
                   report – changes on their way, an error – not while all is
@@ -6690,6 +6750,20 @@ export default function WorkspaceApp({
                   onClick={toggleReading}
                 >
                   {reading ? <PencilSimple size={20} /> : <BookOpen size={20} />}
+                </button>
+              )}
+              {data.encrypted ? (
+                <button className="button compact share-button topbar-phone-hidden" onClick={() => setSpaceKeys(data.encrypted!.spaceId)}>
+                  <LockKey size={15} />
+                  {t("Mitglieder", "Members")}
+                </button>
+              ) : (
+                <button
+                  className="button compact share-button topbar-phone-hidden"
+                  onClick={() => setShare(true)}
+                >
+                  <ShareNetwork size={15} />
+                  {t("Teilen", "Share")}
                 </button>
               )}
               {/* On phones only with open comments (and their count);
@@ -6739,20 +6813,6 @@ export default function WorkspaceApp({
                   }
                 />
               </button>
-              {data.encrypted ? (
-                <button className="button compact share-button topbar-phone-hidden" onClick={() => setSpaceKeys(data.encrypted!.spaceId)}>
-                  <LockKey size={15} />
-                  {t("Mitglieder", "Members")}
-                </button>
-              ) : (
-                <button
-                  className="button compact share-button topbar-phone-hidden"
-                  onClick={() => setShare(true)}
-                >
-                  <ShareNetwork size={15} />
-                  {t("Teilen", "Share")}
-                </button>
-              )}
               <PageMenu.Root label={t("Seitenaktionen", "Page actions")} sheet={sheetMenus} icon={<DotsThree size={24} />}>
                     {phone && (
                       <>
@@ -7213,8 +7273,8 @@ export default function WorkspaceApp({
               </>)}
             </div>
           ) : (
-            <span className="topbar-note">
-              <span className="subtle-dot" />
+            <span className="topbar-note items-center gap-fixed-7 text-muted-foreground [font-size:var(--text-xs)]">
+              <span className="subtle-dot h-fixed-5 w-fixed-5 [background:#83a8a0] rounded-[50%]" />
               {t("Dein Raum für Ideen", "Your room for ideas")}
             </span>
           )}
@@ -7247,7 +7307,7 @@ export default function WorkspaceApp({
           role={tabBars ? "tabpanel" : undefined}
           aria-labelledby={tabBars && tabs.layout ? `tab-${tabs.layout.frames[0].active}` : undefined}
         >
-          {screen === "home" && !routeSettled && <RoutePendingPlaceholder />}
+          {screen === "home" && !routeSettled && <RoutePendingPlaceholder inlineIcon={boot.pageIcon === "inline"} />}
           {screen === "home" && (
             <HomeScreen
               boot={boot}
@@ -7276,15 +7336,19 @@ export default function WorkspaceApp({
           )}
           {screen === "page" && (busy || !data) ? (
             busy ? (
-              <div className="page-content">
-                <PageSkeleton
-                  kind={
-                    boot.pages.find((p) => p.id === pageId)?.kind === "database"
-                      ? "database"
-                      : "document"
-                  }
-                  view={viewShapeOf(pageId)}
-                />
+              <div className="page-layout">
+                <div className={openingPage ? pageContentClass(openingPage, {
+                  fullWidth: showsFullWidth(openingPage.full_width, allPagesWide),
+                  blockRoom: openingKind === "document" && !reading && !openingPage.locked,
+                }) : "page-content"}>
+                  <PageSkeleton
+                    knownTitle={openingPage?.title}
+                    inlineIcon={boot.pageIcon === "inline"}
+                    cover={!!openingPage?.cover}
+                    kind={openingKind === "database" ? "database" : "document"}
+                    view={viewShapeOf(pageId)}
+                  />
+                </div>
               </div>
             ) : missingPage && missingPage.id === pageId ? (
               <PageMissing
@@ -7296,7 +7360,7 @@ export default function WorkspaceApp({
                 }}
               />
             ) : (
-              <div className="loading-content">{t("Seite nicht verfügbar.", "Page not available.")}</div>
+              <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Seite nicht verfügbar.", "Page not available.")}</div>
             )
           ) : (
             screen === "page" &&
@@ -7395,7 +7459,7 @@ export default function WorkspaceApp({
                       />
                     )
                   ) : data.draft ? (
-                    <p className="journal-draft-hint" role="note">
+                    <p className="journal-draft-hint m-[0_0_theme(--spacing-fixed-14)] p-[theme(--spacing-fixed-9)_theme(--spacing-fixed-12)] text-secondary-text [font-size:var(--text-md)] [line-height:1.45]" role="note">
                       {data.draft.local
                         ? t(
                             "Du bist offline: Was du hier schreibst, bleibt auf diesem Gerät und kommt in die Seite des Tages, sobald die Verbindung zurück ist.",
@@ -7626,14 +7690,7 @@ export default function WorkspaceApp({
                       editable={editable}
                       onStatus={setStatus}
                       onError={notifyError}
-                      onHtml={
-                        data.draft?.local
-                          ? (value: string) => {
-                              setHtml(value);
-                              keepOfflineText(data.page.id, value);
-                            }
-                          : setHtml
-                      }
+                      onHtml={data.draft?.local ? setOfflineDayHtml : setHtml}
                       transcription={!!boot.instance?.transcription}
                       source={sourceOpen}
                       sourceNotice={
@@ -7738,7 +7795,7 @@ export default function WorkspaceApp({
           {screen === "subspace" &&
             (() => {
               const sub = subspaceId ? boot.spaces.find((sp) => sp.id === subspaceId && !sp.deleted_at) : undefined;
-              if (!sub) return <div className="loading-content">{t("Unterbereich nicht verfügbar.", "Sub-space not available.")}</div>;
+              if (!sub) return <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Unterbereich nicht verfügbar.", "Sub-space not available.")}</div>;
               const manage = manageableSpaces.has(sub.id);
               return (
                 <SubspaceOverview
@@ -7796,7 +7853,7 @@ export default function WorkspaceApp({
                 }
               />
             ) : (
-              <div className="loading-content">{t("Bibliothek nicht verfügbar.", "Library not available.")}</div>
+              <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Bibliothek nicht verfügbar.", "Library not available.")}</div>
             ))}
           {screen === "collection" && collectionId && (
             <CollectionView
@@ -7852,10 +7909,10 @@ export default function WorkspaceApp({
             />
           )}
           {screen === "meetings" && !meetingsShown && !meetingId && (
-            <div className="loading-content">{t("Meetings sind in diesem Arbeitsbereich ausgeschaltet.", "Meetings are switched off in this workspace.")}</div>
+            <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Meetings sind in diesem Arbeitsbereich ausgeschaltet.", "Meetings are switched off in this workspace.")}</div>
           )}
           {screen === "chat" && chatPlace && !chatShown && !chatPlace.channelId && (
-            <div className="loading-content">{t("Der Chat ist in diesem Arbeitsbereich ausgeschaltet.", "Chat is switched off in this workspace.")}</div>
+            <div className="loading-content p-fixed-50 text-muted-foreground [font-size:var(--text-md)]">{t("Der Chat ist in diesem Arbeitsbereich ausgeschaltet.", "Chat is switched off in this workspace.")}</div>
           )}
           {screen === "inbox" && (
             <div className="utility-content inbox-screen">
@@ -7966,7 +8023,7 @@ export default function WorkspaceApp({
                 // Keyed by the frame's active tab: the frame stays mounted
                 // when the frames before it close (its index changes).
                 return (
-                  <div key={frame.active} className={`split-frame${box.h < 0.999 ? " split-short" : ""}`} data-split-frame={i} style={boxVars(box)}>
+                  <div key={frame.active} className={`split-frame flex-col min-w-[0] min-h-[0]${box.h < 0.999 ? " split-short" : ""}`} data-split-frame={i} style={boxVars(box)}>
                     {content}
                   </div>
                 );
@@ -8262,6 +8319,7 @@ export default function WorkspaceApp({
         recentVisits={boot.recentVisits}
         hasJournal={workspaceHasJournal}
         phone={phone}
+        tabsEnabled={tabs.on}
         canAsk={canAsk}
         clock={clock}
         commands={paletteCommands}
@@ -8565,6 +8623,7 @@ export default function WorkspaceApp({
         fields={(pid) =>
           data?.page.id === pid ? data.database?.fields || [] : []
         }
+        row={(pid, id) => data?.page.id === pid ? data.rows.find((r) => r.id === id) : undefined}
         resolve={offlineQueue.resolve}
       />
       {(share || shareMounted) && (
@@ -8614,9 +8673,9 @@ export default function WorkspaceApp({
               <Plus />
               {t("Aktuelle Version sichern", "Save current version")}
             </button>
-            <div className="version-list">
+            <div className="version-list mt-fixed-23">
               {data.snapshots.map((s) => (
-                <div className="utility-row version-row" key={s.id}>
+                <div className="utility-row flex items-center version-row" key={s.id}>
                   <Clock />
                   <span className="version-text">
                     <strong>{s.title}</strong>
@@ -8638,9 +8697,7 @@ export default function WorkspaceApp({
                       setHistory(false);
                       setVersionChanges({
                         id: s.id,
-                        label: new Date(s.created_at + "Z").toLocaleString(
-                          LOCALE_TAG,
-                        ),
+                        label: displayDateTime(new Date(s.created_at + "Z")),
                       });
                     }}
                   >
@@ -8855,7 +8912,7 @@ export default function WorkspaceApp({
             <LockKey size={14} /> {t("Verschlüsselter Bereich", "Encrypted space")}
           </label>
           {encryptedSpace && (
-            <div className="e2ee-create-note">
+            <div className="e2ee-create-note flex flex-col gap-fixed-8">
               <label className="checkbox-label">
                 <input type="checkbox" checked={encryptTitles} onChange={(e) => setEncryptTitles(e.target.checked)} />
                 {t("Titel verschlüsseln", "Encrypt titles")}
@@ -8866,7 +8923,7 @@ export default function WorkspaceApp({
                   "End-to-end encrypted: content, files and optionally titles are encrypted in the browser; the server and backups hold only ciphertext. Page structure, sizes, times and members stay visible. Documents only – no databases, comments, search, AI, share links or publishing.",
                 )}
               </p>
-              <p className="e2ee-warning">
+              <p className="e2ee-warning flex gap-fixed-8 items-start m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)]">
                 {t(
                   "Wer Passphrase und Wiederherstellungsschlüssel verliert, verliert den Zugang zu den Daten. Niemand kann sie wiederherstellen.",
                   "Whoever loses passphrase and recovery key loses access to the data. Nobody can restore it.",
@@ -8915,7 +8972,7 @@ export default function WorkspaceApp({
           ))}
         </nav>
         {shownCategory !== "mine" && (
-          <div className="template-grid">
+          <div className="template-grid [display:grid] gap-fixed-15">
             {Object.entries(catalogFor(LOCALE_TAG === "de-DE" ? "de" : "en"))
               .filter(([, template]) => shownCategory === "all" || template.category === shownCategory)
               .map(([templateKey, template]) => (
@@ -8932,7 +8989,7 @@ export default function WorkspaceApp({
                     setTemplatesFor(null);
                   }}
                 >
-                  <span className="template-emoji" aria-hidden="true">
+                  <span className="template-emoji text-[length:theme(--spacing-fixed-24)] [line-height:1] mb-fixed-4" aria-hidden="true">
                     {template.icon}
                   </span>
                   <strong>{template.name}</strong>
@@ -9074,7 +9131,7 @@ export default function WorkspaceApp({
         >
           <Dropdown.Trigger asChild>
             <span
-              className="context-anchor"
+              className="context-anchor [position:fixed] w-[0] h-[0] pointer-events-none"
               style={{ left: pageMenu.x, top: pageMenu.y }}
               aria-hidden="true"
             />
@@ -9082,6 +9139,14 @@ export default function WorkspaceApp({
           <Dropdown.Portal>
             <Dropdown.Content
               className="dropdown"
+              onCloseAutoFocus={(event) => {
+                const from = pageMenu.focusBack;
+                if (!from) return;
+                event.preventDefault();
+                requestAnimationFrame(() => {
+                  if (document.activeElement === document.body && from.isConnected) from.focus();
+                });
+              }}
               align="start"
               sideOffset={2}
               collisionPadding={safeCollisionPadding()}
@@ -9424,22 +9489,7 @@ export default function WorkspaceApp({
           setMobile(false);
           openSearch();
         }}
-        onNew={
-          canCreate
-            ? () => {
-                setMobile(false);
-                // In the space of the open page when the reader may edit
-                // there, otherwise where "New page" puts it by default.
-                addPage(
-                  "document",
-                  null,
-                  screen === "page" && data && ["editor", "owner"].includes(data.role)
-                    ? data.page.space_id
-                    : undefined,
-                );
-              }
-            : undefined
-        }
+        onNew={canCreate ? newPageFromNavigation : undefined}
         onInbox={() => go("inbox")}
         onMenu={() => setMobile((open) => !open)}
       />

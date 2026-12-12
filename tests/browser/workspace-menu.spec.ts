@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The workspace menu at the top of the sidebar carries the account as well
+// The workspace menu in the sidebar footer carries the account as well
 // (#565): who is signed in, the workspaces, then the account's entries
 // (design, about, what's new, legal) and signing out last, apart. The
-// profile row at the bottom has no "⋯" menu of its own any more.
+// adjacent More button opens tools.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 // Screenshots on request: WORKSPACE_MENU_SCREENSHOTS=<path prefix>.
 const shots = process.env.WORKSPACE_MENU_SCREENSHOTS || "";
@@ -20,8 +20,11 @@ async function signIn(page: Page) {
 }
 async function showSidebar(page: Page, phone: boolean) {
   if (!phone) return;
+  // useMedia renders the phone footer only after hydration. The topbar
+  // button can already be visible before it handles the first tap.
+  await expect(sidebar(page).locator(".sidebar-more")).toBeAttached();
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
-  await expect(page.locator(".nav-open .sidebar")).toBeVisible();
+  await expect(page.locator(".nav-open .sidebar")).toBeInViewport({ ratio: 0.9 });
 }
 async function openMenu(page: Page) {
   await sidebar(page).locator(".workspace-switch").click();
@@ -44,11 +47,9 @@ test("the workspace menu shows the person, the workspaces and the account, signi
   await page.goto("/#home");
   await showSidebar(page, phone);
 
-  // No account row below the tools any more (#570), no "⋯" either: who is
-  // signed in is at the top of the workspace menu.
-  // On phones there is no bar below the list at all (#629).
-  if (phone) await expect(sidebar(page).locator(".sidebar-bottom")).toHaveCount(0);
-  else await expect(sidebar(page).locator(".sidebar-bottom")).not.toContainText(boot.user.name);
+  const footer = sidebar(page).locator(".sidebar-account");
+  await expect(footer.locator(".workspace-switch")).toBeInViewport();
+  await expect(footer.locator(".workspace-switch small")).toHaveCount(0);
   await expect(sidebar(page).getByRole("button", { name: "Kontomenü" })).toHaveCount(0);
 
   const menu = await openMenu(page);
@@ -68,7 +69,7 @@ test("the workspace menu shows the person, the workspaces and the account, signi
   // The account's entries in one group below, signing out last.
   const account = menu.getByRole("group", { name: "Konto" });
   const entries = (await account.getByRole("menuitem").allTextContents()).map((s) => s.trim());
-  expect(entries.slice(0, 3)).toEqual(["Dunkles Design", "Über Flowplan", "Was ist neu"]);
+  expect(entries.slice(0, 3)).toEqual(["Dunkles Design", "Über K-Note", "Was ist neu"]);
   expect(texts.slice(create + 1, create + 1 + entries.length)).toEqual(entries);
   expect(texts.at(-1)).toBe("Abmelden");
   await expect(account.getByRole("menuitem", { name: "Abmelden" })).toHaveCount(0);
@@ -93,14 +94,17 @@ test("the workspace menu shows the person, the workspaces and the account, signi
 
   // "Über Flowplan" leads to the settings' about page.
   await showSidebar(page, phone && !(await page.locator(".app-shell.nav-open").count()));
-  await (await openMenu(page)).getByRole("menuitem", { name: "Über Flowplan" }).click();
+  await (await openMenu(page)).getByRole("menuitem", { name: "Über K-Note" }).click();
   await expect(page).toHaveURL(/#settings\/about$/);
 
-  // Switching the workspace works as before, and back.
-  await showSidebar(page, phone && !(await page.locator(".app-shell.nav-open").count()));
+  // The hash changes before the settings view closes the drawer. Wait for
+  // the close to finish before reopening it to switch workspaces.
+  if (phone) await expect(sidebar(page)).not.toBeInViewport();
+  await showSidebar(page, phone);
   await (await openMenu(page)).getByRole("menuitem").filter({ hasText: name }).click();
   await expect(sidebar(page).locator(".workspace-switch")).toContainText(name);
-  await showSidebar(page, phone && !(await page.locator(".app-shell.nav-open").count()));
+  // A switch from this menu keeps the drawer open.
+  await expect(sidebar(page).locator(".workspace-switch")).toBeInViewport();
   const back = await openMenu(page);
   await expect(back.locator(".workspace-menu-person")).toContainText(boot.user.name);
   await back.getByRole("menuitem").filter({ hasText: boot.workspace.name }).first().click();
@@ -130,13 +134,13 @@ for (const scheme of ["light", "dark"] as const)
     await page.emulateMedia({ colorScheme: scheme });
     await signIn(page);
     await page.goto("/#home");
-    await expect(sidebar(page).locator(".sidebar-bottom")).toBeVisible();
+    await expect(sidebar(page).locator(".sidebar-account")).toBeVisible();
     await page.waitForTimeout(600);
     // (The development server's indicator covers the sidebar's bottom.)
     await page.evaluate(() => document.querySelector("nextjs-portal")?.remove());
-    await sidebar(page).locator(".sidebar-bottom").screenshot({ path: `${shots}-bottom-${scheme}.png` });
+    await sidebar(page).locator(".sidebar-account").screenshot({ path: `${shots}-bottom-${scheme}.png` });
     await sidebar(page).locator(".workspace-switch").click();
     await expect(page.getByRole("menu")).toBeVisible();
     await page.waitForTimeout(400);
-    await page.screenshot({ path: `${shots}-menu-${scheme}.png`, clip: { x: 0, y: 0, width: 560, height: 640 } });
+    await page.getByRole("menu").screenshot({ path: `${shots}-menu-${scheme}.png` });
   });

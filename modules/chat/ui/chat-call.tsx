@@ -102,8 +102,8 @@ export function CallStartButton({
   if (!call.shown || !call.state) return null;
   if (call.mine)
     return (
-      <button type="button" className="call-running mine" onClick={() => showCall(true)} title={t("Zum Anruf", "Go to the call")}>
-        <span className="call-running-dot" aria-hidden />
+      <button type="button" className="call-running inline-flex items-center gap-fixed-6 h-fixed-30 py-0 pr-fixed-10 pl-fixed-8 whitespace-nowrap mine" onClick={() => showCall(true)} title={t("Zum Anruf", "Go to the call")}>
+        <span className="call-running-dot w-fixed-8 h-fixed-8 rounded-[50%]" aria-hidden />
         <span>{t("Im Anruf", "In the call")}</span>
       </button>
     );

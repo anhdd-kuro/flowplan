@@ -7,11 +7,6 @@
 .setup-wizard .step-dialog-step {
   gap: 14px;
 }
-.setup-step {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
-}
 .setup-step h4 {
   margin: 0;
   font-size: var(--text-md);
@@ -23,12 +18,6 @@
 }
 
 /* ---- Tiles */
-.setup-tiles-group {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
 .setup-tiles-group legend {
   padding: 0;
   margin-bottom: 10px;
@@ -39,9 +28,7 @@
 
 /* ---- Fields */
 .setup-fields {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 .setup-fields > label,
 .setup-field {
@@ -81,7 +68,6 @@
 .setup-switch-row {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 14px;
   padding: 10px 0;
   border-top: 1px solid var(--border);
@@ -98,61 +84,18 @@
   font-size: var(--text-sm-plus);
   line-height: 1.4;
 }
-.setup-inline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 
 /* ---- Values and lines to copy */
 .setup-copy {
-  display: grid;
   grid-template-columns: minmax(90px, auto) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 10px;
   padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--surface);
 }
-.setup-copy-label {
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-}
-.setup-copy-value {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  background: none;
-  color: var(--text);
-}
-.setup-block {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.setup-block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-weight: 550;
-  font-size: var(--text-md);
-}
 .setup-block-text {
-  margin: 0;
-  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--code-inline-bg);
-  color: var(--code-inline-fg);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 .setup-block-text:focus-visible {
   outline: 2px solid var(--blue);
@@ -161,15 +104,9 @@
 
 /* ---- Notes */
 .setup-note {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
 }
 .setup-note > div {
   display: grid;
@@ -206,47 +143,17 @@
 
 /* ---- Lists of hints (registrars, providers) */
 .setup-list {
-  margin: 0;
-  padding-left: 18px;
-  display: grid;
-  gap: 5px;
   color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
 }
 .setup-list strong {
   color: var(--text);
 }
 
 /* ---- DNS records */
-.setup-records {
-  display: grid;
-  gap: 8px;
-}
 .setup-record {
-  display: grid;
   grid-template-columns: 70px minmax(0, 1fr);
-  gap: 6px 10px;
-  padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: var(--surface);
-}
-.setup-record-type {
-  align-self: start;
-  justify-self: start;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--blue-light);
-  color: var(--blue);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-.setup-record-rows {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
 }
 .setup-record .setup-copy {
   padding: 0;
@@ -268,11 +175,8 @@
 
 /* ---- Summary */
 .setup-summary {
-  display: grid;
-  margin: 0;
   border: 1px solid var(--border);
   border-radius: 10px;
-  overflow: hidden;
 }
 .setup-summary > div {
   display: grid;
@@ -305,10 +209,6 @@
 }
 
 /* ---- After finishing: the first backup's progress */
-.setup-done {
-  display: grid;
-  gap: 14px;
-}
 .setup-done .setting-row {
   padding: 0;
   border: 0;

@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 // Flowplan's accent, its dark-mode version and its derivatives, the hover
 // literal and the mark's gradient – with or without an alpha byte.
-const BRAND = /#(?:3b3fd8|959bff|2c2fb5|b9bcff|ecebfc|2a2a55|2468cf|4146e6|6a3fe0|2b2fb8|2f33b8|6371de|5561c7)(?:[0-9a-f]{2})?\b/gi;
+const BRAND = /#(?:0069c4|62aef0|005bab|90caff|e5f2ff|22394e|3b3fd8|959bff|2c2fb5|b9bcff|ecebfc|2a2a55|2468cf|4146e6|6a3fe0|2b2fb8|2f33b8|6371de|5561c7)(?:[0-9a-f]{2})?\b/gi;
 
 // Custom properties that define the default palette (modules/appearance/workspace-theme.ts
 // overrides them) or are palettes of their own.

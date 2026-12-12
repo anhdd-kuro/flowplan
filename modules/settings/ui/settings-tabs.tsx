@@ -12,7 +12,7 @@ import { tabOfAnchor, type SectionTabs } from "@/modules/settings/settings-tabs"
 
 const FRAME = "min-w-0 [.security-center_&]:display-grid [.security-center_&]:gap-4.5";
 const LIST = "relative flex gap-0.5 mb-4 border-b border-b-border overflow-x-auto overscroll-x-contain scrollbar-none [&::-webkit-scrollbar]:hidden at-sm:-mx-0.5 [.security-center_&]:mb-0";
-const TAB = "relative flex-none min-h-10.5 m-0 rounded-t-[0.5rem] rounded-b-none px-3.5 py-0 [background:none] text-base font-[550] whitespace-nowrap focus-visible:-outline-offset-3 at-sm:px-3";
+const TAB = "relative flex-none min-h-10.5 m-0 rounded-control px-3.5 py-0 [background:none] text-base font-[550] whitespace-nowrap focus-visible:-outline-offset-3 at-sm:px-3";
 const SELECTED = "text-foreground after:absolute after:inset-x-2.5 after:bottom-0 after:h-0.5 after:rounded-[0.125rem] after:bg-primary";
 const INACTIVE = "text-secondary-text hover:bg-hover hover:text-foreground";
 

@@ -334,7 +334,7 @@ export function StudyAiCards({
                     {pagesText === null
                       ? t("Die Seiten werden gelesen …", "Reading the pages …")
                       : !pagesText.trim()
-                        ? t("Auf diesen Seiten steht kein lesbarer Text (z. B. ein Scan). Mit „Alle Seiten“ nimmt Flowplan den erkannten Text der Datei.", "These pages have no readable text (a scan, for example). With “All pages” Flowplan takes the file’s recognised text.")
+                        ? t("Auf diesen Seiten steht kein lesbarer Text (z. B. ein Scan). Mit „Alle Seiten“ nimmt K-Note den erkannten Text der Datei.", "These pages have no readable text (a scan, for example). With “All pages” K-Note takes the file’s recognised text.")
                         : t(`Seiten ${pages.from}–${pages.to}: ${pagesText.length.toLocaleString()} Zeichen`, `Pages ${pages.from}–${pages.to}: ${pagesText.length.toLocaleString()} characters`)}
                   </p>
                 )}
@@ -454,7 +454,7 @@ export function StudyAiCards({
                       </div>
                     ) : (
                       <p className="m-0 wrap-anywhere">
-                        <span className="text-sm py-px px-1.5 rounded-full border border-border text-secondary-text whitespace-nowrap">{typeNames[card.type]}</span> <span>{card.type === "cloze" ? <ClozeText text={card.front} /> : card.front}</span>
+                        <span className="text-sm py-px px-1.5 rounded-control border border-border text-secondary-text whitespace-nowrap">{typeNames[card.type]}</span> <span>{card.type === "cloze" ? <ClozeText text={card.front} /> : card.front}</span>
                         {card.back && (
                           <>
                             <span aria-hidden> → </span>

@@ -1,4 +1,5 @@
 "use client";
+import { displayDate, displayTime } from "@/modules/shared/display-date";
 // The start page of the settings (#settings, #532): the search over every
 // area on top, then the person's own state – "Konto & Sicherheit" (the
 // signed-in address, the kind of account, the way to the sign-in methods
@@ -19,7 +20,6 @@
 // the panels' /api/admin/monitoring?view=live), a trend only where a
 // history exists. Phones stack it and the list of all sections follows
 // (modules/settings/ui/nav.tsx).
-import { clockOptions } from "@/modules/ui/clock";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import {
@@ -29,7 +29,6 @@ import {
   CaretRight,
   CheckCircle,
   DeviceMobile,
-  GearSix,
   HardDrives,
   MagnifyingGlass,
   Palette,
@@ -74,7 +73,7 @@ const START = "settings-home sv-start display-grid min-w-0 gap-4.5 [&>.settings-
 const HEAD = "settings-home-head mb-0";
 const BLOCK = "display-grid min-w-0 scroll-mt-4 gap-3";
 const BLOCK_HEADING = "mx-0 mt-1 mb-0 text-lg font-[650]";
-const CARD = "display-grid min-w-0 gap-2.5 rounded-[0.875rem] border border-border bg-background px-4 py-3.5 shadow-settings-card [align-content:start]";
+const CARD = "display-grid min-w-0 gap-2 rounded-md border border-border bg-background px-3 py-3 [align-content:start]";
 const CARD_HEADING = "m-0 text-md font-semibold text-secondary-text";
 const TILES = "sv-start-tiles m-0 display-grid list-none gap-3 p-0 main-narrow:grid-cols-2 main-narrow:gap-2.5";
 const LINK = "min-w-0 text-foreground no-underline hover-any:bg-hover main-narrow:min-h-13";
@@ -99,7 +98,7 @@ type StartProps = {
 
 const time = (at: number) => {
   const d = new Date(at);
-  return Date.now() - at < 86_400_000 ? d.toLocaleTimeString(LOCALE_TAG, clockOptions({ hour: "2-digit", minute: "2-digit" })) : d.toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short" });
+  return Date.now() - at < 86_400_000 ? displayTime(d) : displayDate(d);
 };
 
 export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level, admin, atInstance, tx }: StartProps) {
@@ -143,15 +142,12 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
   return (
     <div className={START}>
       <header className={HEAD}>
-        <span className={HEAD_ICON} aria-hidden>
-          <GearSix size={26} />
-        </span>
         <div>
           <h1>{t("Einstellungen", "Settings")}</h1>
           <p>{t(`${boot.user.name} · Arbeitsbereich „${boot.workspace.name}“`, `${boot.user.name} · workspace “${boot.workspace.name}”`)}</p>
         </div>
       </header>
-      <div className="settings-search mb-0 max-w-none" role="search">
+      <div className="settings-search flex items-center gap-fixed-10 bg-background text-muted-foreground mb-0 max-w-none pointer-fine:min-h-9 pointer-fine:px-2.5 pointer-fine:[&_input]:min-h-8.5 pointer-fine:[&_input]:py-1 pointer-fine:[&_input]:text-base" role="search">
         <MagnifyingGlass size={17} aria-hidden />
         <input
           type="search"
@@ -169,7 +165,7 @@ export function SettingsStart({ boot, theme, quota, searchable, summaryOf, level
       </div>
       {results ? (
         <section className="settings-results" aria-label={t("Suchergebnisse", "Search results")}>
-          <p className="settings-results-count" role="status">
+          <p className="settings-results-count mt-fixed-14 mx-fixed-2 mb-fixed-10 text-secondary-text text-md" role="status">
             {results.length ? t(`${results.length} Treffer`, `${results.length} results`) : t("Nichts gefunden. Versuche ein anderes Wort.", "Nothing found. Try another word.")}
           </p>
           {/* The tiles as one column; on phones one inset list. */}
@@ -307,11 +303,11 @@ function StartRows({ className, title, rows }: { className: string; title: strin
           <li key={`${r.id}-${r.anchor ?? ""}`}>
             <a
               href={settingsHash({ area: "settings", section: r.id, anchor: r.anchor })}
-              className={cn(LINK, "flex min-h-12 items-center gap-2.5 rounded-md px-1.5 py-1")}
+              className={cn(LINK, "flex min-h-12 items-center gap-2.5 rounded-control px-1.5 py-1")}
               onClick={markOpenedFromHome}
             >
               {r.visual ? <span className="h-10 w-14 shrink-0 overflow-hidden rounded-[0.375rem] [&>.sv-preview-window]:h-full">{r.visual}</span> : (
-                <span className={LIVE_ICON} aria-hidden>
+                <span className={cn(LIVE_ICON, "bg-transparent text-secondary-text")} aria-hidden>
                   <r.Icon size={18} />
                 </span>
               )}

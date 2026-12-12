@@ -4,7 +4,8 @@
 // next Monday at 9, or a time of one's own – counted in this device's time
 // zone. Below, the person's own reminders of it, to delete. Loaded when
 // opened (modules/notifications/ui/page-reminder-open.ts).
-import { clockOptions } from "@/modules/ui/clock";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useState } from "react";
 import { BellRinging, Trash } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -17,7 +18,7 @@ type Choice = "hour" | "tomorrow" | "monday" | "custom";
 // The dialog's parts (Tailwind, unit U4+): a chosen time as the app's blue chip, the fields.
 const CHIP = "chip aria-checked:border-primary aria-checked:[background:var(--blue-light)] aria-checked:text-accent-strong";
 const FIELD = "flex flex-col gap-1 mb-3 text-sm font-[550]";
-const INPUT = "px-2.25 py-1.75 border border-border rounded-[0.5rem] bg-background text-foreground font-field";
+const INPUT = "px-2.25 py-1.75 border border-border rounded-control bg-background text-foreground font-field";
 const pad = (n: number) => String(n).padStart(2, "0");
 // "YYYY-MM-DDTHH:MM" of a moment in this device's zone (datetime-local).
 const localInput = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
@@ -38,8 +39,10 @@ export function reminderChoice(choice: Exclude<Choice, "custom">, now = new Date
   const days = choice === "tomorrow" ? 1 : (8 - now.getDay()) % 7 || 7;
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 9, 0, 0, 0);
 }
-export const reminderWhen = (at: string | Date, tag: string) =>
-  new Date(at).toLocaleString(tag, clockOptions({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+export const reminderWhen = (at: string | Date, tag: string) => {
+  const date = new Date(at);
+  return `${displayWeekdayDate(date, tag, "short")} ${displayTime(date)}`;
+};
 
 export default function PageReminderDialog({ target, onClose }: { target: PageReminderTarget; onClose: () => void }) {
   const t = useT();
@@ -119,7 +122,7 @@ export default function PageReminderDialog({ target, onClose }: { target: PageRe
       {choice === "custom" && (
         <label className={FIELD}>
           {t("Datum und Uhrzeit", "Date and time")}
-          <input type="datetime-local" className={INPUT} value={custom} min={localInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
+          <DatePart type="datetime-local" className={INPUT} value={custom} min={localInput(new Date())} onChange={(e) => setCustom(e.target.value)} />
         </label>
       )}
       {at && !Number.isNaN(at.getTime()) && (
@@ -139,7 +142,7 @@ export default function PageReminderDialog({ target, onClose }: { target: PageRe
         )}
       </p>
       {error && (
-        <p className="form-error" role="alert">
+        <p className="form-error text-danger text-md wrap-anywhere" role="alert">
           {error}
         </p>
       )}

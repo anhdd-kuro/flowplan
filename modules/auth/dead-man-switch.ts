@@ -496,17 +496,17 @@ export async function hereWithToken(token: string, now = Date.now()) {
 async function recipientMail(holder: Person, note: string, periodDays: number, locale: Locale, reason: "inactive" | "deletion") {
   const t = translate(locale);
   const host = instanceHost();
-  const from = `${holder.name} via Flowplan (${host})`;
+  const from = `${holder.name} via K-Note (${host})`;
   const subject = t(`Eine Nachricht von ${holder.name}`, `A message from ${holder.name}`);
   const footer =
     reason === "deletion"
       ? t(
-          `Diese Nachricht hat ${holder.name} in Flowplan (${host}) für den Fall hinterlegt, dass das Konto ${periodDays} Tage lang nicht genutzt wird. Flowplan hat sie jetzt automatisch verschickt, weil das Konto wegen Inaktivität gelöscht wird. Du bekommst sie, weil ${holder.name} deine Adresse als Empfänger eingetragen hat. Sie wird nur einmal verschickt; du musst nichts tun. Fragen zum Konto beantwortet die Administration von ${host}.`,
-          `${holder.name} left this message in Flowplan (${host}) for the case that the account is not used for ${periodDays} days. Flowplan sent it automatically now because the account is being deleted for inactivity. You get it because ${holder.name} added your address as a recipient. It is sent only once; you need not do anything. Questions about the account go to the administrators of ${host}.`,
+          `Diese Nachricht hat ${holder.name} in K-Note (${host}) für den Fall hinterlegt, dass das Konto ${periodDays} Tage lang nicht genutzt wird. K-Note hat sie jetzt automatisch verschickt, weil das Konto wegen Inaktivität gelöscht wird. Du bekommst sie, weil ${holder.name} deine Adresse als Empfänger eingetragen hat. Sie wird nur einmal verschickt; du musst nichts tun. Fragen zum Konto beantwortet die Administration von ${host}.`,
+          `${holder.name} left this message in K-Note (${host}) for the case that the account is not used for ${periodDays} days. K-Note sent it automatically now because the account is being deleted for inactivity. You get it because ${holder.name} added your address as a recipient. It is sent only once; you need not do anything. Questions about the account go to the administrators of ${host}.`,
         )
       : t(
-          `Diese Nachricht hat ${holder.name} in Flowplan (${host}) für den Fall hinterlegt, dass das Konto ${periodDays} Tage lang nicht genutzt wird. Flowplan hat sie jetzt automatisch verschickt, weil das eingetreten ist. Du bekommst sie, weil ${holder.name} deine Adresse als Empfänger eingetragen hat. Sie wird nur einmal verschickt; du musst nichts tun. Fragen zum Konto beantwortet die Administration von ${host}.`,
-          `${holder.name} left this message in Flowplan (${host}) for the case that the account is not used for ${periodDays} days. Flowplan sent it automatically now because that has happened. You get it because ${holder.name} added your address as a recipient. It is sent only once; you need not do anything. Questions about the account go to the administrators of ${host}.`,
+          `Diese Nachricht hat ${holder.name} in K-Note (${host}) für den Fall hinterlegt, dass das Konto ${periodDays} Tage lang nicht genutzt wird. K-Note hat sie jetzt automatisch verschickt, weil das eingetreten ist. Du bekommst sie, weil ${holder.name} deine Adresse als Empfänger eingetragen hat. Sie wird nur einmal verschickt; du musst nichts tun. Fragen zum Konto beantwortet die Administration von ${host}.`,
+          `${holder.name} left this message in K-Note (${host}) for the case that the account is not used for ${periodDays} days. K-Note sent it automatically now because that has happened. You get it because ${holder.name} added your address as a recipient. It is sent only once; you need not do anything. Questions about the account go to the administrators of ${host}.`,
         );
   const text = `${note}\n\n-- \n${footer}\n`;
   const paragraphs = note
@@ -610,12 +610,12 @@ async function warn(row: SwitchRow, s: ReturnType<typeof schedule>, now: number)
     t(`Hallo ${holder.name},`, `Hello ${holder.name},`),
     row.source === "workspace"
       ? t(
-          `du hast den Arbeitsbereich „${ws}“ länger nicht genutzt. Meldest du dich nicht, verschickt Flowplan am ${when(fireAt)} deine Nachricht bei Inaktivität an: ${recipients.join(", ")}.`,
-          `you have not used the workspace “${ws}” for a while. Unless you check in, Flowplan sends your inactivity message on ${when(fireAt)} to: ${recipients.join(", ")}.`,
+          `du hast den Arbeitsbereich „${ws}“ länger nicht genutzt. Meldest du dich nicht, verschickt K-Note am ${when(fireAt)} deine Nachricht bei Inaktivität an: ${recipients.join(", ")}.`,
+          `you have not used the workspace “${ws}” for a while. Unless you check in, K-Note sends your inactivity message on ${when(fireAt)} to: ${recipients.join(", ")}.`,
         )
       : t(
-          `du hast Flowplan länger nicht genutzt. Meldest du dich nicht, verschickt Flowplan am ${when(fireAt)} deine Nachricht bei Inaktivität für „${ws}“ an: ${recipients.join(", ")}.`,
-          `you have not used Flowplan for a while. Unless you check in, Flowplan sends your inactivity message for “${ws}” on ${when(fireAt)} to: ${recipients.join(", ")}.`,
+          `du hast K-Note länger nicht genutzt. Meldest du dich nicht, verschickt K-Note am ${when(fireAt)} deine Nachricht bei Inaktivität für „${ws}“ an: ${recipients.join(", ")}.`,
+          `you have not used K-Note for a while. Unless you check in, K-Note sends your inactivity message for “${ws}” on ${when(fireAt)} to: ${recipients.join(", ")}.`,
         ),
     ...(row.grant_emergency
       ? [t("Deine Vertrauenspersonen bekommen dann sofort Notfallzugriff.", "Your trusted contacts then get emergency access at once.")]
@@ -663,18 +663,18 @@ async function fire(row: SwitchRow, now: number, reason: "inactive" | "deletion"
   const lines = [
     t(`Hallo ${holder.name},`, `Hello ${holder.name},`),
     t(
-      `du hast ${row.period_days} Tage lang auf keine Erinnerung reagiert. Flowplan hat deshalb deine Nachricht bei Inaktivität für „${ws}“ an ${recipients.join(", ")} verschickt.`,
-      `you did not respond to any reminder for ${row.period_days} days. Flowplan has therefore sent your inactivity message for “${ws}” to ${recipients.join(", ")}.`,
+      `du hast ${row.period_days} Tage lang auf keine Erinnerung reagiert. K-Note hat deshalb deine Nachricht bei Inaktivität für „${ws}“ an ${recipients.join(", ")} verschickt.`,
+      `you did not respond to any reminder for ${row.period_days} days. K-Note has therefore sent your inactivity message for “${ws}” to ${recipients.join(", ")}.`,
     ),
     ...(granted.length
       ? [t(`Notfallzugriff bekommen haben: ${granted.join(", ")}. Beenden kannst du ihn unter Einstellungen → Konto & Sicherheit → Notfallzugriff.`, `Emergency access was given to: ${granted.join(", ")}. You can end it under Settings → Account & security → Emergency access.`)]
       : []),
     t(
-      "Bist du wieder da? Sobald du Flowplan nutzt, ist die Nachricht wieder eingeschaltet – verschickt wird sie erst nach einer neuen Frist.",
-      "Back again? As soon as you use Flowplan, the message is switched on again – it is only sent after a new period.",
+      "Bist du wieder da? Sobald du K-Note nutzt, ist die Nachricht wieder eingeschaltet – verschickt wird sie erst nach einer neuen Frist.",
+      "Back again? As soon as you use K-Note, the message is switched on again – it is only sent after a new period.",
     ),
   ];
-  if (await holderMail(holder, t("Deine Nachricht bei Inaktivität wurde verschickt", "Your inactivity message was sent"), lines, { label: t("Flowplan öffnen", "Open Flowplan"), url: `${mailAppUrl()}/${DEADMAN_LINK}` }))
+  if (await holderMail(holder, t("Deine Nachricht bei Inaktivität wurde verschickt", "Your inactivity message was sent"), lines, { label: t("K-Note öffnen", "Open K-Note"), url: `${mailAppUrl()}/${DEADMAN_LINK}` }))
     await markEmailed(nid);
   return true;
 }

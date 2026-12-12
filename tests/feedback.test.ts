@@ -26,20 +26,20 @@ const query = (url: string) => new URL(url).searchParams;
 
 test("bug link: GitHub's bug form with version, browser, system and kind of page", () => {
   const url = feedback.bugReportUrl(context);
-  assert.ok(url.startsWith("https://github.com/anhdd-kuro/flowplan/issues/new?"));
+  assert.ok(url.startsWith("https://github.com/anhdd-kuro/knote/issues/new?"));
   const q = query(url);
   assert.equal(q.get("template"), "bug_report.yml");
-  assert.equal(q.get("diagnostics"), "Flowplan 0.12.6 (release, build 28c0c38) · Frontend: Firefox 140, Windows · Page: database (board view)");
+  assert.equal(q.get("diagnostics"), "K-Note 0.12.6 (release, build 28c0c38) · Frontend: Firefox 140, Windows · Page: database (board view)");
   // Only the template's field ids, nothing else (no title, no labels).
   assert.deepEqual([...q.keys()], ["template", "diagnostics"]);
   // Spaces, dots and brackets encoded as URLSearchParams does.
-  assert.ok(url.includes("diagnostics=Flowplan+0.12.6+%28release%2C+build+28c0c38%29"));
+  assert.ok(url.includes("diagnostics=K-Note+0.12.6+%28release%2C+build+28c0c38%29"));
 });
 
 test("idea link: GitHub's feature request form with the version", () => {
   const q = query(feedback.ideaUrl(context));
   assert.equal(q.get("template"), "feature_request.yml");
-  assert.equal(q.get("context"), "Flowplan 0.12.6 (release, build 28c0c38)");
+  assert.equal(q.get("context"), "K-Note 0.12.6 (release, build 28c0c38)");
   assert.deepEqual([...q.keys()], ["template", "context"]);
   assert.equal(feedback.DISCORD_URL, "https://discord.gg/bCEdB6MPrR");
 });
@@ -54,7 +54,7 @@ test("links: nothing personal – addresses, e-mails and hosts are dropped, odd 
     area: "Quarterly plan of Ada (page=1234)",
   });
   const text = query(url).get("diagnostics")!;
-  assert.ok(text.startsWith("Flowplan (version unknown) · Frontend: Firefox 140, Windows"), text);
+  assert.ok(text.startsWith("K-Note (version unknown) · Frontend: Firefox 140, Windows"), text);
   for (const bad of ["@", "example.org", "intranet", "https", "<script>", "secret", "not-a-commit", "="]) assert.ok(!text.includes(bad), `${bad} in ${text}`);
   // The kind of page is a fixed word, never a title.
   assert.equal(feedback.feedbackArea({ screen: "page", pageKind: "Quarterly plan" }), "page");

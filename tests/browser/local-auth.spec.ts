@@ -27,7 +27,7 @@ const register = async (page: Page, email: string, password: string) => {
   await page.getByRole("button", { name: "Konto erstellen" }).click();
   await expect(page.getByLabel("Dokumentinhalt", { exact: true }).or(page.locator(".sidebar"))).toBeVisible({ timeout: 20_000 });
   // A new account starts with the introduction.
-  const intro = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const intro = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await intro.getByRole("button", { name: "Überspringen" }).click();
   await expect(intro).toBeHidden();
 };
@@ -45,10 +45,10 @@ test("create an account, sign out, sign in with the password and change it", asy
     setSignup(false);
     await page.goto("/register");
     await expect(page.getByRole("button", { name: "Konto erstellen" })).toHaveCount(0);
-    // A first visit: passkeys first, e-mail and password a tap away.
+    // A first visit offers passkeys and the password form together.
     await expect(page.getByRole("heading", { name: "Willkommen zurück." })).toBeVisible();
     await expect(page.getByRole("button", { name: "Mit Passkey anmelden" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeHidden();
+    await expect(page.locator(".login-password-link")).toHaveCount(0);
     await openPasswordForm(page);
     await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toBeVisible();
 
@@ -77,8 +77,7 @@ test("create an account, sign out, sign in with the password and change it", asy
     // Sign out and in again with the new password; a wrong one is refused.
     await context.clearCookies();
     await page.goto("/login");
-    // Signed up with a password here: the form is the main way, marked
-    // as the one last used.
+    // The visible form remembers password sign-in on this device.
     await page.locator(".login-ways:not([data-pending])").waitFor();
     await expect(page.getByRole("button", { name: "Mit E-Mail und Passwort" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Anmelden", exact: true })).toHaveAccessibleDescription("Zuletzt verwendet");
@@ -209,8 +208,10 @@ test("add a passkey and sign in with it", async ({ browser }, info) => {
     // Next time on this device the passkey comes first.
     await context.clearCookies();
     await page.goto("/login");
-    await expect(page.getByRole("button", { name: "Mit Passkey anmelden" })).toHaveClass(/primary/);
-    await expect(page.getByRole("button", { name: "Mit Passkey anmelden" })).toHaveAccessibleDescription("Zuletzt verwendet");
+    const firstProvider = page.locator(".login-ways:not([data-pending]) .login-way").first();
+    await expect(firstProvider).toBeVisible();
+    await expect(firstProvider).toHaveAccessibleName("Mit Passkey anmelden");
+    await expect(firstProvider).toHaveAccessibleDescription("Zuletzt verwendet");
   } finally {
     setSignup(false);
     await context.close();

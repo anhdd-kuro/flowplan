@@ -4,7 +4,8 @@
 // Discord, with message templates, a live preview, a daily digest of due
 // records and a test message. The section lists the webhooks; each one has
 // its own page (#settings/webhooks/<id>, a new one #settings/webhooks/new).
-import { clockOptions } from "@/modules/ui/clock";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Copy, PaperPlaneTilt, PencilSimple, Plus, WebhooksLogo } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -26,7 +27,7 @@ const WIDE_NARROW = "settings-narrow:flex-[1_1_100%]";
 const BAR_NARROW = "settings-narrow:flex-[1_1_8.75rem]";
 const PREVIEW_CARD = "display-grid gap-1.5 px-3 py-2.5 border-l-3 border-l-primary rounded-[0.375rem] bg-hover text-md wrap-anywhere [&_blockquote]:m-0 [&_blockquote]:pl-2 [&_blockquote]:border-l-2 [&_blockquote]:border-l-border [&_blockquote]:text-secondary-text [&_ul]:m-0 [&_ul]:pl-4.5";
 import { FreshSecret } from "@/modules/settings-kit/ui/fresh-secret";
-import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
+import { tr } from "@/modules/i18n/locale-tag";
 import { LANGUAGES, LOCALES, type Locale } from "@/modules/i18n/i18n";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import {
@@ -63,7 +64,7 @@ type Hook = {
 };
 type Page = { id: string; title: string; kind: string };
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("nie", "never");
+  ms ? displayDateTime(new Date(ms)) : tr("nie", "never");
 const localZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
@@ -217,7 +218,7 @@ export function WebhookSettings({
       title={t("Webhooks des Arbeitsbereichs", "Webhooks of the workspace")}
       description={
         <>
-          {t("Flowplan schickt bei den gewählten Ereignissen ein JSON per POST an die Adresse. Die Kopfzeile", "On the chosen events Flowplan sends a JSON POST to the address. The header")} <code>X-Flowplan-Signature</code> {t("enthält", "contains")} <code>sha256=</code>{" "}
+          {t("K-Note schickt bei den gewählten Ereignissen ein JSON per POST an die Adresse. Die Kopfzeile", "On the chosen events K-Note sends a JSON POST to the address. The header")} <code>X-Flowplan-Signature</code> {t("enthält", "contains")} <code>sha256=</code>{" "}
           {t("und die HMAC-Signatur des Inhalts mit dem geheimen Schlüssel des Webhooks. Fehlgeschlagene Zustellungen werden wiederholt.", "and the HMAC signature of the content with the webhook's secret key. Failed deliveries are retried.")}{" "}
           {t("Für Slack, Matrix, Microsoft Teams und Discord kommt stattdessen eine fertige Chatnachricht an.", "For Slack, Matrix, Microsoft Teams and Discord a ready chat message arrives instead.")}
         </>
@@ -336,7 +337,7 @@ function WebhookEditor({
       html: toMatrixHtml(markdown),
       changes: structured ? notice.changes : [],
       header: eventLabel(templateEvent, draft.language),
-      context: `${notice.actor} · ${new Date(notice.at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }))}`,
+      context: `${notice.actor} · ${displayDateTime(new Date(notice.at))}`,
       raw: renderPayload(draft.format, notice, options),
     };
   }, [draft.format, draft.language, draft.templates, draft.timeZone, templateEvent, origin, workspaceId]);
@@ -438,7 +439,7 @@ function WebhookEditor({
           void submit();
         }}
       >
-        <SettingGroup id="target" title={t("Ziel", "Target")} description={t("Wohin Flowplan die Ereignisse schickt und in welchem Format.", "Where Flowplan sends the events and in which format.")}>
+        <SettingGroup id="target" title={t("Ziel", "Target")} description={t("Wohin K-Note die Ereignisse schickt und in welchem Format.", "Where K-Note sends the events and in which format.")}>
           <SettingRow id="webhook-format" label={t("Format", "Format")}>
             <Select id="webhook-format" className={CONTROL.lg} value={draft.format} onChange={(e) => set("format", e.target.value as ChatFormat)}>
               {chatFormats.map((f) => (
@@ -517,19 +518,19 @@ function WebhookEditor({
         <SettingGroup id="events" title={t("Ereignisse", "Events")} description={t("Bei welchen Ereignissen eine Nachricht kommt. Mindestens eines.", "Which events send a message. At least one.")}>
           {noticeEvents.map((id) => (
             <div className="setting-row settings-narrow:grid-cols-[minmax(0,1fr)_auto]" key={id}>
-              <div className="setting-text">
+              <div className="setting-text display-grid min-w-0">
                 <span className="setting-label">{eventLabel(id, locale)}</span>
                 <small>
                   <code>{id}</code>
                   {id === "digest.due" && draft.events.includes(id) && (
                     <span className="inline-flex items-center gap-1.5 ml-2">
                       {" "}
-                      {t("täglich um", "daily at")} <input type="time" className="min-h-8" value={draft.digestTime} onChange={(e) => set("digestTime", e.target.value || "08:00")} aria-label={t("Uhrzeit der Übersicht", "Digest time")} /> {draft.timeZone}
+                      {t("täglich um", "daily at")} <DatePart type="time" className="min-h-8" value={draft.digestTime} onChange={(e) => set("digestTime", e.target.value || "08:00")} aria-label={t("Uhrzeit der Übersicht", "Digest time")} /> {draft.timeZone}
                     </span>
                   )}
                 </small>
               </div>
-              <div className="setting-control">
+              <div className="setting-control min-w-0">
                 <Switch label={eventLabel(id, locale)} checked={draft.events.includes(id)} onChange={(on) => set("events", on ? [...draft.events, id] : draft.events.filter((x) => x !== id))} />
               </div>
             </div>
@@ -538,11 +539,11 @@ function WebhookEditor({
 
         <SettingGroup id="workflows" title={t("Workflows", "Workflows")} description={t("Workflows des Arbeitsbereichs dürfen mit dem Knoten „Chat-Nachricht“ hierher posten.", "Workflows of the workspace may post here with the “Chat message” node.")}>
           <div className="setting-row">
-            <div className="setting-text">
+            <div className="setting-text display-grid min-w-0">
               <span className="setting-label">{t("Für Workflows freigeben", "Release for workflows")}</span>
               <small>{t("Jede Person, die einen Workflow bearbeiten darf, kann dann Nachrichten an diesen Webhook schicken.", "Everyone who may edit a workflow can then send messages to this webhook.")}</small>
             </div>
-            <div className="setting-control">
+            <div className="setting-control min-w-0">
               <Switch label={t("Für Workflows freigeben", "Release for workflows")} checked={draft.workflows} onChange={(on) => set("workflows", on)} />
             </div>
           </div>
@@ -648,7 +649,7 @@ function WebhookEditor({
 
         <div className="webhook-editor-actions position-sticky bottom-0 z-2 flex flex-wrap items-center justify-end gap-2 mx-0 mt-0 mb-5.5 px-4 py-3 border border-border rounded-[0.875rem] bg-background shadow-bar-up">
           {error && (
-            <span role="alert" className="save-state error mr-auto">
+            <span role="alert" className="save-state gap-fixed-6 min-h-fixed-20 error mr-auto">
               {error}
             </span>
           )}

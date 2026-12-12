@@ -114,7 +114,7 @@ function PickDateDialog({ item, onClose }: { item: MoveItem; onClose: () => void
   return (
     <Modal sheet open onClose={onClose} title={t("Datum wählen", "Pick a date")} className="postpone-pick-dialog">
       <form
-        className="postpone-pick-form"
+        className="postpone-pick-form display-grid gap-fixed-12"
         onSubmit={(e) => {
           e.preventDefault();
           apply();

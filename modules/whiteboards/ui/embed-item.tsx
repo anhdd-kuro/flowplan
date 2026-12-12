@@ -104,7 +104,7 @@ export function EmbedShape({ item, transform, interactive = true }: { item: Whit
             {interactive && (
               <button
                 type="button"
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white bg-position-[initial] px-3.5 py-1.75 font-semibold text-wb-embed-ink hover-any:bg-wb-embed-hover"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-white bg-position-[initial] px-3.5 py-1.75 font-semibold text-wb-embed-ink hover-any:bg-wb-embed-hover"
                 data-wb-embed="load"
                 aria-label={t(`${embed.provider} laden`, `Load ${embed.provider}`)}
               >

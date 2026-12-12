@@ -46,7 +46,7 @@ test("DigitalOcean: the image, a PostgreSQL database and the app's own address",
 test("cloud-init: the domain is the one setting, the install script does the rest", () => {
   assert.equal(cloudInit.split("\n")[0], "#cloud-config");
   assert.match(cloudInit, /^ {6}FLOWPLAN_DOMAIN=$/m);
-  assert.match(cloudInit, /raw\.githubusercontent\.com\/anhdd-kuro\/flowplan\/main\/deploy\/install\.sh/);
+  assert.match(cloudInit, /raw\.githubusercontent\.com\/anhdd-kuro\/knote\/main\/deploy\/install\.sh/);
 });
 
 test("install.sh: generated secrets in a private .env, Caddy in front, the data in a volume", () => {

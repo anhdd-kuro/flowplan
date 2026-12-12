@@ -1,4 +1,5 @@
 "use client";
+import { displayDate } from "@/modules/shared/display-date";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { FILES_BULK_MAX } from "@/modules/shared/bulk-limits";
@@ -309,10 +310,12 @@ export function MediaLibrary({
         <h1>{t("Medien", "Media")}</h1>
         <p>
           {t("Bilder, Videos und Dateien aus allen Seiten, die du lesen kannst.", "Images, videos and files from all pages you can read.")}
-          {total > 0 &&
-            (total === 1
-              ? t(` 1 Datei · ${size(bytes)}`, ` 1 file · ${size(bytes)}`)
-              : t(` ${total} Dateien · ${size(bytes)}`, ` ${total} files · ${size(bytes)}`))}
+          {total > 0 && (
+            <>
+              {" "}
+              {total === 1 ? t("1 Datei", "1 file") : t(`${total} Dateien`, `${total} files`)} · {size(bytes)}
+            </>
+          )}
         </p>
         {onUpload && (
           <button type="button" className="button compact media-upload" onClick={onUpload}>
@@ -321,7 +324,7 @@ export function MediaLibrary({
           </button>
         )}
       </div>
-      <div className="media-filters">
+      <div className="media-filters flex flex-wrap items-center justify-between gap-fixed-8 mb-fixed-16">
         <div role="radiogroup" aria-label={t("Medientyp", "Media type")}>
           {kinds.map(([id, de, en]) => (
             <button
@@ -343,7 +346,7 @@ export function MediaLibrary({
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
-      <div className="media-usage">
+      <div className="media-usage flex flex-wrap items-center justify-between gap-fixed-8 m-[calc(-1_*_theme(--spacing-fixed-8))_0_theme(--spacing-fixed-16)]">
         <div role="radiogroup" aria-label={t("Verwendung", "Usage||whether files are used")}>
           <button
             role="radio"
@@ -378,7 +381,7 @@ export function MediaLibrary({
         )}
       </div>
       {duplicates > 0 && usage !== "duplicates" && (
-        <p className="media-notice media-duplicate-hint">
+        <p className="media-notice m-[0_0_theme(--spacing-fixed-12)] text-secondary-text media-duplicate-hint inline-flex items-center gap-fixed-6">
           <ArrowsMerge size={15} aria-hidden="true" />
           {duplicates === 1 ? t("1 Duplikat", "1 duplicate") : t(`${duplicates} Duplikate`, `${duplicates} duplicates`)}
           <button className="text-button" onClick={() => setUsage("duplicates")}>
@@ -387,7 +390,7 @@ export function MediaLibrary({
         </p>
       )}
       {placed && (
-        <p className="media-notice" role="status">
+        <p className="media-notice m-[0_0_theme(--spacing-fixed-12)] text-secondary-text" role="status">
           {placed.text}{" "}
           <button className="text-button" onClick={() => onOpen(placed.pageId)}>
             {t("Öffnen", "Open")}
@@ -395,7 +398,7 @@ export function MediaLibrary({
         </p>
       )}
       {notice && (
-        <p className="media-notice" role="status">
+        <p className="media-notice m-[0_0_theme(--spacing-fixed-12)] text-secondary-text" role="status">
           {notice}{" "}
           <button className="text-button" onClick={onOpenTrash}>
             {t("Papierkorb öffnen", "Open trash")}
@@ -403,7 +406,7 @@ export function MediaLibrary({
         </p>
       )}
       {selected.size > 0 && (
-        <div className="media-selection-bar" role="toolbar" aria-label={t("Dateiauswahl", "File selection")}>
+        <div className="media-selection-bar [position:sticky] top-[0] z-3 flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] m-[0_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [box-shadow:0_theme(--spacing-fixed-2)_theme(--spacing-fixed-8)_#14244414] [font-size:var(--text-md)]" role="toolbar" aria-label={t("Dateiauswahl", "File selection")}>
           <span>{selected.size} {t("ausgewählt", "selected")}</span>
           {selected.size < selectable.length && (
             <button className="text-button" onClick={() => setSelected(new Set(selectable.map((i) => i.id)))}>
@@ -443,7 +446,7 @@ export function MediaLibrary({
         />
       )}
       {usage !== "duplicates" && (
-        <ul className="media-grid" aria-label={t("Dateien", "Files")}>
+        <ul className="media-grid [list-style:none] p-[0] m-[0_0_theme(--spacing-fixed-16)] [display:grid] gap-fixed-12" aria-label={t("Dateien", "Files")}>
           {items.map((item) => (
             <li key={item.id} className={`media-item${selected.has(item.id) ? " is-selected" : ""}`} data-own-menu="" {...menuHandlers(item)}>
               <a
@@ -482,7 +485,7 @@ export function MediaLibrary({
                 )}
               </a>
               {item.canDelete && (
-                <label className="media-select" title={t("Auswählen", "Select")}>
+                <label className="media-select absolute top-fixed-6 left-fixed-6 inline-flex p-fixed-3" title={t("Auswählen", "Select")}>
                   <input
                     type="checkbox"
                     checked={selected.has(item.id)}
@@ -491,17 +494,15 @@ export function MediaLibrary({
                   />
                 </label>
               )}
-              {item.unused && <span className="media-unused">{t("Nicht verwendet", "Not used")}</span>}
+              {item.unused && <span className="media-unused absolute top-fixed-6 right-fixed-6 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:var(--bg)] [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-3)_#14244426] text-secondary-text [font-size:var(--text-sm)] [font-weight:600] pointer-events-none">{t("Nicht verwendet", "Not used")}</span>}
               <span className="media-name" title={item.name}>
                 {item.name}
               </span>
               <small className="muted">
                 {size(item.size)} ·{" "}
-                {new Date(
-                  item.created_at.replace(" ", "T") + "Z",
-                ).toLocaleDateString(LOCALE_TAG)}
+                {displayDate(new Date(item.created_at.replace(" ", "T") + "Z"))}
               </small>
-              <span className="media-actions">
+              <span className="media-actions flex items-center justify-between gap-fixed-4 min-w-[0]">
                 {item.chat ? (
                   <button className="text-button media-page" onClick={() => openChat(item)} title={t("Im Chat öffnen", "Open in the chat")}>
                     {chatPlace(item)}
@@ -554,7 +555,7 @@ export function MediaLibrary({
         </ul>
       )}
       {usage !== "duplicates" && !loading && !items.length && !error && (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <Images size={38} />
           <h3>{t("Keine Dateien", "No files")}</h3>
           <p>

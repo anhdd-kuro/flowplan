@@ -5,6 +5,7 @@
 // record's dates (the server checks the permissions, as everywhere). The
 // records are never stored in the board: everyone sees only what they may
 // read in the database.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Plus, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -209,10 +210,10 @@ export function timelineDraft(t: (de: string, en: string) => string) {
 
 // Its labels (a field under its name), fields and the grid of them.
 const EDITOR_LABEL = "flex flex-col gap-1 text-sm text-secondary-text";
-const EDITOR_INPUT = "py-1.5 px-2 rounded-[0.375rem] border border-border bg-surface text-foreground font-wb-field min-w-0";
+const EDITOR_INPUT = "py-1.5 px-2 rounded-control border border-border bg-surface text-foreground font-wb-field min-w-0";
 const EDITOR_GRID = "display-grid grid-cols-[repeat(auto-fill,minmax(9.375rem,1fr))] gap-2.5 [align-items:end]";
 // A lane's or bar's icon buttons; a bar's colours, smaller than the style bar's.
-const ROW_BUTTON = "inline-flex p-1.5 rounded-[0.375rem] text-muted-foreground hover-any:not-disabled:bg-hover hover-any:not-disabled:text-foreground";
+const ROW_BUTTON = "inline-flex p-1.5 rounded-control text-muted-foreground hover-any:not-disabled:bg-hover hover-any:not-disabled:text-foreground";
 const SWATCH = "inline-flex size-4 text-muted-foreground hover-any:not-disabled:text-foreground";
 const ADD_BUTTON = "self-start inline-flex items-center gap-1";
 
@@ -280,11 +281,11 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
           </label>
           <label className={EDITOR_LABEL}>
             {t("Von", "From")}
-            <input className={EDITOR_INPUT} type="date" value={data.start} onChange={(e) => e.target.value && save({ start: e.target.value, end: e.target.value > data.end ? e.target.value : data.end })} />
+            <DatePart className={EDITOR_INPUT} type="date" value={data.start} onChange={(e) => e.target.value && save({ start: e.target.value, end: e.target.value > data.end ? e.target.value : data.end })} />
           </label>
           <label className={EDITOR_LABEL}>
             {t("Bis", "Until")}
-            <input className={EDITOR_INPUT} type="date" value={data.end} min={data.start} onChange={(e) => e.target.value && save({ end: e.target.value < data.start ? data.start : e.target.value })} />
+            <DatePart className={EDITOR_INPUT} type="date" value={data.end} min={data.start} onChange={(e) => e.target.value && save({ end: e.target.value < data.start ? data.start : e.target.value })} />
           </label>
           <label className="wb-check flex-row items-center gap-1.5 text-foreground text-md">
             <input type="checkbox" checked={data.today !== false} onChange={(e) => save({ today: e.target.checked ? undefined : false })} />
@@ -405,8 +406,8 @@ export function TimelineEditor({ id, onClose }: { id: string; onClose: () => voi
                         </option>
                       ))}
                     </Select>
-                    <input className={EDITOR_INPUT} type="date" aria-label={t("Beginn", "Start||date")} value={bar.start} onChange={(e) => e.target.value && setBar(bar, { start: e.target.value })} />
-                    <input className={EDITOR_INPUT} type="date" aria-label={t("Ende", "End||date")} value={bar.end} min={bar.start} onChange={(e) => e.target.value && setBar(bar, { end: e.target.value })} />
+                    <DatePart className={EDITOR_INPUT} type="date" aria-label={t("Beginn", "Start||date")} value={bar.start} onChange={(e) => e.target.value && setBar(bar, { start: e.target.value })} />
+                    <DatePart className={EDITOR_INPUT} type="date" aria-label={t("Ende", "End||date")} value={bar.end} min={bar.start} onChange={(e) => e.target.value && setBar(bar, { end: e.target.value })} />
                     <span className="inline-flex gap-0.5" role="radiogroup" aria-label={t("Farbe", "Colour")}>
                       {barColors.map((c) => (
                         <button

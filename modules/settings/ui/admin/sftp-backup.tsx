@@ -198,7 +198,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
         />
       )}
       {note && (
-        <p className="setting-row admin-note" role="status">
+        <p className="setting-row admin-note m-[0] text-secondary-text [font-size:var(--text-md)]" role="status">
           {note}
         </p>
       )}
@@ -246,11 +246,11 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
                     "The server presents another key than before. That happens after a reinstall – or when someone intercepts the connection. Nothing is sent until you confirm.",
                   )
                 : t(
-                    "Vergleiche den Fingerabdruck mit dem des Servers (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Erst nach der Bestätigung meldet sich Flowplan dort an.",
-                    "Compare the fingerprint with the server's (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Flowplan signs in only after you confirm.",
+                    "Vergleiche den Fingerabdruck mit dem des Servers (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). Erst nach der Bestätigung meldet sich K-Note dort an.",
+                    "Compare the fingerprint with the server's (ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub). K-Note signs in only after you confirm.",
                   )}
             </p>
-            <dl className="move-facts">
+            <dl className="move-facts [display:grid] grid-cols-[max-content_minmax(0,_1fr)] gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] m-[0] [font-size:var(--text-md)]">
               {test.expected && (
                 <>
                   <dt>{t("Bisher", "Before")}</dt>
@@ -264,7 +264,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
                 <code>{test.fingerprint}</code>
               </dd>
             </dl>
-            <div className="move-inline">
+            <div className="move-inline flex-wrap items-center mt-fixed-4">
               <button type="button" className={`button ${test.state === "changed" ? "danger" : "primary"}`} disabled={!!busy} onClick={() => void trust(test.fingerprint)}>
                 {test.state === "changed" ? t("Neuen Schlüssel annehmen", "Accept the new key") : t("Schlüssel vertrauen", "Trust this key")}
               </button>
@@ -284,7 +284,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
           void save();
         }}
       >
-        <div className="sftp-grid">
+        <div className="sftp-grid [display:grid] gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] max-w-fixed-480">
           <label>
             {t("Server", "Server")}
             <input value={form.host} onChange={(e) => set({ host: e.currentTarget.value })} placeholder="backup.example.org" required autoComplete="off" spellCheck={false} />
@@ -322,7 +322,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
             <label>
               {t("Privater Schlüssel (OpenSSH oder PEM)", "Private key (OpenSSH or PEM)")}
               <textarea
-                className="sftp-key"
+                className="sftp-key [font-family:var(--font-mono)] resize-y"
                 value={privateKey}
                 onChange={(e) => setPrivateKey(e.currentTarget.value)}
                 spellCheck={false}
@@ -344,7 +344,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
             </label>
           </>
         )}
-        <div className="sftp-grid">
+        <div className="sftp-grid [display:grid] gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] max-w-fixed-480">
           <label>
             {t("Ordner auf dem Server", "Folder on the server")}
             <input value={form.directory} onChange={(e) => set({ directory: e.currentTarget.value })} placeholder="flowplan-backups" spellCheck={false} />
@@ -385,7 +385,7 @@ export function SftpBackup({ onError, onChange }: { onError: (message: string) =
             {t("Bestätigter Hostschlüssel:", "Confirmed host key:")} <code>{state.settings.hostKey}</code>
           </small>
         )}
-        <div className="move-inline">
+        <div className="move-inline flex-wrap items-center mt-fixed-4">
           <button type="submit" className="button primary" disabled={!!busy}>
             {busy === "save" ? t("Speichert …", "Saving …") : t("Speichern", "Save")}
           </button>
@@ -445,7 +445,7 @@ export function SftpSpaceRow() {
         {share !== null && (
           <span
             ref={bar}
-            className="admin-usage-bar sftp-bar sftp-space-bar"
+            className="admin-usage-bar block rounded-[theme(--spacing-fixed-999)] [background:var(--hover)] overflow-hidden sftp-bar sftp-space-bar max-w-full"
             role="meter"
             aria-label={t("Belegt auf dem SFTP-Ziel", "Used on the SFTP target")}
             aria-valuemin={0}

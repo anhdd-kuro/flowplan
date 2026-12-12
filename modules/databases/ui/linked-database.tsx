@@ -178,7 +178,7 @@ function LinkedDatabaseView({
           <Dropdown.Trigger asChild>
             <button
               type="button"
-              className="icon-button linked-database-handle"
+              className="icon-button linked-database-handle z-3"
               aria-label={t("Optionen der verknüpften Datenbank", "Linked database options")}
               title={t("Optionen der verknüpften Datenbank", "Linked database options")}
             >
@@ -233,7 +233,7 @@ function LinkedDatabaseView({
         </Dropdown.Root>
       )}
       {!compact && (
-      <header className="linked-database-header">
+      <header className="linked-database-header flex items-center gap-fixed-12 flex-wrap mb-fixed-12 [font-size:var(--text-sidebar)] text-muted-foreground">
         <span>{t("Verknüpfte Datenbank", "Linked database")}</span>
         {data && (
           <a href={`/#page=${data.page.id}`} title={t("Datenquelle öffnen", "Open data source")}>
@@ -259,7 +259,7 @@ function LinkedDatabaseView({
       </header>
       )}
       {error && (
-        <div className="linked-database-error" role="status">
+        <div className="linked-database-error flex flex-wrap items-center gap-fixed-12 p-[theme(--spacing-fixed-12)_0]" role="status">
           {error}
           <button className="button compact" onClick={() => void load()}>
             {t("Erneut laden", "Reload")}
@@ -279,7 +279,7 @@ function LinkedDatabaseView({
           </p>
         )}
       {data && access && (
-        <div className="linked-database-body">
+        <div className="linked-database-body min-w-[0]">
           <DatabaseView
             data={data}
             page={data.page}

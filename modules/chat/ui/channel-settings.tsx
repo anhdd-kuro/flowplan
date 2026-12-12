@@ -10,7 +10,7 @@
 // is shown, not offered (the server decides the same, modules/chat/chat-rules.ts).
 // Single choices save at once with a "Gespeichert" next to the section's
 // heading; the name, topic and description save together.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Archive, Bell, ClockCounterClockwise, FileText, GearSix, Hash, LinkSimple, Lock, ShieldCheck, SignOut, Trash, UsersThree, X } from "@phosphor-icons/react";
@@ -25,7 +25,6 @@ import { encryptChat } from "@/modules/auth/ui/e2ee-store";
 import { PeoplePicker } from "./people-picker";
 import type { ChatContext } from "@/modules/chat/ui/chat-context";
 import { CHAT_LIMITS, conversationTitle } from "@/modules/chat/chat-client";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SLOW_MODE_CHOICES, snoozeEnd, type CallRule, type MentionRule, type PostRule } from "@/modules/chat/chat-rules";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import type { NotifyLevel } from "@/modules/chat/chat-access";
@@ -403,7 +402,7 @@ function LinkedPage({ ctx, channel, update }: { ctx: ChatContext; channel: Chann
                     <li key={p.id} role="option" aria-selected={false}>
                       <button
                         type="button"
-                        className="flex w-full items-center gap-2 rounded-[0.375rem] [border:0] [background:none] p-2 text-left text-foreground hover:[background:var(--hover)]"
+                        className="flex w-full items-center gap-2 rounded-control [border:0] [background:none] p-2 text-left text-foreground hover:[background:var(--hover)]"
                         onClick={() =>
                           void update({ linkedPageId: p.id }).then(() => {
                             setQuery("");
@@ -730,7 +729,7 @@ function NotifySection({ ctx, channel, status, save, showTyping }: { ctx: ChatCo
   const id = useId();
   const notify = (fields: Record<string, unknown>) => save({ action: "chat.notify", channelId: channel.id, ...fields });
   const until = channel.mutedUntil ? new Date(channel.mutedUntil) : null;
-  const untilText = until ? until.toLocaleString(LOCALE_TAG, clockOptions({ weekday: "short", hour: "2-digit", minute: "2-digit" })) : "";
+  const untilText = until ? displayDateTime(until) : "";
   return (
     <Section title={t("Benachrichtigungen", "Notifications")} hint={t("Nur für dich – die anderen merken davon nichts.", "Just for you – nobody else notices.")} status={status}>
       <SettingsGroup title={t("Benachrichtige mich bei", "Notify me about")}>

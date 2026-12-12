@@ -125,7 +125,7 @@ export function SlackImportRow() {
         "A Slack workspace's ZIP export becomes chat: channels become channels in the chosen space, private channels private channels, direct and group messages direct messages when everyone in them is matched. People are matched to members by e-mail address; whoever has no account shows as “Name (Slack)”. Threads, reactions, times and formatting are kept, files come as links. A second import brings in only what is new. Workspace owners only, at most 500 MB (adjustable by the operator).",
       )}
     >
-      <div className="ws-stack slack-import">
+      <div className="ws-stack [display:grid] gap-fixed-6 slack-import">
         {(step.kind === "idle" || step.kind === "error" || step.kind === "done") && (
           <label className={`button file-label ws-file${busy ? " disabled" : ""}`}>
             <UploadSimple aria-hidden />
@@ -144,7 +144,7 @@ export function SlackImportRow() {
           </label>
         )}
         {(step.kind === "upload" || step.kind === "running") && (
-          <div className="import-sources-progress" role="status">
+          <div className="import-sources-progress flex items-center gap-fixed-10 text-muted-foreground" role="status">
             <progress max={1} value={step.share ?? undefined} />
             <span>
               {step.kind === "upload"
@@ -157,7 +157,7 @@ export function SlackImportRow() {
         )}
         {step.kind === "preview" && (
           <>
-            <label className="slack-import-field">
+            <label className="slack-import-field [display:grid] gap-fixed-4">
               <span>{t("Zielbereich", "Target space")}</span>
               <Select className={CONTROL.md} value={target} onChange={(e) => setSpaceId(e.target.value)}>
                 {boot.spaces.map((space) => (
@@ -167,10 +167,10 @@ export function SlackImportRow() {
                 ))}
               </Select>
             </label>
-            <fieldset className="slack-import-list">
+            <fieldset className="slack-import-list [display:grid] gap-fixed-4 max-h-fixed-320 overflow-auto m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)]">
               <legend>{t(`Unterhaltungen (${step.preview.conversations.length})`, `Conversations (${step.preview.conversations.length})`)}</legend>
               {step.preview.conversations.map((c) => (
-                <label key={c.id} className="chat-check">
+                <label key={c.id} className="chat-check items-start">
                   <input
                     type="checkbox"
                     checked={chosen.has(c.id)}
@@ -191,14 +191,14 @@ export function SlackImportRow() {
                 </label>
               ))}
             </fieldset>
-            <details className="slack-import-list">
+            <details className="slack-import-list [display:grid] gap-fixed-4 max-h-fixed-320 overflow-auto m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)]">
               <summary>
                 {t(
                   `Personen zuordnen (${step.preview.users.filter((u) => people[u.id]).length} von ${step.preview.users.length} zugeordnet)`,
                   `Match people (${step.preview.users.filter((u) => people[u.id]).length} of ${step.preview.users.length} matched)`,
                 )}
               </summary>
-              <table className="slack-import-people">
+              <table className="slack-import-people w-full border-collapse">
                 <tbody>
                   {step.preview.users.map((u) => (
                     <tr key={u.id}>
@@ -221,7 +221,7 @@ export function SlackImportRow() {
                 </tbody>
               </table>
             </details>
-            <div className="ws-buttons">
+            <div className="ws-buttons flex flex-wrap gap-fixed-8">
               <button type="button" className="button primary" disabled={!chosen.size || !target} onClick={() => void start(step.upload, step.preview)}>
                 {t("Importieren", "Import")}
               </button>

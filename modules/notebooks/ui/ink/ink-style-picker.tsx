@@ -49,7 +49,7 @@ export function InkPopover({
     };
   }, [open]);
   return (
-    <div className="ink-menu-anchor" ref={anchor}>
+    <div className="ink-menu-anchor relative" ref={anchor}>
       <button
         ref={trigger}
         type="button"
@@ -82,7 +82,7 @@ export function InkCustomColor({ editor }: { editor: InkEditor }) {
       label={t("Eigene Farbe", "Custom colour")}
       className="ink-swatch ink-swatch-custom"
       pressed={custom}
-      button={custom ? <span className="ink-swatch-custom-dot" style={{ background: color }} /> : <Plus size={14} weight="bold" />}
+      button={custom ? <span className="ink-swatch-custom-dot w-fixed-16 h-fixed-16 rounded-[theme(--spacing-fixed-5)] [box-shadow:0_0_0_theme(--spacing-fixed-2)_var(--ink-bar-bg),_inset_0_0_0_theme(--spacing-fixed-1)_#0003]" style={{ background: color }} /> : <Plus size={14} weight="bold" />}
     >
       <ColorPicker value={color} onChange={(c) => editor.setStyle({ color: c })} onCommit={editor.rememberCustomColor} recent={editor.recentColors} />
     </InkPopover>

@@ -24,7 +24,7 @@ export const isDark = (choice: ThemeChoice) => choice === "dark" || (choice === 
 // theme-color without media ahead of it wins (the first one that matches
 // applies). Its colour is the body's background (--bg, also a workspace's
 // look), before the body is there the default backgrounds of globals.css.
-export const THEME_COLORS = { light: "#fcfbf8", dark: "#16151b" } as const;
+export const THEME_COLORS = { light: "#ffffff", dark: "#202020" } as const;
 const THEME_COLOR_META = "data-theme-color";
 // After a change of data-theme or of the workspace's look; the same steps
 // as t() in THEME_SCRIPT.

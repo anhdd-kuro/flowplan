@@ -135,7 +135,7 @@ export function TypedTitle({
   const shown = editing || error ? draft : titleDisplayText(field, value, { members });
   const input = useTitleTextarea(focus, shown);
   return (
-    <span className="row-title-typed">
+    <span className="row-title-typed min-w-[0] flex">
       <textarea
         ref={input}
         className="row-title-input"
@@ -164,7 +164,7 @@ export function TypedTitle({
         }}
       />
       {error && (
-        <span id={errorId} className="row-title-error" role="alert">
+        <span id={errorId} className="row-title-error block mt-fixed-4 [font-size:var(--text-md)] [font-weight:400] [letter-spacing:normal] text-[var(--required-missing)] whitespace-normal" role="alert">
           {error}
         </span>
       )}

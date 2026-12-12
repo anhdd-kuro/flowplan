@@ -363,12 +363,12 @@ export default function HomeEditor({
   const editing = widgets.find((w) => w.id === settings) || null;
   return (
     <>
-      <div className="home-edit-bar" role="toolbar" aria-label={t("Startseite anpassen", "Customize home page")}>
-        <div className="home-edit-title">
+      <div className="home-edit-bar [position:sticky] z-5 flex items-center justify-between gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)] flex-wrap p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)_theme(--spacing-fixed-10)_theme(--spacing-fixed-16)] [background:color-mix(in_srgb,_var(--blue-light)_55%,_var(--bg))] [box-shadow:0_theme(--spacing-fixed-6)_theme(--spacing-fixed-24)_#1d1a1412]" role="toolbar" aria-label={t("Startseite anpassen", "Customize home page")}>
+        <div className="home-edit-title flex flex-col min-w-[0]">
           <strong>{t("Startseite anpassen", "Customize home page")}</strong>
           <small>{t("Ziehen zum Sortieren · Pfeiltasten am Griff verschieben", "Drag to reorder · arrow keys on the handle move")}</small>
         </div>
-        <div className="home-edit-actions">
+        <div className="home-edit-actions flex gap-fixed-6 flex-wrap">
           <button type="button" className="button compact" onClick={() => setGallery(true)} disabled={busy} aria-label={t("Widget hinzufügen", "Add widget")}>
             <Plus size={15} aria-hidden />
             <span className="home-edit-label">{t("Widget", "Widget")}</span>
@@ -422,16 +422,16 @@ export default function HomeEditor({
         {t("Mit den Pfeiltasten verschieben, Pos1 und Ende an den Anfang oder das Ende.", "Move with the arrow keys, Home and End to the start or the end.")}
       </p>
       {(cover || look.icon) && (
-        <div className={`home-header${cover ? " with-cover" : ""}`}>
+        <div className={`home-header relative mb-fixed-26${cover ? " with-cover" : ""}`}>
           {cover && <div className="home-cover" style={cover} aria-hidden />}
           {look.icon && (
-            <span className="home-icon" aria-hidden>
+            <span className="home-icon inline-flex items-center justify-center [line-height:1]" aria-hidden>
               {look.icon}
             </span>
           )}
         </div>
       )}
-      <div className="home-grid-wrap">
+      <div className="home-grid-wrap [container-type:inline-size]">
         <div className={`home-grid${dragging ? " dragging" : ""}`} ref={gridRef}>
           {widgets.map((w, i) => {
             const name = widgetName(w, t);
@@ -441,7 +441,7 @@ export default function HomeEditor({
                 key={w.id}
                 widget={w}
                 tools={
-                  <div className={`home-widget-tools${dragging === w.id ? " active" : ""}`} role="group" aria-label={t(`Widget ${name}`, `Widget ${name}`)}>
+                  <div className={`home-widget-tools items-center gap-[var(--action-gap)] z-1${dragging === w.id ? " active" : ""}`} role="group" aria-label={t(`Widget ${name}`, `Widget ${name}`)}>
                     <button
                       type="button"
                       className="icon-button home-drag"
@@ -455,7 +455,7 @@ export default function HomeEditor({
                     >
                       <DotsSixVertical size={18} weight="bold" />
                     </button>
-                    <span className="home-widget-label">
+                    <span className="home-widget-label flex-[1] min-w-[0] flex items-center gap-fixed-6 [font-weight:600] overflow-hidden whitespace-nowrap text-ellipsis">
                       <Icon size={14} aria-hidden />
                       {name}
                     </span>
@@ -503,7 +503,7 @@ export default function HomeEditor({
           </button>
         </div>
       </div>
-      {!widgets.length && <p className="home-empty home-edit-empty">{t("Die Startseite ist leer – füge ein Widget hinzu.", "The home page is empty – add a widget.")}</p>}
+      {!widgets.length && <p className="home-empty text-muted-foreground [font-size:var(--text-md)] flex items-start gap-fixed-7 home-edit-empty">{t("Die Startseite ist leer – füge ein Widget hinzu.", "The home page is empty – add a widget.")}</p>}
       {gallery && <Gallery widgets={widgets} isAdmin={isAdmin} navigation={navigation} onAdd={add} onClose={() => setGallery(false)} />}
       {editing && (
         <WidgetSettings
@@ -561,15 +561,15 @@ function Gallery({ widgets, isAdmin, navigation, onAdd, onClose }: { widgets: Ho
       {groups.map((group) => (
         <section key={group}>
           <h3>{t(groupNames[group].de, groupNames[group].en)}</h3>
-          <div className="home-gallery-grid">
+          <div className="home-gallery-grid [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-220),_1fr))] gap-fixed-8">
             {homeWidgetKinds
               .filter((kind) => widgetMeta[kind].group === group && (!widgetMeta[kind].adminOnly || isAdmin) && moduleShownIn(hiddenModules, HOME_WIDGET_MODULE[kind]) && placeShownIn(navigation, HOME_WIDGET_PLACE[kind]))
               .map((kind) => {
                 const meta = widgetMeta[kind];
                 const taken = !!meta.single && widgets.some((w) => w.kind === kind);
                 return (
-                  <button key={kind} type="button" className="home-gallery-tile" disabled={full || taken} onClick={() => onAdd(kind)}>
-                    <span className="home-gallery-icon">
+                  <button key={kind} type="button" className="home-gallery-tile justify-start items-start text-left gap-fixed-11 p-[theme(--spacing-fixed-11)_theme(--spacing-fixed-12)]" disabled={full || taken} onClick={() => onAdd(kind)}>
+                    <span className="home-gallery-icon shrink-0 w-fixed-34 h-fixed-34 rounded-[theme(--spacing-fixed-9)] items-center justify-center">
                       <meta.icon size={20} aria-hidden />
                     </span>
                     <span>
@@ -609,7 +609,7 @@ type DatabaseDetail = { database: { id: string; views?: { id: string; name: stri
 
 function Choice<V extends string>({ legend, value, options, onChange }: { legend: string; value: V; options: [V, string][]; onChange: (v: V) => void }) {
   return (
-    <fieldset className="home-choice">
+    <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
       <legend>{legend}</legend>
       <div>
         {options.map(([v, label]) => (
@@ -702,7 +702,7 @@ function WidgetSettings({ widget, workspaceId, pages, spaces, onClose, onSave }:
           {c.showMessage && (
             <label>
               {t("Eigener Satz", "Own line")}
-              <input value={c.message || ""} maxLength={140} placeholder={t("Gute Ideen beginnen hier. Mach dort weiter, wo du aufgehört hast.", "Good ideas start here. Pick up where you left off.")} onChange={(e) => set({ message: e.target.value })} />
+              <input value={c.message || ""} maxLength={140} onChange={(e) => set({ message: e.target.value })} />
             </label>
           )}
         </>
@@ -726,7 +726,7 @@ function WidgetSettings({ widget, workspaceId, pages, spaces, onClose, onSave }:
         ["whiteboard", t("Neues Whiteboard", "New whiteboard")],
       ] as const;
       fields = (
-        <fieldset className="home-choice">
+        <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
           <legend>{t("Schnellstarts", "Quick starts")}</legend>
           {all.filter(([key]) => moduleShownIn(hiddenModules, QUICK_ACTION_MODULE[key]) || (c.actions as string[]).includes(key)).map(([key, label]) => (
             <Toggle
@@ -816,7 +816,7 @@ function WidgetSettings({ widget, workspaceId, pages, spaces, onClose, onSave }:
           <ViewPicker workspaceId={workspaceId} pageId={c.pageId} viewId={c.viewId} onChange={(id) => set({ viewId: id })}>
             {(detail) =>
               detail?.properties && (
-                <fieldset className="home-choice">
+                <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
                   <legend>{t("Eigenschaften (höchstens 3)", "Properties (at most 3)")}</legend>
                   {detail.properties.slice(1).map((p) => (
                     <Toggle
@@ -937,7 +937,7 @@ function WidgetSettings({ widget, workspaceId, pages, spaces, onClose, onSave }:
           </Select>
         </label>
         {error && (
-          <p role="alert" className="math-validation">
+          <p role="alert" className="math-validation text-danger wrap-anywhere [font-size:var(--text-md)]">
             {error}
           </p>
         )}
@@ -971,7 +971,7 @@ function CalendarFields({ workspaceId, config, set }: { workspaceId: string; con
   return (
     <>
       <Choice legend={t("Zeitraum", "Period")} value={config.range} options={[["today", t("Heute", "Today")], ["3days", t("Nächste 3 Tage", "Next 3 days")], ["week", t("Nächste 7 Tage", "Next 7 days")]]} onChange={(v) => set({ range: v })} />
-      <fieldset className="home-choice">
+      <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
         <legend>{t("Kalender", "Calendars")}</legend>
         {!value && <p className="muted">{t("Wird geladen …", "Loading …")}</p>}
         {value && !value.calendars.length && <p className="muted">{t("Noch keine Datenbank mit Kalender- oder Zeitleistenansicht.", "No database with a calendar or timeline view yet.")}</p>}
@@ -1040,7 +1040,7 @@ function StudyFields({ workspaceId, value, onChange }: { workspaceId: string; va
   const { value: options } = useOptions<{ decks: { id: string; name: string }[] }>(workspaceId, "study");
   const decks = options?.decks || [];
   return (
-    <fieldset className="home-choice">
+    <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
       <legend>{t("Stapel", "Decks")}</legend>
       <label className="checkbox-label">
         <input type="checkbox" checked={!value.length} onChange={(e) => e.target.checked && onChange([])} />
@@ -1070,10 +1070,10 @@ function LinkFields({ links, onChange }: { links: { title: string; url: string }
     onChange(next);
   };
   return (
-    <fieldset className="home-choice home-links-edit">
+    <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0] home-links-edit">
       <legend>{t("Links", "Links")}</legend>
       {links.map((link, i) => (
-        <div key={i} className="home-link-row">
+        <div key={i} className="home-link-row items-center mb-fixed-6">
           <input value={link.title} maxLength={80} placeholder={t("Name", "Name")} aria-label={t(`Name von Link ${i + 1}`, `Name of link ${i + 1}`)} onChange={(e) => set(i, { title: e.target.value })} />
           <input
             value={link.url}
@@ -1137,14 +1137,14 @@ function AppearanceDialog({ value, pages, onChange, onClose }: { value: HomeAppe
         }
       />
       {header.type === "color" && (
-        <div className="home-swatches" role="radiogroup" aria-label={t("Farbe", "Colour")}>
+        <div className="home-swatches gap-fixed-8" role="radiogroup" aria-label={t("Farbe", "Colour")}>
           {COLORS.map((color) => (
             <button key={color} type="button" role="radio" aria-checked={header.value === color} aria-label={color} style={{ background: color }} onClick={() => setHeader({ value: color })} />
           ))}
         </div>
       )}
       {header.type === "gradient" && (
-        <div className="home-swatches wide" role="radiogroup" aria-label={t("Verlauf", "Gradient")}>
+        <div className="home-swatches gap-fixed-8 wide" role="radiogroup" aria-label={t("Verlauf", "Gradient")}>
           {headerGradients.map((g) => (
             <button key={g} type="button" role="radio" aria-checked={header.value === g} aria-label={gradientName[g]} title={gradientName[g]} style={{ background: GRADIENTS[g] }} onClick={() => setHeader({ value: g })} />
           ))}
@@ -1153,7 +1153,7 @@ function AppearanceDialog({ value, pages, onChange, onClose }: { value: HomeAppe
       {header.type === "image" &&
         (images.length ? (
           <>
-            <div className="home-swatches images" role="radiogroup" aria-label={t("Bild", "Image")}>
+            <div className="home-swatches gap-fixed-8 images" role="radiogroup" aria-label={t("Bild", "Image")}>
               {images.map((p) => (
                 <button key={p.cover} type="button" role="radio" aria-checked={header.value === p.cover} aria-label={t(`Cover von ${p.title}`, `Cover of ${p.title}`)} style={{ backgroundImage: `url("${p.cover}")` }} onClick={() => setHeader({ value: p.cover })} />
               ))}
@@ -1166,9 +1166,9 @@ function AppearanceDialog({ value, pages, onChange, onClose }: { value: HomeAppe
         ) : (
           <p className="muted">{t("Noch keine Seite mit Coverbild – gib einer Seite ein Cover, dann steht es hier zur Auswahl.", "No page with a cover image yet – give a page a cover and it shows up here.")}</p>
         ))}
-      <fieldset className="home-choice">
+      <fieldset className="home-choice [border:0] p-[0] m-[0_0_theme(--spacing-fixed-18)] min-w-[0]">
         <legend>{t("Symbol", "Icon")}</legend>
-        <div className="home-icons">
+        <div className="home-icons items-center mb-fixed-8">
           {ICONS.map((icon) => (
             <button key={icon} type="button" className={`icon-button${value.icon === icon ? " active" : ""}`} aria-pressed={value.icon === icon} onClick={() => set({ icon: value.icon === icon ? "" : icon })}>
               <span aria-hidden>{icon}</span>

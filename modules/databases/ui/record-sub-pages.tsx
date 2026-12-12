@@ -70,7 +70,7 @@ export function RecordSubPages({
   const bare = place === "top" && !children.length;
   return (
     <section
-      className={`record-subpages${place === "top" ? " at-top" : ""}${bare ? " empty" : ""}${dropping ? " dropping" : ""}`}
+      className={`record-subpages rounded-[theme(--spacing-fixed-8)]${place === "top" ? " at-top" : ""}${bare ? " empty" : ""}${dropping ? " dropping" : ""}`}
       aria-label={t("Unterseiten", "Sub-pages")}
       onDragOver={(e) => {
         if (!editable || !e.dataTransfer.types.includes("application/x-flowplan-page")) return;

@@ -170,7 +170,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
             {t("Termine", "events")} · {t("zuletzt", "last")} {syncedAt(m.lastSyncAt)}
           </p>
           <MappingStatus mapping={m} />
-          <div className="calendar-subscribe-actions">
+          <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
             {m.viewMissing && viewId && (
               <button className="button" disabled={busy} onClick={() => void connectExisting(m)}>
                 {t(`Weiter mit der Ansicht ${quoted(viewName(viewId))}`, `Continue with the view ${quoted(viewName(viewId))}`)}
@@ -238,7 +238,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
                 {t(`Dieser Kalender wird schon mit ${where(taken)} synchronisiert.`, `This calendar is already synced with ${where(taken)}.`)}
               </p>
               <MappingStatus mapping={taken} />
-              <div className="calendar-subscribe-actions">
+              <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
                 <button className="button primary" disabled={busy || !viewId} onClick={() => void connect(true)}>
                   {t(`Hierher verschieben: ${quoted(viewName(viewId))}`, `Move here: ${quoted(viewName(viewId))}`)}
                 </button>
@@ -250,7 +250,7 @@ function CalendarSyncDialog({ pageId, fields, views }: { pageId: string; fields:
               </div>
             </div>
           ) : (
-            <div className="calendar-subscribe-actions">
+            <div className="calendar-subscribe-actions flex flex-wrap gap-fixed-8">
               <button className="button primary" disabled={busy || !viewId || !calendarId} onClick={() => void connect(false)}>
                 {mapping ? t("Speichern und synchronisieren", "Save and sync") : t("Verbinden", "Connect")}
               </button>

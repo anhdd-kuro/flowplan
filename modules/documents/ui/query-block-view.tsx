@@ -8,6 +8,8 @@
 // The settings are declarative (modules/document-model/query-block.ts): a collection or the
 // collections' filter builder, list/table/cards, sort, group and limit;
 // or the tasks filter.
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDate } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowsClockwise, CheckSquare, FunnelSimple, GearSix } from "@phosphor-icons/react";
@@ -149,13 +151,13 @@ export default function QueryBlockView({
   const heading = config.title || (config.mode === "tasks" ? t("Aufgaben-Abfrage", "Task query") : result?.mode === "items" && result.collection ? result.collection.name : t("Abfrage", "Query"));
   const total = result ? result.total : null;
   return (
-    <div className="query-block-inner" data-mode={config.mode} data-display={config.mode === "items" ? config.display : undefined}>
-      <div className="query-block-head">
-        <span className="query-block-icon" aria-hidden>
+    <div className="query-block-inner min-w-[0]" data-mode={config.mode} data-display={config.mode === "items" ? config.display : undefined}>
+      <div className="query-block-head flex items-center gap-fixed-8 min-h-fixed-28">
+        <span className="query-block-icon inline-flex text-muted-foreground" aria-hidden>
           {config.mode === "tasks" ? <CheckSquare size={16} /> : <FunnelSimple size={16} />}
         </span>
-        <span className="query-block-title">{heading}</span>
-        {total !== null && <span className="query-block-count">{total === 1 ? t("1 Treffer", "1 match") : t(`${total} Treffer`, `${total} matches`)}</span>}
+        <span className="query-block-title [font-weight:600] text-foreground wrap-anywhere">{heading}</span>
+        {total !== null && <span className="query-block-count text-muted-foreground [font-size:var(--text-md)] whitespace-nowrap">{total === 1 ? t("1 Treffer", "1 match") : t(`${total} Treffer`, `${total} matches`)}</span>}
         <button type="button" className="icon-button query-block-refresh" aria-label={t("Neu laden", "Reload")} title={t("Neu laden", "Reload")} disabled={loading} onClick={() => void load()}>
           <ArrowsClockwise size={15} />
         </button>
@@ -174,13 +176,13 @@ export default function QueryBlockView({
       </div>
       {open && editable && <QuerySettings pageId={pageId} config={config} onChange={save} onDone={() => setOpen(false)} t={t} />}
       {error && (
-        <p className="query-block-error" role="alert">
+        <p className="query-block-error m-[theme(--spacing-fixed-6)_0] text-danger [font-size:var(--text-md)]" role="alert">
           {error}
         </p>
       )}
-      <div className="query-block-results" aria-busy={loading || undefined}>
+      <div className="query-block-results mt-fixed-6 min-w-[0]" aria-busy={loading || undefined}>
         {result && <Results config={config} result={result} ticked={ticked} onTick={tick} t={t} />}
-        {!result && !error && <p className="query-block-note">{t("Wird geladen …", "Loading …")}</p>}
+        {!result && !error && <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Wird geladen …", "Loading …")}</p>}
       </div>
       {result?.more && limit < QUERY_BLOCK_MAX && (
         <button type="button" className="text-button query-block-more" onClick={() => setPages((p) => p + 1)}>
@@ -209,7 +211,7 @@ const columnLabel = (key: string, t: T) =>
 const day = (value: string | null) => {
   if (!value) return "";
   const date = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value.replace(" ", "T") : value.length > 10 ? `${value.replace(" ", "T")}Z` : `${value}T12:00:00Z`);
-  return Number.isFinite(date.getTime()) ? date.toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short", year: "numeric" }) : value;
+  return Number.isFinite(date.getTime()) ? displayDate(date) : value;
 };
 function cellText(item: QueryItem, key: string, t: T) {
   if (isPropKey(key)) return item.values[propName(key)] ?? "";
@@ -257,22 +259,22 @@ function Results({
   t: T;
 }) {
   if (result.mode === "items" && !result.configured)
-    return <p className="query-block-note">{t("Wähle eine Sammlung oder lege Filter fest (⚙).", "Choose a collection or set filters (⚙).")}</p>;
+    return <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Wähle eine Sammlung oder lege Filter fest (⚙).", "Choose a collection or set filters (⚙).")}</p>;
   if (result.mode === "items" && result.missing)
-    return <p className="query-block-note">{t("Die Sammlung gibt es nicht mehr oder sie ist nicht mit dir geteilt.", "The collection no longer exists or is not shared with you.")}</p>;
+    return <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Die Sammlung gibt es nicht mehr oder sie ist nicht mit dir geteilt.", "The collection no longer exists or is not shared with you.")}</p>;
   const entries = result.mode === "items" ? result.items : result.tasks;
   const notes = (
     <>
       {result.mode === "items" && result.encryptedLeftOut && (
-        <p className="query-block-note">{t("Ende-zu-Ende-verschlüsselte Bereiche werden nicht durchsucht.", "End-to-end encrypted spaces are not searched.")}</p>
+        <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Ende-zu-Ende-verschlüsselte Bereiche werden nicht durchsucht.", "End-to-end encrypted spaces are not searched.")}</p>
       )}
-      {result.capped && <p className="query-block-note">{t("Sehr viele Treffer – nicht alle sind sortiert. Grenze die Abfrage weiter ein.", "Very many matches – not all of them are sorted. Narrow the query down.")}</p>}
+      {result.capped && <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Sehr viele Treffer – nicht alle sind sortiert. Grenze die Abfrage weiter ein.", "Very many matches – not all of them are sorted. Narrow the query down.")}</p>}
     </>
   );
   if (!entries.length)
     return (
       <>
-        <p className="query-block-note">{t("Keine Treffer.", "No matches.")}</p>
+        <p className="query-block-note m-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-md)]">{t("Keine Treffer.", "No matches.")}</p>
         {notes}
       </>
     );
@@ -290,8 +292,8 @@ function Results({
           );
         return group ? (
           <section key={group.key || "\u0000"} className="query-group">
-            <h4 className="query-group-title">
-              {groupLabel(config, group.key, t)} <span className="query-group-count">{group.count}</span>
+            <h4 className="query-group-title m-[theme(--spacing-fixed-6)_0_theme(--spacing-fixed-2)] text-secondary-text [font-size:var(--text-md)] [font-weight:600] [letter-spacing:0.01em]">
+              {groupLabel(config, group.key, t)} <span className="query-group-count ml-fixed-4 text-muted-foreground [font-weight:400]">{group.count}</span>
             </h4>
             {body}
           </section>
@@ -308,11 +310,11 @@ const href = (item: { pageId: string; rowId?: string | null }) => pageLocationHa
 
 function ItemLink({ item, t }: { item: QueryItem; t: T }) {
   return (
-    <a className="query-item-link" href={href(item)}>
-      <span className="query-item-icon" aria-hidden>
+    <a className="query-item-link inline-flex items-center gap-fixed-6 min-w-[0] [text-decoration:none]" href={href(item)}>
+      <span className="query-item-icon inline-flex flex-[none] text-muted-foreground" aria-hidden>
         <PageIcon name={shownPageIcon(item.icon, item.type === "record" ? "document" : item.type)} size={14} />
       </span>
-      <span className="query-item-title">{item.title || t("Ohne Titel", "Untitled")}</span>
+      <span className="query-item-title wrap-anywhere">{item.title || t("Ohne Titel", "Untitled")}</span>
     </a>
   );
 }
@@ -320,8 +322,8 @@ function ItemLink({ item, t }: { item: QueryItem; t: T }) {
 function ItemList({ config, items, t }: { config: QueryBlockConfig; items: QueryItem[]; t: T }) {
   if (config.display === "table")
     return (
-      <div className="query-table-wrap">
-        <table className="query-table">
+      <div className="query-table-wrap overflow-x-auto max-w-full">
+        <table className="query-table w-full border-collapse [font-size:var(--text-md)]">
           <thead>
             <tr>
               <th scope="col">{t("Titel", "Title")}</th>
@@ -349,15 +351,15 @@ function ItemList({ config, items, t }: { config: QueryBlockConfig; items: Query
     );
   if (config.display === "cards")
     return (
-      <ul className="query-cards">
+      <ul className="query-cards [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-190),_1fr))] gap-fixed-8">
         {items.map((item) => (
-          <li key={item.key} className="query-card">
+          <li key={item.key} className="query-card [display:grid] [align-content:start] gap-fixed-3 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--surface)] min-w-[0]">
             <ItemLink item={item} t={t} />
             {config.columns.map((c) => {
               const value = cellText(item, c, t);
               return value ? (
-                <span key={c} className="query-card-field">
-                  <span className="query-card-label">{columnLabel(c, t)}</span> {value}
+                <span key={c} className="query-card-field text-secondary-text [font-size:var(--text-md)] wrap-anywhere">
+                  <span className="query-card-label text-muted-foreground">{columnLabel(c, t)}</span> {value}
                 </span>
               ) : null;
             })}
@@ -372,7 +374,7 @@ function ItemList({ config, items, t }: { config: QueryBlockConfig; items: Query
         return (
           <li key={item.key}>
             <ItemLink item={item} t={t} />
-            {details.length > 0 && <span className="query-item-meta">{details.join(" · ")}</span>}
+            {details.length > 0 && <span className="query-item-meta text-muted-foreground [font-size:var(--text-md)] wrap-anywhere">{details.join(" · ")}</span>}
           </li>
         );
       })}
@@ -388,7 +390,7 @@ function TaskList({ tasks, ticked, onTick, t }: { tasks: QueryTask[]; ticked: Re
         const checked = ticked[task.key] ?? task.checked;
         const overdue = !checked && !!task.due && task.due < today;
         return (
-          <li key={task.key} className={`query-task${checked ? " done" : ""}`}>
+          <li key={task.key} className={`query-task flex items-start gap-fixed-8 p-[theme(--spacing-fixed-4)_0] min-w-[0]${checked ? " done" : ""}`}>
             <input
               type="checkbox"
               checked={checked}
@@ -397,9 +399,9 @@ function TaskList({ tasks, ticked, onTick, t }: { tasks: QueryTask[]; ticked: Re
               title={task.editable ? undefined : t("Du kannst diese Aufgabe nicht ändern.", "You cannot change this task.")}
               onChange={(e) => onTick(task, e.target.checked)}
             />
-            <span className="query-task-body">
-              <span className="query-task-text">{task.text || t("Ohne Titel", "Untitled")}</span>
-              <span className="query-task-meta">
+            <span className="query-task-body [display:grid] gap-fixed-1 min-w-[0]">
+              <span className="query-task-text wrap-anywhere">{task.text || t("Ohne Titel", "Untitled")}</span>
+              <span className="query-task-meta flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] text-muted-foreground [font-size:var(--text-md)]">
                 <a href={href(task)} className="query-task-where">
                   {task.where || t("Ohne Titel", "Untitled")}
                 </a>
@@ -435,10 +437,10 @@ function QuerySettings({ pageId, config, onChange, onDone, t }: { pageId: string
     onChange({ ...fresh, title: config.title, limit: config.limit, query: config.query, collection: config.collection, source: config.source, tasks: config.tasks });
   };
   return (
-    <div className="query-settings" role="group" aria-label={t("Einstellungen der Abfrage", "Query settings")}>
-      <div className="query-settings-row">
-        <span className="query-settings-label">{t("Zeigt", "Shows")}</span>
-        <div className="query-segments">
+    <div className="query-settings gap-fixed-10 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--surface)] [font-size:var(--text-md)] text-secondary-text" role="group" aria-label={t("Einstellungen der Abfrage", "Query settings")}>
+      <div className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Zeigt", "Shows")}</span>
+        <div className="query-segments inline-flex flex-wrap overflow-hidden">
           <button type="button" aria-pressed={config.mode === "items"} onClick={() => switchMode("items")}>
             {t("Seiten und Einträge", "Pages and records")}
           </button>
@@ -447,14 +449,14 @@ function QuerySettings({ pageId, config, onChange, onDone, t }: { pageId: string
           </button>
         </div>
       </div>
-      <label className="query-settings-row">
-        <span className="query-settings-label">{t("Überschrift", "Heading")}</span>
+      <label className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Überschrift", "Heading")}</span>
         <input className="query-input" value={config.title} maxLength={120} placeholder={config.mode === "tasks" ? t("Aufgaben-Abfrage", "Task query") : t("Abfrage", "Query")} onChange={(e) => set({ title: e.target.value })} />
       </label>
       {config.mode === "items" ? <ItemSettings config={config} options={options} set={set} t={t} /> : <TaskSettings config={config} options={options} setTasks={setTasks} t={t} />}
-      <div className="query-settings-row">
-        <label className="query-settings-field">
-          <span className="query-settings-label">{t("Sortieren nach", "Sort by")}</span>
+      <div className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+        <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Sortieren nach", "Sort by")}</span>
           <Select value={config.sort} onChange={(e) => set({ sort: e.target.value })}>
             {(config.mode === "items"
               ? [
@@ -474,15 +476,15 @@ function QuerySettings({ pageId, config, onChange, onDone, t }: { pageId: string
             ))}
           </Select>
         </label>
-        <label className="query-settings-field">
-          <span className="query-settings-label">{t("Richtung", "Direction")}</span>
+        <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Richtung", "Direction")}</span>
           <Select value={config.dir} onChange={(e) => set({ dir: e.target.value as "asc" | "desc" })}>
             <option value="asc">{t("Aufsteigend", "Ascending")}</option>
             <option value="desc">{t("Absteigend", "Descending")}</option>
           </Select>
         </label>
-        <label className="query-settings-field">
-          <span className="query-settings-label">{t("Gruppieren nach", "Group by")}</span>
+        <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Gruppieren nach", "Group by")}</span>
           <Select value={config.group} onChange={(e) => set({ group: e.target.value })}>
             {(config.mode === "items"
               ? [
@@ -508,8 +510,8 @@ function QuerySettings({ pageId, config, onChange, onDone, t }: { pageId: string
             ))}
           </Select>
         </label>
-        <label className="query-settings-field">
-          <span className="query-settings-label">{t("Anzahl", "Show")}</span>
+        <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Anzahl", "Show")}</span>
           <Select value={String(config.limit)} onChange={(e) => set({ limit: Number(e.target.value) as QueryBlockConfig["limit"] })}>
             {QUERY_LIMITS.map((n) => (
               <option key={n} value={n}>
@@ -519,7 +521,7 @@ function QuerySettings({ pageId, config, onChange, onDone, t }: { pageId: string
           </Select>
         </label>
       </div>
-      <div className="query-settings-actions">
+      <div className="query-settings-actions flex justify-end">
         <button type="button" className="button compact" onClick={onDone}>
           {t("Fertig", "Done")}
         </button>
@@ -547,9 +549,9 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
   const propColumns = [...new Set([...properties, ...config.columns.filter(isPropKey).map(propName)])];
   return (
     <>
-      <div className="query-settings-row">
-        <span className="query-settings-label">{t("Quelle", "Source")}</span>
-        <div className="query-segments">
+      <div className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Quelle", "Source")}</span>
+        <div className="query-segments inline-flex flex-wrap overflow-hidden">
           <button type="button" aria-pressed={config.source === "filter"} onClick={() => set({ source: "filter" })}>
             {t("Filter", "Filters")}
           </button>
@@ -559,8 +561,8 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
         </div>
       </div>
       {config.source === "collection" ? (
-        <label className="query-settings-row">
-          <span className="query-settings-label">{t("Sammlung", "Collection")}</span>
+        <label className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Sammlung", "Collection")}</span>
           <Select value={config.collection} onChange={(e) => set({ collection: e.target.value })}>
             <option value="">{options && !options.collections.length ? t("Noch keine Sammlungen", "No collections yet") : t("Sammlung wählen …", "Choose a collection …")}</option>
             {(options?.collections ?? []).map((c) => (
@@ -571,12 +573,12 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
           </Select>
         </label>
       ) : (
-        <div className="query-filter">
+        <div className="query-filter [display:grid] gap-fixed-6 justify-items-start min-w-[0]">
           {!asText && options ? (
             <GroupEditor boot={options} group={tree} depth={0} onChange={editTree} t={t} />
           ) : (
-            <label className="query-settings-row">
-              <span className="query-settings-label">{t("Abfrage", "Query")}</span>
+            <label className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+              <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Abfrage", "Query")}</span>
               <input
                 className="query-input"
                 value={text}
@@ -602,9 +604,9 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
           </button>
         </div>
       )}
-      <div className="query-settings-row">
-        <span className="query-settings-label">{t("Darstellung", "Display")}</span>
-        <div className="query-segments">
+      <div className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Darstellung", "Display")}</span>
+        <div className="query-segments inline-flex flex-wrap overflow-hidden">
           {(
             [
               ["list", t("Liste", "List")],
@@ -618,8 +620,8 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
           ))}
         </div>
       </div>
-      <fieldset className="query-columns">
-        <legend className="query-settings-label">{config.display === "table" ? t("Spalten", "Columns") : t("Angaben", "Details")}</legend>
+      <fieldset className="query-columns flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] m-[0] p-[0] [border:0] min-w-[0]">
+        <legend className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{config.display === "table" ? t("Spalten", "Columns") : t("Angaben", "Details")}</legend>
         {QUERY_BUILTIN_COLUMNS.map((key) => (
           <label key={key} className="checkbox-label">
             <input type="checkbox" checked={config.columns.includes(key)} onChange={(e) => toggleColumn(key, e.target.checked)} />
@@ -633,7 +635,7 @@ function ItemSettings({ config, options, set, t }: { config: QueryBlockConfig; o
           </label>
         ))}
         <form
-          className="query-column-add"
+          className="query-column-add flex gap-fixed-6 flex-[1_1_100%] min-w-[0]"
           onSubmit={(e) => {
             e.preventDefault();
             if (extra.trim()) toggleColumn(`prop:${extra.trim()}`, true);
@@ -655,17 +657,17 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
   const members = (options?.members ?? []).filter((m) => m.id !== options?.user.id);
   const tags = [...new Set((options?.taxonomy?.tags ?? []).map((tag) => tag.name))];
   return (
-    <div className="query-settings-row">
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Status", "Status")}</span>
+    <div className="query-settings-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Status", "Status")}</span>
         <Select value={f.status} onChange={(e) => setTasks({ status: e.target.value as QueryTaskFilter["status"] })}>
           <option value="open">{t("Offen", "Open")}</option>
           <option value="done">{t("Erledigt", "Done")}</option>
           <option value="all">{t("Alle", "All")}</option>
         </Select>
       </label>
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Fällig", "Due")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Fällig", "Due")}</span>
         <Select value={f.due} onChange={(e) => setTasks({ due: e.target.value as QueryTaskFilter["due"] })}>
           <option value="any">{t("Egal", "Any time")}</option>
           <option value="overdue">{t("Überfällig", "Overdue")}</option>
@@ -678,18 +680,18 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
       </label>
       {f.due === "range" && (
         <>
-          <label className="query-settings-field">
-            <span className="query-settings-label">{t("Von", "From")}</span>
-            <input className="query-input" type="date" value={f.from} onChange={(e) => setTasks({ from: e.target.value })} />
+          <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+            <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Von", "From")}</span>
+            <DatePart className="query-input" type="date" value={f.from} onChange={(e) => setTasks({ from: e.target.value })} />
           </label>
-          <label className="query-settings-field">
-            <span className="query-settings-label">{t("Bis", "To")}</span>
-            <input className="query-input" type="date" value={f.to} onChange={(e) => setTasks({ to: e.target.value })} />
+          <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+            <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Bis", "To")}</span>
+            <DatePart className="query-input" type="date" value={f.to} onChange={(e) => setTasks({ to: e.target.value })} />
           </label>
         </>
       )}
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Zugewiesen an", "Assigned to")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Zugewiesen an", "Assigned to")}</span>
         <Select value={f.assignee} onChange={(e) => setTasks({ assignee: e.target.value })}>
           <option value="any">{t("Alle", "Anyone")}</option>
           <option value="me">{t("Mir", "Me")}</option>
@@ -702,8 +704,8 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
           ))}
         </Select>
       </label>
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Tag der Seite", "Tag of the page")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Tag der Seite", "Tag of the page")}</span>
         <Select value={f.tag} onChange={(e) => setTasks({ tag: e.target.value })}>
           <option value="">{t("Egal", "Any")}</option>
           {f.tag && !tags.includes(f.tag) && <option value={f.tag}>#{f.tag}</option>}
@@ -714,8 +716,8 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
           ))}
         </Select>
       </label>
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Wo", "Where")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Wo", "Where")}</span>
         <Select value={f.scope} onChange={(e) => setTasks({ scope: e.target.value as QueryTaskFilter["scope"], scopeId: "" })}>
           <option value="workspace">{t("Im ganzen Arbeitsbereich", "Whole workspace")}</option>
           <option value="this">{t("Diese Seite und Unterseiten", "This page and sub-pages")}</option>
@@ -724,8 +726,8 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
         </Select>
       </label>
       {(f.scope === "space" || f.scope === "page") && (
-        <label className="query-settings-field">
-          <span className="query-settings-label">{f.scope === "space" ? t("Bereich", "Space") : t("Seite", "Page")}</span>
+        <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+          <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{f.scope === "space" ? t("Bereich", "Space") : t("Seite", "Page")}</span>
           <Select value={f.scopeId} onChange={(e) => setTasks({ scopeId: e.target.value })}>
             <option value="">{t("Wählen …", "Choose …")}</option>
             {(f.scope === "space" ? (options?.spaces ?? []).map((s) => ({ id: s.id, title: s.name })) : (options?.pages ?? [])).map((p) => (
@@ -736,8 +738,8 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
           </Select>
         </label>
       )}
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Priorität", "Priority")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Priorität", "Priority")}</span>
         <Select value={f.priority} onChange={(e) => setTasks({ priority: e.target.value as QueryTaskFilter["priority"] })}>
           <option value="any">{t("Egal", "Any")}</option>
           <option value="high">{t("Hoch", "High")}</option>
@@ -745,8 +747,8 @@ function TaskSettings({ config, options, setTasks, t }: { config: QueryBlockConf
           <option value="low">{t("Niedrig", "Low")}</option>
         </Select>
       </label>
-      <label className="query-settings-field">
-        <span className="query-settings-label">{t("Aus", "From")}</span>
+      <label className="query-settings-field [display:grid] gap-fixed-3 min-w-[0]">
+        <span className="query-settings-label [font-size:var(--text-sm)] [font-weight:600] text-secondary-text">{t("Aus", "From")}</span>
         <Select value={f.sources} onChange={(e) => setTasks({ sources: e.target.value as QueryTaskFilter["sources"] })}>
           <option value="all">{t("Dokumenten und Datenbanken", "Documents and databases")}</option>
           <option value="documents">{t("Nur Dokumenten", "Documents only")}</option>

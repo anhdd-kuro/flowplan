@@ -16,13 +16,6 @@
   margin: 0;
   color: var(--secondary);
 }
-.content-manager-status {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hover);
-  font-size: var(--text-sm-plus);
-}
 .content-manager-status:empty {
   display: none;
 }
@@ -46,47 +39,18 @@
   color: var(--muted);
   font-size: var(--text-md);
 }
-.content-manager-list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.content-manager-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 10px 16px;
-}
 .content-manager-item + .content-manager-item {
   border-top: 1px solid var(--border);
 }
 .content-manager-item > input[type="checkbox"] {
   flex: none;
 }
-.content-manager-main {
-  display: grid;
-  flex: 1 1 auto;
-  justify-items: start;
-  gap: 2px;
-  min-width: 0;
-}
 .content-manager-title {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  justify-self: start;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
   font-weight: 500;
-  text-align: left;
   cursor: pointer;
 }
 @media (hover: hover) {
@@ -104,46 +68,17 @@
   text-decoration: underline;
 }
 .content-manager-meta {
-  overflow-wrap: anywhere;
   font-size: var(--text-sm);
-  text-align: left;
-}
-.content-manager-verified {
-  flex: none;
-  color: var(--ok);
 }
 .content-manager-more {
   justify-self: start;
 }
 /* The actions for the chosen pages (the dialog's footer): the count and
    archiving on top, setting the owner and the review date below. */
-.content-manager-bulk {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 12px;
-  padding-top: 12px;
-  font-size: var(--text-md);
-}
-.content-manager-chosen {
-  font-weight: 600;
-}
 .content-manager-bulk .button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-}
-.content-manager-sets {
-  display: flex;
-  flex-wrap: wrap;
-  grid-column: 1 / -1;
-  gap: 8px 16px;
-}
-.content-manager-set {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
 }
 .content-manager-set select,
 .content-manager-set input {

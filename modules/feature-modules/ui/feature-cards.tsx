@@ -349,7 +349,7 @@ function FeatureCard({
   const preview = open ? t(`Vorschau von „${label}“ ausblenden`, `Hide the preview of “${label}”`) : t(`Vorschau von „${label}“ zeigen`, `Show the preview of “${label}”`);
   return (
     <li
-      className={`feature-card${on ? "" : " off"}${state.lockedBy ? " locked" : ""}${state.fixed ? " fixed" : ""}${open ? " open" : ""}`}
+      className={`feature-card overflow-hidden${on ? "" : " off"}${state.lockedBy ? " locked" : ""}${state.fixed ? " fixed" : ""}${open ? " open" : ""}`}
       data-block={block.id}
       onPointerEnter={(e) => e.pointerType !== "touch" && setHovered(true)}
       onPointerLeave={(e) => e.pointerType !== "touch" && setHovered(false)}
@@ -358,20 +358,20 @@ function FeatureCard({
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setFocused(false)}
     >
       <div
-        className={`feature-card-row${canOpen ? " openable" : ""}`}
+        className={`feature-card-row [display:grid] grid-cols-[auto_minmax(0,_1fr)_auto] min-h-fixed-48${canOpen ? " openable" : ""}`}
         onClick={canOpen ? (e) => !(e.target as Element).closest("button, a, input, label") && setOpen((v) => !v) : undefined}
       >
-        <span className="feature-card-icon" aria-hidden>
+        <span className="feature-card-icon [display:grid] place-items-center w-fixed-32 h-fixed-32 rounded-[theme(--spacing-fixed-8)]" aria-hidden>
           <Icon size={20} weight="duotone" />
         </span>
-        <div className="feature-card-body">
+        <div className="feature-card-body [align-content:start] gap-fixed-1 min-w-[0]">
           <strong>{label}</strong>
           <p id={descId}>{blockText(t, block.description)}</p>
           {!!notes?.length && (
-            <ul className="feature-card-notes">
+            <ul className="feature-card-notes [display:grid] gap-fixed-3 m-[theme(--spacing-fixed-4)_0_0] p-[0] [list-style:none] [font-size:var(--text-sm-plus)] [line-height:1.4]">
               {notes.map((note, i) => (
                 <li key={i} data-ai={note.ai || undefined}>
-                  {note.ai && <span className="feature-card-ai">{t("Vorschlag der KI", "Suggested by AI")}</span>}
+                  {note.ai && <span className="feature-card-ai inline-flex items-center gap-fixed-4 mr-fixed-6 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:color-mix(in_srgb,_var(--blue)_14%,_transparent)] text-primary [font-size:var(--text-sm)] [font-weight:600] whitespace-nowrap">{t("Vorschlag der KI", "Suggested by AI")}</span>}
                   {note.text}
                 </li>
               ))}
@@ -384,9 +384,9 @@ function FeatureCard({
             </p>
           )}
         </div>
-        <div className="feature-card-controls">
+        <div className="feature-card-controls flex items-center gap-[0] min-h-fixed-40">
           {state.fixed ? (
-            <span className="feature-card-fixed">{t("Immer an", "Always on")}</span>
+            <span className="feature-card-fixed p-[0_theme(--spacing-fixed-4)] text-primary [font-size:var(--text-sm)] [font-weight:550] whitespace-nowrap">{t("Immer an", "Always on")}</span>
           ) : (
             <Switch
               checked={on}
@@ -399,7 +399,7 @@ function FeatureCard({
           {canOpen && (
             <button
               type="button"
-              className="feature-card-more"
+              className="feature-card-more [display:grid] place-items-center w-fixed-40 h-fixed-40 p-[0]"
               aria-expanded={open}
               aria-controls={open ? previewId : undefined}
               aria-label={preview}
@@ -412,7 +412,7 @@ function FeatureCard({
         </div>
       </div>
       {open && (
-        <div className="feature-card-preview" id={previewId}>
+        <div className="feature-card-preview p-[0_theme(--spacing-fixed-10)_theme(--spacing-fixed-10)]" id={previewId}>
           <FeatureMediaSlot id={block.id} active={hovered || focused || tapped} onTap={() => setTapped((v) => !v)} />
         </div>
       )}

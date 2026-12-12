@@ -77,7 +77,7 @@ export function ReportForm({ target, url, error: initialError = "" }: { target: 
         </small>
         <textarea name="explanation" required maxLength={REPORT_LIMITS.explanation} rows={6} />
       </label>
-      <div className="report-person">
+      <div className="report-person [display:grid] gap-[0_theme(--spacing-fixed-16)]">
         <label>
           {optional ? t("Name (freiwillig)", "Name (optional)") : t("Name", "Name")}
           <input name="name" autoComplete="name" maxLength={REPORT_LIMITS.name} required={!!reason && !optional} />
@@ -99,7 +99,7 @@ export function ReportForm({ target, url, error: initialError = "" }: { target: 
             )}
       </p>
       {/* Left empty by people: a script fills in every field. */}
-      <label className="report-website" aria-hidden="true">
+      <label className="report-website absolute -left-fixed-10000 w-fixed-1 h-fixed-1 overflow-hidden" aria-hidden="true">
         Website
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
@@ -130,7 +130,7 @@ export function ReportDone({ reference, mailed, back }: { reference: string; mai
     <section className="report-done" id="report-done" tabIndex={-1} role="status">
       <h2>{t("Danke – deine Meldung ist eingegangen", "Thank you – your report was received")}</h2>
       <p>
-        {t("Nummer der Meldung", "Report number")}: <strong className="report-reference">{reference}</strong>
+        {t("Nummer der Meldung", "Report number")}: <strong className="report-reference [font-variant-numeric:tabular-nums] [letter-spacing:0.02em]">{reference}</strong>
       </p>
       <p className="muted">
         {mailed

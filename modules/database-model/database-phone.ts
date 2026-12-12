@@ -437,16 +437,8 @@ export function withTime(draft: string, day: string, hour: number, minute: numbe
   return `${draft.slice(0, 10) || day}T${pad(hour)}:${pad(minute)}`;
 }
 
-/**
- * Whether the time choices read 12 hours: the property's own format
- * (#327) first, then the person's clock (#986: 24, 12 or null for the
- * language), then the language (`languageTwelve`).
- */
-export function twelveHours(own: "24" | "12" | undefined, clock: 24 | 12 | null, languageTwelve: boolean): boolean {
-  if (own) return own === "12";
-  if (clock) return clock === 12;
-  return languageTwelve;
-}
+/** The same two-digit hour as the date in the card. */
+export const hourLabel = (hour: number) => String(hour).padStart(2, "0");
 
 /** The minutes to choose from: every five, and the current one. */
 export function minuteChoices(current?: number): number[] {

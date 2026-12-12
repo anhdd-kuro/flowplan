@@ -112,7 +112,7 @@ export function WorkspaceLifecycle({
                 : t("Du verlierst deinen Zugriff auf diesen Arbeitsbereich. Eine erneute Einladung ist nötig, um wieder beizutreten. Deine anderen Arbeitsbereiche und deine Anmeldung bleiben erhalten.", "You lose access to this workspace. A new invitation is needed to join again. Your other workspaces and your sign-in stay.")}
             </p>
             {mode === "leave" && owned && (
-              <label className="ws-modal-field">
+              <label className="ws-modal-field mb-fixed-16">
                 {t("Eigene Bereiche übertragen an", "Hand your own spaces over to")}
                 <Select
                   value={target}
@@ -130,7 +130,7 @@ export function WorkspaceLifecycle({
                 </small>
               </label>
             )}
-            <label className="ws-modal-field">
+            <label className="ws-modal-field mb-fixed-16">
               {t("Arbeitsbereichsname zur Bestätigung", "Workspace name to confirm")}
               <input
                 autoFocus
@@ -141,7 +141,7 @@ export function WorkspaceLifecycle({
               />
             </label>
             {error && (
-              <p role="alert" className="lifecycle-error">
+              <p role="alert" className="lifecycle-error text-danger wrap-anywhere">
                 {error}
               </p>
             )}

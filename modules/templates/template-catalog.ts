@@ -219,7 +219,7 @@ export const templateCatalog: Record<string, CatalogTemplate> = {
     category: "knowledge",
     icon: "🗂️",
     kind: "database",
-    description: "Karteikarten mit Vorder- und Rückseite, die Flowplan mit Wiederholung in Abständen abfragt – jede Person mit ihrem eigenen Lernstand.",
+    description: "Karteikarten mit Vorder- und Rückseite, die K-Note mit Wiederholung in Abständen abfragt – jede Person mit ihrem eigenen Lernstand.",
     fields: [
       { id: "title", name: "Vorderseite", type: "text" },
       { id: "back", name: "Rückseite", type: "text" },
@@ -249,7 +249,7 @@ export const templateCatalog: Record<string, CatalogTemplate> = {
     category: "personal",
     icon: "🔤",
     kind: "database",
-    description: "Wörter mit Übersetzung, Beispielsatz und Lektion – Flowplan fragt sie in beide Richtungen ab, du tippst die Antwort ein.",
+    description: "Wörter mit Übersetzung, Beispielsatz und Lektion – K-Note fragt sie in beide Richtungen ab, du tippst die Antwort ein.",
     fields: [
       { id: "title", name: "Wort", type: "text" },
       { id: "translation", name: "Übersetzung", type: "text" },
@@ -274,11 +274,11 @@ export const templateCatalog: Record<string, CatalogTemplate> = {
     ],
   },
   shortcuts: {
-    name: "Flowplan-Tastenkürzel",
+    name: "K-Note-Tastenkürzel",
     category: "knowledge",
     icon: "⌨️",
     kind: "database",
-    description: "Lernkarten zu Flowplans Tastenkürzeln: „Was macht ⌘ K?“ und umgekehrt, mit den Tasten für Mac und für Windows und Linux.",
+    description: "Lernkarten zu K-Notes Tastenkürzeln: „Was macht ⌘ K?“ und umgekehrt, mit den Tasten für Mac und für Windows und Linux.",
     fields: [
       { id: "title", name: "Aktion", type: "text" },
       { id: "mac", name: "macOS", type: "text" },

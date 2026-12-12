@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarTool } from "./sidebar-tools";
 
 // The gallery from the sidebar. The sidebar is server-rendered: a click
 // before hydration (after a load or reload) does nothing, so it is repeated
@@ -6,7 +7,7 @@ import { test, expect, type Page } from "@playwright/test";
 async function openGallery(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Vorlagen" });
   await expect(async () => {
-    if (!(await dialog.isVisible())) await page.locator(".sidebar-tools").getByRole("button", { name: "Vorlagen" }).click({ timeout: 2_000 });
+    if (!(await dialog.isVisible())) await openSidebarTool(page, "Vorlagen");
     await expect(dialog).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 30_000 });
 }

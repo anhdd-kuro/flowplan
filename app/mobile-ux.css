@@ -312,7 +312,7 @@ label.hit-check {
    (below 768 px) keep their own sizes, above. ===== */
 @media (pointer: coarse) and (min-width: 768px) {
   :is(
-      .sidebar-top,
+      .sidebar-account,
       .main-nav,
       .nav-section-title,
       .sidebar-tools,
@@ -331,7 +331,7 @@ label.hit-check {
   /* (Without specificity: a control placed absolutely, like the caret that
      folds the navigation, stays where it is.) */
   :where(
-      .sidebar-top,
+      .sidebar-account,
       .main-nav,
       .nav-section-title,
       .nav-section-tools,
@@ -350,7 +350,7 @@ label.hit-check {
     position: relative;
   }
   :where(
-      .sidebar-top,
+      .sidebar-account,
       .main-nav,
       .nav-section-title,
       .nav-section-tools,
@@ -389,18 +389,15 @@ label.hit-check {
      height; its links stay centred in it). Padding and margin cancel out:
      nothing moves. */
   .database-tabs {
-    padding-block: 2px;
-    margin-block: -2px;
+    /* A 32px tab needs 6px on each side inside the scrolling strip. */
+    padding-block: 6px;
+    margin-block: -6px;
     scroll-padding-inline: 9px;
   }
   .database-tabs::after {
     content: "";
     flex: none;
     width: 9px;
-  }
-  .sidebar-scroll {
-    padding-top: 4px;
-    margin-top: -4px;
   }
   .topbar > .breadcrumb {
     align-self: stretch;
@@ -451,6 +448,20 @@ label.hit-check {
   :is(.configurable-table th > button, .record-properties-toggle, .record-properties-summary, .related-pages-toggle) {
     overflow: clip;
     overflow-clip-margin: 13px;
+  }
+  /* The compact share button has free room on its left. On the right,
+     the comments button's target already reaches up to its edge. */
+  .page-top-actions > .share-button::after {
+    left: min(0px, calc(100% - 44px));
+  }
+  /* Short field names (e.g. 期日) also need the free room at the sides. */
+  .configurable-table th > button::after {
+    inset-inline: min(0px, calc((100% - 44px) / 2));
+  }
+  /* The cell clips overflow. Centre a 32px button's target inside the
+     existing 44px row without adding to its total vertical margin. */
+  .column-calculations .column-calculation {
+    margin-block: 6px 0;
   }
   /* A page's fold arrow at the sidebar's left edge: out to the edge. */
   .page-nav > .tree-toggle::after {
@@ -508,12 +519,9 @@ label.hit-check {
      them – "Bibliothek öffnen" also over those of the next title, 4 px
      below it in a folded space (still under the sticky filter field). A
      favourite reaches up to half the gap and 44 px down: below the last
-     one into free room, elsewhere the next one is drawn over it. The hint
-     of an empty Sammlungen likewise: the title row is as high as a page's
-     (#827), its area reaches into the hint's box. */
+     one into free room, elsewhere the next one is drawn over it. */
   .favorites-section .favorite-nav,
-  .favorite-nav.library-nav,
-  .collection-nav-empty {
+  .favorite-nav.library-nav {
     position: relative;
   }
   .favorite-nav.library-nav {
@@ -593,10 +601,6 @@ label.hit-check {
     justify-content: center;
     padding-inline: 12px;
   }
-  /* "Suchen und Filter als Sammlung speichern" in an empty sidebar. */
-  .collection-nav-empty {
-    min-height: 44px;
-  }
   /* Saved collections in the drawer: the row and its menu; a space shown
      as a library ("Bibliothek öffnen") likewise. */
   .collection-nav > .favorite-nav,
@@ -615,7 +619,7 @@ label.hit-check {
   }
   /* The page bar: 44 px per tool; the saving state keeps its icon. */
   .page-top-actions {
-    gap: 0;
+    gap: var(--action-gap);
   }
   .page-top-actions > :is(.icon-button, .share-button, .follow-button, .readers-button) {
     width: 44px;
@@ -751,7 +755,7 @@ label.hit-check {
   /* The database's search: 16 px like the other fields (iOS would zoom
      into it below; the app sets 16 px anyway), centred in the chip (#650). */
   .toolbar-chip-search input {
-    font-size: 16px;
+    font-size: var(--text-field);
   }
   .toolbar-left {
     gap: 8px;
@@ -770,7 +774,7 @@ label.hit-check {
     padding: 0;
   }
   .row-selection-controls {
-    gap: 0;
+    gap: var(--action-gap);
   }
   .row-order-handle {
     width: 44px;
@@ -799,25 +803,21 @@ label.hit-check {
     width: 44px;
     height: 44px;
   }
+  /* Record actions keep their touch targets even in the narrowest sheet. */
   .modal-heading-actions {
-    gap: 0;
+    gap: var(--action-gap);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 4px;
+  }
+  .modal-heading-actions > .icon-button {
+    flex-shrink: 0;
+    min-width: 44px;
+    scroll-margin-inline: 4px;
   }
   /* The navigation drawer: rows and their tools. */
   .main-nav > button {
     min-height: 44px;
-  }
-  /* The caret that folds the navigation (#452): 44 × 44 at the right end
-     of the first row ("Suchen", whose shortcut is hidden on touch), or of
-     the folded row of icons, which keeps the room free for it. Its right
-     edge stays where the rows end, clear of the drawer's scroll bar. */
-  .main-nav > .main-nav-toggle {
-    width: 44px;
-    height: 44px;
-    top: 2px;
-    right: 10px;
-  }
-  .main-nav.compact {
-    padding-right: 54px;
   }
   .page-nav {
     height: 44px;
@@ -865,13 +865,9 @@ label.hit-check {
     position: absolute;
     inset: -12px 0 0;
   }
-  .sidebar-top .brand,
+  .workspace-switch,
   .add-space {
     min-height: 44px;
-  }
-  .sidebar-hide {
-    width: 44px;
-    height: 44px;
   }
   .sidebar-tools > button {
     height: 44px;
@@ -886,18 +882,53 @@ label.hit-check {
   }
 }
 
-/* ===== The sidebar's less used places on phones (#185,
-   modules/app-shell/ui/sidebar-tools.tsx): in the drawer (up to 767 px, the phone
-   layout of app/globals.css) one small "Mehr" button at the left of the
-   row where wider screens show the symbols opens them as a list in a
-   sheet – one compact row, no bar of its own (#613), the page tree keeps
-   the height. On a phone in the hand it is the last entry of the list
-   instead (#629, below). ===== */
+/* Keep touch actions 44 px wide. The Inbox row remains available when
+   a narrow tablet sidebar lacks room for its duplicate shortcut. */
+@media (pointer: coarse), (max-width: 767.98px) {
+  .sidebar-toolbar {
+    padding: 0 8px;
+    container-type: inline-size;
+  }
+  .sidebar-toolbar > button {
+    width: 44px;
+    height: 44px;
+  }
+  @container (width < 182px) {
+    .sidebar-toolbar > .sidebar-inbox {
+      display: none;
+    }
+  }
+  .main-nav {
+    --nav-inset: 10px;
+    padding-top: 4px;
+  }
+  .main-nav > button,
+  .main-nav > button:first-child {
+    min-height: 44px;
+  }
+  .sidebar-account > .sidebar-tools > button,
+  .sidebar-account > .sidebar-tools-toggle,
+  .sidebar-account .workspace-switch {
+    min-height: 44px;
+  }
+  .sidebar-account > .sidebar-tools-toggle,
+  .sidebar-account > .sidebar-tools > button {
+    min-width: 44px;
+  }
+  .sidebar-account > .sidebar-tools {
+    grid-template-columns: 44px;
+  }
+}
+/* The phone drawer uses the tools sheet alongside the workspace switch. */
 .sidebar-more {
   display: none;
 }
 @media (max-width: 767.98px) {
-  .sidebar-tools {
+  .sidebar {
+    padding-right: var(--safe-right);
+  }
+  .sidebar-tools,
+  .sidebar-account > .sidebar-tools-toggle {
     display: none;
   }
   .sidebar-more {
@@ -909,9 +940,9 @@ label.hit-check {
     margin: 0;
     padding-block: 0;
     padding-inline: 12px 14px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     color: var(--secondary);
-    font-size: var(--text-md);
+    font-size: var(--text-sidebar);
     font-weight: 600;
   }
   .sidebar-more:hover,
@@ -926,20 +957,11 @@ label.hit-check {
     display: none;
   }
 }
-/* ===== The drawer's list on a phone in the hand (#629): "Mehr" is its
-   last entry, right below the spaces and "Bereich hinzufügen" – no bar of
-   its own above the tab bar (modules/app-shell/ui/workspace-app.tsx renders no
-   .sidebar-bottom there; "Erste Schritte" follows "Mehr"). Every entry –
-   Startseite, Posteingang, Meine Aufgaben, Favoriten, Sammlungen, the
-   spaces and their pages, "Bereich hinzufügen" and "Mehr" – is 16 px, as
-   the rows of the sheets and the filter field (#639, 15 px before; iOS
-   would zoom into a field below 16 px); the small labels ("Geteilt") stay
-   labels, at the type scale's 14 px. The rows keep their 44 px; only the room
-   between the groups is smaller. ===== */
+/* Keep navigation labels on the sidebar role; menu rows stay 16 px. */
 @media (pointer: coarse) and (max-width: 767.98px) {
-  .sidebar :is(.main-nav > button, .page-nav-title, .favorite-nav, .collection-nav-empty, .add-space, .sidebar-more),
+  .sidebar :is(.main-nav > button, .page-nav-title, .favorite-nav, .add-subspace, .add-space, .sidebar-more),
   .sidebar .nav-section-title > .space-toggle {
-    font-size: 16px;
+    font-size: var(--text-sidebar);
   }
   /* Startseite, Posteingang, Meine Aufgaben: one 44 px row after the
      other, the filter field close below. */
@@ -958,10 +980,8 @@ label.hit-check {
   .nav-section:not(.space-collapsed) {
     margin-bottom: 8px;
   }
-  /* "Bereich hinzufügen" and "Mehr" as rows of the navigation: symbol and
-     name on the axes of Startseite and the others (20 px and 49 px in). */
-  .sidebar .add-space,
-  .sidebar-scroll > .sidebar-more {
+  /* Align Add space with the navigation icons. */
+  .sidebar .add-space {
     display: flex;
     justify-content: flex-start;
     gap: 10px;
@@ -970,11 +990,11 @@ label.hit-check {
     margin: 0 10px;
     padding-block: 0;
     padding-inline: 10px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
+    font-size: var(--text-sidebar);
     font-weight: 400;
   }
-  .sidebar .add-space > svg,
-  .sidebar-scroll > .sidebar-more > svg {
+  .sidebar .add-space > svg {
     flex-shrink: 0;
     width: 19px;
     height: 19px;
@@ -982,13 +1002,8 @@ label.hit-check {
   .sidebar-scroll > .getting-started {
     margin-top: 8px;
   }
-  /* The tab bar keeps the home indicator's room; without it (keyboard
-     open, focus mode) the end of the list does. */
   .sidebar-scroll {
     padding-bottom: 8px;
-  }
-  .app-shell:is(.keyboard-open, .focus-mode) .sidebar-scroll {
-    padding-bottom: calc(8px + var(--safe-bottom));
   }
 }
 .sidebar-more-list,
@@ -1009,9 +1024,9 @@ label.hit-check {
   width: 100%;
   min-height: 48px;
   padding: 0 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   color: var(--text);
-  font-size: 16px;
+  font-size: var(--text-menu-row);
   text-align: start;
 }
 .sidebar-more-list button > svg,
@@ -1027,21 +1042,10 @@ label.hit-check {
   outline-offset: -2px;
 }
 /* The account part (#197): below a line, signing out last and apart. */
-.sidebar-more-account {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
 .sidebar-more-account a {
   text-decoration: none;
 }
 /* Feedback below the places (#846, modules/app-shell/ui/help-menu.tsx). */
-.sidebar-more-heading {
-  margin: 0 0 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--secondary);
-}
 .sidebar-more-account .sidebar-more-sign-out {
   margin-top: 18px;
   justify-content: center;
@@ -1112,7 +1116,7 @@ label.hit-check {
   .comments-count {
     display: inline;
     /* A count beside the symbol: keeps its size (#639). */
-    font-size: 11.5px;
+    font-size: var(--text-fixed-xs-plus);
     font-variant-numeric: tabular-nums;
     color: var(--secondary);
   }
@@ -1131,7 +1135,7 @@ label.hit-check {
     min-width: 44px;
     min-height: 58px;
     padding: 8px 4px;
-    border-radius: 7px;
+    border-radius: var(--radius-control);
     font-size: var(--text-xs-plus);
     line-height: 1.2;
     text-align: center;
@@ -1154,11 +1158,6 @@ label.hit-check {
 /* ===== The page's ⋯ menu as a bottom sheet (modules/documents/ui/page-menu.tsx, up
    to 600 px): rows of at least 44 px, the symbols in line with the title,
    the whole list scrolls to its last entry above the home indicator. ===== */
-.page-menu-sheet-list {
-  display: grid;
-  gap: 2px;
-  margin: 0 -12px;
-}
 .page-menu-sheet-list > .page-menu-quick {
   margin-bottom: 4px;
 }
@@ -1167,8 +1166,8 @@ label.hit-check {
   min-height: 48px;
   gap: 14px;
   padding: 0 12px;
-  border-radius: 10px;
-  font-size: 16px;
+  border-radius: var(--radius-control);
+  font-size: var(--text-menu-row);
   text-align: start;
   justify-content: flex-start;
 }
@@ -1200,7 +1199,7 @@ label.hit-check {
 }
 .page-menu-sheet-list .page-menu-label {
   padding: 8px 12px 4px;
-  font-size: var(--text-md);
+    font-size: var(--text-sidebar);
 }
 
 /* ===== Comments on phones (≤ 767 px, the phone layout of app/globals.css):
@@ -1232,7 +1231,7 @@ label.hit-check {
    input – app/globals.css); My tasks' fields: modules/tasks/ui. */
 @media (max-width: 767.98px), (pointer: coarse) {
   .row-property input {
-    font-size: 16px;
+    font-size: var(--text-field);
   }
 }
 

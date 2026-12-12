@@ -39,6 +39,10 @@ import {
 import type { Field, Row } from "@/modules/shared/types";
 import "@/modules/databases/ui/qr-labels.css";
 
+// QR codes require black modules and a white quiet zone when printed.
+const QR_PRINT_WHITE = "#fff";
+const QR_PRINT_BLACK = "#000";
+
 type Settings = {
   preset: string;
   custom: LabelLayout;
@@ -162,7 +166,7 @@ export default function QrLabelsDialog({
   const sheet = (places: ReturnType<typeof labelSheets>[number], index: number, preview: boolean) => (
     <div className="qrl-page" key={index}>
       {preview &&
-        Array.from({ length: per }, (_, slot) => <div key={`e${slot}`} className={`qrl-label qrl-empty qrl-s${slot}${slot < start && index === 0 ? " qrl-skipped" : ""}`} aria-hidden />)}
+        Array.from({ length: per }, (_, slot) => <div key={`e${slot}`} className={`qrl-label qrl-empty qrl-s${slot}${slot < start && index === 0 ? " qrl-skipped bg-label-stripes" : ""}`} aria-hidden />)}
       {places.map((place) => {
         const label = labels[place.record];
         const code = paths.get(label.url);
@@ -170,8 +174,8 @@ export default function QrLabelsDialog({
           <div key={label.id} className={`qrl-label qrl-s${place.slot}`}>
             {code && (
               <svg className="qrl-code" viewBox={`${-QR_QUIET_ZONE} ${-QR_QUIET_ZONE} ${code.side} ${code.side}`} shapeRendering="crispEdges" aria-hidden>
-                <rect x={-QR_QUIET_ZONE} y={-QR_QUIET_ZONE} width={code.side} height={code.side} fill="#fff" />
-                <path d={code.d} fill="#000" />
+                <rect x={-QR_QUIET_ZONE} y={-QR_QUIET_ZONE} width={code.side} height={code.side} fill={QR_PRINT_WHITE} />
+                <path d={code.d} fill={QR_PRINT_BLACK} />
               </svg>
             )}
             {lines > 0 && (
@@ -191,7 +195,7 @@ export default function QrLabelsDialog({
   );
 
   const number = (key: keyof typeof LABEL_LIMITS, label: string, step = 0.1) => (
-    <label className="print-field">
+    <label className="print-field display-grid gap-fixed-4 m-0 min-w-0">
       <span>{label}</span>
       <input
         type="number"
@@ -227,8 +231,8 @@ export default function QrLabelsDialog({
           "Scanned, a code opens its record for everyone who is signed in and may see it.",
         )}
       </p>
-      <div className="qr-labels-layout">
-        <div className="qr-labels-form">
+      <div className="qr-labels-layout display-grid gap-fixed-18 items-start mt-fixed-12">
+        <div className="qr-labels-form display-grid gap-fixed-16 min-w-0">
           <SettingsGroup title={t("Bogen", "Sheet")}>
             <SettingsRow label={t("Etikettenbogen", "Label sheet")} htmlFor={`${ids}-preset`}>
               <Select id={`${ids}-preset`} value={settings.preset} onChange={(e) => set("preset", e.target.value)}>
@@ -242,10 +246,10 @@ export default function QrLabelsDialog({
             </SettingsRow>
             {settings.preset === "custom" && (
               <SettingsBlock>
-                <fieldset className="qr-labels-custom">
+                <fieldset className="qr-labels-custom min-w-0 m-0 p-0 border-0">
                   <legend>{t("Eigene Größe (mm)", "Custom size (mm)")}</legend>
-                  <div className="print-fields">
-                    <label className="print-field">
+                  <div className="print-fields display-grid gap-y-fixed-10 gap-x-fixed-14">
+                    <label className="print-field display-grid gap-fixed-4 m-0 min-w-0">
                       <span>{t("Papier", "Paper")}</span>
                       <Select value={settings.custom.paper} onChange={(e) => set("custom", { ...settings.custom, paper: e.target.value as Paper })}>
                         {(Object.keys(PAPER_SIZE) as Paper[]).map((paper) => (
@@ -271,7 +275,7 @@ export default function QrLabelsDialog({
             <SettingsRow label={t("Erste Plätze auf dem Bogen frei lassen (angefangener Bogen)", "Leave the first places on the sheet empty (partly used sheet)")} htmlFor={`${ids}-skip`} inline>
               <input
                 id={`${ids}-skip`}
-                className="qr-labels-skip"
+                className="qr-labels-skip w-fixed-80"
                 type="number"
                 inputMode="numeric"
                 min={0}
@@ -317,23 +321,23 @@ export default function QrLabelsDialog({
             <SettingsToggle label={t("Mit dem Namen der Eigenschaft", "With the property's name")} checked={settings.names} disabled={!chosen.length} onChange={(on) => set("names", on)} />
           </SettingsGroup>
         </div>
-        <div className="qr-labels-preview" aria-label={t("Vorschau des ersten Bogens", "Preview of the first sheet")} role="img">
+        <div className="qr-labels-preview top-0 max-w-full p-fixed-10 overflow-auto rounded-fixed-8 bg-surface" aria-label={t("Vorschau des ersten Bogens", "Preview of the first sheet")} role="img">
           {css && <style>{css}</style>}
-          {sheets[0] && <div className="qrl-root">{sheet(sheets[0], 0, true)}</div>}
+          {sheets[0] && <div className="qrl-root text-black [print-color-adjust:exact]">{sheet(sheets[0], 0, true)}</div>}
         </div>
       </div>
-      <div className="qr-labels-status" role="status">
+      <div className="qr-labels-status display-grid gap-fixed-4 mt-fixed-12" role="status">
         {problem ? (
-          <p className="print-problem">{problemText}</p>
+          <p className="print-problem m-0 text-danger text-fixed-sm">{problemText}</p>
         ) : tooLong ? (
-          <p className="print-problem">
+          <p className="print-problem m-0 text-danger text-fixed-sm">
             {t(
               `Die Adresse eines Eintrags ist zu lang für einen QR-Code: ${qrBytes(tooLong)} Zeichen, ein Code fasst höchstens ${QR_MAX_BYTES}. Eine kürzere Adresse der Instanz (APP_URL) hilft.`,
               `A record's address is too long for a QR code: ${qrBytes(tooLong)} characters, a code holds at most ${QR_MAX_BYTES}. A shorter address of the instance (APP_URL) helps.`,
             )}
           </p>
         ) : !labels.length ? (
-          <p className="print-problem">{t("Keine Einträge für Etiketten.", "No records for labels.")}</p>
+          <p className="print-problem m-0 text-danger text-fixed-sm">{t("Keine Einträge für Etiketten.", "No records for labels.")}</p>
         ) : (
           <p className="print-note">
             {count === 1
@@ -344,7 +348,7 @@ export default function QrLabelsDialog({
           </p>
         )}
         {rows.length > MAX_LABELS && (
-          <p className="print-problem">
+          <p className="print-problem m-0 text-danger text-fixed-sm">
             {t(
               `Höchstens ${MAX_LABELS} Etiketten auf einmal: gedruckt werden die ersten ${MAX_LABELS} von ${rows.length}. Wähle weniger Einträge aus oder filtere die Ansicht.`,
               `At most ${MAX_LABELS} labels at once: the first ${MAX_LABELS} of ${rows.length} are printed. Select fewer records or filter the view.`,
@@ -352,7 +356,7 @@ export default function QrLabelsDialog({
           </p>
         )}
         {!problem && box.code < MIN_CODE_MM && (
-          <p className="print-problem">
+          <p className="print-problem m-0 text-danger text-fixed-sm">
             {t(
               `Der Code wird nur ${box.code.toLocaleString()} mm groß – kleiner als ${MIN_CODE_MM} mm lesen ihn viele Kameras schlecht.`,
               `The code is only ${box.code.toLocaleString()} mm wide – below ${MIN_CODE_MM} mm many cameras read it poorly.`,
@@ -375,8 +379,8 @@ export default function QrLabelsDialog({
         </button>
       </DialogFooter>
       {printing && ready && (
-        <div className="qr-labels-print-source" aria-hidden>
-          <div className="qrl-root" ref={printRoot}>
+        <div className="qr-labels-print-source hidden" aria-hidden>
+          <div className="qrl-root text-black [print-color-adjust:exact]" ref={printRoot}>
             <style>{labelSheetCss(layout, settings.placement, lines, true)}</style>
             {sheets.map((places, i) => sheet(places, i, false))}
           </div>

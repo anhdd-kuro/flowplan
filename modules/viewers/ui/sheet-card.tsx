@@ -16,7 +16,7 @@ export function SheetCard({ node, selected }: NodeViewProps) {
   const name = title || "CSV";
   const kind = sheetKindOf(name);
   const icon = (
-    <span className="model-card-icon" aria-hidden>
+    <span className="model-card-icon [display:grid] shrink-0 place-items-center w-fixed-48 h-fixed-48 rounded-[theme(--spacing-fixed-10)] [background:var(--blue-light)] text-primary" aria-hidden>
       {kind === "csv" ? <FileCsv size={30} weight="duotone" /> : <FileXls size={30} weight="duotone" />}
     </span>
   );
@@ -25,16 +25,16 @@ export function SheetCard({ node, selected }: NodeViewProps) {
       {kind === "xls" ? (
         <a className="model-card sheet-card" href={src} download={name} aria-label={t(`„${name}“ herunterladen`, `Download “${name}”`)}>
           {icon}
-          <span className="model-card-text">
-            <span className="model-card-name">{name}</span>
+          <span className="model-card-text flex flex-col gap-fixed-2 min-w-[0]">
+            <span className="model-card-name [font-size:var(--text-base)] [font-weight:550] wrap-anywhere">{name}</span>
             <small>Excel 97–2003 · {t("nur Download", "download only")}</small>
           </span>
         </a>
       ) : (
         <button type="button" className="model-card sheet-card" onClick={() => openSheet(src, name)} aria-label={t(`Vorschau von „${name}“ öffnen`, `Open preview of “${name}”`)}>
           {icon}
-          <span className="model-card-text">
-            <span className="model-card-name">{name}</span>
+          <span className="model-card-text flex flex-col gap-fixed-2 min-w-[0]">
+            <span className="model-card-name [font-size:var(--text-base)] [font-weight:550] wrap-anywhere">{name}</span>
             <small>
               {t("Tabelle", "Spreadsheet")} · {t("Vorschau öffnen", "Open preview")}
             </small>

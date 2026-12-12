@@ -110,7 +110,7 @@ RUN version=0.5.18 \
 FROM node:26-trixie-slim AS runtime
 LABEL org.opencontainers.image.title="Flowplan" \
   org.opencontainers.image.description="Documents, databases, whiteboards and a daily journal for teams – self-hosted." \
-  org.opencontainers.image.source="https://github.com/anhdd-kuro/flowplan" \
+  org.opencontainers.image.source="https://github.com/anhdd-kuro/knote" \
   org.opencontainers.image.url="https://flowplan.org" \
   org.opencontainers.image.documentation="https://docs.flowplan.org/installation" \
   org.opencontainers.image.licenses="AGPL-3.0-only"

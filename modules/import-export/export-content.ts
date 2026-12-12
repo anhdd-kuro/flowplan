@@ -111,7 +111,7 @@ export function withExportLookups<T>(content: CollectedExport, render: (content:
 const MAX_FILE_BYTES = 25 * 1024 * 1024,
   MAX_TOTAL_BYTES = 100 * 1024 * 1024,
   MAX_ROWS = 5000;
-export const recordWord = () => ct("Eintrag", "Record");
+export const recordWord = () => ct("Eintrag", "Record||database noun");
 const unavailable = () => ct("Nicht verfügbar", "Not available");
 
 const extensions: Record<string, string> = {

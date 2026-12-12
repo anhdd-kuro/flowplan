@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { fixedToolbarTest } from "./fixed-toolbar";
+import { expect } from "@playwright/test";
 
-test("embeds from several providers are inserted, stored and published", async ({
+fixedToolbarTest("embeds from several providers are inserted, stored and published", async ({
   page,
   browser,
 }, testInfo) => {

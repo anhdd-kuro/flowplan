@@ -354,7 +354,7 @@ export function TableControls({
       const name = value?.replace("-background", "") as BlockColorName | undefined;
       return {
         icon: (
-          <span className={`block-menu-color${background ? " background" : ""}`} data-block-color-swatch={name || "default"} aria-hidden>
+          <span className={`block-menu-color inline-grid place-items-center w-fixed-20 h-fixed-20 [font-size:var(--text-fixed-sm)] [font-weight:600] [line-height:1]${background ? " background" : ""}`} data-block-color-swatch={name || "default"} aria-hidden>
             A
           </span>
         ),
@@ -475,7 +475,7 @@ export function TableControls({
         <button
           key={`row-${table.pos}-${index}`}
           type="button"
-          className={`table-handle row${selectedLine("row", index) ? " selected" : ""}`}
+          className={`table-handle [display:grid] place-items-center p-[0] touch-none row${selectedLine("row", index) ? " selected" : ""}`}
           style={{ left: left - 8, top: (row.top + row.bottom) / 2 - 12 }}
           aria-label={t(`Zeile ${index + 1}`, `Row ${index + 1}`)}
           aria-haspopup="menu"
@@ -501,7 +501,7 @@ export function TableControls({
         <button
           key={`column-${table.pos}-${index}`}
           type="button"
-          className={`table-handle column${selectedLine("column", index) ? " selected" : ""}`}
+          className={`table-handle [display:grid] place-items-center p-[0] touch-none column${selectedLine("column", index) ? " selected" : ""}`}
           style={{ left: middle - 12, top: box.top - 8 }}
           aria-label={t(`Spalte ${index + 1}`, `Column ${index + 1}`)}
           aria-haspopup="menu"
@@ -525,7 +525,7 @@ export function TableControls({
           key={`add-row-${table.pos}`}
           type="button"
           tabIndex={-1}
-          className="table-add row"
+          className="table-add [display:grid] place-items-center p-[0] row"
           // Between the table and its scrollbar, never over the scrollbar
           // (the bar is taller on touch screens than the gap there).
           style={{ left, top: box.bottom + 3, width: Math.max(0, right - left), ...(scrollbar !== null ? { maxHeight: Math.max(0, scrollbar - box.bottom - 3) } : {}) }}
@@ -543,7 +543,7 @@ export function TableControls({
             key={`add-column-${table.pos}`}
             type="button"
             tabIndex={-1}
-            className="table-add column"
+            className="table-add [display:grid] place-items-center p-[0] column"
             style={{ left: box.right + 3, top: box.top, height: Math.max(0, box.bottom - box.top) }}
             aria-label={t("Spalte hinzufügen", "Add column")}
             title={t("Spalte hinzufügen", "Add column")}
@@ -572,7 +572,7 @@ export function TableControls({
     cellsButton = (
       <button
         type="button"
-        className="table-cells-button"
+        className="table-cells-button [display:grid] place-items-center w-fixed-24 h-fixed-22 p-[0]"
         style={{ left: outline.right - 14, top: outline.top - 12 }}
         aria-label={t("Zellenoptionen", "Cell options")}
         aria-haspopup="menu"
@@ -586,11 +586,11 @@ export function TableControls({
   }
   return (
     <div ref={layer} className={`table-controls${drag?.active ? " dragging" : ""}`}>
-      {outline && <div className="table-selection-outline" style={{ left: outline.left, top: outline.top, width: outline.right - outline.left, height: outline.bottom - outline.top }} aria-hidden />}
+      {outline && <div className="table-selection-outline pointer-events-none" style={{ left: outline.left, top: outline.top, width: outline.right - outline.left, height: outline.bottom - outline.top }} aria-hidden />}
       {bars}
       {handles}
       {cellsButton}
-      {indicator && <div className="table-drop-indicator" style={{ left: indicator.left, top: indicator.top, width: indicator.right - indicator.left, height: indicator.bottom - indicator.top }} aria-hidden />}
+      {indicator && <div className="table-drop-indicator rounded-[theme(--spacing-fixed-2)] [background:var(--blue)] pointer-events-none" style={{ left: indicator.left, top: indicator.top, width: indicator.right - indicator.left, height: indicator.bottom - indicator.top }} aria-hidden />}
       {menu && (
         <BlockMenu
           key={`${menu.kind}-${menu.tablePos}-${menu.kind === "cells" ? "c" : menu.index}`}

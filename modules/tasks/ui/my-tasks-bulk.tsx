@@ -68,7 +68,7 @@ export function MyTasksBulk({
           </button>
           <input
             type="date"
-            className="py-1 px-1.5 border border-border rounded-[0.5rem] bg-background text-foreground font-inherit"
+            className="py-1 px-1.5 border border-border rounded-control bg-background text-foreground font-inherit"
             aria-label={t("Datum wählen", "Choose a date")}
             disabled={busy}
             onChange={(e) => e.target.value && onBatch({ kind: "due", due: e.target.value })}

@@ -13,14 +13,6 @@
   gap: 6px;
   min-width: 0;
 }
-.ai-quota-bar-text {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 12px;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-}
 .ai-quota-bar-text strong {
   color: var(--text);
   font-weight: 600;
@@ -65,40 +57,20 @@
   font-size: var(--text-sm);
 }
 .ai-quota-limit {
-  width: 100%;
   min-width: 84px;
   max-width: 130px;
-  font-variant-numeric: tabular-nums;
 }
 .ai-quota-limits td.primary {
   min-width: 160px;
 }
 /* "Nutzung und Grenzen": the free text and headings line up with the
    group's header and the tables' first column (22px). */
-.ai-quota-instance {
-  margin: 0;
-  padding: 14px 22px;
-  border-top: 1px solid var(--border);
-  font-size: var(--text-base);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 .ai-quota-instance small {
   font-weight: 400;
 }
 .ai-quota-sub {
-  margin: 0;
   padding: 16px 22px 8px;
   border-top: 1px solid var(--border);
-}
-.ai-quota-people-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  border-top: 1px solid var(--border);
-  padding: 10px 22px 4px;
 }
 .ai-quota-people-head .ai-quota-sub {
   border-top: 0;
@@ -131,11 +103,6 @@
   font-size: var(--text-md);
 }
 /* "Bis … – frei wählbar" with its default below. */
-.ai-quota-model-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
 .ai-quota-model-note {
   margin: 0;
   padding: 12px 22px 4px;
@@ -146,13 +113,6 @@
 .ai-rule {
   display: grid;
   gap: 2px;
-}
-.ai-rule-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 28px;
 }
 .ai-rule-head h3 {
   display: flex;
@@ -169,23 +129,6 @@
   margin: 4px 0;
   font-size: var(--text-sm-plus);
 }
-.ai-rule-error {
-  color: var(--danger);
-}
-.ai-rule-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  min-height: 50px;
-  padding: 6px 0;
-  border-top: 1px solid var(--border);
-}
-.ai-rule-text {
-  display: grid;
-  align-content: center;
-  min-width: 0;
-}
 .ai-rule-text label {
   font-size: var(--text-md-plus);
   font-weight: 550;
@@ -196,10 +139,6 @@
   overflow-wrap: anywhere;
 }
 .ai-rule-control {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
   max-width: 60%;
 }
 .fp-select.ai-rule-select {
@@ -209,10 +148,7 @@
   font-size: var(--text-md);
 }
 .ai-rule-limits {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding: 2px 0 10px;
 }
 .ai-rule-limits label {
   display: grid;
@@ -224,16 +160,6 @@
 .ai-rule-limits .ai-quota-limit {
   max-width: none;
   min-width: 0;
-}
-.ai-rule-usage {
-  padding: 8px 0 2px;
-  border-top: 1px solid var(--border);
-}
-.ai-rule-usage-head {
-  margin: 0 0 8px;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  font-weight: 500;
 }
 .ai-rule-usage .ai-quota-bars {
   gap: 10px;
@@ -271,12 +197,6 @@
 }
 /* The group pickers (modules/settings/ui/admin/group-picker.tsx) and the
    limits per group (Grenzen & Aufbewahrung). */
-.group-picker-name {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
 .group-limits-table td.primary {
   min-width: 180px;
 }
@@ -286,16 +206,6 @@
   max-width: 120px;
 }
 /* Storage and its kind (limit or add-on) side by side, wrapping when narrow. */
-.group-limits-storage {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.group-limits-note {
-  margin: 0;
-  padding: 10px 22px 14px;
-}
 .group-limits-mode {
   min-width: 120px;
   max-width: 200px;
@@ -304,24 +214,7 @@
   min-width: 120px;
   max-width: 200px;
 }
-.limit-source {
-  display: block;
-  color: var(--secondary);
-  font-size: var(--text-sm);
-}
 /* "Danach": the model and the continuation's own limit (AfterLimitField). */
-.ai-quota-after-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.ai-quota-after-limit {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-sm);
-}
 .ai-quota-after-limit .ai-quota-limit {
   max-width: 120px;
 }

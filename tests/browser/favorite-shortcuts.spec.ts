@@ -42,10 +42,12 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
   try {
     await page.goto("/#home");
     await expect(favorites(page).nth(1)).toBeVisible({ timeout: 30_000 });
+    const mac = await page.evaluate(() => /Mac|iPhone|iPad|iPod/.test(navigator.platform));
+    const mod = mac ? "Meta" : "Control";
     const count = Math.min(await favorites(page).count(), 9);
 
     // Holding: a number beside each of the first nine, gone on release.
-    await page.keyboard.down("Control");
+    await page.keyboard.down(mod);
     await page.keyboard.down("Alt");
     await expect(page.locator("#favorites-list .shortcut-badge")).toHaveCount(count);
     await expect(favorites(page).nth(0).locator(".shortcut-badge")).toHaveText("1");
@@ -55,7 +57,7 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
     await page.keyboard.press("Digit2");
     await expect(page.locator("#favorites-list .shortcut-badge")).toHaveCount(0);
     await page.keyboard.up("Alt");
-    await page.keyboard.up("Control");
+    await page.keyboard.up(mod);
     await expect(favorites(page).nth(1)).toHaveClass(/selected/);
 
     // Folded, the shortcut still opens it.
@@ -63,7 +65,7 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
     const toggle = page.locator(".favorites-section .space-toggle");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await page.keyboard.press("Control+Alt+Digit1");
+    await page.keyboard.press(`${mod}+Alt+Digit1`);
     await expect.poll(() => page.evaluate(() => location.hash)).toContain("page=");
     await toggle.click();
     await expect(favorites(page).nth(0)).toHaveClass(/selected/);
@@ -76,12 +78,12 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
     await search.fill("favorit");
     const row = dialog.locator('[data-action="favoriteDigits"]');
     await expect(row).toContainText("Favorit 1–9 öffnen");
-    await expect(row.locator("kbd")).toHaveText(["Ctrl + Alt + 1–9"]);
+    await expect(row.locator("kbd")).toHaveText([mac ? "⌥ ⌘ 1–9" : "Ctrl + Alt + 1–9"]);
     await row.getByRole("button", { name: "Favorit 1–9 öffnen: Kombination ändern" }).click();
     await page.keyboard.press("Shift+Digit3");
-    await expect(row).toContainText("Halte Ctrl oder Alt");
-    await page.keyboard.press("Control+Alt+Shift+Digit3");
-    await expect(row.locator("kbd")).toHaveText(["Ctrl + Alt + Shift + 1–9"]);
+    await expect(row).toContainText(mac ? "Halte ⌘, ⌥ oder ⌃" : "Halte Ctrl oder Alt");
+    await page.keyboard.press(`${mod}+Alt+Shift+Digit3`);
+    await expect(row.locator("kbd")).toHaveText([mac ? "⌥ ⇧ ⌘ 1–9" : "Ctrl + Alt + Shift + 1–9"]);
     await expect(row).toContainText("eigene");
     await expect
       .poll(async () => (await (await page.request.get("/api/bootstrap")).json()).shortcuts.favoriteDigits)
@@ -94,7 +96,7 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
     await expect(dialog).toBeHidden();
 
     // The numbers and the shortcut follow the new chord.
-    await page.keyboard.down("Control");
+    await page.keyboard.down(mod);
     await page.keyboard.down("Alt");
     await page.waitForTimeout(700);
     await expect(page.locator("#favorites-list .shortcut-badge")).toHaveCount(0);
@@ -103,7 +105,7 @@ test("hold Ctrl + Alt for the numbers, Ctrl + Alt + 2 opens the 2nd favourite; a
     await page.keyboard.press("Digit2");
     await page.keyboard.up("Shift");
     await page.keyboard.up("Alt");
-    await page.keyboard.up("Control");
+    await page.keyboard.up(mod);
     await expect(favorites(page).nth(1)).toHaveClass(/selected/);
     expect(errors).toEqual([]);
   } finally {

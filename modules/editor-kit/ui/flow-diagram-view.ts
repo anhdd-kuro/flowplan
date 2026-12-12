@@ -10,7 +10,7 @@ import { cn } from "@/modules/ui/cn";
 // The text fields' look (unit U4+, Tailwind): the type as the old `font` shorthand set it.
 const FIELD_LABEL = cn("display-grid gap-1 m-0 text-secondary-text font-ui text-sm-plus font-semibold leading-[normal] [font-variant-ligatures:normal] [font-feature-settings:normal]");
 const FIELD =
-  cn("min-w-0 px-2 py-1.5 border border-border rounded-[0.4375rem] bg-background text-foreground font-code text-md font-normal leading-[1.5] [font-variant-ligatures:none] [font-feature-settings:'calt'_0,'liga'_0]");
+  cn("min-w-0 px-2 py-1.5 border border-border rounded-control bg-background text-foreground font-code text-md font-normal leading-[1.5] [font-variant-ligatures:none] [font-feature-settings:'calt'_0,'liga'_0]");
 
 // The next flow diagram that appears opens its text, focused (set by the
 // slash command right before inserting one).
@@ -72,7 +72,7 @@ export const FlowDiagramView = FlowDiagram.extend({
         if (!editor.isEditable) return;
         const toggle = document.createElement("button");
         toggle.type = "button";
-        toggle.className = cn("flow-toggle [justify-self:start] px-2 py-1 rounded-[0.4375rem] text-md text-secondary-text hover:bg-hover hover:text-foreground");
+        toggle.className = cn("flow-toggle [justify-self:start] px-2 py-1 rounded-control text-md text-secondary-text hover:bg-hover hover:text-foreground");
         toggle.textContent = open ? tr("Fertig", "Done") : tr("Flüsse bearbeiten", "Edit flows");
         toggle.setAttribute("aria-expanded", String(open));
         toggle.addEventListener("click", (event) => {

@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Browser, type Page } from "@playwright/test";
 
 // Touch targets on a phone (390 px): every button, link, tab, checkbox and
@@ -231,6 +232,7 @@ async function measureScreens(page: Page, prefix = "") {
 
   await page.goto("/#home");
   await expect(page.locator(".home-grid")).toBeVisible();
+  await expect(page.locator(".route-pending")).toHaveCount(0);
   found.push(...report(`${prefix}home`, await smallTargets(page, "body", dense)));
 
   await page.goto(`/#page=${doc.id}`);
@@ -304,7 +306,7 @@ for (const viewport of [
   { width: 810, height: 1080, name: "an iPad in portrait" },
   { width: 932, height: 430, name: "a phone in landscape" },
 ]) {
-  test(`touch targets are at least 44 × 44 px on ${viewport.name}`, async ({ browser }, info) => {
+  fixedToolbarTest(`touch targets are at least 44 × 44 px on ${viewport.name}`, async ({ browser }, info) => {
     test.skip(info.project.name !== "mobile", "The test sets its own viewport; once is enough.");
     test.setTimeout(240_000);
     const context = await touchContext(browser, viewport.width, viewport.height);
@@ -315,28 +317,18 @@ for (const viewport of [
   });
 }
 
-// … with the sizes as drawn: what the areas reach out from is as large on
-// a touch screen as with a mouse, at the iPad's width (#681). (Touch screens
-// show a page's tools in the tree all the time, beside a shorter title; a
-// table's "+" fills its header cell, and a record's "Eigenschaften" is
-// 36 px high: all as before.)
+// Outside the sidebar, controls retain their drawn sizes on touch screens
+// at desktop width. Sidebar controls instead have 44 px touch rows while
+// keeping the compact mouse layout; check both explicitly below.
 const DRAWN = [
-  ".sidebar-top > *",
-  ".main-nav > button",
-  ".nav-section-title > *",
-  ".page-nav",
   ".add-space",
-  ".sidebar-tools > button",
   ".history-nav > button",
   ".breadcrumb-link",
   ".page-top-actions > *",
   ".editor-toolbar > button",
   ".database-tabs > *",
-  ".toolbar-chip",
-  ".toolbar-right > *",
   ".configurable-table th:not(.add-property) > button",
   ".column-calculation",
-  ".data-table .new-record",
   ".modal-heading-actions > *",
   ".record-property-handle",
   ".record-value",
@@ -359,10 +351,11 @@ async function drawnSizes(page: Page) {
   }, DRAWN);
 }
 
-test("on a touch screen of desktop width the controls keep their drawn sizes", async ({ browser }, info) => {
+fixedToolbarTest("on a touch screen of desktop width the controls keep their drawn sizes", async ({ browser }, info) => {
   test.skip(info.project.name !== "mobile", "The test sets its own viewports.");
   test.setTimeout(180_000);
   const sizes: Record<string, string>[] = [];
+  const separatelyChecked: number[] = [];
   // One database title for both: its digits are drawn at their own widths
   // (proportional figures), and the record's name in the breadcrumb gets
   // what the database's leaves – two timestamps made it 1–2 px apart.
@@ -373,23 +366,83 @@ test("on a touch screen of desktop width the controls keep their drawn sizes", a
     expect(await page.evaluate(() => matchMedia("(pointer: coarse)").matches)).toBe(touch);
     const { doc, db, row } = await setup(page, title);
     const all: Record<string, string> = {};
+    let sidebarCount = 0;
     await page.goto(`/#page=${doc.id}`);
     await expect(page.locator(".ProseMirror li[data-checked]").first()).toBeVisible({ timeout: 30_000 });
+    // Check each visible sidebar control on each screen.
+    const checkSidebar = async () => {
+      for (const selector of [".sidebar-account > button", ".main-nav > button", ".nav-section-title > *", ".sidebar-tools > button"]) {
+        const dimensions = await page.locator(selector).evaluateAll((elements) => elements.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        }).filter((r) => r.width > 0 && r.height > 0));
+        expect(dimensions.length, `${selector} must be present`).toBeGreaterThan(0);
+        sidebarCount += dimensions.length;
+        for (const { width, height } of dimensions) {
+          if (touch) {
+            expect(width, `${selector} touch width`).toBeGreaterThanOrEqual(44);
+            expect(height, `${selector} touch height`).toBeGreaterThanOrEqual(44);
+          } else {
+            expect(height, `${selector} mouse height`).toBeLessThanOrEqual(32);
+          }
+        }
+      }
+      // Tree rows remain dense: the hit-area test checks their neighbours.
+      const rows = await page.locator(".page-nav").evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().height).filter((height) => height > 0));
+      expect(rows.length, "page tree rows must be present").toBeGreaterThan(0);
+      sidebarCount += rows.length;
+      for (const height of rows) {
+        expect(height).toBeGreaterThanOrEqual(29);
+        expect(height).toBeLessThanOrEqual(touch ? 44 : 32);
+      }
+    };
+    await checkSidebar();
     Object.assign(all, await drawnSizes(page));
     await page.goto(`/#page=${db.id}`);
     await expect(page.getByText("Angebot schreiben").first()).toBeVisible();
+    // The mouse toolbar uses compact icon-only chips; coarse pointers show
+    // their labels and are checked for reachable areas in measureScreens.
+    await checkSidebar();
+    let chipCount = 0;
+    const checkChips = async () => {
+      const chips = page.locator(".database-toolbar button.toolbar-chip:not(.active)");
+      const boxes = await chips.evaluateAll((elements) => elements.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, height: r.height };
+      }).filter((r) => r.width > 0 && r.height > 0));
+      expect(boxes.length).toBeGreaterThan(0);
+      chipCount += boxes.length;
+      const newRows = await page.locator(".data-table .new-record").evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().height).filter((height) => height > 0));
+      expect(newRows.length, "new record control must be present").toBeGreaterThan(0);
+      chipCount += newRows.length;
+      if (!touch) for (const height of newRows) expect(height).toBeLessThanOrEqual(33);
+      if (touch) {
+        const small = await smallTargets(page, ".database-toolbar", true);
+        expect(small, JSON.stringify(small)).toEqual([]);
+        const tableSmall = await smallTargets(page, ".data-table", true);
+        expect(tableSmall, JSON.stringify(tableSmall)).toEqual([]);
+      }
+      if (!touch) for (const box of boxes) {
+        expect(box.width).toBeLessThanOrEqual(28);
+        expect(box.height).toBeLessThanOrEqual(28);
+      }
+    };
+    await checkChips();
     for (const [key, value] of Object.entries(await drawnSizes(page))) all[`database ${key}`] = value;
     await page.goto(`/#page=${db.id}&row=${row.id}`);
     await expect(page.getByRole("dialog", { name: "Eintrag", exact: true })).toBeVisible();
     await page.waitForTimeout(400);
+    await checkSidebar();
+    await checkChips();
     for (const [key, value] of Object.entries(await drawnSizes(page))) all[`record ${key}`] = value;
     sizes.push(all);
+    separatelyChecked.push(sidebarCount + chipCount);
     await context.close();
   }
   const [mouse, finger] = sizes;
   const both = Object.keys(mouse).filter((key) => key in finger);
   // Enough of them found on both (a renamed class would make this pass empty).
-  expect(both.length).toBeGreaterThan(60);
+  expect(both.length + Math.min(...separatelyChecked)).toBeGreaterThan(60);
   // Sizes are rounded to whole pixels: a text box can land 1 px apart.
   const same = (a: string, b: string) => {
     const [aw, ah] = a.split("×").map(Number),

@@ -1,5 +1,5 @@
 // The person's "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts), kept in
-// users.formatting_toolbar (NULL: never chosen, the default – shown – applies).
+// users.formatting_toolbar (NULL: never chosen, the default – hidden – applies).
 import { eq } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
 import { usersTable } from "@/modules/platform/db-schema/users";

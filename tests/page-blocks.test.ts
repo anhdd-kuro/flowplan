@@ -133,12 +133,12 @@ test("exports: a static snapshot of the lists, the badge as bold coloured text",
   assert.match(markdown, /\*\*\[Fertig\]\*\*/);
   assert.match(markdown, /- \[Alpha\]\(/);
   // Not expanded (backups, Git): a note, the badge kept in the source view.
-  assert.match(htmlToMarkdown(html, context), /\*Unterseiten \(nur in Flowplan\)\*/);
+  assert.match(htmlToMarkdown(html, context), /\*Unterseiten \(nur in K-Note\)\*/);
   const source = { blocks: [], lossy: new Set<string>() };
   assert.match(htmlToMarkdown(html, context, { source }), /<span data-status-badge="green"[^>]*>Fertig<\/span>/);
   const xhtml = documentXhtml(html, { url: (u) => u, image: () => null });
   assert.match(xhtml, /<strong class="status-badge" style="color:#235a39">Fertig<\/strong>/);
-  assert.match(xhtml, /Unterseiten \(nur in Flowplan\)/);
+  assert.match(xhtml, /Unterseiten \(nur in K-Note\)/);
   const bytes = await buildDocx({ title: "T", sections: [{ title: "T", html }], file: () => null, url: (raw) => raw });
   const docx = (await readExportZip(bytes)).get("word/document.xml")!.toString("utf8");
   assert.match(docx, /w:color w:val="235A39"|w:color="235A39"|235a39/i);

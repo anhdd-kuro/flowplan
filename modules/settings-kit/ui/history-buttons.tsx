@@ -64,7 +64,7 @@ function HistoryButton({
         <button
           ref={button}
           type="button"
-          className="icon-button history-button"
+          className="icon-button history-button [user-select:none] touch-manipulation"
           data-direction={direction}
           aria-label={label}
           title={`${label}${hint ? ` (${hint})` : ""}`}
@@ -146,11 +146,11 @@ function HistoryButton({
                     aria-current={place.current ? "page" : undefined}
                     onSelect={() => goToRecent(place)}
                   >
-                    <span className="history-item-icon">{look.icon}</span>
-                    <span className="history-item-title">{look.title}</span>
-                    {look.detail && <small className="history-item-detail">{look.detail}</small>}
+                    <span className="history-item-icon inline-flex shrink-0 w-fixed-16 justify-center">{look.icon}</span>
+                    <span className="history-item-title min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{look.title}</span>
+                    {look.detail && <small className="history-item-detail ms-auto ps-fixed-10 text-muted-foreground [font-size:var(--text-sm)] whitespace-nowrap overflow-hidden text-ellipsis max-w-[45%]">{look.detail}</small>}
                     {place.current && (
-                      <span className="history-item-current" title={t("Aktuelle Seite", "Current page")}>
+                      <span className="history-item-current inline-flex shrink-0 ps-fixed-8 text-primary" title={t("Aktuelle Seite", "Current page")}>
                         <Check size={14} aria-hidden="true" />
                       </span>
                     )}
@@ -161,9 +161,9 @@ function HistoryButton({
                 const look = describe(step.hash);
                 return (
                   <Dropdown.Item key={step.key} className="dropdown-item history-item" onSelect={() => goToStep(step)}>
-                    <span className="history-item-icon">{look.icon}</span>
-                    <span className="history-item-title">{look.title}</span>
-                    {look.detail && <small className="history-item-detail">{look.detail}</small>}
+                    <span className="history-item-icon inline-flex shrink-0 w-fixed-16 justify-center">{look.icon}</span>
+                    <span className="history-item-title min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{look.title}</span>
+                    {look.detail && <small className="history-item-detail ms-auto ps-fixed-10 text-muted-foreground [font-size:var(--text-sm)] whitespace-nowrap overflow-hidden text-ellipsis max-w-[45%]">{look.detail}</small>}
                   </Dropdown.Item>
                 );
               })}

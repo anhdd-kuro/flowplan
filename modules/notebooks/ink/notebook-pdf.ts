@@ -101,7 +101,7 @@ export async function notebookPdf(
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   if (title) pdf.setTitle(title);
-  pdf.setCreator("Flowplan");
+  pdf.setCreator("K-Note");
   const context = inkPdfContext(pdf, { loadImage });
   const embeddedPages = new Map<string, Promise<PDFEmbeddedPage | null>>();
   const sources = new Map<string, Promise<PDFDocument | null>>();

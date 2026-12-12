@@ -338,19 +338,19 @@ export function documentJira(html: string, context: TextExportContext): string {
       case "flowDiagram":
         return `{code}\n${macroBody(String(node.attrs.source || ""), "code")}\n{code}`;
       case "functionPlot":
-        return placeholder(ct("Funktionsgraph (nur in Flowplan)", "Function plot (only in Flowplan)"));
+        return placeholder(ct("Funktionsgraph (nur in K-Note)", "Function plot (only in K-Note)"));
       case "metricBlock":
-        return placeholder(ct("Kennzahl (nur in Flowplan)", "Metric (only in Flowplan)"));
+        return placeholder(ct("Kennzahl (nur in K-Note)", "Metric (only in K-Note)"));
       case "pageEmbed":
-        return placeholder(ct("Eingebettete Seite (nur in Flowplan)", "Embedded page (only in Flowplan)"));
+        return placeholder(ct("Eingebettete Seite (nur in K-Note)", "Embedded page (only in K-Note)"));
       case "queryBlock":
-        return placeholder(ct("Abfrage (nur in Flowplan)", "Query (only in Flowplan)"));
+        return placeholder(ct("Abfrage (nur in K-Note)", "Query (only in K-Note)"));
       case "tocBlock":
       case "subPages":
       case "recentPages":
         return placeholder(blockOnly(node.type.name));
       case "drawioBlock":
-        return placeholder(ct("draw.io-Diagramm (nur in Flowplan)", "draw.io diagram (only in Flowplan)"));
+        return placeholder(ct("draw.io-Diagramm (nur in K-Note)", "draw.io diagram (only in K-Note)"));
       case "bibliography":
         return bibliography(String(node.attrs.title || ct("Literaturverzeichnis", "References")));
       case "image": {

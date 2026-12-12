@@ -2,7 +2,7 @@
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSharedLive } from "./shared-live";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
@@ -29,6 +29,16 @@ type Content = {
   // Comments switched off for the instance (#794): none shown or taken.
   commentsOff?: boolean;
 };
+// A guest can type into the server-rendered form while its scripts load.
+// React preserves those DOM values but does not replay their change events.
+function useGuestField() {
+  const [value, setValue] = useState("");
+  const readInitialValue = useCallback((field: HTMLInputElement | HTMLTextAreaElement | null) => {
+    if (field) setValue(field.value);
+  }, []);
+  return [value, setValue, readInitialValue] as const;
+}
+
 export function SharedInteractions({
   token,
   initial,
@@ -46,12 +56,12 @@ export function SharedInteractions({
     [title, setTitle] = useState(initial.title),
     [html, setHtml] = useState(initial.html),
     [cells, setCells] = useState(initial.cells),
-    [name, setName] = useState(""),
-    [body, setBody] = useState(""),
+    [name, setName, nameRef] = useGuestField(),
+    [body, setBody, bodyRef] = useGuestField(),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
-    [newTitle, setNewTitle] = useState(""),
+    [newTitle, setNewTitle, newTitleRef] = useGuestField(),
     [uploaded, setUploaded] = useState<CellFile[]>([]);
   // Content is edited live together with members and other guests.
   const versionRef = useRef(data.version);
@@ -139,7 +149,7 @@ export function SharedInteractions({
   return (
     <section className="shared-interactions">
       {/* What this share link allows its visitor (#525): a full sentence, not "Your link: Read". */}
-      <p className="shared-permission">
+      <p className="shared-permission text-secondary-text [font-size:var(--text-md)]">
         {data.role === "viewer"
           ? t("Mit diesem Link kannst du die Seite lesen.", "With this link you can read this page.")
           : data.role === "commenter"
@@ -205,7 +215,7 @@ export function SharedInteractions({
                   disabled={busy}
                   upload={upload}
                 />
-                <p className="shared-live-status" aria-live="polite">
+                <p className="shared-live-status m-[theme(--spacing-fixed-8)_0_0] text-secondary-text [font-size:var(--text-md)]" aria-live="polite">
                   {live.state === "error"
                     ? t(`Live-Bearbeitung: ${live.error}`, `Live editing: ${live.error}`)
                     : live.state === "saving"
@@ -216,7 +226,7 @@ export function SharedInteractions({
             ) : (
               <p className="muted">{t("Live-Bearbeitung wird verbunden …", "Connecting live editing …")}</p>
             ))}
-          <div className="shared-actions">
+          <div className="shared-actions flex flex-wrap gap-fixed-8 m-[theme(--spacing-fixed-12)_0]">
             <button
               className="button primary"
               disabled={busy || !title.trim()}
@@ -293,6 +303,7 @@ export function SharedInteractions({
             <input
               aria-label={t("Name des neuen Eintrags", "Name of the new record")}
               maxLength={500}
+              ref={newTitleRef}
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
             />
@@ -312,7 +323,7 @@ export function SharedInteractions({
             <p className="muted">{t("Noch keine Gastkommentare.", "No guest comments yet.")}</p>
           )}
           {data.comments.map((c) => (
-            <article className="shared-comment" key={c.id}>
+            <article className="shared-comment [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] p-[theme(--spacing-fixed-14)_0] wrap-anywhere" key={c.id}>
               <strong>
                 {c.name} <small>{t("(Gast)", "(guest)")}</small>
               </strong>
@@ -339,6 +350,7 @@ export function SharedInteractions({
               aria-label={t("Dein Name", "Your name")}
               required
               maxLength={80}
+              ref={nameRef}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -349,6 +361,7 @@ export function SharedInteractions({
               aria-label={t("Kommentar", "Comment||noun")}
               required
               maxLength={5000}
+              ref={bodyRef}
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />

@@ -11,9 +11,6 @@
 .confirm-dialog-text {
   margin: 0;
   font-size: var(--text-md);
-  line-height: 1.5;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
 }
 .confirm-dialog .modal-actions {
   margin-top: 20px;

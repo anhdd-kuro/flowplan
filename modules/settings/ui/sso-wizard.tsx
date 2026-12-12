@@ -116,7 +116,7 @@ function ldapHint(t: T, problem: LdapProblem) {
     credentials: t("Das Suchkonto wird abgelehnt: DN und Passwort prüfen.", "The search account is refused: check DN and password."),
     base: t("Der Basis-DN existiert nicht oder ist für das Suchkonto nicht lesbar.", "The base DN does not exist or the search account cannot read it."),
     filter: t("Der Benutzerfilter ist ungültig – er braucht den Platzhalter {user}.", "The user filter is invalid – it needs the placeholder {user}."),
-    notConfigured: t("Auf dem Server ist noch kein LDAP eingerichtet: erst die Zeilen eintragen und Flowplan neu starten.", "No LDAP is set up on the server yet: add the lines and restart Flowplan first."),
+    notConfigured: t("Auf dem Server ist noch kein LDAP eingerichtet: erst die Zeilen eintragen und K-Note neu starten.", "No LDAP is set up on the server yet: add the lines and restart K-Note first."),
     other: t("Prüfe Adresse, Basis-DN und Suchkonto.", "Check address, base DN and search account."),
   }[problem];
 }
@@ -263,10 +263,10 @@ export function SsoWizard({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       note={
         failure && (
-          <p className="step-dialog-failed" role="status">
+          <p className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="status">
             {failure} {t("Die Gruppen-Zuordnung wurde nicht gespeichert.", "The group mapping was not saved.")}{" "}
             {scimToken && <>{t("Der SCIM-Token ist erstellt.", "The SCIM token is created.")} </>}
-            {t("Die Zeilen für die Umgebung speichert Flowplan nie – kopiere sie aus der Zusammenfassung.", "Flowplan never stores the environment lines – copy them from the summary.")}
+            {t("Die Zeilen für die Umgebung speichert K-Note nie – kopiere sie aus der Zusammenfassung.", "K-Note never stores the environment lines – copy them from the summary.")}
           </p>
         )
       }
@@ -279,7 +279,7 @@ type StepProps = { draft: SsoDraft; change: (patch: Partial<SsoDraft>) => void }
 function KindStep({ draft, change }: StepProps) {
   const t = useT();
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupTiles<SsoKind>
         legend={t("Wie sollen Personen hereinkommen?", "How should people come in?")}
         value={draft.kind}
@@ -302,10 +302,10 @@ function KindStep({ draft, change }: StepProps) {
           }))}
         />
       )}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
-          "SAML unterstützt Flowplan nicht – die meisten Anbieter (Keycloak, Authentik, Entra ID, Okta) bieten dieselbe Anwendung auch per OIDC an.",
-          "Flowplan does not support SAML – most providers (Keycloak, Authentik, Entra ID, Okta) offer the same application over OIDC too.",
+          "SAML unterstützt K-Note nicht – die meisten Anbieter (Keycloak, Authentik, Entra ID, Okta) bieten dieselbe Anwendung auch per OIDC an.",
+          "K-Note does not support SAML – most providers (Keycloak, Authentik, Entra ID, Okta) offer the same application over OIDC too.",
         )}
       </p>
     </div>
@@ -316,21 +316,21 @@ function AddressStep({ draft, appUrl, scimBase }: { draft: SsoDraft; appUrl: str
   const t = useT();
   if (draft.kind === "ldap")
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
-            "LDAP braucht keine Rückleitungsadresse: Flowplan fragt das Verzeichnis selbst. Es muss nur vom Flowplan-Server aus erreichbar sein (Port 389, mit ldaps:// 636).",
-            "LDAP needs no callback address: Flowplan asks the directory itself. It only has to be reachable from the Flowplan server (port 389, with ldaps:// 636).",
+            "LDAP braucht keine Rückleitungsadresse: K-Note fragt das Verzeichnis selbst. Es muss nur vom K-Note-Server aus erreichbar sein (Port 389, mit ldaps:// 636).",
+            "LDAP needs no callback address: K-Note asks the directory itself. It only has to be reachable from the K-Note server (port 389, with ldaps:// 636).",
           )}
         </p>
       </div>
     );
   if (draft.kind === "scim")
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">{t("Trage diese Adresse beim Anbieter als SCIM-Basis-URL (Tenant-URL) ein.", "Enter this address at the provider as the SCIM base URL (tenant URL).")}</p>
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Trage diese Adresse beim Anbieter als SCIM-Basis-URL (Tenant-URL) ein.", "Enter this address at the provider as the SCIM base URL (tenant URL).")}</p>
         <CopyValue label={t("SCIM-Basis-URL", "SCIM base URL")} value={scimBase} />
-        <ul className="setup-list">
+        <ul className="setup-list m-[0] pl-fixed-18 [display:grid] gap-fixed-5 [font-size:var(--text-sm-plus)] [line-height:1.45]">
           <li>{t("Entra ID: Unternehmensanwendungen → Bereitstellung → Automatisch → Mandanten-URL.", "Entra ID: Enterprise applications → Provisioning → Automatic → Tenant URL.")}</li>
           <li>{t("Okta: Anwendung → Provisioning → SCIM connector base URL, Authentifizierung „HTTP Header“.", "Okta: application → Provisioning → SCIM connector base URL, authentication “HTTP Header”.")}</li>
           <li>{t("Authentik: Provider → SCIM-Provider → URL.", "Authentik: Providers → SCIM provider → URL.")}</li>
@@ -338,12 +338,12 @@ function AddressStep({ draft, appUrl, scimBase }: { draft: SsoDraft; appUrl: str
       </div>
     );
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">{t("Der Anbieter schickt Personen nach der Anmeldung an diese Adresse zurück. Trage sie dort genau so ein:", "The provider sends people back to this address after signing in. Enter it there exactly like this:")}</p>
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Der Anbieter schickt Personen nach der Anmeldung an diese Adresse zurück. Trage sie dort genau so ein:", "The provider sends people back to this address after signing in. Enter it there exactly like this:")}</p>
       <CopyValue label={t("Callback-URL", "Callback URL")} value={callbackUrl(appUrl)} />
-      <p className="wizard-hint">{callbackWhere(t, draft.preset)}</p>
-      <p className="wizard-hint">
-        {t("Stimmt die Adresse nicht (z. B. hinter einem Proxy), prüfe APP_URL in der Umgebung – sie muss die Adresse sein, unter der Flowplan im Browser erreichbar ist.", "If the address is wrong (e.g. behind a proxy), check APP_URL in the environment – it must be the address at which Flowplan is reached in the browser.")}
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{callbackWhere(t, draft.preset)}</p>
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
+        {t("Stimmt die Adresse nicht (z. B. hinter einem Proxy), prüfe APP_URL in der Umgebung – sie muss die Adresse sein, unter der K-Note im Browser erreichbar ist.", "If the address is wrong (e.g. behind a proxy), check APP_URL in the environment – it must be the address at which K-Note is reached in the browser.")}
       </p>
     </div>
   );
@@ -365,8 +365,8 @@ function ConnectionStep({
   const show = touched && problems.length > 0;
   if (draft.kind === "scim")
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "Der Anbieter meldet sich mit einem Token an. Er wird nur einmal angezeigt – trag ihn gleich beim Anbieter als Bearer-Token (Geheimes Token) ein.",
             "The provider signs in with a token. It is shown only once – enter it right away at the provider as the bearer token (secret token).",
@@ -377,12 +377,12 @@ function ConnectionStep({
             <CopyValue label={t("Token", "Token")} value={scimToken.token} copyLabel={t("SCIM-Token kopieren", "Copy SCIM token")} />
           </SetupNote>
         ) : (
-          <div className="setup-fields">
+          <div className="setup-fields [display:grid] gap-fixed-12">
             <label className="wide">
               {t("Name des Anbieters", "Provider's name")}
               <input value={tokenName} maxLength={80} placeholder={t("z. B. Entra ID", "e.g. Entra ID")} onChange={(e) => setTokenName(e.target.value)} />
             </label>
-            <div className="setup-inline">
+            <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
               <button type="button" className="button primary" disabled={!!busy || !tokenName.trim()} onClick={() => void onCreateToken(tokenName.trim())}>
                 <Key size={16} aria-hidden /> {busy === "token" ? t("Erstellt …", "Creating …") : t("Token erstellen", "Create token")}
               </button>
@@ -399,10 +399,10 @@ function ConnectionStep({
     </label>
   );
   return (
-    <div className="setup-step" onBlur={() => setTouched(true)}>
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]" onBlur={() => setTouched(true)}>
       {draft.kind === "oidc" ? (
         <>
-          <div className="setup-fields">
+          <div className="setup-fields [display:grid] gap-fixed-12">
             {preset.fields.map(field)}
             <label className="wide">
               {t("Client-ID", "Client ID")}
@@ -411,18 +411,18 @@ function ConnectionStep({
             <label className="wide">
               {t("Client-Secret", "Client secret")}
               <input type="password" value={draft.clientSecret} autoComplete="new-password" onChange={(e) => change({ clientSecret: e.target.value })} />
-              <small>{t("Bleibt in diesem Browser: Flowplan speichert es nicht und schickt es nirgendwohin. Es kommt nur in die Zeilen, die du kopierst.", "Stays in this browser: Flowplan does not store it or send it anywhere. It only goes into the lines you copy.")}</small>
+              <small>{t("Bleibt in diesem Browser: K-Note speichert es nicht und schickt es nirgendwohin. Es kommt nur in die Zeilen, die du kopierst.", "Stays in this browser: K-Note does not store it or send it anywhere. It only goes into the lines you copy.")}</small>
             </label>
           </div>
           {preset.fields.length > 0 && preset.id !== "other" && oidcIssuer(draft.preset, draft.fields) && <CopyValue label={t("Issuer", "Issuer")} value={oidcIssuer(draft.preset, draft.fields)} />}
         </>
       ) : (
-        <div className="setup-fields">
+        <div className="setup-fields [display:grid] gap-fixed-12">
           <label className="wide">
             {t("Server", "Server")}
             <input value={draft.ldapUrl} spellCheck={false} autoComplete="off" placeholder="ldaps://ldap.example.org" onChange={(e) => change({ ldapUrl: e.target.value })} />
           </label>
-          <div className="setup-switch-row setup-field wide">
+          <div className="setup-switch-row justify-between setup-field wide">
             <span>
               StartTLS
               <small>{t("Für ldap:// mit Verschlüsselung; bei ldaps:// aus lassen.", "For ldap:// with encryption; leave off with ldaps://.")}</small>
@@ -451,7 +451,7 @@ function ConnectionStep({
         </div>
       )}
       {show && (
-        <ul className="setup-list setup-field-error" role="status">
+        <ul className="setup-list m-[0] pl-fixed-18 [display:grid] gap-fixed-5 [font-size:var(--text-sm-plus)] [line-height:1.45] setup-field-error" role="status">
           {problems.map((p) => (
             <li key={p}>{problemText(t, p)}</li>
           ))}
@@ -492,14 +492,14 @@ function TestStep({
   if (draft.kind === "scim") {
     const latest = directory?.scim.requests.find((r) => scimAfterRequest === null || r.id > scimAfterRequest);
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "Starte beim Anbieter „Verbindung testen“ oder die Bereitstellung. Hier siehst du, ob seine Anfragen ankommen.",
             "Start “Test connection” or the provisioning at the provider. Here you see whether its requests arrive.",
           )}
         </p>
-        <div className="setup-inline">{reload}</div>
+        <div className="setup-inline flex flex-wrap items-center gap-fixed-8">{reload}</div>
         {latest ? (
           <SetupNote
             tone={latest.status < 400 ? "ok" : "error"}
@@ -521,9 +521,9 @@ function TestStep({
   }
   const env = <CopyBlock label={t("Zeilen für die Umgebung (.env)", "Lines for the environment (.env)")} shown={envText(lines, true)} copied={envText(lines, false)} copyLabel={t("Kopieren", "Copy")} />;
   const steps = (
-    <ol className="setup-list">
+    <ol className="setup-list m-[0] pl-fixed-18 [display:grid] gap-fixed-5 [font-size:var(--text-sm-plus)] [line-height:1.45]">
       <li>{t("Trage die Zeilen in die Umgebung ein (.env oder compose.yaml).", "Add the lines to the environment (.env or compose.yaml).")}</li>
-      <li>{t("Starte Flowplan neu.", "Restart Flowplan.")}</li>
+      <li>{t("Starte K-Note neu.", "Restart K-Note.")}</li>
       {draft.kind === "oidc" ? (
         <li>{t("Melde dich in einem privaten Fenster mit „Mit SSO anmelden“ an – als jemand aus der Admin-Gruppe.", "Sign in with “Sign in with SSO” in a private window – as someone in the admin group.")}</li>
       ) : (
@@ -535,14 +535,14 @@ function TestStep({
     const ldap = directory?.ldap;
     const last = ldap?.lastTest;
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">{t("Getestet wird, was gerade in der Umgebung steht – die Werte von eben wirken erst nach einem Neustart.", "What is in the environment right now is tested – the values from before take effect only after a restart.")}</p>
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Getestet wird, was gerade in der Umgebung steht – die Werte von eben wirken erst nach einem Neustart.", "What is in the environment right now is tested – the values from before take effect only after a restart.")}</p>
         {steps}
         {env}
         {ldap?.configured ? (
           <>
             <CopyValue label={t("Jetzt eingerichtet", "Set up now")} value={ldap.url} />
-            <div className="setup-inline">
+            <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
               <button type="button" className="button" disabled={!!busy} onClick={onLdapTest}>
                 <Plugs size={16} aria-hidden /> {busy === "ldap" ? t("Prüft …", "Checking …") : t("Verbindung testen", "Test connection")}
               </button>
@@ -562,13 +562,13 @@ function TestStep({
           </SetupNote>
         )}
         {error && <SetupNote tone="error" title={error} />}
-        <div className="setup-inline">{reload}</div>
+        <div className="setup-inline flex flex-wrap items-center gap-fixed-8">{reload}</div>
       </div>
     );
   }
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">{t("Die Werte wirken, sobald sie in der Umgebung stehen und Flowplan neu gestartet ist. Danach zeigt dieser Schritt die letzte SSO-Anmeldung.", "The values take effect once they are in the environment and Flowplan was restarted. Then this step shows the latest SSO sign-in.")}</p>
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Die Werte wirken, sobald sie in der Umgebung stehen und K-Note neu gestartet ist. Danach zeigt dieser Schritt die letzte SSO-Anmeldung.", "The values take effect once they are in the environment and K-Note was restarted. Then this step shows the latest SSO sign-in.")}</p>
       {steps}
       {env}
       {!oidcConfigured ? (
@@ -593,7 +593,7 @@ function TestStep({
           </p>
         </SetupNote>
       )}
-      <div className="setup-inline">{reload}</div>
+      <div className="setup-inline flex flex-wrap items-center gap-fixed-8">{reload}</div>
     </div>
   );
 }
@@ -608,10 +608,10 @@ function GroupsStep({
   const t = useT();
   const groups = draft.kind !== "oidc" || oidcPreset(draft.preset).groups;
   return (
-    <div className="setup-step">
-      {draft.kind === "oidc" && <p className="wizard-hint">{groupsWhere(t, draft.preset)}</p>}
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      {draft.kind === "oidc" && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{groupsWhere(t, draft.preset)}</p>}
       {draft.kind !== "scim" && groups && (
-        <div className="setup-fields">
+        <div className="setup-fields [display:grid] gap-fixed-12">
           <label>
             {t("Admin-Gruppe", "Admin group")}
             <input value={draft.adminGroup} spellCheck={false} autoComplete="off" placeholder={DEFAULT_ADMIN_GROUP} onChange={(e) => change({ adminGroup: e.target.value })} />
@@ -638,13 +638,13 @@ function GroupsStep({
       )}
       <section aria-labelledby="sso-wizard-mapping">
         <h4 id="sso-wizard-mapping">{t("Gruppe einem Arbeitsbereich zuordnen (optional)", "Map a group to a workspace (optional)")}</h4>
-        <p className="wizard-hint">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "Wer in der Gruppe ist, bekommt bei jeder Anmeldung die Rolle im Arbeitsbereich. Weitere Zuordnungen machst du später unter „SSO-Gruppen zentral zuordnen“.",
             "Whoever is in the group gets the role in the workspace at every sign-in. Add more mappings later under “Map SSO groups centrally”.",
           )}
         </p>
-        <div className="setup-fields">
+        <div className="setup-fields [display:grid] gap-fixed-12">
           <label>
             {t("Gruppe beim Anbieter", "Group at the provider")}
             <input value={mapping.ssoGroup} spellCheck={false} autoComplete="off" maxLength={200} placeholder={t("z. B. team-design", "e.g. team-design")} onChange={(e) => setMapping({ ...mapping, ssoGroup: e.target.value })} />
@@ -678,8 +678,8 @@ function SignInStep({ draft, change, ssoAdminSeen }: StepProps & { ssoAdminSeen:
   const risk = lockoutRisk(draft, ssoAdminSeen);
   if (draft.kind === "scim")
     return (
-      <div className="setup-step">
-        <p className="wizard-hint">
+      <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+        <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {t(
             "SCIM legt Konten an – anmelden tun sich die Personen über SSO. Richte dafür zusätzlich OIDC ein, falls das noch fehlt (diesen Assistenten noch einmal mit „Single Sign-on“).",
             "SCIM creates the accounts – people sign in through SSO. Set up OIDC for that as well if it is still missing (this wizard once more with “Single sign-on”).",
@@ -688,18 +688,18 @@ function SignInStep({ draft, change, ssoAdminSeen }: StepProps & { ssoAdminSeen:
       </div>
     );
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">{t("Auf der Anmeldeseite heißt der Knopf „Mit SSO anmelden“; einen eigenen Text gibt es dafür nicht.", "On the sign-in page the button reads “Sign in with SSO”; there is no custom text for it.")}</p>
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Auf der Anmeldeseite heißt der Knopf „Mit SSO anmelden“; einen eigenen Text gibt es dafür nicht.", "On the sign-in page the button reads “Sign in with SSO”; there is no custom text for it.")}</p>
       {draft.kind === "oidc" && (
         <>
-          <div className="setup-switch-row">
+          <div className="setup-switch-row justify-between">
             <span>
               {t("Konten automatisch anlegen", "Create accounts automatically")}
               <small>{t("Aus: SSO-Anmeldungen kommen nur in Konten, die es schon gibt (eingeladen, per SCIM oder verbunden).", "Off: SSO sign-ins only reach accounts that exist already (invited, through SCIM or connected).")}</small>
             </span>
             <Switch checked={draft.newAccounts} label={t("Konten automatisch anlegen", "Create accounts automatically")} onChange={(newAccounts) => change({ newAccounts })} />
           </div>
-          <div className="setup-switch-row">
+          <div className="setup-switch-row justify-between">
             <span>
               {t("Verbundene Konten nur noch über SSO", "Connected accounts only through SSO")}
               <small>{t("Wer sein Konto mit SSO verbunden hat, meldet sich nicht mehr mit Passwort an.", "Whoever connected their account to SSO no longer signs in with a password.")}</small>
@@ -708,7 +708,7 @@ function SignInStep({ draft, change, ssoAdminSeen }: StepProps & { ssoAdminSeen:
           </div>
         </>
       )}
-      <div className="setup-switch-row">
+      <div className="setup-switch-row justify-between">
         <span>
           {t("Anmeldung mit E-Mail und Passwort", "Sign-in with e-mail and password")}
           <small>{t("Aus: Nur noch über SSO oder das Verzeichnis – auch für Admins.", "Off: only through SSO or the directory – for admins too.")}</small>
@@ -777,16 +777,16 @@ function SummaryStep({
       : []),
   ];
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupSummary rows={rows} />
       {lines.length > 0 && (
         <>
           <CopyBlock label={t("Zeilen für die Umgebung (.env)", "Lines for the environment (.env)")} shown={envText(lines, true)} copied={envText(lines, false)} copyLabel={t("Kopieren", "Copy")} />
-          <SetupNote tone="info" title={t("Diese Zeilen speichert Flowplan nicht.", "Flowplan does not store these lines.")}>
+          <SetupNote tone="info" title={t("Diese Zeilen speichert K-Note nicht.", "K-Note does not store these lines.")}>
             <p>
               {t(
-                "Trag sie in die Umgebung ein und starte Flowplan neu. Die Secrets sind hier verdeckt; „Kopieren“ übernimmt sie, wie du sie eingegeben hast.",
-                "Add them to the environment and restart Flowplan. The secrets are hidden here; “Copy” takes them as you entered them.",
+                "Trag sie in die Umgebung ein und starte K-Note neu. Die Secrets sind hier verdeckt; „Kopieren“ übernimmt sie, wie du sie eingegeben hast.",
+                "Add them to the environment and restart K-Note. The secrets are hidden here; “Copy” takes them as you entered them.",
               )}
             </p>
           </SetupNote>

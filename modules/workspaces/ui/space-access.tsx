@@ -40,7 +40,7 @@ export default function SpaceAccess({ spaceId, spaceName, visibility, onError }:
     }
   };
   const heading = (
-    <h3 className="space-access-title" id={`space-access-${spaceId}`}>
+    <h3 className="space-access-title m-[0_0_theme(--spacing-fixed-4)] [font-size:var(--text-base)] [font-weight:600]" id={`space-access-${spaceId}`}>
       {t("Wer hat Zugriff", "Who has access")}
     </h3>
   );
@@ -54,11 +54,11 @@ export default function SpaceAccess({ spaceId, spaceName, visibility, onError }:
   const groups = info.groups.filter((g) => g.role);
   const openGroups = info.groups.filter((g) => !g.role);
   const row = (key: string, icon: ReactNode, name: string, detail: string, role: Role, target: { groupId?: string; userId?: string }) => (
-    <li key={key} className="space-access-row">
-      <span className="space-access-icon" aria-hidden>
+    <li key={key} className="space-access-row flex items-center gap-fixed-8 min-h-fixed-44 p-[theme(--spacing-fixed-4)_0]">
+      <span className="space-access-icon inline-flex flex-[none]" aria-hidden>
         {icon}
       </span>
-      <span className="space-access-name">
+      <span className="space-access-name flex min-w-[0] wrap-anywhere">
         {name}
         <small>{detail}</small>
       </span>
@@ -85,13 +85,13 @@ export default function SpaceAccess({ spaceId, spaceName, visibility, onError }:
           : t("Alle Mitglieder sehen den Bereich. Gruppen und Personen hier bekommen die gewählten Rechte zusätzlich.", "All members see the space. Groups and people here get the chosen permissions on top.")}
         {!info.canGrant && ` ${t("Rechte vergibt nur, wer den Bereich selbst sehen darf – entfernen kannst du sie.", "Only someone who can see the space gives permissions – you can remove them.")}`}
       </p>
-      <ul className="space-access-list" aria-label={t("Wer hat Zugriff", "Who has access")}>
+      <ul className="space-access-list m-[0_0_theme(--spacing-fixed-8)] p-[0] [list-style:none]" aria-label={t("Wer hat Zugriff", "Who has access")}>
         {info.owner && (
-          <li className="space-access-row">
-            <span className="space-access-icon" aria-hidden>
+          <li className="space-access-row flex items-center gap-fixed-8 min-h-fixed-44 p-[theme(--spacing-fixed-4)_0]">
+            <span className="space-access-icon inline-flex flex-[none]" aria-hidden>
               <Crown />
             </span>
-            <span className="space-access-name">
+            <span className="space-access-name flex min-w-[0] wrap-anywhere">
               {info.owner.name}
               <small>{t("Besitzer des Bereichs", "Owner of the space")}</small>
             </span>
@@ -102,7 +102,7 @@ export default function SpaceAccess({ spaceId, spaceName, visibility, onError }:
       </ul>
       {!groups.length && !info.people.length && <p className="muted space-access-empty">{t("Noch keine Gruppen oder Personen mit eigenen Rechten.", "No groups or people with permissions of their own yet.")}</p>}
       {info.canGrant && (openGroups.length > 0 || info.members.length > 0) && (
-        <div className="space-access-add">
+        <div className="space-access-add flex flex-wrap items-center gap-fixed-8">
           <Select className="space-access-who" aria-label={t("Gruppe oder Person hinzufügen", "Add a group or person")} value={adding} disabled={busy} onChange={(e) => setAdding(e.target.value)}>
             <option value="">{t("Gruppe oder Person wählen …", "Choose a group or person …")}</option>
             {openGroups.length > 0 && (

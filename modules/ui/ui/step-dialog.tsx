@@ -161,7 +161,7 @@ export function StepDialog({
     >
       {done ?? (
         <form
-          className="step-dialog-form"
+          className="step-dialog-form flex gap-fixed-16 min-h-[0]"
           onSubmit={(e: FormEvent) => {
             e.preventDefault();
             if (busy) return;
@@ -171,24 +171,24 @@ export function StepDialog({
           }}
         >
           <nav className="step-dialog-nav" aria-label={t("Schritte", "Steps")}>
-            <ol className="step-dialog-steps">
+            <ol className="step-dialog-steps flex m-[0] p-[0] [list-style:none]">
               {steps.map((s, i) => (
                 <li key={s.id} aria-current={i === step ? "step" : undefined} data-done={i < step || undefined}>
                   <button type="button" disabled={i > reached || busy} onClick={() => go(i)}>
-                    <span className="step-dialog-number" aria-hidden>
+                    <span className="step-dialog-number inline-flex items-center justify-center flex-[none] [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums]" aria-hidden>
                       {i < step ? <CheckCircle size={18} weight="fill" /> : i + 1}
                     </span>
-                    <span className="step-dialog-label">{s.label}</span>
+                    <span className="step-dialog-label text-ellipsis">{s.label}</span>
                     <span className="sr-only">{i === step ? t(" (aktueller Schritt)", " (current step)") : i < step ? t(" (erledigt)", " (done)") : ""}</span>
                   </button>
                 </li>
               ))}
             </ol>
           </nav>
-          <div className={`step-dialog-body${aside ? " with-aside" : ""}`}>
-            <section className="step-dialog-step" aria-labelledby="step-dialog-title" data-step={current.id}>
+          <div className={`step-dialog-body [display:grid] gap-fixed-24 [align-items:start]${aside ? " with-aside" : ""}`}>
+            <section className="step-dialog-step min-w-[0] [display:grid]" aria-labelledby="step-dialog-title" data-step={current.id}>
               <h3 id="step-dialog-title" tabIndex={-1} ref={heading} className="step-dialog-title">
-                <span className="step-dialog-count">{t(`Schritt ${step + 1} von ${steps.length}`, `Step ${step + 1} of ${steps.length}`)}</span>
+                <span className="step-dialog-count text-muted-foreground [font-size:var(--text-sm)] [font-weight:500]">{t(`Schritt ${step + 1} von ${steps.length}`, `Step ${step + 1} of ${steps.length}`)}</span>
                 {current.label}
               </h3>
               {current.content}
@@ -196,7 +196,7 @@ export function StepDialog({
             {aside}
           </div>
           {note}
-          <div className="modal-actions step-dialog-actions">
+          <div className="modal-actions step-dialog-actions items-center">
             {step > 0 ? (
               <button type="button" className="button" disabled={busy} onClick={() => go(step - 1)}>
                 <ArrowLeft size={15} aria-hidden /> {t("Zurück", "Back")}
@@ -206,7 +206,7 @@ export function StepDialog({
                 {t("Abbrechen", "Cancel")}
               </button>
             )}
-            <span className="step-dialog-gap" />
+            <span className="step-dialog-gap flex-[1_1_auto]" />
             {!last && current.skippable && step > 0 && (
               <button type="button" className="button step-dialog-skip" disabled={busy} onClick={() => go(step + 1)}>
                 {t("Überspringen", "Skip")}

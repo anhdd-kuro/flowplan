@@ -140,6 +140,17 @@ export function PageGraph({
     return graph.nodes.filter((n) => orphans || connected.has(n.id) || n.id === currentId);
   }, [graph, edges, orphans, currentId]);
   const positions = useMemo(() => layoutGraph(nodes, edges), [nodes, edges]);
+  const hitLimits = useMemo(() => {
+    const limits = new Map<string, number>();
+    for (const [id, point] of positions) {
+      let nearest = Infinity;
+      for (const [otherId, other] of positions) {
+        if (otherId !== id) nearest = Math.min(nearest, Math.hypot(point.x - other.x, point.y - other.y));
+      }
+      limits.set(id, nearest / 2);
+    }
+    return limits;
+  }, [positions]);
   // Fit the graph into view once it is laid out.
   useEffect(() => {
     if (!svg.current || !nodes.length) return;
@@ -200,8 +211,8 @@ export function PageGraph({
         <h1>{t("Graph", "Graph")}</h1>
         <p>{t("Wie deine Seiten und Datensätze miteinander verlinkt sind. Größere Punkte haben mehr Verbindungen.", "How your pages and records link to each other. Bigger dots have more connections.")}</p>
       </div>
-      <div className="graph-toolbar">
-        <label className="graph-search">
+      <div className="graph-toolbar flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-16)] mb-fixed-10">
+        <label className="graph-search flex-row items-center gap-fixed-6 m-[0] p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-10)]">
           <MagnifyingGlass size={15} />
           <input
             aria-label={t("Seiten im Graph hervorheben", "Highlight pages in the graph")}
@@ -210,15 +221,15 @@ export function PageGraph({
             onChange={(e) => setFilter(e.target.value)}
           />
         </label>
-        <label className="graph-option">
+        <label className="graph-option flex-row items-center gap-fixed-6 m-[0] [font-weight:400]">
           <input type="checkbox" checked={parents} onChange={(e) => setParents(e.target.checked)} />
           {t("Unterseiten verbinden", "Connect sub-pages")}
         </label>
-        <label className="graph-option">
+        <label className="graph-option flex-row items-center gap-fixed-6 m-[0] [font-weight:400]">
           <input type="checkbox" checked={orphans} onChange={(e) => setOrphans(e.target.checked)} />
           {t("Seiten ohne Verbindung", "Pages without connections")}
         </label>
-        <label className="graph-option graph-days">
+        <label className="graph-option flex-row items-center gap-fixed-6 m-[0] [font-weight:400] graph-days">
           {t("Journaltage", "Journal days")}
           <Select aria-label={t("Journaltage im Graph", "Journal days in the graph")} value={days} onChange={(e) => chooseDays(e.target.value as DaysMode)}>
             <option value="hide">{t("ausblenden", "hide")}</option>
@@ -226,7 +237,7 @@ export function PageGraph({
             <option value="show">{t("einzeln zeigen", "show each day")}</option>
           </Select>
         </label>
-        <span className="graph-count">
+        <span className="graph-count ml-auto [font-size:var(--text-md)] text-muted-foreground">
           {pageCount} {t("Seiten ·", "pages ·")}{" "}
           {dayCount > 0 && <>{dayCount} {t("Journaltage ·", "journal days ·")}{" "}</>}
           {edges.filter((e) => e.kind === "link").length} {t("Links", "links")}
@@ -237,7 +248,7 @@ export function PageGraph({
       ) : (
         <svg
           ref={svg}
-          className="graph-canvas"
+          className="graph-canvas w-full h-[min(72vh,_theme(--spacing-fixed-760))] [background:radial-gradient(circle_at_theme(--spacing-fixed-1)_theme(--spacing-fixed-1),_color-mix(in_srgb,_var(--text)_9%,_transparent)_theme(--spacing-fixed-1),_transparent_0)_0_0_/_theme(--spacing-fixed-22)_theme(--spacing-fixed-22),_var(--surface)] touch-none [user-select:none]"
           role="img"
           aria-label={t(`Graph mit ${nodes.length} Seiten`, `Graph with ${nodes.length} pages`)}
           onPointerDown={(e) => {
@@ -268,7 +279,7 @@ export function PageGraph({
                   y1={a.y}
                   x2={b.x}
                   y2={b.y}
-                  className={`graph-edge ${edge.kind}${active ? " active" : ""}${focus && !active ? " dim" : ""}`}
+                  className={`graph-edge [vector-effect:non-scaling-stroke] ${edge.kind}${active ? " active" : ""}${focus && !active ? " dim" : ""}`}
                 />
               );
             })}
@@ -299,6 +310,7 @@ export function PageGraph({
                   onClick={() => open(node)}
                   onKeyDown={(e) => e.key === "Enter" && open(node)}
                 >
+                  <circle r={Math.max(radius(node), Math.min(12 / view.k, hitLimits.get(node.id)!))} style={{ fill: "transparent", stroke: "none", pointerEvents: "all" }} />
                   <circle r={radius(node)} />
                   {showLabel && (
                     <text y={radius(node) + 12 * screen} textAnchor="middle" style={{ fontSize: 11 * screen }}>

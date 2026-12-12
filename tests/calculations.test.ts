@@ -229,9 +229,9 @@ test("date calculations compare ISO instants in UTC, reject impossible dates and
     columnSummary(f, rowsFor("2026-09-23T12:30"), "earliest_date")!.value,
     "2026-09-23T12:30Z",
   );
-  assert.match(
+  assert.equal(
     summaryText(columnSummary(f, rows, "earliest_date")!),
-    /UTC\+00:00/,
+    "Frühestes Datum 2026-03-29 00:00 (1 fehlerhaft)",
   );
 });
 test("formula and access errors are disclosed and excluded without coercing text into numbers", () => {

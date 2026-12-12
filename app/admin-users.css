@@ -78,8 +78,6 @@
 }
 .ux-scroll {
   overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
 }
 /* More columns at the end: the last visible ones fade out. */
 .ux-scroll[data-end] {
@@ -89,11 +87,7 @@
   mask-image: linear-gradient(to right, transparent, #000 28px);
 }
 .ux-table {
-  width: 100%;
   min-width: 940px;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 13px;
 }
 .ux-table th,
 .ux-table td {
@@ -109,7 +103,7 @@
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 550;
 }
 .ux-table td {
@@ -172,12 +166,8 @@
 /* Sortable headers: the whole label is the button; the arrow shows the
    order (both arrows faintly where the column is not sorted). */
 .ux-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -211,12 +201,6 @@
 }
 
 /* Person: avatar, name (the button that opens the panel), badges, e-mail. */
-.admin-who {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-}
 .admin-who > span {
   display: grid;
   min-width: 0;
@@ -231,7 +215,7 @@
 .admin-who small {
   overflow: hidden;
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -242,19 +226,12 @@
   font-size: 10.5px;
 }
 .ux-name {
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  padding: 0;
   border: 0;
   background: none;
   color: var(--text);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-md);
   font-weight: 550;
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   cursor: pointer;
 }
 .ux-name > span {
@@ -275,11 +252,11 @@
   flex: none;
   min-height: 18px;
   padding: 0 7px;
-  font-size: 11px;
+  font-size: var(--text-sm);
 }
 .ux-table .status-badge {
   min-height: 20px;
-  font-size: 11.5px;
+  font-size: var(--text-sm);
 }
 
 /* The whole row opens the panel. Sticky cells need a solid background. */
@@ -309,8 +286,6 @@
 }
 .ux-num {
   padding-inline-end: 20px !important;
-  color: var(--secondary);
-  font-variant-numeric: tabular-nums;
 }
 .ux-card-icon,
 .ux-card-label {
@@ -320,18 +295,14 @@
   min-width: 150px;
 }
 .ux-storage-text {
-  display: block;
   margin-top: 3px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-sm);
 }
 .ux-bar {
   display: block;
   width: 120px;
   height: 4px;
   border-radius: 999px;
-  background: var(--hover);
-  overflow: hidden;
 }
 .ux-bar.wide {
   width: 100%;
@@ -350,12 +321,7 @@
   background: var(--signal);
 }
 .ux-table td.last {
-  font-size: 12.5px;
-}
-.ux-created {
-  color: var(--secondary);
-  font-size: 12.5px;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--text-md);
 }
 .ux-table .ux-menu {
   width: 44px;
@@ -365,7 +331,7 @@
 .ux-menu .icon-button {
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .ux-row:not(:hover, .is-open) .ux-menu .icon-button:not([data-state="open"], :focus-visible) {
   color: var(--muted);
@@ -376,20 +342,8 @@
 
 /* ===== Pages ===== */
 .ux-pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
   padding: 10px 18px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-.ux-pages {
-  display: flex;
-  align-items: center;
-  gap: 2px;
 }
 .ux-pages .icon-button {
   width: 28px;
@@ -404,9 +358,8 @@
 .ux-page {
   min-width: 28px;
   height: 28px;
-  padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--secondary);
   font: inherit;
@@ -425,14 +378,9 @@
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
-.ux-page-gap {
-  min-width: 20px;
-  color: var(--muted);
-  text-align: center;
-}
 .fp-select.ux-per-page {
   padding: 5px 9px;
-  font-size: 13px;
+  font-size: var(--text-field);
 }
 
 /* ===== Phones: a card per account ===== */
@@ -440,17 +388,21 @@
   .ux-sort-bar {
     display: flex;
     flex: 1 1 100%;
+    min-width: 0;
     align-items: center;
     gap: 8px;
   }
   .ux-sort-label {
     color: var(--secondary);
-    font-size: 13px;
+    font-size: var(--text-md);
     white-space: nowrap;
   }
   .ux-sort-bar .fp-select {
     flex: 1;
     min-width: 0;
+  }
+  .ux-table .admin-who strong {
+    flex-wrap: wrap;
   }
   .ux-scroll {
     overflow: visible;
@@ -519,7 +471,7 @@
     flex: 1 1 100%;
   }
   .ux-table .admin-who small {
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
   .ux-table td.ux-menu {
     position: absolute;
@@ -536,7 +488,7 @@
     align-items: center;
     gap: 4px;
     padding: 0 !important;
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
   .ux-card-icon {
     display: inline;
@@ -553,7 +505,7 @@
   }
   .ux-table td.ux-storage .ux-storage-text {
     margin: 0;
-    font-size: 12.5px;
+    font-size: var(--text-md);
   }
   .ux-table td.ux-created {
     display: none;
@@ -621,11 +573,7 @@
   margin: 12px 20px 0;
 }
 .ux-drawer-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
   padding: 20px 56px 16px 20px;
-  border-bottom: 1px solid var(--border);
 }
 .ux-drawer-head:dir(rtl) {
   padding: 20px 20px 16px 56px;
@@ -636,81 +584,40 @@
   height: 44px;
   font-size: 15px;
 }
-.ux-drawer-who {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-}
 .ux-drawer-who strong {
-  font-size: 17px;
+  font-size: var(--text-section-title);
   font-weight: 600;
   letter-spacing: -0.01em;
   overflow-wrap: anywhere;
 }
 .ux-drawer-who small {
   color: var(--secondary);
-  font-size: 13px;
+  font-size: var(--text-md);
   overflow-wrap: anywhere;
-}
-.admin-user-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
 }
 .ux-drawer-who .admin-user-badges {
   margin-top: 6px;
-  font-size: 12.5px;
-}
-.admin-user-note {
-  margin: 12px 20px 0;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--blue-light);
-  color: var(--text);
-  font-size: 13px;
-}
-.ux-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 16px;
-  margin: 0;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
+  font-size: var(--text-md);
 }
 .ux-facts > div {
   min-width: 0;
 }
 .ux-facts dt {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .ux-facts dd {
   margin: 1px 0 0;
-  font-size: 13.5px;
+  font-size: var(--text-md);
   font-weight: 500;
   overflow-wrap: anywhere;
 }
 .ux-facts .muted {
   font-weight: 400;
 }
-.ux-fact-note {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 400;
-}
 .ux-block {
   padding: 14px 20px;
   border-bottom: 1px solid var(--border);
-}
-.ux-usage {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-  font-size: 13px;
 }
 .ux-usage > span {
   color: var(--secondary);
@@ -730,8 +637,6 @@
 .ux-row-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
   min-height: 54px;
   padding: 6px 0;
   border-top: 1px solid var(--border);
@@ -743,23 +648,15 @@
 .ux-row-item.wide {
   flex-wrap: wrap;
 }
-.ux-row-text {
-  display: grid;
-  align-content: center;
-  min-width: 0;
-}
 .ux-row-text :is(strong, label) {
-  font-size: 13.5px;
+  font-size: var(--text-md);
   font-weight: 550;
 }
 .ux-row-text small {
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .ux-row-control {
-  display: flex;
-  flex: none;
-  align-items: center;
   max-width: 60%;
 }
 .ux-row-item .button svg {
@@ -768,19 +665,13 @@
 .fp-select.ux-select {
   width: 150px;
   padding: 6px 10px;
-  font-size: 13px;
+  font-size: var(--text-field);
 }
 .ux-row-control .number-field {
   width: 130px;
 }
 .ux-reset-link {
-  flex: 1 1 100%;
-  width: 100%;
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-.ux-more {
-  border-top: 1px solid var(--border);
+  font-size: var(--text-sm);
 }
 .ux-more > summary {
   display: flex;
@@ -788,7 +679,7 @@
   gap: 6px;
   padding: 10px 0 8px;
   color: var(--secondary);
-  font-size: 12.5px;
+  font-size: var(--text-md);
   list-style: none;
   cursor: pointer;
 }
@@ -816,30 +707,16 @@
 }
 .ux-more-note {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .ux-identities {
   margin: 0 0 8px;
 }
 /* Changed limits: saved together, the button stays at the panel's edge. */
-.ux-save {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin: 6px -20px -6px;
-  padding: 10px 20px;
-  border-top: 1px solid var(--border);
-  background: var(--bg);
-}
 .ux-danger {
   margin-top: auto;
   border-top: 1px solid var(--border);
   border-bottom: 0;
-  background: color-mix(in srgb, #c43a3a 5%, var(--bg));
 }
 .ux-danger .ux-row-item {
   border-top-color: color-mix(in srgb, #c43a3a 14%, var(--border));
@@ -889,14 +766,6 @@
   }
 }
 /* Groups from the SSO provider at the latest sign-in (#289). */
-.ux-sso-group-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
 .ux-sso-group-list .tag {
   max-width: 100%;
   overflow-wrap: anywhere;
@@ -907,33 +776,20 @@
   font-weight: 600;
 }
 .ux-sso-groups code {
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 /* "E-Mail ändern …" in the account's panel (#405): field and buttons on one line, wrapping on phones. */
 .ux-email-change {
-  display: flex;
   flex: 1 1 100%;
   flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.ux-email-input {
-  flex: 1 1 220px;
-  min-width: 0;
 }
 .ux-email-error {
   flex: 1 1 100%;
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 /* Filter "E-Mail unbestätigt" (#436): what it means and "mark all filtered". */
 .admin-unconfirmed-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
   padding: 10px 22px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
 }
 .admin-unconfirmed-bar > span {
   flex: 1 1 320px;
@@ -944,12 +800,6 @@
   }
 }
 /* "Löschung am …" with "Abbrechen", in the table and the panel. */
-.admin-unconfirmed-mark {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
 /* In the table: the pill with a small undo button at its end (cancels the
    deletion), so a marked row is as high as the others. */
 .status-badge.ux-mark {
@@ -958,13 +808,6 @@
 }
 .ux-mark-cancel {
   position: relative;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -989,58 +832,14 @@
 /* Directory groups by hand (#451, modules/settings/ui/admin/directory-groups.tsx):
    a person's groups with their sources, "Zu Gruppe hinzufügen", and the
    members dialog of a directory group. */
-.dir-groups-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 8px;
-  color: var(--secondary);
-  font-size: 13px;
-  font-weight: 500;
-}
 .dir-groups-head strong {
   color: var(--text);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.dir-group-list {
-  display: grid;
-  gap: 4px;
-  margin: 0 0 10px;
-  padding: 0;
-  list-style: none;
-}
 .dir-group-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
   border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.dir-group-text {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.dir-group-sources {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-.dir-group-add-label {
-  display: block;
-  margin: 4px 0;
-  font-weight: 600;
-}
-.dir-group-add {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
+  border-radius: var(--radius-control);
 }
 .dir-group-add input {
   flex: 1 1 200px;
@@ -1056,7 +855,6 @@
 }
 .dir-members-search {
   width: 100%;
-  margin-bottom: 8px;
 }
 @media (max-width: 600px) {
   .dir-group-item {

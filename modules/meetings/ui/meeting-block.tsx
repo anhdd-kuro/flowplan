@@ -14,6 +14,7 @@
 // modules/ui/ui/meeting-popover.tsx) – nothing pushes the block down. One
 // prominent action per state: before = start, during = stop, after = none
 // (a failure: process again); "continue recording" lives in the menu.
+import { displayWeekdayDate } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
@@ -394,8 +395,8 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   const systemNotice = (reason?: string) =>
     reason === "permission"
       ? t(
-          "Kein Zugriff auf den Systemton: Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme, Flowplan erlauben und neu starten. Es wird nur das Mikrofon aufgenommen.",
-          "No access to the system sound: System Settings → Privacy & Security → Screen & System Audio Recording, allow Flowplan and restart it. Only the microphone is recorded.",
+          "Kein Zugriff auf den Systemton: Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme, K-Note erlauben und neu starten. Es wird nur das Mikrofon aufgenommen.",
+          "No access to the system sound: System Settings → Privacy & Security → Screen & System Audio Recording, allow K-Note and restart it. Only the microphone is recorded.",
         )
       : reason === "update"
         ? t("Desktop-App aktualisieren, um Systemton aufzunehmen.", "Update the desktop app to record the system sound.")
@@ -646,7 +647,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
   const live = !!recording && recording.phase !== "done";
   const busy = !!status && meetingProcessing(status.status);
   const dateLabel = date
-    ? new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))
+    ? displayWeekdayDate(new Date(`${date}T12:00:00Z`), locale, "short", "UTC")
     : t("Ohne Datum", "No date");
   const instructions = (MEETING_PRESETS as readonly string[]).includes(String(node.attrs.instructions)) ? (node.attrs.instructions as MeetingPreset) : "auto";
   const summaryEmpty = node.firstChild?.textContent.trim() === "";
@@ -725,7 +726,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
       items: tidy([canEdit && recorded && !transcriptEmpty && { icon: <ArrowClockwise />, label: t("Zusammenfassung damit neu erstellen", "Re-generate the summary with it"), run: () => void regenerate("custom"), disabled: busy || live }]),
       content: (
         <textarea
-          className="box-border w-full min-w-0 resize-y rounded-[0.5rem] border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
+          className="box-border w-full min-w-0 resize-y rounded-control border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
           autoFocus
           value={String(node.attrs.prompt || "")}
           maxLength={4000}
@@ -804,7 +805,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           <button
             ref={calendar}
             type="button"
-            className="inline-flex cursor-pointer items-center gap-0.5 rounded-[0.5rem] border border-border [background:var(--surface)] px-1.5 py-1 text-secondary-text hover:[background:var(--hover)] disabled:cursor-not-allowed"
+            className="inline-flex cursor-pointer items-center gap-0.5 rounded-control border border-border [background:var(--surface)] px-1.5 py-1 text-secondary-text hover:[background:var(--hover)] disabled:cursor-not-allowed"
             onClick={() => void openEvents()}
             disabled={!canEdit}
             title={t("Termin aus dem Kalender wählen", "Choose an event from the calendar")}
@@ -843,12 +844,12 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           </div>
         </div>
         <div className="meeting-meta flex flex-wrap items-center gap-1.5 text-md">
-          <label className="no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] mention relative cursor-pointer" title={t("Datum", "Date")}>
+          <label className="no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-control px-1.5 py-0 align-middle text-md leading-none font-[450] mention relative cursor-pointer" title={t("Datum", "Date")}>
             @{dateLabel}
             {canEdit && <input type="date" className="absolute inset-0 cursor-pointer opacity-0" value={date} onChange={(e) => updateAttributes({ date: e.target.value })} aria-label={t("Datum", "Date")} />}
           </label>
           {attendees.map((a, i) => (
-            <span key={`${a.id || a.name}-${i}`} className={a.id ? "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] mention" : "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-[0.375rem] px-1.5 py-0 align-middle text-md leading-none font-[450] meeting-guest [background:var(--surface)] text-secondary-text"}>
+            <span key={`${a.id || a.name}-${i}`} className={a.id ? "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-control px-1.5 py-0 align-middle text-md leading-none font-[450] mention" : "no-select m-0 box-border inline-flex h-6 flex-row items-center justify-start gap-0.75 rounded-control px-1.5 py-0 align-middle text-md leading-none font-[450] meeting-guest [background:var(--surface)] text-secondary-text"}>
               {a.id ? "@" : ""}
               {a.name}
               {canEdit && (
@@ -1016,12 +1017,12 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               ["transcript", t("Transkript", "Transcript")],
             ] as [Tab, string][]
           ).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={cn("inline-flex cursor-pointer items-center gap-1.25 border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal]", tab === id ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(id)}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={cn("inline-flex cursor-pointer items-center gap-1.25 rounded-control border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal]", tab === id ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(id)}>
               {label}
             </button>
           ))}
           {!transcriptEmpty && (
-            <button type="button" className={cn("inline-flex cursor-pointer items-center gap-1.25 border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] ms-auto meeting-narrow:ms-0", askOpen ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
+            <button type="button" className={cn("inline-flex cursor-pointer items-center gap-1.25 rounded-control border-b-2 [background:none] px-2.5 py-1.5 font-ui text-md [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] ms-auto meeting-narrow:ms-0", askOpen ? "border-b-primary text-foreground" : "border-b-transparent text-secondary-text")} aria-expanded={askOpen} onClick={() => setAskOpen(!askOpen)}>
               <ChatCircleText size={14} /> {t("Frag diese Besprechung", "Ask this meeting")}
             </button>
           )}
@@ -1035,7 +1036,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
                 void ask();
               }}
             >
-              <input className="w-full min-w-0 rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-1.5 text-foreground" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("z. B. „Was wurde zum Budget entschieden?“", "e.g. “What was decided about the budget?”")} />
+              <input className="w-full min-w-0 rounded-control border border-border [background:var(--bg)] px-2 py-1.5 text-foreground" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder={t("z. B. „Was wurde zum Budget entschieden?“", "e.g. “What was decided about the budget?”")} />
               <button className="button primary" disabled={asking || !question.trim()}>
                 {t("Fragen", "Ask")}
               </button>
@@ -1066,7 +1067,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               <button type="button" className="button" disabled={telling} onClick={() => void confirmAssignees(true)}>
                 <BellRinging size={14} aria-hidden /> {t("Zuständige benachrichtigen", "Notify assignees")}
               </button>
-              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground" disabled={telling} onClick={() => void confirmAssignees(false)}>
+              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-control border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground" disabled={telling} onClick={() => void confirmAssignees(false)}>
                 {t("Nicht benachrichtigen", "Don’t notify")}
               </button>
             </span>
@@ -1076,19 +1077,19 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
         {tab === "transcript" && !transcriptEmpty && (canEdit || counts.hidden > 0) && (
           <div className="flex flex-wrap items-center gap-1">
             {canEdit && (
-              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", unlocked ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-pressed={unlocked} onClick={() => setTranscriptUnlocked(meetingId, !unlocked)}>
+              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-control border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", unlocked ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-pressed={unlocked} onClick={() => setTranscriptUnlocked(meetingId, !unlocked)}>
                 {unlocked ? <LockSimpleOpen size={14} aria-hidden /> : <LockSimple size={14} aria-hidden />}
                 {t("Transkript bearbeiten", "Edit transcript")}
               </button>
             )}
             {canEdit && unlocked && (
-              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", findOpen ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
+              <button type="button" className={cn("inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-control border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed", findOpen ? "border-border [background:var(--surface)] text-foreground" : "border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground")} aria-expanded={findOpen} onClick={() => setFindOpen(!findOpen)}>
                 <MagnifyingGlass size={14} aria-hidden />
                 {t("Suchen und ersetzen", "Find and replace")}
               </button>
             )}
             {counts.hidden > 0 && (
-              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-[0.4375rem] border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground ms-auto" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
+              <button type="button" className="inline-flex h-6.5 cursor-pointer items-center gap-1.25 rounded-control border px-2 py-0 font-ui text-sm-plus [line-height:normal] font-medium [font-feature-settings:normal] [font-variant-ligatures:normal] disabled:cursor-not-allowed border-transparent [background:none] text-secondary-text hover:[background:var(--hover)] hover:text-foreground touch-hover:[background:var(--hover)] touch-hover:text-foreground ms-auto" aria-pressed={showHidden} onClick={() => setShowHidden(!showHidden)}>
                 {showHidden ? <EyeSlash size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
                 {showHidden
                   ? t("Ausgeblendete Zeilen verbergen", "Hide hidden lines")
@@ -1107,8 +1108,8 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               void replaceAll();
             }}
           >
-            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("Suchen", "Find")} aria-label={t("Suchen", "Find")} autoFocus />
-            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-[0.5rem] border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={replace} onChange={(e) => setReplace(e.target.value)} placeholder={t("Ersetzen durch", "Replace with")} aria-label={t("Ersetzen durch", "Replace with")} />
+            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-control border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={find} onChange={(e) => setFind(e.target.value)} placeholder={t("Suchen", "Find")} aria-label={t("Suchen", "Find")} autoFocus />
+            <input className="h-7.5 min-w-0 flex-[1_1_8.75rem] rounded-control border border-border [background:var(--bg)] px-2 py-0 text-foreground" value={replace} onChange={(e) => setReplace(e.target.value)} placeholder={t("Ersetzen durch", "Replace with")} aria-label={t("Ersetzen durch", "Replace with")} />
             <span className="muted meeting-find-count min-w-16">{find.trim() ? (matchCount === 1 ? t("1 Treffer", "1 match") : t(`${matchCount} Treffer`, `${matchCount} matches`)) : ""}</span>
             {glossary && mayChangeWorkspace && (
               <label className="m-0 inline-flex items-center gap-1.25 text-secondary-text">
@@ -1215,7 +1216,7 @@ function ConsentText({ value, placeholder, label, onSave }: { value: string; pla
   useEffect(() => setText(value), [value]);
   return (
     <textarea
-      className="box-border w-full min-w-0 resize-y rounded-[0.5rem] border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
+      className="box-border w-full min-w-0 resize-y rounded-control border border-border focus:border-ring [background:var(--bg)] px-2 py-1.5 font-ui text-md max-phone:[.modal_&]:text-[1rem] leading-[1.45] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal]"
       value={text}
       rows={4}
       maxLength={2000}

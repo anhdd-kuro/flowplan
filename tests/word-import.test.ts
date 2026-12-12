@@ -106,8 +106,8 @@ test(".doc, .one, .onetoc2 and .onepkg are refused with what to do instead", asy
   await assert.rejects(parseImport("Alt.zip", zip), (e: Error) => e.message === DOC_REFUSAL);
   await assert.rejects(parseImport("Notizen.zip", await writeZip(new Map([["Notizen.one", ONE]])), "word"), (e: Error) => e.message === ONENOTE_REFUSAL);
   // In English.
-  assert.match(englishMessage(DOC_REFUSAL), /^Flowplan cannot read older Word files \(\.doc\)\. Open the file in Word, LibreOffice or Pages and save it as \.docx\.$/);
-  assert.match(englishMessage(ONENOTE_REFUSAL), /^Flowplan cannot read OneNote files .*File → Export.*“Microsoft Word”/);
+  assert.match(englishMessage(DOC_REFUSAL), /^K-Note cannot read older Word files \(\.doc\)\. Open the file in Word, LibreOffice or Pages and save it as \.docx\.$/);
+  assert.match(englishMessage(ONENOTE_REFUSAL), /^K-Note cannot read OneNote files .*File → Export.*“Microsoft Word”/);
   // Other Word input is not a ZIP: a short hint instead of a broken page.
   await assert.rejects(parseImport("text.txt", Buffer.from("Hallo"), "word"), /Word-Datei \(\.docx\) oder ein ZIP/);
 });

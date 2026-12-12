@@ -6,12 +6,14 @@
 // (#610). The workspace opens it through a handle (`open`, `close`, `hide`)
 // and hands in what the palette shows and does: the commands of the moment
 // as a function of the query, and what choosing a hit or command means.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime, displayWeekdayDate } from "@/modules/shared/display-date";
+import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import {
   BookmarkSimple,
   CalendarX,
   ChatCircleText,
+  FunnelSimple,
   MagnifyingGlass,
   Plus,
   SidebarSimple,
@@ -30,7 +32,6 @@ import { groupByDay, hitPath } from "@/modules/search/search-palette";
 import { indexById, type PathRecordParent } from "@/modules/document-model/page-path";
 import { openModeOf, type OpenMode } from "@/modules/settings-kit/open-place";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal, PageIcon, api, deviceOffline } from "@/modules/ui/ui/ui";
 import { ago } from "@/modules/ui/ui/format";
@@ -40,6 +41,10 @@ import { isPdfName } from "@/modules/shared/file-url";
 import { openPdfPanel } from "@/modules/ui/ui/pdf-loader";
 import { prefetchPage, prefetchRecord, INTENT_DELAY } from "./prefetch";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
+import { isMacPlatform } from "@/modules/ui/keymap";
+import { useMedia } from "@/modules/ui/ui/use-media";
+import { PalettePreview } from "./palette-preview";
+import "./command-palette.css";
 
 export type CommandAction = {
   label: string;
@@ -101,6 +106,7 @@ export type CommandPaletteProps = {
   // "Ohne Journaltage" is offered while the workspace has a journal.
   hasJournal: boolean;
   phone: boolean;
+  tabsEnabled: boolean;
   canAsk: boolean;
   clock: number | null;
   // The commands for this query, already without switched-off features and
@@ -286,6 +292,7 @@ function PaletteBody({
   recentVisits,
   hasJournal,
   phone,
+  tabsEnabled,
   canAsk,
   clock,
   workspaceId,
@@ -356,6 +363,9 @@ function PaletteBody({
   const [searching, setSearching] = useState(false);
   // The highlighted row (aria-activedescendant).
   const [active, setActive] = useState(0);
+  const roomForPreview = useMedia("(min-width: 900px) and (min-height: 480px)");
+  const [preview, setPreview] = useState(true);
+  const [filters, setFilters] = useState(true);
   // The tags the search offers (#328): the chosen space's and the
   // workspace's, or all with the space's name as a hint (#136).
   const tagChoices = useMemo(() => (space ? contextOf(taxonomy?.tags ?? [], space) : (taxonomy?.tags ?? [])), [taxonomy, space]);
@@ -445,12 +455,14 @@ function PaletteBody({
   };
   const items: PaletteItem[] = [
     ...recentGroups.flatMap((group) => group.items).map((result): PaletteItem => ({ kind: "recent", id: `recent-${result.id}-${result.rowId || ""}`, result })),
-    ...paletteResults.map((result): PaletteItem => ({ kind: "result", id: `result-${result.kind}-${result.id}-${result.rowId || ""}`, result })),
+    ...paletteResults.map((result, i): PaletteItem => ({ kind: "result", id: `result-${result.kind}-${result.id}-${result.rowId || ""}-${i}`, result })),
     ...shownChat.map((hit): PaletteItem => ({ kind: "chat", id: `chat-${hit.messageId}`, hit })),
     ...shownActions.map((action, i): PaletteItem => ({ kind: "command", id: `command-${i}`, action })),
   ];
   const activeIndex = Math.min(active, Math.max(0, items.length - 1)),
     activeItem = items[activeIndex];
+  const previewItem = activeItem?.kind === "recent" || activeItem?.kind === "result" ? activeItem : null;
+  const showPreview = roomForPreview && preview && previewItem;
   // The highlight starts at the top whenever the rows change.
   useEffect(() => {
     setActive(0);
@@ -506,18 +518,17 @@ function PaletteBody({
       id={`palette-${item.id}`}
       role="option"
       aria-selected={index === activeIndex}
-      className={`palette-option${index === activeIndex ? " active" : ""}`}
+      className={`palette-option items-center text-left cursor-pointer${index === activeIndex ? " active" : ""}`}
       onClick={(e) => runItem(item, openModeOf(e))}
       onMouseMove={() => index !== active && setActive(index)}
     >
       {content}
-      {index === activeIndex && <kbd aria-hidden="true">↵</kbd>}
     </div>
   );
   return (
     <>
-      <div className="command-search">
-        <MagnifyingGlass size={22} />
+      <div className="command-search flex items-center">
+        <MagnifyingGlass size={20} aria-hidden="true" />
         <input
           autoFocus
           role="combobox"
@@ -532,7 +543,9 @@ function PaletteBody({
               ? t("Seite für die geteilte Ansicht suchen …", "Find a page for the split view …")
               : tab !== null
                 ? t("Seite für den neuen Tab suchen …", "Find a page for the new tab …")
-                : t("Suchen … oder > für Befehle", "Search … or > for commands")
+                : phone
+                  ? t("Suchen", "Search")
+                  : t("Suchen … oder > für Befehle", "Search … or > for commands")
           }
           value={query}
           {...hashTags.fieldProps}
@@ -555,7 +568,33 @@ function PaletteBody({
             }
           }}
         />
-        <kbd>esc</kbd>
+        {roomForPreview && !commandsOnly && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-pressed={preview}
+            title={t("Vorschau", "Preview")}
+            aria-label={t("Vorschau", "Preview")}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setPreview(!preview)}
+          >
+            <SidebarSimple size={20} className="palette-preview-icon" />
+          </button>
+        )}
+        {!commandsOnly && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-expanded={filters}
+            aria-controls="palette-filters"
+            title={t("Filter", "Filters")}
+            aria-label={t("Filter", "Filters")}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setFilters(!filters)}
+          >
+            <FunnelSimple size={19} weight={!filters && (kind !== "all" || space || noDays) ? "fill" : "regular"} />
+          </button>
+        )}
         {hashTags.list}
       </div>
       {searchTokens.tokens.length > 0 && (
@@ -565,7 +604,7 @@ function PaletteBody({
               {token}
               <button
                 type="button"
-                className="search-token-remove"
+                className="search-token-remove w-fixed-18 h-fixed-18 p-[0]"
                 aria-label={t(`Filter ${token} entfernen`, `Remove filter ${token}`)}
                 onClick={() => setQuery((q) => q.replace(token, " ").replace(/\s+/g, " ").trimStart())}
               >
@@ -576,19 +615,32 @@ function PaletteBody({
         </div>
       )}
       {tab !== null && !split && (
-        <p className="palette-split-hint" role="note">
+        <p className="palette-split-hint flex items-center gap-fixed-6 m-[0_0_theme(--spacing-fixed-8)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-sm)]" role="note">
           <Plus size={15} aria-hidden="true" />
           {t("Die gewählte Seite öffnet sich in einem neuen Tab.", "The chosen page opens in a new tab.")}
         </p>
       )}
       {split && (
-        <p className="palette-split-hint" role="note">
+        <p className="palette-split-hint flex items-center gap-fixed-6 m-[0_0_theme(--spacing-fixed-8)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-sm)]" role="note">
           <SquareSplitHorizontal size={15} aria-hidden="true" />
           {t("Die gewählte Seite öffnet sich in der geteilten Ansicht rechts.", "The chosen page opens in the split view on the right.")}
         </p>
       )}
-      <div className="search-filters">
-        <div role="radiogroup" aria-label={t("Suchergebnisse filtern", "Filter search results")}>
+      <div id="palette-filters" className="search-filters" hidden={!filters || commandsOnly}>
+        <div
+          role="radiogroup"
+          aria-label={t("Suchergebnisse filtern", "Filter search results")}
+          onKeyDown={(event) => {
+            const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1
+              : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
+            if (!step) return;
+            event.preventDefault();
+            const choices = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+            const next = choices[(choices.indexOf(event.target as HTMLButtonElement) + step + choices.length) % choices.length];
+            next.focus();
+            next.click();
+          }}
+        >
           {(
             [
               ["all", t("Alles", "Everything")],
@@ -604,6 +656,7 @@ function PaletteBody({
               key={value}
               role="radio"
               aria-checked={kind === value}
+              tabIndex={kind === value ? 0 : -1}
               className={`chip${kind === value ? " active" : ""}`}
               onClick={() => setKind(value)}
             >
@@ -659,32 +712,88 @@ function PaletteBody({
           </button>
         )}
       </div>
-      {/* One list for hits, recent pages and commands: the input keeps the
-          focus and names the highlighted row (aria-activedescendant). */}
-      <div ref={list} className="palette-list" id="palette-list" role="listbox" aria-label={t("Ergebnisse und Befehle", "Results and commands")}>
-        {recentGroups.map((group, g) => {
-          const offset = recentGroups.slice(0, g).reduce((n, x) => n + x.items.length, 0);
-          return (
-            <div key={group.day} className="search-results palette-group" role="group" aria-labelledby={g === 0 ? "palette-recent-title" : `palette-recent-${group.day}`}>
-              <small className="palette-group-title" id={g === 0 ? "palette-recent-title" : `palette-recent-${group.day}`}>
-                {g === 0 && <>{t("Zuletzt angesehen", "Recently viewed")} · </>}
-                {group.label === "today"
-                  ? t("Heute", "Today")
-                  : group.label === "yesterday"
-                    ? t("Gestern", "Yesterday")
-                    : new Date(`${group.day}T12:00:00`).toLocaleDateString(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long" })}
+      <div className="palette-body flex-[1] flex gap-[var(--palette-inset)] p-[0_var(--palette-inset)]">
+        {/* One list for hits, recent pages and commands: the input keeps the
+            focus and names the highlighted row (aria-activedescendant). */}
+        <div ref={list} className="palette-list" id="palette-list" role="listbox" aria-label={t("Ergebnisse und Befehle", "Results and commands")}>
+          {recentGroups.map((group, g) => {
+            const offset = recentGroups.slice(0, g).reduce((n, x) => n + x.items.length, 0);
+            return (
+              <div key={group.day} className="search-results palette-group palette-recent" role="group" aria-labelledby={g === 0 ? "palette-recent-title" : `palette-recent-${group.day}`}>
+                <small className="palette-group-title" id={g === 0 ? "palette-recent-title" : `palette-recent-${group.day}`}>
+                  {g === 0 && <>{t("Zuletzt angesehen", "Recently viewed")} · </>}
+                  {group.label === "today"
+                    ? t("Heute", "Today")
+                    : group.label === "yesterday"
+                      ? t("Gestern", "Yesterday")
+                      : displayWeekdayDate(new Date(group.day), LOCALE_TAG, "long", "UTC")}
+                </small>
+                {group.items.map((p, i) => {
+                  const path = resultPath(p);
+                  return option(
+                    items[offset + i],
+                    offset + i,
+                    <>
+                      <PageIcon name={shownPageIcon(p.icon, p.kind === "row" ? "row" : p.kind)} />
+                      <span>
+                        <span className="palette-title">{p.title || t("Ohne Titel", "Untitled")}</span>
+                        {(path.length > 0 || p.updatedAt) && (
+                          <small className="palette-path" data-no-path={!path.length || undefined}>
+                            {path.join(" / ")}
+                            {p.updatedAt && (
+                              <span className="palette-date-inline">
+                                {path.length ? " · " : ""}
+                                {edited(p.updatedAt)}
+                              </span>
+                            )}
+                          </small>
+                        )}
+                      </span>
+                      <small className="palette-date">{edited(p.updatedAt)}</small>
+                    </>,
+                  );
+                })}
+              </div>
+            );
+          })}
+          {paletteResults.length > 0 && (
+            <div className="palette-results-head flex items-center justify-between gap-fixed-8 pr-fixed-10">
+              <small className="palette-group-title" role="status">
+                {paletteResults.length >= 50
+                  ? t("Mehr als 50 Treffer", "More than 50 hits")
+                  : paletteResults.length === 1
+                    ? t("1 Treffer", "1 hit")
+                    : t(`${paletteResults.length} Treffer`, `${paletteResults.length} hits`)}
               </small>
-              {group.items.map((p, i) => {
+              <Select aria-label={t("Sortierung", "Sort order")} className="palette-sort" value={sort} onChange={(e) => setSort(e.target.value as SearchSort)}>
+                <option value="relevance">{t("Beste Treffer", "Best match")}</option>
+                <option value="edited">{t("Zuletzt bearbeitet", "Last edited")}</option>
+                <option value="created">{t("Zuletzt erstellt", "Recently created")}</option>
+              </Select>
+            </div>
+          )}
+          {paletteResults.length > 0 && (
+            <div className="search-results palette-group" role="group" aria-label={t("Treffer", "Hits")}>
+              {paletteResults.map((p, i) => {
                 const path = resultPath(p);
+                const pdf = pdfHit(p);
                 return option(
-                  items[offset + i],
-                  offset + i,
+                  items[recentPages.length + i],
+                  recentPages.length + i,
                   <>
-                    <PageIcon name={shownPageIcon(p.icon, p.kind === "row" ? "row" : p.kind)} />
-                    <span>
-                      {p.title || t("Ohne Titel", "Untitled")}
+                    <PageIcon name={shownPageIcon(p.icon, p.kind === "comment" || p.kind === "file" ? "document" : p.kind)} />
+                    <span {...(pdf ? { "data-pdf-src": pdf, "data-pdf": p.title } : {})}>
+                      <span className="palette-title">
+                        {p.kind === "comment" ? commentHitTitle(p.title, t) : p.title}
+                        {p.alias && <span className="alias-hit text-secondary-text [font-weight:400]"> · {p.alias}</span>}
+                      </span>
+                      {p.pageTitle && (p.kind === "comment" || p.kind === "file") && (
+                        <small className="search-context">
+                          {p.kind === "comment" ? t(`Kommentar in ${p.pageTitle}`, `Comment in ${p.pageTitle}`) : t(`Datei in ${p.pageTitle}`, `File in ${p.pageTitle}`)}
+                        </small>
+                      )}
                       {(path.length > 0 || p.updatedAt) && (
-                        <small className="palette-path">
+                        <small className="palette-path" data-no-path={!path.length || undefined}>
                           {path.join(" / ")}
                           {p.updatedAt && (
                             <span className="palette-date-inline">
@@ -694,135 +803,101 @@ function PaletteBody({
                           )}
                         </small>
                       )}
+                      {p.snippet && (
+                        <small className="search-snippet">
+                          <SearchSnippet text={p.snippet} />
+                        </small>
+                      )}
                     </span>
                     <small className="palette-date">{edited(p.updatedAt)}</small>
+                    {pdf && (
+                      <button
+                        type="button"
+                        className="icon-button palette-side-panel"
+                        aria-label={t(`„${p.title}“ im Seitenfenster öffnen`, `Open “${p.title}” in the side panel`)}
+                        title={t("Im Seitenfenster öffnen", "Open in side panel")}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          close();
+                          openPdfPanel(pdf, p.title);
+                        }}
+                      >
+                        <SidebarSimple size={16} />
+                      </button>
+                    )}
                   </>,
                 );
               })}
             </div>
-          );
-        })}
-        {paletteResults.length > 0 && (
-          <div className="palette-results-head">
-            <small className="palette-group-title" role="status">
-              {paletteResults.length >= 50
-                ? t("Mehr als 50 Treffer", "More than 50 hits")
-                : paletteResults.length === 1
-                  ? t("1 Treffer", "1 hit")
-                  : t(`${paletteResults.length} Treffer`, `${paletteResults.length} hits`)}
-            </small>
-            <Select aria-label={t("Sortierung", "Sort order")} className="palette-sort" value={sort} onChange={(e) => setSort(e.target.value as SearchSort)}>
-              <option value="relevance">{t("Beste Treffer", "Best match")}</option>
-              <option value="edited">{t("Zuletzt bearbeitet", "Last edited")}</option>
-              <option value="created">{t("Zuletzt erstellt", "Recently created")}</option>
-            </Select>
-          </div>
-        )}
-        {paletteResults.length > 0 && (
-          <div className="search-results palette-group" role="group" aria-label={t("Treffer", "Hits")}>
-            {paletteResults.map((p, i) => {
-              const path = resultPath(p);
-              const pdf = pdfHit(p);
-              return option(
-                items[recentPages.length + i],
-                recentPages.length + i,
-                <>
-                  <PageIcon name={shownPageIcon(p.icon, p.kind === "comment" || p.kind === "file" ? "document" : p.kind)} />
-                  <span {...(pdf ? { "data-pdf-src": pdf, "data-pdf": p.title } : {})}>
-                    {p.kind === "comment" ? commentHitTitle(p.title, t) : p.title}
-                    {p.alias && <span className="alias-hit"> · {p.alias}</span>}
-                    {p.pageTitle && (p.kind === "comment" || p.kind === "file") && (
-                      <small className="search-context">
-                        {p.kind === "comment" ? t(`Kommentar in ${p.pageTitle}`, `Comment in ${p.pageTitle}`) : t(`Datei in ${p.pageTitle}`, `File in ${p.pageTitle}`)}
-                      </small>
-                    )}
-                    {(path.length > 0 || p.updatedAt) && (
+          )}
+          {shownChat.length > 0 && (
+            <div className="search-results palette-group chat-hits" role="group" aria-labelledby="palette-chat-title">
+              <small className="palette-group-title" id="palette-chat-title">
+                {t("Chat", "Chat")}
+              </small>
+              {shownChat.map((hit, i) =>
+                option(
+                  items[recentPages.length + paletteResults.length + i],
+                  recentPages.length + paletteResults.length + i,
+                  <>
+                    <ChatCircleText size={18} aria-hidden="true" />
+                    <span>
+                      {hit.kind === "direct" ? t("Direktnachricht", "Direct message") : `#${hit.general ? t("Allgemein", "General") : hit.channelName}`}
                       <small className="palette-path">
-                        {path.join(" / ")}
-                        {p.updatedAt && (
-                          <span className="palette-date-inline">
-                            {path.length ? " · " : ""}
-                            {edited(p.updatedAt)}
-                          </span>
-                        )}
+                        {[hit.author, displayDateTime(new Date(hit.createdAt))].filter(Boolean).join(" · ")}
                       </small>
-                    )}
-                    {p.snippet && (
-                      <small className="search-snippet">
-                        <SearchSnippet text={p.snippet} />
-                      </small>
-                    )}
-                  </span>
-                  <small className="palette-date">{edited(p.updatedAt)}</small>
-                  {pdf && (
-                    <button
-                      type="button"
-                      className="icon-button palette-side-panel"
-                      aria-label={t(`„${p.title}“ im Seitenfenster öffnen`, `Open “${p.title}” in the side panel`)}
-                      title={t("Im Seitenfenster öffnen", "Open in side panel")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        close();
-                        openPdfPanel(pdf, p.title);
-                      }}
-                    >
-                      <SidebarSimple size={16} />
-                    </button>
-                  )}
-                </>,
-              );
-            })}
-          </div>
-        )}
-        {shownChat.length > 0 && (
-          <div className="search-results palette-group chat-hits" role="group" aria-labelledby="palette-chat-title">
-            <small className="palette-group-title" id="palette-chat-title">
-              {t("Chat", "Chat")}
-            </small>
-            {shownChat.map((hit, i) =>
-              option(
-                items[recentPages.length + paletteResults.length + i],
-                recentPages.length + paletteResults.length + i,
-                <>
-                  <ChatCircleText size={18} aria-hidden="true" />
-                  <span>
-                    {hit.kind === "direct" ? t("Direktnachricht", "Direct message") : `#${hit.general ? t("Allgemein", "General") : hit.channelName}`}
-                    <small className="palette-path">
-                      {[hit.author, new Date(hit.createdAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))].filter(Boolean).join(" · ")}
-                    </small>
-                    {hit.snippet && <small className="search-snippet">{hit.snippet}</small>}
-                  </span>
-                </>,
-              ),
-            )}
-          </div>
-        )}
-        {shownActions.length > 0 && (
-          <div className="command-actions palette-group" role="group" aria-labelledby="palette-actions-title">
-            <small className="palette-group-title" id="palette-actions-title">
-              {t("Aktionen", "Actions")}
-            </small>
-            {shownActions.map((action, i) =>
-              option(
-                items[recentPages.length + paletteResults.length + shownChat.length + i],
-                recentPages.length + paletteResults.length + shownChat.length + i,
-                <>
-                  <action.icon size={17} />
-                  <span>{action.label}</span>
-                </>,
-              ),
-            )}
-          </div>
-        )}
-        {searching && !paletteResults.length && !commandsOnly && <ListSkeleton rows={4} label={t("Suche läuft …", "Searching …")} />}
-        {!items.length && !searching && (
-          <div className="empty-state small">
-            {query.trim()
-              ? t("Nichts gefunden.", "Nothing found.")
-              : t("Suche nach Seiten, Einträgen, Kommentaren und Dateien – oder tippe > für Befehle.", "Search for pages, records, comments and files – or type > for commands.")}
+                      {hit.snippet && <small className="search-snippet">{hit.snippet}</small>}
+                    </span>
+                  </>,
+                ),
+              )}
+            </div>
+          )}
+          {shownActions.length > 0 && (
+            <div className="command-actions gap-fixed-2 palette-group" role="group" aria-labelledby="palette-actions-title">
+              <small className="palette-group-title" id="palette-actions-title">
+                {t("Aktionen", "Actions")}
+              </small>
+              {shownActions.map((action, i) =>
+                option(
+                  items[recentPages.length + paletteResults.length + shownChat.length + i],
+                  recentPages.length + paletteResults.length + shownChat.length + i,
+                  <>
+                    <action.icon size={17} />
+                    <span>{action.label}</span>
+                  </>,
+                ),
+              )}
+            </div>
+          )}
+          {searching && !paletteResults.length && !commandsOnly && <ListSkeleton rows={4} label={t("Suche läuft …", "Searching …")} />}
+          {!items.length && !searching && (
+            <div className="empty-state text-center items-center small">
+              {query.trim()
+                ? t("Nichts gefunden.", "Nothing found.")
+                : t("Suche nach Seiten, Einträgen, Kommentaren und Dateien – oder tippe > für Befehle.", "Search for pages, records, comments and files – or type > for commands.")}
+            </div>
+          )}
+        </div>
+        {showPreview && (
+          <div key={showPreview.id} className="palette-preview-slot flex-[0_0_38%] min-h-[0] min-w-[0] m-[theme(--spacing-fixed-30)_0_var(--palette-inset)] [background:var(--bg)] overflow-auto overscroll-contain">
+            <PalettePreview
+              result={showPreview.result.kind === "comment" ? { ...showPreview.result, title: commentHitTitle(showPreview.result.title, t) } : showPreview.result}
+              onOpen={() => runItem(showPreview)}
+            />
           </div>
         )}
       </div>
+      {!phone && (
+        <div className="palette-shortcuts flex-[none] items-center gap-fixed-20 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] p-[theme(--spacing-fixed-10)_calc(var(--palette-inset)_+_theme(--spacing-fixed-6))] [font-size:var(--text-sm)] text-muted-foreground">
+          <span><kbd>↑ ↓</kbd> {t("Auswählen", "Select")}</span>
+          <span><kbd>↵</kbd> {t("Öffnen", "Open")}</span>
+          {tabsEnabled && !split && tab === null && previewItem && (
+            <span><kbd>{isMacPlatform() ? "⌘" : "Ctrl"} ↵</kbd> {t("In neuem Tab öffnen", "Open in new tab")}</span>
+          )}
+          <span><kbd>&gt;</kbd> {t("Aktionen", "Actions")}</span>
+        </div>
+      )}
     </>
   );
 }

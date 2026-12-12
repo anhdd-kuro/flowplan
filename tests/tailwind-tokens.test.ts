@@ -10,12 +10,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { compile } from "tailwindcss";
 
-const ENTRY = join("modules", "ui", "ui", "tailwind.css");
+import { ENTRY, loadStylesheet } from "./helpers/tailwind";
 
-const loadStylesheet = async (id: string, base: string) => {
-  const path = id.startsWith("tailwindcss/") ? join("node_modules", id) : join(base, id);
-  return { path, base: dirname(path), content: readFileSync(path, "utf8") };
-};
 async function build(candidates: string[], entry = readFileSync(ENTRY, "utf8")) {
   const compiler = await compile(entry, { base: dirname(ENTRY), loadStylesheet });
   return withoutLegacy(compiler.build(candidates).replace(/\/\*[\s\S]*?\*\//g, ""));
@@ -39,9 +35,15 @@ function withoutLegacy(css: string): string {
 // The rule of one class: `.name { … }` (escaped like Tailwind) up to its brace.
 function rule(css: string, name: string) {
   const escaped = name.replace(/[:.]/g, (c) => `\\${c}`);
-  const at = css.indexOf(`.${escaped}`);
+  const at = css.indexOf(`.${escaped} {`);
   return at < 0 ? null : css.slice(at, css.indexOf("}", at) + 1);
 }
+
+test("a utility prefix is not a legacy class collision", () => {
+  const css = ".w-1 { width: 1px; }";
+  assert.equal(rule(css, "w"), null);
+  assert.equal(rule(css + "\n.w { width: auto; }", "w"), ".w { width: auto; }");
+});
 
 // Class names in the old style sheets (app/*.css, modules/**/*.css).
 function oldClassNames() {
@@ -73,6 +75,7 @@ const SAMPLES: [string, RegExp][] = [
   ["font-ui", /font-family: var\(--font-ui\)/],
   ["font-display", /font-family: var\(--font-display\)/],
   ["rounded-md", /border-radius: var\(--radius\)/],
+  ["rounded-control", /border-radius: var\(--radius-control\)/],
   ["shadow-md", /--tw-shadow: var\(--shadow\)/],
   ["ease-out", /transition-timing-function: var\(--ease-out\)/],
   ["p-1.75", /padding: calc\(var\(--spacing\) \* 1\.75\)/],
@@ -166,7 +169,7 @@ test("the facade's rules compile into @layer legacy, on the spacing scale", asyn
     assert.ok(legacy.includes(selector), `${selector} not in @layer legacy`);
     assert.ok(!withoutLegacy(css).includes(selector), `${selector} outside @layer legacy`);
   }
-  assert.match(legacy, /--modal-pad: calc\(var\(--spacing\) \* 5\.75\)/);
+  assert.match(legacy, /--modal-pad: calc\(var\(--spacing\) \* 5\)/);
   assert.match(legacy, /@media \(width < 768px\)/);
   assert.doesNotMatch(legacy, /--spacing\(/, "a --spacing() left uncompiled");
 });
@@ -190,4 +193,11 @@ test("the facade's record header switches at the width of its rules in globals.c
   // The dialog's other phone rule (scrolling only up and down) too: no rule of
   // the facade switches at max-sm.
   assert.doesNotMatch(legacy, /width < 40rem/);
+});
+
+test("phone-card-wrap gets isolation from the registered partial utilities", async () => {
+  const phone = readFileSync("modules/screens/ui/database-phone.tsx", "utf8");
+  assert.match(phone, /phone-card-wrap\s+[^$`"]*\bisolate\b/);
+  // Supplying the class directly would hide a missing @source registration.
+  assert.match(rule(await build([]), "isolate") ?? "", /isolation: isolate;/);
 });

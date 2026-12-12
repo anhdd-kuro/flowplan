@@ -158,8 +158,8 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
           ? "denied"
           : "off";
   const iosHint = t(
-    "Auf iPhone und iPad: Flowplan in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.",
-    "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.",
+    "Auf iPhone und iPad: K-Note in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.",
+    "On iPhone and iPad: add K-Note to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.",
   );
   // The introduction: the button of this device (the app's settings, or
   // switching Web Push) and the test in one row (PUSH_ACTIONS).
@@ -184,11 +184,11 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
         description={
           desktop
             ? t("Benachrichtigungen übernimmt die Desktop-App: Sie fragt, solange sie läuft, nach neuen Benachrichtigungen und zeigt sie als Mitteilungen des Systems mit der Zahl am App-Symbol. „Nicht stören“ und „Alle Profile“ findest du im Menü der App.", "Notifications are handled by the desktop app: while it runs, it asks for new notifications and shows them as system notifications with the count on the app icon. Find “Do Not Disturb” and “All Profiles” in the app's menu.")
-            : t("Erhalte Hinweise zu neuen Kommentaren und Erwähnungen, auch wenn Flowplan geschlossen ist. Auf dem Sperrbildschirm erscheint ein allgemeiner Hinweis ohne Dokumentinhalt.", "Get notified about new comments and mentions even when Flowplan is closed. The lock screen shows a general notice without document content.")
+            : t("Erhalte Hinweise zu neuen Kommentaren und Erwähnungen, auch wenn K-Note geschlossen ist. Auf dem Sperrbildschirm erscheint ein allgemeiner Hinweis ohne Dokumentinhalt.", "Get notified about new comments and mentions even when K-Note is closed. The lock screen shows a general notice without document content.")
         }
       >
         {desktop === "old" ? (
-          <SettingRow label={t("Desktop-App", "Desktop app")} description={t("Aktualisiere die Flowplan-Desktop-App, damit sie Benachrichtigungen anzeigt.", "Update the Flowplan desktop app so it shows notifications.")}>
+          <SettingRow label={t("Desktop-App", "Desktop app")} description={t("Aktualisiere die K-Note-Desktop-App, damit sie Benachrichtigungen anzeigt.", "Update the K-Note desktop app so it shows notifications.")}>
             <StatusBadge tone="warn">{t("Veraltet", "Outdated")}</StatusBadge>
           </SettingRow>
         ) : desktop?.notifications ? (
@@ -216,8 +216,8 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
           </SettingRow>
         ) : app ? (
           <SettingRow
-            label={t("Flowplan-App", "Flowplan app")}
-            description={subscribed ? t("Die Flowplan-App erhält Benachrichtigungen", "The Flowplan app receives notifications") : t("Die Flowplan-App erhält keine Benachrichtigungen", "The Flowplan app does not receive notifications")}
+            label={t("K-Note-App", "K-Note app")}
+            description={subscribed ? t("Die K-Note-App erhält Benachrichtigungen", "The K-Note app receives notifications") : t("Die K-Note-App erhält keine Benachrichtigungen", "The K-Note app does not receive notifications")}
           >
             <StatusBadge tone={subscribed ? "ok" : "off"}>{subscribed ? t("An", "On") : t("Aus", "Off")}</StatusBadge>
             {app.openSettings && (
@@ -273,25 +273,25 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
       <h2>{t("Push-Benachrichtigungen", "Push notifications")}</h2>
       {!desktop && (
       <p>
-        {t("Erhalte Hinweise zu neuen Kommentaren und Erwähnungen, auch wenn Flowplan geschlossen ist. Auf dem Sperrbildschirm erscheint ein allgemeiner Hinweis ohne Dokumentinhalt.", "Get notified about new comments and mentions even when Flowplan is closed. The lock screen shows a general notice without document content.")}
+        {t("Erhalte Hinweise zu neuen Kommentaren und Erwähnungen, auch wenn K-Note geschlossen ist. Auf dem Sperrbildschirm erscheint ein allgemeiner Hinweis ohne Dokumentinhalt.", "Get notified about new comments and mentions even when K-Note is closed. The lock screen shows a general notice without document content.")}
       </p>
       )}
       {/* The iOS steps matter on iOS; elsewhere they stay behind a disclosure. */}
       {desktop || app || inApp ? null : ios ? (
         <p className="muted">
-          {t("Auf iPhone und iPad: Flowplan in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
+          {t("Auf iPhone und iPad: K-Note in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add K-Note to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
         </p>
       ) : (
         <details>
           <summary className="cursor-pointer text-md text-secondary-text">{t("Hinweis für iPhone und iPad", "Note for iPhone and iPad")}</summary>
           <p className="muted mt-1.5">
-            {t("Auf iPhone und iPad: Flowplan in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add Flowplan to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
+            {t("Auf iPhone und iPad: K-Note in Safari über das Teilen-Menü zum Home-Bildschirm hinzufügen, von dort öffnen und Benachrichtigungen aktivieren. Benötigt iOS/iPadOS 16.4 oder neuer und HTTPS.", "On iPhone and iPad: add K-Note to the Home Screen in Safari via the share menu, open it from there and enable notifications. Requires iOS/iPadOS 16.4 or newer and HTTPS.")}
           </p>
         </details>
       )}
       {desktop === "old" ? (
         <p role="status">
-          {t("Aktualisiere die Flowplan-Desktop-App, damit sie Benachrichtigungen anzeigt.", "Update the Flowplan desktop app so it shows notifications.")}
+          {t("Aktualisiere die K-Note-Desktop-App, damit sie Benachrichtigungen anzeigt.", "Update the K-Note desktop app so it shows notifications.")}
         </p>
       ) : desktop?.notifications ? (
         <>
@@ -331,15 +331,15 @@ export default function PushSettings({ group = false }: { group?: boolean }) {
             {t("Status:", "Status:")}{" "}
             <strong>
               {subscribed
-                ? t("Die Flowplan-App erhält Benachrichtigungen", "The Flowplan app receives notifications")
-                : t("Die Flowplan-App erhält keine Benachrichtigungen", "The Flowplan app does not receive notifications")}
+                ? t("Die K-Note-App erhält Benachrichtigungen", "The K-Note app receives notifications")
+                : t("Die K-Note-App erhält keine Benachrichtigungen", "The K-Note app does not receive notifications")}
             </strong>
           </p>
           {!testShown && primary}
         </>
       ) : installRequired ? (
         <p role="status">
-          {t("Öffne Flowplan zuerst über das Symbol auf deinem Home-Bildschirm.", "Open Flowplan from the icon on your Home Screen first.")}
+          {t("Öffne K-Note zuerst über das Symbol auf deinem Home-Bildschirm.", "Open K-Note from the icon on your Home Screen first.")}
         </p>
       ) : !supported ? (
         <p role="status">

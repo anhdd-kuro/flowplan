@@ -40,7 +40,7 @@ export const MIN_PASSPHRASE = 10;
 
 function recoverySheet(key: string, t: (de: string, en: string) => string) {
   return [
-    t("Flowplan – Wiederherstellungsschlüssel", "Flowplan – recovery key"),
+    t("K-Note – Wiederherstellungsschlüssel", "K-Note – recovery key"),
     "",
     key,
     "",
@@ -86,7 +86,7 @@ export function E2eeSetupDialog({ open, onClose, onDone }: { open: boolean; onCl
         <form
           method="post"
           action="/api/auth/no-script"
-          className="e2ee-form"
+          className="e2ee-form flex flex-col gap-fixed-12"
           onSubmit={async (e) => {
             e.preventDefault();
             if (passphrase.length < MIN_PASSPHRASE) return setError(t(`Die Passphrase braucht mindestens ${MIN_PASSPHRASE} Zeichen.`, `The passphrase needs at least ${MIN_PASSPHRASE} characters.`));
@@ -122,14 +122,14 @@ export function E2eeSetupDialog({ open, onClose, onDone }: { open: boolean; onCl
               "The passphrase never leaves your browser. It is not your sign-in password – choose a separate, long one.",
             )}
           </p>
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere" role="alert">{error}</p>}
           <button className="button primary" disabled={busy}>
             {busy ? t("Schlüssel werden erzeugt …", "Generating keys …") : t("Weiter", "Continue")}
           </button>
         </form>
       ) : (
-        <div className="e2ee-form">
-          <p className="e2ee-warning" role="alert">
+        <div className="e2ee-form flex flex-col gap-fixed-12">
+          <p className="e2ee-warning flex gap-fixed-8 items-start m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)]" role="alert">
             <Warning size={18} weight="fill" />
             {t(
               "Wenn du Passphrase und Wiederherstellungsschlüssel verlierst, sind deine verschlüsselten Daten verloren. Niemand kann sie wiederherstellen.",
@@ -137,10 +137,10 @@ export function E2eeSetupDialog({ open, onClose, onDone }: { open: boolean; onCl
             )}
           </p>
           <p>{t("Dein Wiederherstellungsschlüssel:", "Your recovery key:")}</p>
-          <code className="e2ee-recovery" data-testid="recovery-key">
+          <code className="e2ee-recovery block p-fixed-12 [background:var(--surface)] [font-family:var(--font-mono)] [font-size:var(--text-base)] [letter-spacing:0.04em] break-all [user-select:all]" data-testid="recovery-key">
             {prepared.recoveryKey}
           </code>
-          <div className="e2ee-actions">
+          <div className="e2ee-actions flex flex-wrap gap-fixed-8">
             <button type="button" className="button" onClick={() => download("flowplan-recovery-key.txt", recoverySheet(prepared.recoveryKey, t))}>
               <DownloadSimple size={16} /> {t("Herunterladen", "Download")}
             </button>
@@ -152,7 +152,7 @@ export function E2eeSetupDialog({ open, onClose, onDone }: { open: boolean; onCl
             <input type="checkbox" checked={kept} onChange={(e) => setKept(e.target.checked)} />
             {t("Ich habe den Wiederherstellungsschlüssel sicher aufbewahrt.", "I have stored the recovery key safely.")}
           </label>
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere" role="alert">{error}</p>}
           <button
             className="button primary"
             disabled={!kept || busy}
@@ -199,7 +199,7 @@ export function E2eeUnlockDialog({ open, onClose, onDone }: { open: boolean; onC
       <form
         method="post"
         action="/api/auth/no-script"
-        className="e2ee-form"
+        className="e2ee-form flex flex-col gap-fixed-12"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -242,7 +242,7 @@ export function E2eeUnlockDialog({ open, onClose, onDone }: { open: boolean; onC
             `It stays unlocked only in this tab and locks itself after ${autoLockMinutes()} minutes without activity.`,
           )}
         </p>
-        {error && <p className="form-error" role="alert">{error}</p>}
+        {error && <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere" role="alert">{error}</p>}
         <button className="button primary" disabled={busy}>
           {busy ? t("Wird entschlüsselt …", "Decrypting …") : mode === "passphrase" ? t("Entsperren", "Unlock") : t("Wiederherstellen", "Recover")}
         </button>
@@ -318,7 +318,7 @@ export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChange
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Mitglieder und Schlüssel", "Members and keys")}>
       {!state.unlocked ? (
-        <div className="e2ee-form">
+        <div className="e2ee-form flex flex-col gap-fixed-12">
           <p>{t("Zum Verwalten der Schlüssel zuerst entsperren.", "Unlock first to manage the keys.")}</p>
           <button className="button primary" onClick={() => setUnlocking(true)}>
             {t("Entsperren", "Unlock")}
@@ -328,7 +328,7 @@ export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChange
       ) : !info ? (
         <p className="muted">{error || t("Wird geladen …", "Loading …")}</p>
       ) : (
-        <div className="e2ee-form">
+        <div className="e2ee-form flex flex-col gap-fixed-12">
           <p className="muted">
             {t(
               `Schlüsselversion ${info.keyVersion}. Wer hinzukommt, erhält alle Schlüsselversionen und liest auch ältere Inhalte. Wer entfernt wird, liest neue Inhalte nicht mehr – was er früher schon entschlüsseln konnte, bleibt ihm aber bekannt.`,
@@ -336,7 +336,7 @@ export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChange
             )}
           </p>
           <h3>{t("Mitglieder mit Schlüssel", "Members with the key")}</h3>
-          <ul className="e2ee-members">
+          <ul className="e2ee-members flex flex-col gap-fixed-6 m-[0] p-[0] [list-style:none]">
             {info.holders.map((h) => (
               <li key={h.userId}>
                 <span>{h.name}</span>
@@ -366,7 +366,7 @@ export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChange
                       <option value="viewer">{t("Ansehen", "View||role")}</option>
                     </Select>
                   </label>
-                  <ul className="e2ee-members">
+                  <ul className="e2ee-members flex flex-col gap-fixed-6 m-[0] p-[0] [list-style:none]">
                     {info.candidates.map((c) => (
                       <li key={c.userId}>
                         <span>
@@ -390,7 +390,7 @@ export function EncryptedSpaceMembers({ spaceId, userId, open, onClose, onChange
               )}
             </>
           )}
-          {error && <p className="form-error" role="alert">{error}</p>}
+          {error && <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere" role="alert">{error}</p>}
           <p className="muted">
             {t(
               "Verschlüsselte Bereiche enthalten nur Dokumente. Datenbanken, Kommentare, Suche, KI, Freigabelinks und Veröffentlichung sind hier nicht verfügbar.",
@@ -504,7 +504,7 @@ export function E2eeKeySettings({ userId, onError }: { userId: string; onError: 
         <form
           method="post"
           action="/api/auth/no-script"
-          className="e2ee-form"
+          className="e2ee-form flex flex-col gap-fixed-12"
           onSubmit={(e) => {
             e.preventDefault();
             if (next.length < MIN_PASSPHRASE) return onError(t(`Die Passphrase braucht mindestens ${MIN_PASSPHRASE} Zeichen.`, `The passphrase needs at least ${MIN_PASSPHRASE} characters.`));
@@ -530,8 +530,8 @@ export function E2eeKeySettings({ userId, onError }: { userId: string; onError: 
       </Modal>
       <Modal sheet open={dialog === "recovery"} onClose={close} title={t("Neuer Wiederherstellungsschlüssel", "New recovery key")}>
         {recoveryKey ? (
-          <div className="e2ee-form">
-            <code className="e2ee-recovery">{recoveryKey}</code>
+          <div className="e2ee-form flex flex-col gap-fixed-12">
+            <code className="e2ee-recovery block p-fixed-12 [background:var(--surface)] [font-family:var(--font-mono)] [font-size:var(--text-base)] [letter-spacing:0.04em] break-all [user-select:all]">{recoveryKey}</code>
             <button type="button" className="button" onClick={() => download("flowplan-recovery-key.txt", recoverySheet(recoveryKey, t))}>
               <DownloadSimple size={16} /> {t("Herunterladen", "Download")}
             </button>
@@ -543,7 +543,7 @@ export function E2eeKeySettings({ userId, onError }: { userId: string; onError: 
           <form
             method="post"
             action="/api/auth/no-script"
-            className="e2ee-form"
+            className="e2ee-form flex flex-col gap-fixed-12"
             onSubmit={(e) => {
               e.preventDefault();
               void act(async () => setRecoveryKey(await newRecoveryKey(current)));
@@ -582,8 +582,8 @@ export function E2eeResetRow({ onError }: { onError: (message: string) => void }
         {t("Schlüssel zurücksetzen …", "Reset keys …")}
       </button>
       <Modal sheet open={open} onClose={() => !busy && setOpen(false)} title={t("Schlüssel zurücksetzen", "Reset keys")}>
-        <div className="e2ee-form">
-          <p className="e2ee-warning" role="alert">
+        <div className="e2ee-form flex flex-col gap-fixed-12">
+          <p className="e2ee-warning flex gap-fixed-8 items-start m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)]" role="alert">
             <Warning size={18} weight="fill" />
             {t(
               "Deine bisherigen Schlüssel werden gelöscht. Inhalte verschlüsselter Bereiche kannst du erst wieder lesen, wenn ein Mitglied dir den Bereichsschlüssel neu gibt. Bereiche, in denen nur du einen Schlüssel hattest, sind verloren.",

@@ -22,10 +22,10 @@ import { AVATAR_DOT, AVATAR_PRESENCE, STATUS_EMOJI } from "./chat-classes";
 
 // A chosen person: picture or envelope, name, "extern", ×. no-select: the old
 // classes (people-picker-chip…) matched the chrome rule [class*="-chip"].
-const CHIP = cn("no-select inline-flex h-7 max-w-full min-w-0 items-center gap-1.25 rounded-[0.875rem] bg-hover py-0 pr-0.5 pl-0.75 text-sm [&_.avatar.small]:size-5.5");
+const CHIP = cn("no-select inline-flex h-7 max-w-full min-w-0 items-center gap-1.25 rounded-control bg-hover py-0 pr-0.5 pl-0.75 text-sm [&_.avatar.small]:size-5.5");
 const CHIP_NAME = cn("no-select min-w-0 truncate");
-const CHIP_REMOVE = cn("no-select size-5.5 flex-none rounded-[50%] p-0 text-secondary-text hover:[background:var(--border)] hover:text-foreground");
-const OPTION = cn("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[0.375rem] px-1.5 py-1.25 aria-disabled:cursor-not-allowed aria-disabled:opacity-50");
+const CHIP_REMOVE = cn("no-select size-5.5 flex-none rounded-control p-0 text-secondary-text hover:[background:var(--border)] hover:text-foreground");
+const OPTION = cn("flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control px-1.5 py-1.25 aria-disabled:cursor-not-allowed aria-disabled:opacity-50");
 const TEXT = cn("display-grid min-w-0 flex-1 leading-[1.3]");
 const NAME = cn("flex min-w-0 items-center gap-1.5 [&>span:first-child]:truncate");
 const SUB = cn("truncate text-sm text-muted-foreground");
@@ -198,7 +198,7 @@ export function PeoplePicker({
         {label}
       </label>
       {/* A click beside the chips puts the caret into the search. */}
-      <div className="flex min-h-10 cursor-text flex-wrap items-center gap-1 rounded-[0.375rem] border border-border bg-background px-1.5 py-1 focus-within:border-ring focus-within:shadow-field-focus" onMouseDown={(e) => {
+      <div className="flex min-h-10 cursor-text flex-wrap items-center gap-1 rounded-control border border-border bg-background px-1.5 py-1 focus-within:border-ring focus-within:shadow-field-focus" onMouseDown={(e) => {
           if (e.target !== e.currentTarget) return;
           e.preventDefault();
           input.current?.focus();
@@ -216,7 +216,7 @@ export function PeoplePicker({
           <span key={e.email} className={cn(CHIP, "[&>svg]:ms-1 [&>svg]:flex-none [&>svg]:text-secondary-text", !externals?.allowed && "opacity-60")} title={externals?.allowed ? e.email : externals?.reason}>
             <EnvelopeSimple size={16} aria-hidden />
             <span className={CHIP_NAME}>{e.name || e.email}</span>
-            <span className="flex-none rounded-full bg-background px-1.5 text-xs leading-4.5 text-muted-foreground">{t("extern", "external")}</span>
+            <span className="flex-none rounded-control bg-background px-1.5 text-xs leading-4.5 text-muted-foreground">{t("extern", "external")}</span>
             <button type="button" className={CHIP_REMOVE} aria-label={t(`${e.name || e.email} entfernen`, `Remove ${e.name || e.email}`)} onClick={() => removeExternal(e)}>
               <X size={12} weight="bold" aria-hidden />
             </button>

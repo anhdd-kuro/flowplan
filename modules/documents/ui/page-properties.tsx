@@ -175,6 +175,7 @@ export function PagePropertyBar({
   const spaceName = spaces.find((sp) => sp.id === page.space_id)?.name;
   const summaryRef = useRef<HTMLButtonElement>(null);
   const chevronRef = useRef<HTMLButtonElement>(null);
+  const propertyTrigger = useRef<HTMLButtonElement>(null);
   const focusAfter = useRef<"summary" | "chevron" | null>(null);
   useEffect(() => {
     setAdded([]);
@@ -195,6 +196,7 @@ export function PagePropertyBar({
   const tags = meta.tags.map((tid) => everything!.tags.find((x) => x.id === tid)).filter((x): x is PageTag => !!x);
   const shown = taxonomy.properties.filter((p) => isComputedProperty(p.type) || !isEmptyValue(meta.values[p.id]) || added.includes(p.id));
   const addable = taxonomy.properties.filter((p) => !shown.includes(p));
+  const propertyLabel = <><Plus size={13} aria-hidden /> {t("Eigenschaft", "Property")}</>;
   if (!editable && !tags.length && !shown.length) return null;
   // A new tag belongs to the page's space unless chosen for the whole
   // workspace (owners).
@@ -273,10 +275,10 @@ export function PagePropertyBar({
           )}
         </button>
       )}
-      <div className="page-properties-body" id={bodyId} inert={collapsed}>
-        <div className="page-properties-inner">
+      <div className="page-properties-body [display:grid]" id={bodyId} inert={collapsed}>
+        <div className="page-properties-inner [display:grid] gap-fixed-6 min-h-[0] min-w-[0]">
           {(tags.length > 0 || editable || collapsible) && (
-            <div className="page-properties-head">
+            <div className="page-properties-head flex items-start gap-fixed-4 min-w-[0]">
               {collapsible && (
                 <button
                   ref={chevronRef}
@@ -318,11 +320,16 @@ export function PagePropertyBar({
                         <Plus size={13} aria-hidden /> {t("Tag", "Tag")}
                       </button>
                     ))}
-                  {editable && (addable.length > 0 || manageHere) && (
+                  {editable && manageHere && !addable.length && (
+                    <button ref={propertyTrigger} type="button" className="page-properties-add" aria-haspopup="dialog" onClick={() => setCreating(true)}>
+                      {propertyLabel}
+                    </button>
+                  )}
+                  {editable && addable.length > 0 && (
                     <Dropdown.Root modal={false}>
                       <Dropdown.Trigger asChild>
-                        <button type="button" className="page-properties-add">
-                          <Plus size={13} aria-hidden /> {t("Eigenschaft", "Property")}
+                        <button ref={propertyTrigger} type="button" className="page-properties-add">
+                          {propertyLabel}
                         </button>
                       </Dropdown.Trigger>
                       <Dropdown.Portal>
@@ -337,7 +344,7 @@ export function PagePropertyBar({
                               </Dropdown.Item>
                             );
                           })}
-                          {addable.length > 0 && manageHere && <Dropdown.Separator className="dropdown-separator" />}
+                          {manageHere && <Dropdown.Separator className="dropdown-separator" />}
                           {manageHere && (
                             <Dropdown.Item className="dropdown-item" onSelect={() => setCreating(true)}>
                               <Plus size={15} aria-hidden />
@@ -378,6 +385,7 @@ export function PagePropertyBar({
           workspaceId={page.workspace_id}
           act={act}
           onClose={() => setCreating(false)}
+          onCloseAutoFocus={() => propertyTrigger.current?.focus({ preventScroll: true })}
           onSaved={(propertyId) => setAdded((list) => [...list, propertyId])}
           pageId={page.id}
           scope={{ spaceId: page.space_id, spaceName, space: manageHere, workspace: !!taxonomy.manage }}
@@ -524,7 +532,7 @@ function PropertyTypePicker({
           if (types[0]) onChange(types[0]);
         }}
       />
-      <div ref={list} className="property-type-list" role="radiogroup" id={listId} aria-labelledby={labelId} hidden={!types.length}>
+      <div ref={list} className="property-type-list grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-150),_1fr))] gap-fixed-4 max-h-fixed-232 overflow-y-auto [font-weight:400]" role="radiogroup" id={listId} aria-labelledby={labelId} hidden={!types.length}>
         {types.map((type, i) => {
           const TypeIcon = TYPE_ICONS[type];
           return (
@@ -558,7 +566,7 @@ function PropertyTypePicker({
           {t("Kein passender Typ.", "No matching type.")}
         </p>
       )}
-      <div className={`property-type-note${databaseOnly ? " found" : ""}`}>
+      <div className={`property-type-note [display:grid] justify-items-start gap-fixed-8 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [font-size:var(--text-sm)] [font-weight:400]${databaseOnly ? " found" : ""}`}>
         <p>
           {hint}{" "}
           <a href={`https://docs.flowplan.org/${docsLanguage(locale)}/properties-and-formulas`} target="_blank" rel="noopener noreferrer">
@@ -593,6 +601,7 @@ export function PropertyDialog({
   def,
   act,
   onClose,
+  onCloseAutoFocus,
   onSaved,
   scope,
   spaces,
@@ -605,6 +614,7 @@ export function PropertyDialog({
   def?: PagePropertyDef;
   act: Act;
   onClose: () => void;
+  onCloseAutoFocus?: () => void;
   onSaved?: (propertyId: string) => void;
   scope?: { spaceId: string | null; spaceName?: string; space: boolean; workspace: boolean };
   spaces?: { id: string; name: string }[];
@@ -636,9 +646,9 @@ export function PropertyDialog({
     }
   };
   return (
-    <Modal open sheet title={def ? t("Eigenschaft bearbeiten", "Edit property") : t("Neue Eigenschaft", "New property")} onClose={onClose}>
+    <Modal open sheet title={def ? t("Eigenschaft bearbeiten", "Edit property") : t("Neue Eigenschaft", "New property")} onClose={onClose} onCloseAutoFocus={onCloseAutoFocus}>
       <form
-        className="property-form"
+        className="property-form [display:grid] gap-fixed-12"
         onSubmit={(e) => {
           e.preventDefault();
           void save();

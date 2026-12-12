@@ -119,6 +119,8 @@ export function solves(challenge: string, nonce: unknown, bits: number) {
 export const proofSchema = z.object({ challenge: z.string().max(400), nonce: z.string().max(16) });
 export type AnswerGuard = { challenge: Challenge; sender: string };
 
+export const honeypotFilled = (value: unknown) => typeof value === "string" ? !!value.trim() : !!value;
+
 // Before the answer is stored. Returns null when the honeypot is filled
 // (drop the answer, answer as if it was stored); throws BlockedAnswer.
 export async function checkAnonymousAnswer(input: {
@@ -130,7 +132,7 @@ export async function checkAnonymousAnswer(input: {
   now?: number;
 }): Promise<AnswerGuard | null> {
   const now = input.now ?? Date.now();
-  if (typeof input.honeypot === "string" ? input.honeypot.trim() : input.honeypot) {
+  if (honeypotFilled(input.honeypot)) {
     await recordBlocked(input.token, "honeypot", now);
     return null;
   }

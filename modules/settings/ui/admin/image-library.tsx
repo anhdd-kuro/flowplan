@@ -59,12 +59,12 @@ export function ImageLibrarySettings({ view }: { view: NonNullable<AdminData["im
           {view.unreadable ? t("Nicht lesbar", "Not readable") : view.source ? t("Eingerichtet", "Set up") : t("Kein Schlüssel", "No key")}
         </StatusBadge>
       </SettingRow>
-      <form method="post" action="/api/auth/no-script" className="messenger-form" onSubmit={submit} aria-label={t("Pexels-API-Schlüssel", "Pexels API key")}>
+      <form method="post" action="/api/auth/no-script" className="messenger-form [display:grid] gap-fixed-12 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-22)_theme(--spacing-fixed-18)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]" onSubmit={submit} aria-label={t("Pexels-API-Schlüssel", "Pexels API key")}>
         <label>
           {view.source === "stored" ? t("Neuer Schlüssel", "New key") : t("Schlüssel", "Key")}
           <input type="password" autoComplete="off" spellCheck={false} maxLength={200} value={key} onChange={(e) => setKey(e.target.value)} />
         </label>
-        <div className="messenger-actions">
+        <div className="messenger-actions flex flex-wrap gap-fixed-8">
           <SaveState status={status} />
           <button className="button primary" disabled={status.state === "saving" || !key.trim()}>
             {t("Speichern", "Save")}

@@ -99,7 +99,7 @@ function NodeCardView({ data, selected }: NodeProps<CardNode>) {
         data.status && STATUS_RING[data.status],
       )}
     >
-      {data.mark && <span className={cn("absolute -top-2.25 end-2.5 rounded-[62.4375rem] border border-current bg-background px-1.5 py-0 text-2xs leading-4 font-[650]", data.mark === "added" ? "text-wf-ok" : "text-primary")}>{data.markText}</span>}
+      {data.mark && <span className={cn("absolute -top-2.25 end-2.5 rounded-control border border-current bg-background px-1.5 py-0 text-2xs leading-4 font-[650]", data.mark === "added" ? "text-wf-ok" : "text-primary")}>{data.markText}</span>}
       {!trigger && <Handle type="target" position={Position.Left} id="in" className="wf-handle-in" />}
       <div className="flex items-center gap-1.5 text-xs-plus text-secondary-text">
         <NodeIcon type={node.type} />
@@ -121,7 +121,7 @@ function NodeCardView({ data, selected }: NodeProps<CardNode>) {
         {data.ports.map((p, i) => (
           <div key={p.id} className="wf-port absolute top-1/2 right-0 flex items-center [transform:translateY(-50%)]" style={{ top: data.ports.length > 1 ? `${((i + 1) / (data.ports.length + 1)) * 100}%` : undefined }}>
             {data.onPortTap ? (
-              <button type="button" className={cn(PORT_LABEL, "nodrag pointer-events-auto min-h-7 cursor-pointer rounded-[62.4375rem] border border-border px-2 py-0.5", data.pending === p.id && "border-primary bg-blue-light")} aria-pressed={data.pending === p.id} onClick={(e) => (e.stopPropagation(), data.onPortTap!(p.id))}>
+              <button type="button" className={cn(PORT_LABEL, "nodrag pointer-events-auto min-h-7 cursor-pointer rounded-control border border-border px-2 py-0.5", data.pending === p.id && "border-primary bg-blue-light")} aria-pressed={data.pending === p.id} onClick={(e) => (e.stopPropagation(), data.onPortTap!(p.id))}>
                 {p.label}
               </button>
             ) : data.ports.length > 1 || p.id !== "out" ? (

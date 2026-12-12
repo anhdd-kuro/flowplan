@@ -47,8 +47,8 @@ function problemText(t: T, kind: MediaKind, problem: MediaProblem): string | nul
   if (kind === "microphone") {
     if (problem === "denied")
       return t(
-        "Mikrofon nicht erlaubt. Erlaube Flowplan den Zugriff in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Mikrofon).",
-        "Microphone not allowed. Allow Flowplan access in your browser or system settings (macOS: Privacy & Security → Microphone).",
+        "Mikrofon nicht erlaubt. Erlaube K-Note den Zugriff in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Mikrofon).",
+        "Microphone not allowed. Allow K-Note access in your browser or system settings (macOS: Privacy & Security → Microphone).",
       );
     if (problem === "missing") return t("Kein Mikrofon gefunden. Schließ eins an oder wähle in den Einstellungen des Anrufs ein anderes.", "No microphone found. Connect one or choose another in the call's settings.");
     if (problem === "busy") return t("Das Mikrofon wird gerade von einem anderen Programm benutzt.", "The microphone is in use by another app.");
@@ -57,8 +57,8 @@ function problemText(t: T, kind: MediaKind, problem: MediaProblem): string | nul
   if (kind === "camera") {
     if (problem === "denied")
       return t(
-        "Kamera nicht erlaubt. Erlaube Flowplan den Zugriff in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Kamera).",
-        "Camera not allowed. Allow Flowplan access in your browser or system settings (macOS: Privacy & Security → Camera).",
+        "Kamera nicht erlaubt. Erlaube K-Note den Zugriff in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Kamera).",
+        "Camera not allowed. Allow K-Note access in your browser or system settings (macOS: Privacy & Security → Camera).",
       );
     if (problem === "missing") return t("Keine Kamera gefunden. Schließ eine an oder wähle in den Einstellungen des Anrufs eine andere.", "No camera found. Connect one or choose another in the call's settings.");
     if (problem === "busy") return t("Die Kamera wird gerade von einem anderen Programm benutzt.", "The camera is in use by another app.");
@@ -67,8 +67,8 @@ function problemText(t: T, kind: MediaKind, problem: MediaProblem): string | nul
   if (kind === "screen") {
     if (problem === "denied")
       return t(
-        "Bildschirmfreigabe nicht erlaubt. Erlaube Flowplan die Aufnahme in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Bildschirm- und Systemaudioaufnahme).",
-        "Screen sharing not allowed. Allow Flowplan to record the screen in your browser or system settings (macOS: Privacy & Security → Screen & System Audio Recording).",
+        "Bildschirmfreigabe nicht erlaubt. Erlaube K-Note die Aufnahme in den Browser- bzw. Systemeinstellungen (macOS: Datenschutz & Sicherheit → Bildschirm- und Systemaudioaufnahme).",
+        "Screen sharing not allowed. Allow K-Note to record the screen in your browser or system settings (macOS: Privacy & Security → Screen & System Audio Recording).",
       );
     if (problem === "missing") return t("Bildschirmfreigabe wird hier nicht unterstützt.", "Screen sharing isn't supported here.");
     if (problem === "busy") return t("Der Bildschirm ließ sich gerade nicht aufnehmen. Versuch es noch einmal.", "The screen could not be captured just now. Try again.");

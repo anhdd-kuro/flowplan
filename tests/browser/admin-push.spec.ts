@@ -141,7 +141,7 @@ test("admins see the push relay's state: tile, monitoring and detail page", asyn
   await expect(deliveries).toContainText("Fehler · unreachable");
   await expect(deliveries).toContainText("3 App-Installationen: 2 über das Relay (1 nur Relay), 2 mit Expo-Token. 4 Browser mit Web Push.");
   await expect(page.locator("#channels")).toContainText("Nur verschlüsselt");
-  await expect(page.locator("#channels")).toContainText("Von Flowplan erzeugt");
+  await expect(page.locator("#channels")).toContainText("Von K-Note erzeugt");
   await expect(page.locator('a[href="#settings/notifications/push-test"]').first()).toBeVisible();
   await expect(page.locator('a[href^="https://docs.flowplan.org/de/configuration-ai-push#push-relay"]').first()).toBeVisible();
   // No "Aktualisieren" next to the title: the page has its own check.

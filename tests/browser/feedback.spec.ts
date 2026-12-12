@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { openSidebarTool } from "./sidebar-tools";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -43,7 +44,6 @@ async function command(page: Page, data: Record<string, unknown>) {
   expect(response.ok(), await response.text()).toBe(true);
   return response.json();
 }
-const helpButton = (page: Page) => page.locator("aside.sidebar .sidebar-tools").getByRole("button", { name: "Hilfe & Feedback", exact: true });
 async function openHelp(page: Page) {
   // A fresh load, so the menu shows what the server says now.
   await page.goto(`${origin}/#home`);
@@ -51,7 +51,7 @@ async function openHelp(page: Page) {
   const menu = page.getByRole("menu", { name: "Hilfe" });
   // (Until the page is interactive a click may go unheard.)
   await expect(async () => {
-    if (!(await menu.isVisible())) await helpButton(page).click();
+    if (!(await menu.isVisible())) await openSidebarTool(page, "Hilfe & Feedback");
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15_000 });
   return menu;
@@ -75,13 +75,13 @@ test("the help menu offers Feedback: three links with diagnostic fields only", a
     }
     await expect(discord).toHaveAttribute("href", DISCORD);
     const bugUrl = new URL((await bug.getAttribute("href"))!);
-    expect(bugUrl.origin + bugUrl.pathname).toBe("https://github.com/anhdd-kuro/flowplan/issues/new");
+    expect(bugUrl.origin + bugUrl.pathname).toBe("https://github.com/anhdd-kuro/knote/issues/new");
     expect([...bugUrl.searchParams.keys()]).toEqual(["template", "diagnostics"]);
     expect(bugUrl.searchParams.get("template")).toBe("bug_report.yml");
-    expect(bugUrl.searchParams.get("diagnostics")).toMatch(/^Flowplan \S+.* · Frontend: Chrome \d+, (Linux|Windows|macOS) · Page: home page$/);
+    expect(bugUrl.searchParams.get("diagnostics")).toMatch(/^K-Note \S+.* · Frontend: Chrome \d+, (Linux|Windows|macOS) · Page: home page$/);
     const ideaUrl = new URL((await idea.getAttribute("href"))!);
     expect(ideaUrl.searchParams.get("template")).toBe("feature_request.yml");
-    expect(ideaUrl.searchParams.get("context")).toMatch(/^Flowplan \S+/);
+    expect(ideaUrl.searchParams.get("context")).toMatch(/^K-Note \S+/);
     // Nothing personal, nothing of the instance.
     for (const href of [bugUrl.href, ideaUrl.href]) {
       const text = decodeURIComponent(href);
@@ -199,7 +199,7 @@ test("a form of the instance: prefilled for members, a message for others, hidde
     await member.page.keyboard.press("Escape");
     await member.page.goto(`${origin}/#settings/about`);
     await member.page.reload();
-    await expect(member.page.getByRole("link", { name: /Fehler melden/ })).toHaveAttribute("href", "https://github.com/anhdd-kuro/flowplan/issues");
+    await expect(member.page.getByRole("link", { name: /Fehler melden/ })).toHaveAttribute("href", "https://github.com/anhdd-kuro/knote/issues");
   } finally {
     await command(admin.page, { action: "admin.settings", settings: { feedback: "github" } }).catch(() => {});
     await Promise.all([admin.context.close(), member.context.close(), outsider.context.close()]);

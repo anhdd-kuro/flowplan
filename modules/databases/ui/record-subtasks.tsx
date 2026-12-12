@@ -69,7 +69,7 @@ export function RecordSubtasks({
       )}
       {editable && (
         <form
-          className="subtask-add"
+          className="subtask-add flex flex-wrap gap-fixed-6"
           onSubmit={async (e) => {
             e.preventDefault();
             if (!title.trim()) return;
@@ -100,7 +100,7 @@ export function RecordSubtasks({
             <Plus />
           </button>
           {error && (
-            <span className="cell-required-error" role="alert">
+            <span className="cell-required-error block [font-size:var(--text-sm)] text-[var(--required-missing)] whitespace-normal" role="alert">
               {error}
             </span>
           )}

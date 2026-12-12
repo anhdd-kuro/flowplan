@@ -84,7 +84,7 @@ export function ShapePreview({ editor }: { editor: InkEditor }) {
   }
   const fill = closed && settings.fill ? settings.fillColor || color : "none";
   return (
-    <div className="ink-panel-preview" aria-hidden="true">
+    <div className="ink-panel-preview relative flex items-center h-fixed-62 p-[0_theme(--spacing-fixed-16)] overflow-hidden rounded-[theme(--spacing-fixed-10)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_#0000001a] [line-height:1] whitespace-nowrap" aria-hidden="true">
       <svg viewBox="0 0 326 62" preserveAspectRatio="xMidYMid meet">
         <path
           d={d}
@@ -109,7 +109,7 @@ export function ShapeKindSection() {
   const settings = useShapeSettings();
   const names = kindNames(t);
   return (
-    <section className="ink-panel-sec" aria-labelledby={id}>
+    <section className="ink-panel-sec [display:grid]" aria-labelledby={id}>
       <SectionHead id={id} label={t("Form", "Shape")} />
       <Segmented
         label={t("Form", "Shape")}
@@ -118,7 +118,7 @@ export function ShapeKindSection() {
         onChange={(kind) => setShapeSettings({ kind })}
         options={SHAPE_TOOL_KINDS.map((kind) => ({ value: kind, label: names[kind], icon: ICONS[kind] }))}
       />
-      <p className="ink-panel-note">
+      <p className="ink-panel-note m-[0] [font-size:var(--text-md)] [line-height:1.4]">
         {settings.kind === "auto"
           ? t("Zeichnen wie mit dem Stift – beim Absetzen wird die Form begradigt.", "Draw as with the pen – the shape is straightened when you lift.")
           : t("Von Ecke zu Ecke ziehen; mit Umschalt gleichmäßig. Antippen wählt eine Form zum Bearbeiten.", "Drag from corner to corner; with Shift evenly. Tap a shape to edit it.")}
@@ -134,7 +134,7 @@ export function ShapeLineSection() {
   const settings = useShapeSettings();
   const names = { solid: t("Durchgezogen", "Solid"), dash: t("Gestrichelt", "Dashed"), dot: t("Gepunktet", "Dotted") };
   return (
-    <section className="ink-panel-sec" aria-labelledby={id}>
+    <section className="ink-panel-sec [display:grid]" aria-labelledby={id}>
       <SectionHead id={id} label={t("Linienart", "Line style")} />
       <Segmented
         label={t("Linienart", "Line style")}
@@ -170,7 +170,7 @@ export function ShapeFillSection({ editor }: { editor: InkEditor }) {
     );
   };
   return (
-    <section className="ink-panel-sec ink-panel-settings" aria-labelledby={id}>
+    <section className="ink-panel-sec [display:grid] ink-panel-settings" aria-labelledby={id}>
       <SectionHead id={id} label={t("Füllung", "Fill")} />
       <SettingSwitch
         title={t("Füllen", "Fill")}
@@ -179,9 +179,9 @@ export function ShapeFillSection({ editor }: { editor: InkEditor }) {
         onChange={(fill) => setShapeSettings({ fill })}
       />
       {settings.fill && (
-        <div className="ink-panel-swatches ink-panel-fills" role="radiogroup" aria-label={t("Füllfarbe", "Fill colour")}>
+        <div className="ink-panel-swatches flex flex-wrap items-center gap-fixed-8 ink-panel-fills p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-16)_theme(--spacing-fixed-10)]" role="radiogroup" aria-label={t("Füllfarbe", "Fill colour")}>
           {swatch(null, editor.style.color, t("Wie die Linie", "Same as the line"))}
-          <span className="ink-panel-swatch-sep" aria-hidden="true" />
+          <span className="ink-panel-swatch-sep w-fixed-1 h-fixed-22 m-[0_theme(--spacing-fixed-2)] [background:var(--border)]" aria-hidden="true" />
           {PEN_COLORS.map((c) => swatch(c, c, t(`Füllung ${c}`, `Fill ${c}`)))}
         </div>
       )}
@@ -216,7 +216,7 @@ export function RulerSection({ editor }: { editor: InkEditor }) {
     { value: "compass", label: t("Zirkel", "Compass"), icon: rulerIcon("compass", 17) },
   ];
   return (
-    <section className="ink-panel-sec" aria-labelledby={id}>
+    <section className="ink-panel-sec [display:grid]" aria-labelledby={id}>
       <SectionHead id={id} label={t("Messwerkzeug", "Measuring tool")} />
       <Segmented
         label={t("Messwerkzeug", "Measuring tool")}
@@ -225,7 +225,7 @@ export function RulerSection({ editor }: { editor: InkEditor }) {
         onChange={(mode) => (mode === "off" ? showRuler(null) : showRuler(ruler?.page ?? pageInView(editor.lastPage.current), mode))}
         options={modes}
       />
-      <p className="ink-panel-note">
+      <p className="ink-panel-note m-[0] [font-size:var(--text-md)] [line-height:1.4]">
         {t("Mit einem Finger schieben, mit zwei drehen; mit dem Stift an der Kante entlang zeichnen.", "Move with one finger, turn with two; draw along the edge with the pen.")}
       </p>
     </section>

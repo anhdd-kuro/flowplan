@@ -65,7 +65,7 @@ export default function LibraryHome({
   return (
     <div className="utility-content library-view library-home">
       <div className="utility-title library-title">
-        <span className="library-title-icon" aria-hidden>
+        <span className="library-title-icon inline-flex text-[length:theme(--spacing-fixed-30)]" aria-hidden>
           <Books size={32} />
         </span>
         <h1>{t("Bibliothek", "Library")}</h1>
@@ -81,7 +81,7 @@ export default function LibraryHome({
       {query.trim() ? null : shelves ? (
         <>
           <ContinueReading pages={pages} shelfIds={shelfIds} visits={visits} workspaceId={workspaceId} clock={clock} />
-          <div className={`library-groups${personal.length && shared.length ? " two" : ""}`}>
+          <div className={`library-groups [display:grid] gap-fixed-28${personal.length && shared.length ? " two" : ""}`}>
             {personal.length > 0 && (
               <ShelfGroup
                 title={t("Meine Regale", "My shelves")}
@@ -107,7 +107,7 @@ export default function LibraryHome({
           </div>
         </>
       ) : (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <Books size={38} />
           <h3>{t("Noch keine Regale", "No shelves yet")}</h3>
           <p>
@@ -141,11 +141,11 @@ function ShelfGroup({
 }) {
   const id = useId();
   return (
-    <section className="library-group" aria-labelledby={id}>
-      <h2 id={id} className="library-group-title">
+    <section className="library-group min-w-[0]" aria-labelledby={id}>
+      <h2 id={id} className="library-group-title m-[0_0_theme(--spacing-fixed-4)] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600] [letter-spacing:0.04em] uppercase">
         {title}
       </h2>
-      <p className="library-group-hint">{hint}</p>
+      <p className="library-group-hint m-[0_0_theme(--spacing-fixed-14)] text-muted-foreground [font-size:var(--text-md)]">{hint}</p>
       {shelves.map((shelf) => (
         <Shelf key={shelf.space.id} shelf={shelf} clock={clock} manage={manageable.has(shelf.space.id)} workspaceOwner={workspaceOwner} onManage={() => onManageShelf(shelf.space)} />
       ))}
@@ -159,19 +159,19 @@ function Shelf({ shelf, clock, manage, workspaceOwner, onManage }: { shelf: Libr
   const { space, books } = shelf;
   const shown = books.slice(0, SHELF_BOOKS);
   return (
-    <section className="library-shelf" aria-labelledby={id}>
-      <div className="library-shelf-head">
-        <a className="library-shelf-name" href={`#${libraryHash(space.id)}`}>
+    <section className="library-shelf min-w-[0] m-[0_0_theme(--spacing-fixed-22)] [background:var(--surface)]" aria-labelledby={id}>
+      <div className="library-shelf-head flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] mb-fixed-12">
+        <a className="library-shelf-name inline-flex items-center gap-fixed-8 min-w-[0] [text-decoration:none]" href={`#${libraryHash(space.id)}`}>
           <SpaceIcon icon={space.icon} color={space.icon_color} />
           <h3 id={id}>{space.name}</h3>
         </a>
-        <span className="library-count">
+        <span className="library-count flex-[none] text-muted-foreground [font-size:var(--text-sm-plus)] whitespace-nowrap">
           {booksLabel(t, books.length)} · {pagesLabel(t, shelf.pages)}
         </span>
         {manage && <WhoCanSee space={space} workspaceOwner={workspaceOwner} onManage={onManage} />}
       </div>
       {shown.length ? (
-        <ul className="library-shelf-books" aria-label={t(`Bücher in ${space.name}`, `Books in ${space.name}`)}>
+        <ul className="library-shelf-books [display:grid] overflow-x-auto overscroll-x-contain [scroll-snap-type:x_proximity] [scroll-padding:0_theme(--spacing-fixed-14)] [list-style:none]" aria-label={t(`Bücher in ${space.name}`, `Books in ${space.name}`)}>
           {shown.map((b) => (
             <li key={b.page.id}>
               <BookCard book={b} spaceId={space.id} clock={clock} />
@@ -179,7 +179,7 @@ function Shelf({ shelf, clock, manage, workspaceOwner, onManage }: { shelf: Libr
           ))}
           {books.length > shown.length && (
             <li>
-              <a className="library-book library-more" href={`#${libraryHash(space.id)}`}>
+              <a className="library-book relative flex flex-col h-full overflow-hidden [text-decoration:none] library-more items-center justify-center gap-fixed-8 min-h-fixed-150 [font-weight:600]" href={`#${libraryHash(space.id)}`}>
                 <Books size={22} aria-hidden />
                 <span>{t(`Alle ${books.length} Bücher`, `All ${books.length} books`)}</span>
               </a>
@@ -187,7 +187,7 @@ function Shelf({ shelf, clock, manage, workspaceOwner, onManage }: { shelf: Libr
           )}
         </ul>
       ) : (
-        <p className="library-group-hint">{t("Noch keine Bücher in diesem Regal.", "No books on this shelf yet.")}</p>
+        <p className="library-group-hint m-[0_0_theme(--spacing-fixed-14)] text-muted-foreground [font-size:var(--text-md)]">{t("Noch keine Bücher in diesem Regal.", "No books on this shelf yet.")}</p>
       )}
     </section>
   );
@@ -219,8 +219,8 @@ function ContinueReading({ pages, shelfIds, visits, workspaceId, clock }: { page
   const list = (remote ?? local).filter((r) => byId.has(r.page.id) && byId.has(r.book.id));
   if (!list.length) return null;
   return (
-    <section className="library-reading" aria-labelledby={id}>
-      <h2 id={id} className="library-group-title">
+    <section className="library-reading m-[0_0_theme(--spacing-fixed-28)]" aria-labelledby={id}>
+      <h2 id={id} className="library-group-title m-[0_0_theme(--spacing-fixed-4)] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600] [letter-spacing:0.04em] uppercase">
         {t("Weiterlesen", "Continue reading")}
       </h2>
       <ul>
@@ -231,15 +231,15 @@ function ContinueReading({ pages, shelfIds, visits, workspaceId, clock }: { page
           return (
             <li key={r.book.id}>
               <a href={pageLocationHash({ pageId: page.id })} data-prefetch-page={page.id}>
-                <span className="library-reading-icon" aria-hidden>
+                <span className="library-reading-icon inline-flex flex-[none] items-center justify-center w-fixed-38 h-fixed-38 rounded-[theme(--spacing-fixed-9)] [background:var(--hover)] text-[length:theme(--spacing-fixed-20)]" aria-hidden>
                   <PageIcon name={shownPageIcon(book.icon, book.kind)} size={20} />
                 </span>
-                <span className="library-reading-text">
-                  <span className="library-reading-book">{untitled(t, book.title)}</span>
-                  <span className="library-reading-page">
+                <span className="library-reading-text flex min-w-[0]">
+                  <span className="library-reading-book overflow-hidden [font-weight:600] whitespace-nowrap text-ellipsis">{untitled(t, book.title)}</span>
+                  <span className="library-reading-page overflow-hidden text-secondary-text [font-size:var(--text-md-plus)] whitespace-nowrap text-ellipsis">
                     {page.id === book.id ? t("Anfang", "Beginning") : untitled(t, page.title)}
                   </span>
-                  <span className="library-reading-meta">
+                  <span className="library-reading-meta text-muted-foreground [font-size:var(--text-sm)]">
                     {/* The place as the book navigation counts it: the pages read in the editor. */}
                     {place?.position ? t(`Seite ${place.position} von ${place.total}`, `Page ${place.position} of ${place.total}`) : t("Beschreibung", "Description")}
                     {Number.isFinite(r.seenAt) && ` · ${relativeTime(new Date(r.seenAt).toISOString(), clock, locale)}`}
@@ -302,8 +302,8 @@ function LibrarySearchBox({ workspaceId, query, onQuery }: { workspaceId: string
   };
   return (
     <>
-      <div className="library-toolbar">
-        <label className="library-search">
+      <div className="library-toolbar flex flex-wrap items-center gap-fixed-10 m-[0_0_theme(--spacing-fixed-22)]">
+        <label className="library-search flex m-[0] [font-weight:400] items-center gap-fixed-8 min-w-[0] h-fixed-36 p-[0_theme(--spacing-fixed-10)]">
           <MagnifyingGlass size={15} aria-hidden />
           <span className="sr-only">{t("In allen Regalen suchen", "Search all shelves")}</span>
           <input
@@ -388,7 +388,7 @@ function GroupedResults({ workspaceId, query }: { workspaceId: string; query: st
           const listId = `library-group-${group}`;
           return (
             <div key={group} className="library-result-group">
-              <h2 className="library-result-heading">
+              <h2 className="library-result-heading m-[0_0_theme(--spacing-fixed-4)] [font-size:var(--text-md)]">
                 <button
                   type="button"
                   data-library-nav=""
@@ -405,7 +405,7 @@ function GroupedResults({ workspaceId, query }: { workspaceId: string; query: st
                 >
                   <CaretRight size={12} className={open ? "open" : undefined} aria-hidden />
                   <span>{groupTitle(t, group)}</span>
-                  <span className="library-count">{found.total[group] > found[group].length ? `${found[group].length}+` : found[group].length}</span>
+                  <span className="library-count flex-[none] text-muted-foreground [font-size:var(--text-sm-plus)] whitespace-nowrap">{found.total[group] > found[group].length ? `${found[group].length}+` : found[group].length}</span>
                 </button>
               </h2>
               {open && (
@@ -418,11 +418,11 @@ function GroupedResults({ workspaceId, query }: { workspaceId: string; query: st
                         ) : (
                           <PageIcon name={shownPageIcon(hit.icon, hit.kind === "row" || hit.kind === "comment" || hit.kind === "file" ? "document" : hit.kind)} size={16} />
                         )}
-                        <span className="library-result-title">{untitled(t, hit.title)}</span>
-                        {hit.path.length > 0 && <span className="library-result-page">{hit.path.map((p) => untitled(t, p.title)).join(" › ")}</span>}
+                        <span className="library-result-title [font-weight:600] wrap-anywhere">{untitled(t, hit.title)}</span>
+                        {hit.path.length > 0 && <span className="library-result-page text-muted-foreground [font-size:var(--text-sm-plus)]">{hit.path.map((p) => untitled(t, p.title)).join(" › ")}</span>}
                       </a>
                       {hit.snippet && (
-                        <p className="library-result-snippet">
+                        <p className="library-result-snippet m-[theme(--spacing-fixed-4)_0_0_theme(--spacing-fixed-24)] text-secondary-text [font-size:var(--text-md)] wrap-anywhere">
                           <Snippet text={hit.snippet} />
                         </p>
                       )}

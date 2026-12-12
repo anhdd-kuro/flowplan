@@ -105,7 +105,7 @@ export function RecordToPage({
                 <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
                 {t("Eigenschaften als Liste oben auf der Seite behalten", "Keep the properties as a list at the top of the page")}
               </label>
-              <ul className={`record-to-page-properties${keep ? "" : " dropped"}`}>
+              <ul className={`record-to-page-properties m-[0_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)_theme(--spacing-fixed-8)_theme(--spacing-fixed-28)] [font-size:var(--text-md)]${keep ? "" : " dropped"}`}>
                 {plan.properties.slice(0, 12).map((p, i) => (
                   <li key={i}>
                     <strong>{p.name}:</strong> {p.text}
@@ -116,7 +116,7 @@ export function RecordToPage({
             </>
           )}
           {(plan.restricted || plan.relations > 0) && (
-            <div className="page-to-record-ends" role="note">
+            <div className="page-to-record-ends m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               <strong>{t("Das endet:", "This ends:")}</strong>{" "}
               {[
                 plan.restricted ? t("die eigenen Rechte des Eintrags", "the record's own permissions") : "",

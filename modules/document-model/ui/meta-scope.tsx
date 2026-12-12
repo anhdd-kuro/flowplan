@@ -21,7 +21,7 @@ export function ScopeBadge({ spaceId, spaces, compact = false }: { spaceId?: str
   const label = spaceId ? (space?.name ?? t("Anderer Bereich", "Other space")) : t("Arbeitsbereich", "Workspace");
   const title = spaceId ? t(`Nur im Bereich „${label}“`, `Only in the space “${label}”`) : t("Im ganzen Arbeitsbereich", "In the whole workspace");
   return (
-    <span className={`scope-badge${spaceId ? " scope-badge-space" : ""}${compact ? " compact" : ""}`} title={title}>
+    <span className={`scope-badge inline-flex items-center gap-fixed-3 ml-fixed-4 text-muted-foreground [font-weight:500] [line-height:1.4] align-middle whitespace-nowrap${spaceId ? " scope-badge-space" : ""}${compact ? " compact" : ""}`} title={title}>
       {spaceId ? <FolderSimple size={11} aria-hidden /> : <Globe size={11} aria-hidden />}
       {compact ? <span className="sr-only">{title}</span> : label}
     </span>
@@ -46,7 +46,7 @@ export function ScopeChoice({
 }) {
   const t = useT();
   return (
-    <fieldset className="scope-choice">
+    <fieldset className="scope-choice [display:grid] gap-fixed-4 m-[0] p-[0] [border:0]">
       <legend>{t("Gilt", "Applies")}</legend>
       {spaceId && (
         <label className="checkbox-label">
@@ -82,7 +82,7 @@ export function MetaResolution({
 }) {
   const t = useT();
   return (
-    <ul className="meta-resolution" aria-label={t("Tags und Eigenschaften", "Tags and properties")}>
+    <ul className="meta-resolution [display:grid] gap-fixed-8 m-[theme(--spacing-fixed-12)_0] p-[0] [list-style:none]" aria-label={t("Tags und Eigenschaften", "Tags and properties")}>
       {items.map((item) => {
         const key = `${item.kind}:${item.id}`;
         const choice = choices[key] ?? defaultChoice(item);
@@ -91,8 +91,8 @@ export function MetaResolution({
           item.records ? (item.records === 1 ? t("1 Eintrag", "1 record") : t(`${item.records} Einträge`, `${item.records} records`)) : "",
         ].filter(Boolean);
         return (
-          <li key={key} className="meta-resolution-item">
-            <div className="meta-resolution-name">
+          <li key={key} className="meta-resolution-item flex flex-wrap items-center justify-between gap-fixed-8 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)]">
+            <div className="meta-resolution-name [display:grid] gap-fixed-2 min-w-[0]">
               {item.kind === "tag" ? (
                 <span className={`page-tag page-tag-${item.color ?? "gray"}`}>
                   <span className="page-tag-name">

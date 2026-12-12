@@ -60,9 +60,9 @@ export function InlineCellEditor({
         if (e.defaultPrevented && !escapeForLayer(e.nativeEvent)) return;
         e.preventDefault();
         e.stopPropagation();
-        const row = box.current?.closest<HTMLElement>("tr");
+        const cell = box.current?.closest<HTMLElement>("td[data-keyboard-cell]");
         latestClose.current();
-        if (row) requestAnimationFrame(() => row.isConnected && row.focus({ preventScroll: true }));
+        if (cell) requestAnimationFrame(() => cell.isConnected && cell.focus({ preventScroll: true }));
       }}
       onBlur={(e) => {
         const to = e.relatedTarget as Node | null;

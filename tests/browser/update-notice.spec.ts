@@ -66,7 +66,7 @@ test("instance administrators see a newer release, its security notes and can pu
     const command = updateHowTo(installMethod).command;
     await page.goto(`${origin}/#settings/instance`);
     const hint = page.locator(".update-hint");
-    await expect(hint.getByRole("heading", { name: `Flowplan 99.0.0 ist verfügbar (du hast ${build.version})` })).toBeVisible({ timeout: 15000 });
+    await expect(hint.getByRole("heading", { name: `K-Note 99.0.0 ist verfügbar (du hast ${build.version})` })).toBeVisible({ timeout: 15000 });
     await expect(hint.getByText("Sicherheitsupdate", { exact: true })).toBeVisible();
     await expect(hint.getByRole("listitem")).toHaveText(["Share links no longer reveal the workspace name (#900)."]);
     await expect(hint.getByRole("link", { name: "Versionshinweise" })).toHaveAttribute("href", html);
@@ -91,7 +91,7 @@ test("instance administrators see a newer release, its security notes and can pu
     expect(JSON.stringify(requests[0])).not.toContain(new URL(origin).port);
     // Name & Version shows it as well (without "Später").
     await page.goto(`${origin}/#settings/instance/general`);
-    await expect(page.locator(".update-hint h3")).toHaveText(`Flowplan 99.0.0 ist verfügbar (du hast ${build.version})`);
+    await expect(page.locator(".update-hint h3")).toHaveText(`K-Note 99.0.0 ist verfügbar (du hast ${build.version})`);
     await expect(page.locator(".update-hint").getByRole("button", { name: "Später" })).toHaveCount(0);
     // "Jetzt prüfen" beside the state, with the time of the last check.
     await expect(page.locator(".update-check-now").getByRole("button", { name: "Jetzt prüfen" })).toBeVisible();

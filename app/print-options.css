@@ -66,55 +66,22 @@
 .print-dialog {
   width: min(520px, calc(100vw - 32px));
 }
-.print-dialog-form {
-  display: grid;
-  gap: 14px;
-}
 .print-presets {
   display: grid;
   gap: 8px;
-}
-.print-preset-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
 }
 .print-preset-actions .text-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.print-preset-name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .print-preset-name > input {
   flex: 1 1 180px;
   min-width: 0;
   margin: 0;
 }
-.print-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--blue-light);
-  color: var(--accent-strong, var(--blue));
-  font-size: 11.5px;
-  font-weight: 500;
-  white-space: nowrap;
-}
 /* The options as groups of rows (modules/settings-kit/ui/settings-dialog.tsx): the
    switches compact, the selects of one width. */
-.print-options-form {
-  display: grid;
-  gap: 16px;
-}
 .print-section .sd-row {
   padding-block: 10px;
 }
@@ -122,16 +89,10 @@
   width: 200px;
 }
 .print-fields {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
   padding-bottom: 12px;
 }
 .print-field {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  min-width: 0;
   font-size: 14px;
 }
 .print-field > span {
@@ -142,11 +103,6 @@
   margin: 0;
   font-size: 12.5px;
   line-height: 1.5;
-}
-.print-problem {
-  margin: 0;
-  color: var(--danger);
-  font-size: 12.5px;
 }
 @media (max-width: 600px) {
   .print-fields {
@@ -161,20 +117,8 @@
   }
 }
 /* Settings: the list of presets and the editor of one. */
-.print-preset-manager {
-  display: grid;
-  gap: 12px;
-  width: 100%;
-}
 .print-preset-empty {
   margin: 0;
-}
-.print-preset-list {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .print-preset-list > li {
   display: grid;
@@ -187,27 +131,10 @@
 .print-preset-list > li:first-child {
   border-top: 0;
 }
-.print-preset-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-}
 .print-preset-summary {
-  grid-column: 1;
   font-size: 12.5px;
 }
-.print-preset-row-actions {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  display: flex;
-  gap: 2px;
-}
 .print-preset-editor {
-  display: grid;
-  gap: 12px;
-  padding: 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
 }

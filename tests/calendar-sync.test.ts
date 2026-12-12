@@ -581,9 +581,9 @@ test("meeting notes from a synced record and from an ICS event", async () => {
   const note = await act({ action: "meeting.note", pageId: dayId, zone: "Europe/Berlin", event: { title: "ignored", start: `${date}T08:00Z`, end: `${date}T09:00Z`, timed: true, pageId, rowId } });
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", note.id))!;
   assert.equal(page.parent_id, journalId);
-  assert.equal(page.title, "Jour fixe – 06.10.2026");
+  assert.equal(page.title, "Jour fixe – 2026-10-06");
   const html = (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", note.id))!.html;
-  assert.match(html, /10:00–11:00/);
+  assert.match(html, /2026-10-06 \(Dienstag\) 10:00–11:00/);
   assert.ok(html.includes(`data-mention="${owner.id}"`));
   assert.ok(html.includes(`data-mention="${viewer.id}"`));
   assert.ok(html.includes("Extern &lt;extern@example.test&gt;"));

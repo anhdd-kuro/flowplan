@@ -77,7 +77,7 @@ export function AttendeePicker({ members, taken, onPick }: { members: User[]; ta
   return (
     <div className="display-grid gap-0.5">
       <input
-        className="mx-0 mt-0 mb-1 box-border h-8 w-full rounded-[0.4375rem] border border-border focus:border-ring [background:var(--bg)] px-2.25 py-0 font-ui text-md [line-height:normal] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal] [.meeting-popover-sheet_&]:h-10 [.meeting-popover-sheet_&]:text-[1rem]"
+        className="mx-0 mt-0 mb-1 box-border h-8 w-full rounded-control border border-border focus:border-ring [background:var(--bg)] px-2.25 py-0 font-ui text-md [line-height:normal] font-normal text-foreground [font-feature-settings:normal] [font-variant-ligatures:normal] [.meeting-popover-sheet_&]:h-10 [.meeting-popover-sheet_&]:text-[1rem]"
         role="combobox"
         aria-expanded
         aria-controls={`${id}-list`}
@@ -111,7 +111,7 @@ export function AttendeePicker({ members, taken, onPick }: { members: User[]; ta
             id={`${id}-${index}`}
             role="option"
             aria-selected={index === current}
-            className={cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg", index === current ? "[background:var(--hover)] [outline:none]" : "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]", option.key === "guest" ? "text-secondary-text" : "text-foreground")}
+            className={cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-control px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg", index === current ? "[background:var(--hover)] [outline:none]" : "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]", option.key === "guest" ? "text-secondary-text" : "text-foreground")}
             onMouseDown={(e) => e.preventDefault()}
             onMouseMove={() => index !== current && setActive(index)}
             onClick={() => pick(index)}
@@ -126,7 +126,7 @@ export function AttendeePicker({ members, taken, onPick }: { members: User[]; ta
 }
 
 // A row of the event picker (#229 C), as an attendee option.
-const EVENT_OPTION = cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-[0.375rem] px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg text-foreground", "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]");
+const EVENT_OPTION = cn("box-border flex min-h-8.5 w-full cursor-pointer items-center justify-start gap-2.25 rounded-control px-2 py-1 text-start font-ui text-md [line-height:normal] font-normal [font-feature-settings:normal] [font-variant-ligatures:normal] focus-visible:[background:var(--hover)] focus-visible:[outline:none] [.meeting-popover-sheet_&]:min-h-11.5 [.meeting-popover-sheet_&]:text-lg text-foreground", "[background:none] hover:[background:var(--hover)] hover:[outline:none] touch-hover:[background:var(--hover)] touch-hover:[outline:none]");
 
 // #229 C: the day's appointments – of calendars only, grouped by calendar,
 // the time on the left; dated records of other databases under a closed

@@ -4,16 +4,15 @@
 // what was made of it; tools on hover and keyboard focus – react, reply in
 // the thread, and the menu: edit, delete, as a task or page, remind me
 // later, pin, copy link.
-import { clockOptions, formatDateTime } from "@/modules/ui/clock";
+import { displayDateTime, displayTime } from "@/modules/shared/display-date";
 import { useState } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowBendUpLeft, BellRinging, CheckSquare, DotsThree, File as FileIcon, LinkSimple, Lock, PencilSimple, PhoneCall, PushPin, Smiley, Trash } from "@phosphor-icons/react";
-import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 import { Reactions, quickReactions } from "@/modules/ui/ui/reactions";
 import { fileSizeText, attachmentKind } from "@/modules/editor-kit/ui/comment-body";
 import { ClipPlayer } from "@/modules/files/ui/clip-player";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { ChatText, type ChatRefs } from "./chat-text";
 import { ChatComposer, type ComposerPage } from "./chat-composer";
@@ -34,7 +33,7 @@ export type MessageActions = {
   openPage: (pageId: string, rowId: string | null) => void;
 };
 
-export const timeOf = (ms: number) => new Date(ms).toLocaleTimeString(LOCALE_TAG, clockOptions({ hour: "2-digit", minute: "2-digit" }));
+export const timeOf = (ms: number) => displayTime(ms);
 
 export function ChatMessageItem({
   m,
@@ -67,13 +66,12 @@ export function ChatMessageItem({
   actions: MessageActions;
 }) {
   const t = useT();
-  const locale = useLocale();
   const [editing, setEditing] = useState<{ text: string; refs: ComposerRef[] } | null>(null);
   const [reacting, setReacting] = useState(false);
   // Imported from Slack by someone without an account here (modules/chat/chat-slack-import.ts).
   const name = m.author?.name ?? (m.importedAuthor ? t(`${m.importedAuthor} (Slack)`, `${m.importedAuthor} (Slack)`) : t("Gelöschtes Konto", "Deleted account"));
   const when = new Date(m.createdAt);
-  const full = when.toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+  const full = displayDateTime(when);
   const live = !m.deleted && !m.pending;
   const readable = text !== null;
   return (
@@ -136,7 +134,7 @@ export function ChatMessageItem({
             )}
             {text && <ChatText text={text} refs={refs} me={me} people={people} pages={pages} />}
             {m.editedAt && (
-              <span className="ml-1 text-xs text-muted-foreground" title={formatDateTime(new Date(m.editedAt), LOCALE_TAG)}>
+              <span className="ml-1 text-xs text-muted-foreground" title={displayDateTime(m.editedAt)}>
                 {t("(bearbeitet)", "(edited)")}
               </span>
             )}
@@ -151,7 +149,7 @@ export function ChatMessageItem({
             {m.attachments.map((f) =>
               f.clip ? (
                 // A video clip (modules/calls/clips.ts): the player with speeds and transcript.
-                <li key={f.id} className="chat-file-clip">
+                <li key={f.id} className="chat-file-clip basis-full">
                   <ClipPlayer src={f.url} name={f.name} />
                 </li>
               ) : attachmentKind(f) === "image" ? (
@@ -187,15 +185,15 @@ export function ChatMessageItem({
           <Reactions reactions={m.reactions.map((r) => ({ ...r, names: [] }))} disabled={!mayPost} onToggle={(emoji, on) => actions.react(m, emoji, on)} />
         )}
         {m.replyCount > 0 && !m.threadId && actions.thread && (
-          <button type="button" className="mt-1 rounded-md [background:none] px-1.5 py-0.5 text-sm font-semibold text-primary hover-any:[background:var(--blue-light)]" onClick={() => actions.thread!(m)}>
+          <button type="button" className="mt-1 rounded-control [background:none] px-1.5 py-0.5 text-sm font-semibold text-primary hover-any:[background:var(--blue-light)]" onClick={() => actions.thread!(m)}>
             {m.replyCount === 1 ? t("1 Antwort", "1 reply") : t(`${m.replyCount} Antworten`, `${m.replyCount} replies`)}
-            {m.lastReplyAt && <small> · {new Date(m.lastReplyAt).toLocaleString(locale === "de" ? "de-DE" : LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }))}</small>}
+            {m.lastReplyAt && <small> · {displayDateTime(new Date(m.lastReplyAt))}</small>}
           </button>
         )}
         {m.failed && (
           <p className="mx-0 mt-1 mb-0 text-sm text-danger" role="alert">
             {t("Nicht gesendet.", "Not sent.")}{" "}
-            <button type="button" className="link-button" onClick={() => actions.retry(m)}>
+            <button type="button" className="link-button underline" onClick={() => actions.retry(m)}>
               {t("Erneut senden", "Send again")}
             </button>
           </p>
@@ -209,7 +207,7 @@ export function ChatMessageItem({
                 <Smiley size={16} />
               </button>
               {reacting && (
-                <span className="reaction-picker absolute top-full right-0 z-2" role="group" aria-label={t("Emoji wählen", "Choose emoji")} onKeyDown={(e) => e.key === "Escape" && setReacting(false)}>
+                <span className="reaction-picker flex gap-fixed-2 p-fixed-4 [background:var(--bg)] shadow-md origin-bottom-left absolute top-full right-0 z-2" role="group" aria-label={t("Emoji wählen", "Choose emoji")} onKeyDown={(e) => e.key === "Escape" && setReacting(false)}>
                   {quickReactions.map((emoji) => (
                     <button
                       type="button"

@@ -49,31 +49,31 @@ const EDGE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTM
 
 test("the backend line: version, channel, short build and the build date to the minute", () => {
   const base = { version: "0.12.1", channel: "beta" as const, commit: "28c0c38", builtAt: "2026-11-27T12:10:28.014Z" };
-  assert.equal(text.backendLine(base), "Flowplan 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
+  assert.equal(text.backendLine(base), "K-Note 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
   assert.equal(
     text.backendLine({ ...base, node: "v26.13.1", installMethod: "docker-compose", database: "sqlite", databaseVersion: null, storage: "local", mode: "single" }),
-    "Flowplan 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z, Node.js v26.13.1, docker-compose, SQLite, local disk, single instance)",
+    "K-Note 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z, Node.js v26.13.1, docker-compose, SQLite, local disk, single instance)",
   );
   assert.equal(
     text.backendLine({ ...base, channel: "release", node: "v26.13.1", installMethod: "helm", database: "postgres", databaseVersion: 17, storage: "s3", mode: "cluster" }),
-    "Flowplan 0.12.1 (release, build 28c0c38, built 2026-11-27T12:10Z, Node.js v26.13.1, helm, PostgreSQL 17, S3 storage, cluster)",
+    "K-Note 0.12.1 (release, build 28c0c38, built 2026-11-27T12:10Z, Node.js v26.13.1, helm, PostgreSQL 17, S3 storage, cluster)",
   );
   // Nothing known (a development build).
-  assert.equal(text.backendLine({ version: "", channel: "", commit: "", builtAt: "" }), "Flowplan (version unknown)");
+  assert.equal(text.backendLine({ version: "", channel: "", commit: "", builtAt: "" }), "K-Note (version unknown)");
   assert.equal(text.shortBuildDate("not a date"), "");
   assert.equal(text.databaseLabel("postgres", null), "PostgreSQL");
 });
 
 test("the frontend: browser and system from the user agent, the app from its name or bridge", () => {
   const line = (hints: Parameters<typeof text.clientDiagnostics>[0]) => text.clientSummary(text.clientDiagnostics(hints));
-  assert.equal(line({ userAgent: IPHONE_APP }), "iPhone, iOS 27.0.1, Flowplan app 1.1.7");
+  assert.equal(line({ userAgent: IPHONE_APP }), "iPhone, iOS 27.0.1, K-Note app 1.1.7");
   // The iPad app asks for desktop pages; the bridge and the touch screen tell.
-  assert.equal(line({ userAgent: IPAD_APP, maxTouchPoints: 5, app: { platform: "ios", version: "1.1.7" } }), "iPad, iPadOS, Flowplan app 1.1.7");
-  assert.equal(line({ userAgent: IPAD_APP, app: { platform: "ios", version: "1.1.7" } }), "iPad, iPadOS, Flowplan app 1.1.7");
-  assert.equal(line({ userAgent: ANDROID_APP }), "24117RN76G, Android 15, Flowplan app 1.1.6");
+  assert.equal(line({ userAgent: IPAD_APP, maxTouchPoints: 5, app: { platform: "ios", version: "1.1.7" } }), "iPad, iPadOS, K-Note app 1.1.7");
+  assert.equal(line({ userAgent: IPAD_APP, app: { platform: "ios", version: "1.1.7" } }), "iPad, iPadOS, K-Note app 1.1.7");
+  assert.equal(line({ userAgent: ANDROID_APP }), "24117RN76G, Android 15, K-Note app 1.1.6");
   // An older app without the user agent: the bridge alone.
-  assert.equal(line({ userAgent: CHROME_ANDROID, app: { platform: "android", version: "1.0.2" } }), "Android 10, Flowplan app 1.0.2");
-  assert.equal(line({ userAgent: DESKTOP_APP }), "macOS, Flowplan desktop 1.3.14, Electron 38");
+  assert.equal(line({ userAgent: CHROME_ANDROID, app: { platform: "android", version: "1.0.2" } }), "Android 10, K-Note app 1.0.2");
+  assert.equal(line({ userAgent: DESKTOP_APP }), "macOS, K-Note desktop 1.3.14, Electron 38");
   assert.equal(line({ userAgent: FIREFOX }), "Firefox 140, Windows");
   assert.equal(line({ userAgent: SAFARI }), "Safari 18.2, macOS");
   assert.equal(line({ userAgent: EDGE }), "Edge 141, Windows");
@@ -81,14 +81,14 @@ test("the frontend: browser and system from the user agent, the app from its nam
   assert.equal(line({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/141.0.0.0 Safari/537.36" }), "Chrome 141, Linux");
   assert.equal(line({}), "unknown");
   // A bridge version that is not a version is left out.
-  assert.equal(line({ userAgent: CHROME_ANDROID, app: { platform: "android", version: "<b>x</b>" } }), "Android 10, Flowplan app");
+  assert.equal(line({ userAgent: CHROME_ANDROID, app: { platform: "android", version: "<b>x</b>" } }), "Android 10, K-Note app");
 });
 
 test("the whole paragraph joins backend and frontend", () => {
-  const backend = { text: "Flowplan 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z)" };
+  const backend = { text: "K-Note 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z)" };
   assert.equal(
     text.diagnosticsText(backend, text.clientDiagnostics({ userAgent: IPHONE_APP })),
-    "Flowplan 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z) · Frontend: iPhone, iOS 27.0.1, Flowplan app 1.1.7",
+    "K-Note 0.12.1 (beta, build 28c0c38, built 2026-11-27T12:10Z) · Frontend: iPhone, iOS 27.0.1, K-Note app 1.1.7",
   );
 });
 
@@ -96,7 +96,7 @@ test("a member gets version and build only – never Node, database, storage or 
   const member = await backendDiagnostics({ isAdmin: false }, { FLOWPLAN_INSTALL_METHOD: "coolify", FLOWPLAN_CHANNEL: "beta" }, probe({ databaseKind: () => "postgres", storage: () => "s3", cluster: () => true }));
   assert.equal(member.scope, "member");
   for (const key of ADMIN_ONLY) assert.equal(key in member, false, key);
-  assert.equal(member.text, "Flowplan 0.12.2 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
+  assert.equal(member.text, "K-Note 0.12.2 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
   assert.doesNotMatch(member.text, /Node|coolify|PostgreSQL|S3|cluster/);
 });
 
@@ -105,7 +105,7 @@ test("an admin gets the instance details", async () => {
   assert.equal(admin.scope, "admin");
   assert.equal(admin.node, process.version);
   assert.deepEqual([admin.database, admin.databaseVersion, admin.storage, admin.mode, admin.installMethod, admin.installMethodSource], ["postgres", 17, "s3", "cluster", "kubernetes", "detected"]);
-  assert.equal(admin.text, `Flowplan 0.12.2 (release, build 28c0c38, built 2026-11-27T12:10Z, Node.js ${process.version}, kubernetes, PostgreSQL 17, S3 storage, cluster)`);
+  assert.equal(admin.text, `K-Note 0.12.2 (release, build 28c0c38, built 2026-11-27T12:10Z, Node.js ${process.version}, kubernetes, PostgreSQL 17, S3 storage, cluster)`);
   // The Kubernetes service address never goes in.
   assert.doesNotMatch(JSON.stringify(admin), /10\.0\.0\.1/);
   const sqlite = await backendDiagnostics({ isAdmin: true }, {}, probe({ exists: (p) => p === "/.dockerenv" }));
@@ -172,8 +172,8 @@ test("GET /api/diagnostics: the member view for members, the instance details fo
   const postgres = /^postgres/.test(process.env.DATABASE_URL || "");
   assert.equal(a.database, postgres ? "postgres" : "sqlite");
   assert.match(a.text, postgres
-    ? /^Flowplan 0\.12\.2 \(beta, build 28c0c38, built 2026-11-27T12:10Z, Node\.js v[\d.]+, .+, PostgreSQL( \d+)?, local disk, single instance\)$/
-    : /^Flowplan 0\.12\.2 \(beta, build 28c0c38, built 2026-11-27T12:10Z, Node\.js v[\d.]+, .+, SQLite, local disk, single instance\)$/);
+    ? /^K-Note 0\.12\.2 \(beta, build 28c0c38, built 2026-11-27T12:10Z, Node\.js v[\d.]+, .+, PostgreSQL( \d+)?, local disk, single instance\)$/
+    : /^K-Note 0\.12\.2 \(beta, build 28c0c38, built 2026-11-27T12:10Z, Node\.js v[\d.]+, .+, SQLite, local disk, single instance\)$/);
   // Nothing about the instance's address.
   assert.doesNotMatch(JSON.stringify(a), /example\.test/);
   // Without a session: 401.
@@ -194,7 +194,7 @@ test("the MCP tool get_diagnostics: read tokens may use it and get the member vi
   assert.notEqual(answer.result.isError, true);
   const value = JSON.parse(answer.result.content[0].text);
   assert.equal(value.scope, "member", "API tokens never carry admin rights");
-  assert.equal(value.text, "Flowplan 0.12.2 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
+  assert.equal(value.text, "K-Note 0.12.2 (beta, build 28c0c38, built 2026-11-27T12:10Z)");
   for (const key of ADMIN_ONLY) assert.equal(key in value, false, key);
   const listed = (await handleMcpMessage(client, { jsonrpc: "2.0", id: 2, method: "tools/list" })) as unknown as { result: { tools: { name: string; annotations?: { readOnlyHint?: boolean } }[] } };
   assert.equal(listed.result.tools.find((t) => t.name === "get_diagnostics")?.annotations?.readOnlyHint, true);

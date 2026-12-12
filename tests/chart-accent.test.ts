@@ -5,6 +5,7 @@
 // readable on every background in light and dark, also for light colours.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { utilityStyles } from "./helpers/tailwind";
 import { readFileSync } from "node:fs";
 import { ACCENT_SERIES, SERIES, seriesColor } from "../modules/ui/chart-colors";
 import { BACKGROUND_PRESETS, contrast, derivePalette, themeVariables } from "../modules/appearance/workspace-theme";
@@ -21,7 +22,7 @@ test("one series in the first colour takes the accent; several series and chosen
   assert.equal(seriesColor(9, 0, 2), SERIES[SERIES.length - 1], "out of range: the neutral colour");
 });
 
-test("--chart-accent is the look's accent, else Flowplan's --chart-1; the palette itself stays", () => {
+test("--chart-accent is the look's accent, else Flowplan's --chart-1; the palette itself stays", async () => {
   const css = readFileSync("app/globals.css", "utf8");
   assert.match(css, /--chart-accent: var\(--accent, var\(--chart-1\)\);/);
   assert.match(css, /:root \{\n  --chart-accent[^}]*--chart-1: #3b3fd8;\n  --chart-2: #eb6834;\n  --chart-3: #1baf7a;\n  --chart-4: #eda100;\n  --chart-5: #e87ba4;/);
@@ -41,7 +42,12 @@ test("--chart-accent is the look's accent, else Flowplan's --chart-1; the palett
   ])
     assert.match(rule(file, selector), /var\(--chart-accent\)/, `${file} ${selector}`);
   // Two-part bars keep the palette.
-  assert.match(rule("app/settings-screen.css", ".sv-stack-a"), /var\(--chart-1\)/);
+  const preview = readFileSync("modules/settings/ui/previews.tsx", "utf8");
+  const stack = preview.match(/<rect\b[^>]*className="([^"]*\bsv-stack-a\b[^"]*)"/);
+  assert.ok(stack);
+  const [bar, meter] = await utilityStyles([stack[1], "fill-chart-accent"]);
+  assert.equal(bar.fill, "var(--chart-1)");
+  assert.equal(meter.fill, "var(--chart-accent)");
   // The sparkline uses the shared colours.
   assert.match(readFileSync("modules/ui/ui/sparkline.tsx", "utf8"), /seriesColor\(tone - 1, 0, 1\)/);
 });

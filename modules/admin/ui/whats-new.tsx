@@ -16,14 +16,13 @@ import { useEffect, useRef, useState, type ComponentType } from "react";
 import { ArrowSquareOut, Sparkle, ShieldCheck, TrendUp, Warning, Wrench, type IconProps } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, reportError } from "@/modules/ui/ui/ui";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { cn } from "@/modules/ui/cn";
 import { useWhatsNewRequests } from "@/modules/instance/update-notes-client";
 import { noteText, RELEASE_NOTE_SECTIONS, type ReleaseNotes, type ReleaseNoteSection, type UpdateNotesBoot } from "@/modules/shared/update-notes-pref";
 
 // Release notes cite upstream's issue numbers, so the links go there.
 const ISSUES = "https://github.com/yannicschuller/flowplan/issues/";
-const CHANGELOG = "https://github.com/anhdd-kuro/flowplan/blob/main/CHANGELOG.md";
+const CHANGELOG = "https://github.com/anhdd-kuro/knote/blob/main/CHANGELOG.md";
 
 const ICONS: Record<ReleaseNoteSection, ComponentType<IconProps>> = {
   breaking: Warning,
@@ -41,7 +40,7 @@ const VERSION = "min-w-0 border border-border rounded-md bg-surface";
 // The fold arrow, turned when open (in right-to-left text it points the other way).
 const SUMMARY =
   "flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-11 px-3.5 py-2.5 cursor-pointer rounded-md list-none list-outside [&::-webkit-details-marker]:hidden [&:hover]:bg-hover focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-1 before:content-[''] before:w-[0.4375rem] before:h-[0.4375rem] before:me-0.5 before:border-r-[0.09375rem] before:border-b-[0.09375rem] before:border-r-muted-foreground before:border-b-muted-foreground before:[transform:rotate(-45deg)] before:[transition:transform_0.15s_ease] [[open]>&:not(:dir(rtl))]:before:[transform:rotate(45deg)] [&:dir(rtl)]:before:[transform:rotate(135deg)]";
-const FLAG = "inline-flex items-center gap-1 ms-0 above-sheet:ms-auto py-px px-2.25 rounded-[62.4375rem] bg-wn-breaking-bg text-wn-breaking text-sm font-semibold";
+const FLAG = "inline-flex items-center gap-1 ms-0 above-sheet:ms-auto py-px px-2.25 rounded-control bg-wn-breaking-bg text-wn-breaking text-sm font-semibold";
 const SECTION = "pt-0.5 px-4 pb-2.5";
 const BREAKING = "mt-0 mx-2.5 mb-2 pt-1 px-3 pb-2 rounded-[0.5rem] bg-wn-breaking-bg";
 const HEADING = "flex items-center gap-1.75 mx-0 my-1.5 text-md font-semibold tracking-[0.01em]";
@@ -103,17 +102,17 @@ export function WhatsNew({
       sheet
       wide
       className="above-sheet:w-[min(40rem,calc(100%-2rem))]"
-      title={t("Neu in Flowplan", "New in Flowplan")}
+      title={t("Neu in K-Note", "New in K-Note")}
       onClose={() => close()}
     >
       {shown.after && (
         <p className="-mt-2 mx-0 mb-4 text-secondary-text leading-[1.5]">
           {breakingOnly
             ? t(
-                "Flowplan wurde aktualisiert. Wie eingestellt siehst du nur die Breaking Changes – Änderungen, auf die du dich einstellen musst.",
-                "Flowplan was updated. As set, you only see the breaking changes – changes you need to adapt to.",
+                "K-Note wurde aktualisiert. Wie eingestellt siehst du nur die Breaking Changes – Änderungen, auf die du dich einstellen musst.",
+                "K-Note was updated. As set, you only see the breaking changes – changes you need to adapt to.",
               )
-            : t("Flowplan wurde aktualisiert. Das hat sich seit deinem letzten Besuch geändert.", "Flowplan was updated. This is what changed since your last visit.")}
+            : t("K-Note wurde aktualisiert. Das hat sich seit deinem letzten Besuch geändert.", "K-Note was updated. This is what changed since your last visit.")}
         </p>
       )}
       {shown.versions.length ? (
@@ -151,7 +150,7 @@ function VersionNotes({ notes, open }: { notes: ReleaseNotes; open: boolean }) {
     improvements: t("Verbessert", "Improved"),
     fixes: t("Fehlerbehebungen", "Bug fixes"),
   };
-  const date = notes.date ? new Date(`${notes.date}T12:00:00Z`).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }) : "";
+  const date = notes.date ? notes.date : "";
   const breaking = !!notes.breaking?.length;
   return (
     <details className={cn(VERSION, breaking && "border-wn-breaking-edge")} open={open}>

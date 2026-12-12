@@ -184,7 +184,7 @@ export function insertRacks(board: BoardApi, data: unknown, t: T) {
       code === "json"
         ? t("Die Datei ist kein gültiges JSON.", "The file is not valid JSON.")
         : code === "format"
-          ? t("Das ist keine Rack-Datei aus Flowplan.", "This is not a rack file from Flowplan.")
+          ? t("Das ist keine Rack-Datei aus K-Note.", "This is not a rack file from K-Note.")
           : code === "empty"
             ? t("Die Datei enthält keine Racks oder Geräte.", "The file contains no racks or devices.")
             : (error as Error).message,
@@ -208,7 +208,7 @@ const FIELD = "flex flex-col gap-1 min-w-0 text-sm";
 const FIELD_TEXT = `${FIELD} mb-4.5`;
 const FIELD_LABEL = "text-muted-foreground font-medium";
 const INPUT_BASE =
-  "w-full min-w-0 border border-border rounded-[0.4375rem] bg-surface text-foreground font-wb-field focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-1";
+  "w-full min-w-0 border border-border rounded-control bg-surface text-foreground font-wb-field focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-1";
 // A text or number field; a text field's invalid border shows only dark (the
 // old rule for text fields beat the light one, the dark one beat it).
 const INPUT = `${INPUT_BASE} py-1.5 px-2 dark:aria-invalid:border-wb-rack-danger-dark`;
@@ -335,18 +335,18 @@ function RoleField({ roles, onChange, t }: { roles: string[]; onChange: (roles: 
       <span id={`${id}-label`} className={FIELD_LABEL}>
         {t("Rollen", "Roles")}
       </span>
-      <div className="flex flex-wrap items-center gap-1 p-1 border border-border rounded-[0.4375rem] bg-surface focus-within:outline-2 focus-within:outline-primary focus-within:-outline-offset-1">
+      <div className="flex flex-wrap items-center gap-1 p-1 border border-border rounded-control bg-surface focus-within:outline-2 focus-within:outline-primary focus-within:-outline-offset-1">
         {roles.map((r) => (
           // wb-rack-role: a hook (tests/browser/whiteboard-racks.spec.ts).
-          <span key={r} className="wb-rack-role inline-flex items-center gap-0.5 max-w-full py-px pr-1 pl-2 rounded-full bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
+          <span key={r} className="wb-rack-role inline-flex items-center gap-0.5 max-w-full py-px pr-1 pl-2 rounded-control bg-blue-light text-accent-strong text-sm font-medium wrap-anywhere">
             {r}
-            <button type="button" className="inline-flex p-0.5 rounded-full text-inherit hover-any:bg-wb-role-hover" aria-label={t(`Rolle „${r}“ entfernen`, `Remove role “${r}”`)} onClick={() => onChange(cleanRoles(roles.filter((x) => x !== r)))}>
+            <button type="button" className="inline-flex p-0.5 rounded-control text-inherit hover-any:bg-wb-role-hover" aria-label={t(`Rolle „${r}“ entfernen`, `Remove role “${r}”`)} onClick={() => onChange(cleanRoles(roles.filter((x) => x !== r)))}>
               <X size={11} aria-hidden="true" />
             </button>
           </span>
         ))}
         <input
-          className="flex-[1_1_5.625rem] w-auto min-w-[5.625rem] py-0.5 px-1 border-0 border-none border-current rounded-[0.4375rem] [background:transparent] text-foreground font-wb-field outline-none focus-visible:-outline-offset-1"
+          className="flex-[1_1_5.625rem] w-auto min-w-[5.625rem] py-0.5 px-1 border-0 border-none border-current rounded-control [background:transparent] text-foreground font-wb-field outline-none focus-visible:-outline-offset-1"
           type="text"
           aria-labelledby={`${id}-label`}
           aria-describedby={open && suggestions.length ? `${id}-list` : undefined}
@@ -376,7 +376,7 @@ function RoleField({ roles, onChange, t }: { roles: string[]; onChange: (roles: 
             <button
               key={s}
               type="button"
-              className="inline-flex items-center gap-0.75 py-0.5 px-2 border border-dashed border-border rounded-full text-secondary-text text-sm hover-any:border-solid hover-any:text-foreground"
+              className="inline-flex items-center gap-0.75 py-0.5 px-2 border border-dashed border-border rounded-control text-secondary-text text-sm hover-any:border-solid hover-any:text-foreground"
               // Keeps the focus in the field (its blur would add the typed text).
               onPointerDown={(e) => e.preventDefault()}
               onClick={() => add(s)}
@@ -756,9 +756,9 @@ function RackForm({ board, item, t }: { board: BoardApi; item: WhiteboardItem; t
       </div>
       <div className={FIELD}>
         <span className={FIELD_LABEL}>{t("Ansicht", "View")}</span>
-        <div className="inline-flex p-0.5 rounded-[0.5rem] bg-hover gap-0.5" role="radiogroup" aria-label={t("Ansicht", "View")}>
+        <div className="inline-flex p-0.5 rounded-control bg-hover gap-0.5" role="radiogroup" aria-label={t("Ansicht", "View")}>
           {(["front", "rear"] as const).map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={(rack.face || "front") === f} className={`flex-1 py-1.25 px-2.5 rounded-[0.375rem] text-sm-plus ${(rack.face || "front") === f ? "bg-background bg-position-[initial] text-foreground shadow-wb-toggle font-semibold" : "text-secondary-text"}`} onClick={() => setRack({ face: f })}>
+            <button key={f} type="button" role="radio" aria-checked={(rack.face || "front") === f} className={`flex-1 py-1.25 px-2.5 rounded-control text-sm-plus ${(rack.face || "front") === f ? "bg-background bg-position-[initial] text-foreground shadow-wb-toggle font-semibold" : "text-secondary-text"}`} onClick={() => setRack({ face: f })}>
               {f === "front" ? t("Vorderseite", "Front") : t("Rückseite", "Rear")}
             </button>
           ))}
@@ -1066,7 +1066,7 @@ function PortList({ board, item, device, setDevice, focus, t }: { board: BoardAp
                 {board.editable && (
                   <button
                     type="button"
-                    className="inline-flex p-1 rounded-[0.375rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground"
+                    className="inline-flex p-1 rounded-control text-muted-foreground hover-any:bg-hover hover-any:text-foreground"
                     aria-label={t(`Port ${port.name} entfernen`, `Remove port ${port.name}`)}
                     title={t("Port entfernen", "Remove port")}
                     onClick={() => {
@@ -1315,7 +1315,7 @@ export function RackStyleControls({ board, selected }: { board: BoardApi; select
 
 type SortKey = keyof Pick<PortRow, "rack" | "device" | "port" | "type" | "connectedTo" | "cable" | "vlan">;
 // The port and cable tables: tabs, filters, a table whose head stays at the top.
-const TAB = "py-1.5 px-3 rounded-[0.5rem] font-medium";
+const TAB = "py-1.5 px-3 rounded-control font-medium";
 const TAB_IDLE = "text-secondary-text";
 const TAB_ACTIVE = "bg-blue-light bg-position-[initial] text-primary";
 const TAB_COUNT = "ml-1 text-muted-foreground tabular-nums";
@@ -1532,8 +1532,8 @@ export function NetboxDialog({ board, onClose }: { board: BoardApi; onClose: () 
       >
         <p className="m-0 muted">
           {t(
-            "Flowplan fragt NetBox einmal ab und legt Racks, Geräte, Schnittstellen, Strom-Ports und Kabel auf dieses Board. Adresse und Token werden nur für diese Abfrage verwendet und auf dem Server nicht gespeichert.",
-            "Flowplan queries NetBox once and places racks, devices, interfaces, power ports and cables on this board. The address and token are used for this request only and are not stored on the server.",
+            "K-Note fragt NetBox einmal ab und legt Racks, Geräte, Schnittstellen, Strom-Ports und Kabel auf dieses Board. Adresse und Token werden nur für diese Abfrage verwendet und auf dem Server nicht gespeichert.",
+            "K-Note queries NetBox once and places racks, devices, interfaces, power ports and cables on this board. The address and token are used for this request only and are not stored on the server.",
           )}
         </p>
         <label className={NETBOX_LABEL}>

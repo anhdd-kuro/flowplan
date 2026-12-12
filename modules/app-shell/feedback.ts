@@ -109,7 +109,7 @@ export function feedbackArea(where: { screen?: string; pageKind?: string; viewTy
 // "Flowplan 0.12.6 (release, build 28c0c38)"
 export function versionLine(c: Pick<FeedbackContext, "version" | "channel" | "commit">): string {
   const details = [cleanChannel(c.channel), cleanCommit(c.commit) ? `build ${cleanCommit(c.commit)}` : ""].filter(Boolean);
-  return `Flowplan ${cleanVersion(c.version) || "(version unknown)"}${details.length ? ` (${details.join(", ")})` : ""}`;
+  return `K-Note ${cleanVersion(c.version) || "(version unknown)"}${details.length ? ` (${details.join(", ")})` : ""}`;
 }
 
 // The bug form's "Installation details" (its field `diagnostics`), in the

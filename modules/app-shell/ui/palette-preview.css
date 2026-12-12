@@ -1,0 +1,58 @@
+.palette-preview {
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--secondary);
+  font-size: calc(var(--text-base) * var(--text-scale, 1));
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.palette-preview-actions {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+.palette-preview-actions .icon-button {
+  width: 26px;
+  height: 26px;
+  color: var(--muted);
+}
+.palette-preview-actions .icon-button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.palette-preview-body > h3 {
+  margin: 0 0 1em;
+  font-size: var(--text-heading-2);
+  line-height: 1.3;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+.palette-preview-body p {
+  margin: 0 0 0.6em;
+}
+.palette-preview-body > [role="alert"] {
+  color: var(--danger);
+}
+.palette-preview-document :is(h1, h2, h3, h4) {
+  margin: 1em 0 0.4em;
+  font-size: var(--text-section-title);
+  color: var(--text);
+}
+.palette-preview-document :first-child {
+  margin-top: 0;
+}
+.palette-preview-document :is(ul, ol) {
+  padding-inline-start: 1.3em;
+}
+.palette-preview-document pre {
+  white-space: pre-wrap;
+}
+.palette-preview-document li:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: baseline;
+  margin-inline-start: -1.3em;
+}
+.palette-preview-document input[type="checkbox"] {
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.5em;
+}

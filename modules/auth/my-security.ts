@@ -216,7 +216,7 @@ export async function mySecurity(user: Identity, currentToken: string | undefine
       ...recordLinks.map((l) => ({
         token: l.token,
         pageId: l.page_id,
-        page: `${l.title} · ${ct("Eintrag", "Record")}`,
+        page: `${l.title} · ${ct("Eintrag", "Record||database noun")}`,
         name: l.name,
         role: l.role,
         subpages: false,

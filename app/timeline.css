@@ -32,15 +32,6 @@
 }
 /* Hovering arrows: the lanes let the pointer through to the arrows below
    the bars; everything in a lane takes it again. */
-.timeline-arrow-hits {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  pointer-events: none;
-  z-index: 0;
-}
 .timeline-arrow-hits path {
   fill: none;
   stroke: transparent;
@@ -60,16 +51,6 @@
 }
 /* The × at an arrow's end removes the link. */
 .timeline-unlink {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  translate: 0 -50%;
   border-radius: 50%;
   border: 1px solid #cf4850;
   background: var(--bg);
@@ -93,44 +74,20 @@
   z-index: 1;
 }
 .timeline-axis-day {
-  position: absolute;
-  top: 4px;
   padding: 0 4px;
-  border-radius: 4px;
-  background: var(--blue);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 15px;
-  white-space: nowrap;
-}
-.timeline-axis-day.start {
-  right: calc(100% - 1px);
 }
 .timeline-axis-day.end {
-  left: calc(100% - 1px);
+  margin-left: auto;
 }
 
 /* ---- rows whose bar is out of sight ---- */
 .timeline-offscreen {
-  position: absolute;
-  top: 50%;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 180px;
-  height: 22px;
-  padding: 0 8px;
   translate: 0 -50%;
-  overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--secondary);
-  font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  font-size: var(--text-fixed-sm);
 }
 .timeline-offscreen.right {
   translate: -100% -50%;
@@ -201,13 +158,9 @@
   height: 22px;
 }
 .timeline-outline-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .timeline-outline-toggle:hover {
   background: var(--hover);
@@ -224,28 +177,13 @@
   background-color: var(--surface);
 }
 .timeline-group-name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12px;
-}
-.timeline-group-count {
-  flex: none;
-  padding: 0 6px;
-  color: var(--muted);
-  font-size: 11px;
 }
 .timeline-heading > strong {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-.timeline-outline-all {
-  display: inline-flex;
-  margin-left: auto;
-  font-weight: 400;
 }
 .timeline-outline-all .icon-button {
   width: 26px;
@@ -316,13 +254,6 @@
   right: calc(100% + var(--timeline-label-gap));
 }
 /* The parent's own stored dates, when they differ. */
-.timeline-baseline {
-  position: absolute;
-  bottom: 8px;
-  height: 3px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--muted) 45%, transparent);
-}
 
 /* ---- "Farbe nach": the option's colour (app/option-colors.css) ---- */
 .timeline-range.colored {
@@ -358,14 +289,6 @@
 }
 
 /* ---- the hint on links other links imply ---- */
-.timeline-redundant {
-  grid-column: 1 / -1;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--blue) 6%, transparent);
-  color: var(--secondary);
-  font-size: 12px;
-}
 .timeline-redundant p {
   margin: 0;
 }
@@ -392,18 +315,9 @@
 }
 /* The ghost bar where the record would land, snapped to the grid. */
 .timeline-ghost {
-  position: absolute;
-  top: 10px;
-  height: 28px;
-  min-width: 6px;
-  display: flex;
-  align-items: center;
-  overflow: visible;
   border: 2px dashed var(--blue);
   border-radius: 5px;
   background: color-mix(in srgb, var(--blue) 18%, transparent);
-  box-sizing: border-box;
-  z-index: 1;
 }
 .timeline-grid .timeline-lane > .timeline-ghost {
   pointer-events: none;
@@ -412,16 +326,6 @@
 .timeline-ghost.is-hint {
   border-width: 1px;
   background: color-mix(in srgb, var(--blue) 8%, transparent);
-}
-.timeline-ghost-text {
-  padding: 0 8px;
-  color: var(--text);
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-shadow:
-    0 0 2px var(--bg),
-    0 0 4px var(--bg);
 }
 
 /* ---- unscheduling: a bar dragged back into the title column (#970) ---- */
@@ -441,15 +345,6 @@
 .timeline-view.is-unschedule-over .timeline-entry-label {
   background-color: color-mix(in srgb, var(--blue) 16%, var(--bg));
 }
-.timeline-unschedule-hint {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--blue);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: normal;
-}
 .timeline-range.is-unscheduling {
   opacity: 0.45;
   outline: 2px dashed var(--blue);
@@ -466,16 +361,8 @@
 .undated.is-unschedule-over {
   background-color: color-mix(in srgb, var(--blue) 16%, var(--bg));
 }
-.calendar-unschedule-zone {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .calendar-unschedule-hint {
   margin: 4px 0 0;
-  color: var(--blue);
-  font-weight: 600;
 }
 .calendar-unschedule-zone .calendar-unschedule-hint {
   margin: 0;

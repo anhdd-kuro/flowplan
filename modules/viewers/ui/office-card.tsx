@@ -18,7 +18,7 @@ export function OfficeCard({ node, selected }: NodeViewProps) {
   const kind = officeKindOf(name);
   const slides = isPresentationKind(kind);
   const icon = (
-    <span className="model-card-icon" aria-hidden>
+    <span className="model-card-icon [display:grid] shrink-0 place-items-center w-fixed-48 h-fixed-48 rounded-[theme(--spacing-fixed-10)] [background:var(--blue-light)] text-primary" aria-hidden>
       {slides ? <FilePpt size={30} weight="duotone" /> : <FileDoc size={30} weight="duotone" />}
     </span>
   );
@@ -27,8 +27,8 @@ export function OfficeCard({ node, selected }: NodeViewProps) {
       {kind === "ppt" || kind === "doc" ? (
         <a className="model-card office-card" href={src} download={name} aria-label={t(`„${name}“ herunterladen`, `Download “${name}”`)}>
           {icon}
-          <span className="model-card-text">
-            <span className="model-card-name">{name}</span>
+          <span className="model-card-text flex flex-col gap-fixed-2 min-w-[0]">
+            <span className="model-card-name [font-size:var(--text-base)] [font-weight:550] wrap-anywhere">{name}</span>
             <small>
               {kind === "ppt" ? "PowerPoint 97–2003" : "Word 97–2003"} · {t("nur Download", "download only")}
             </small>
@@ -37,8 +37,8 @@ export function OfficeCard({ node, selected }: NodeViewProps) {
       ) : (
         <button type="button" className="model-card office-card" onClick={() => openOffice(src, name)} aria-label={t(`Vorschau von „${name}“ öffnen`, `Open preview of “${name}”`)}>
           {icon}
-          <span className="model-card-text">
-            <span className="model-card-name">{name}</span>
+          <span className="model-card-text flex flex-col gap-fixed-2 min-w-[0]">
+            <span className="model-card-name [font-size:var(--text-base)] [font-weight:550] wrap-anywhere">{name}</span>
             <small>
               {slides ? t("Präsentation", "Presentation") : t("Textdokument", "Text document")} · {t("Vorschau öffnen", "Open preview")}
             </small>

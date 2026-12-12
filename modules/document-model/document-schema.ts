@@ -24,7 +24,6 @@ import { cycleTaskStatus, taskStatusPlugin } from "@/modules/document-model/task
 import { taskRepeatPlugin } from "@/modules/document-model/task-repeat-plugin";
 import { taskRepeatValue } from "@/modules/document-model/task-repeat";
 import { parseTaskAssignees, taskAssigneesValue } from "@/modules/document-model/task-assignee";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import {
   continuedOn,
   isContinuedShown,
@@ -529,9 +528,7 @@ export const FlowTaskItem = TaskItem.extend<FlowTaskItemOptions>({
         const t = options.translate;
         const text = node.firstChild?.textContent.trim() || t("Leere Aufgabe", "Empty task");
         const on = continuedOn(node.attrs);
-        const date = on
-          ? new Date(`${on}T00:00:00Z`).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-          : "";
+        const date = on || "";
         continuedTitle = on ? t(`Weitergeführt am ${date}`, `Continued on ${date}`) : "";
         // Copied on before #536: carried over, not cancelled.
         const state = isLegacyContinued(node.attrs) ? t("Übernommen in einen späteren Tag", "Carried over to a later day") : statusName(t, status);

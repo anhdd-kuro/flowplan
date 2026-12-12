@@ -19,7 +19,7 @@ export const ACTIONS = cn("no-select flex flex-wrap items-center gap-1.5");
 export const ROW = cn("flex flex-wrap items-center gap-1.5 [&_input[type=text]]:flex-1");
 
 // A field of a tool (text, number, select).
-export const FIELD = cn("min-w-0 rounded-md border border-border bg-surface px-2 py-1.5 font-call text-foreground");
+export const FIELD = cn("min-w-0 rounded-control border border-border bg-surface px-2 py-1.5 font-call text-foreground");
 // A label with its field below.
 export const DEVICE = cn("flex flex-col gap-1 text-sm");
 // …its select: no wider than the label.
@@ -55,7 +55,7 @@ export function control({ on = false, small = false, leave = false, toolbar = fa
       : "[background:var(--surface)] enabled:hover-any:[background:var(--hover)] hover:[background:var(--hover)] aria-expanded:border-primary aria-expanded:[background:var(--hover)]",
     on && "border-primary text-primary",
     small && "h-8 w-8 text-sm",
-    toolbar && (leave ? "aspect-auto h-10 w-auto max-w-14 min-w-10 flex-[0_1_3.5rem] rounded-full" : "aspect-square h-auto w-auto max-w-11 min-w-7.5 flex-[0_1_2.75rem]"),
+    toolbar && (leave ? "aspect-auto h-10 w-auto max-w-14 min-w-10 flex-[0_1_3.5rem] rounded-control" : "aspect-square h-auto w-auto max-w-11 min-w-7.5 flex-[0_1_2.75rem]"),
   );
 }
 
@@ -63,12 +63,12 @@ export function control({ on = false, small = false, leave = false, toolbar = fa
 export const POPOVER = cn("absolute bottom-[calc(100%+0.375rem)] z-5 flex w-max max-w-[calc(100%-1rem)] min-w-50 flex-col gap-0.5 rounded-md border border-border bg-popover p-1.5 shadow-raised");
 // A reaction (an emoji button).
 export const REACTION = cn(
-  "h-9 w-9 cursor-pointer rounded-md border border-border [background:var(--surface)] text-[1.125rem] hover-any:[background:var(--hover)]",
+  "h-9 w-9 cursor-pointer rounded-control border border-border [background:var(--surface)] text-[1.125rem] hover-any:[background:var(--hover)]",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 );
 // An item of a popover's menu; its check shows while it is on.
 export const MENU_ITEM = cn(
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-[0.375rem] border-0 border-none [background:none] px-2.5 py-2 text-left font-call-sm text-foreground enabled:hover-any:[background:var(--hover)] hover:[background:var(--hover)] disabled:cursor-default disabled:opacity-45",
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-control border-0 border-none [background:none] px-2.5 py-2 text-left font-call-sm text-foreground enabled:hover-any:[background:var(--hover)] hover:[background:var(--hover)] disabled:cursor-default disabled:opacity-45",
   "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
 );
 export const MENU_TEXT = cn("min-w-0 flex-1");
@@ -83,7 +83,7 @@ export function chatName(mine: boolean): string {
 }
 export const CHAT_TEXT = cn("wrap-anywhere whitespace-pre-wrap");
 export const CHAT_FORM = cn("call-chat-form flex items-end gap-1.5");
-export const CHAT_FIELD = cn("max-h-30 min-h-9 min-w-0 flex-1 resize-y rounded-md border border-border bg-surface px-2.5 py-1.75 font-call text-foreground");
+export const CHAT_FIELD = cn("max-h-30 min-h-9 min-w-0 flex-1 resize-y rounded-control border border-border bg-surface px-2.5 py-1.75 font-call text-foreground");
 
 // A person's name that keeps to one line.
 export const ONE_LINE = cn("min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap");

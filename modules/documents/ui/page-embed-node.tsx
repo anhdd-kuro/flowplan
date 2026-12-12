@@ -19,9 +19,9 @@ import { findEmbedPage, parseEmbedSyntax, type PageEmbedAttrs } from "@/modules/
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { useEditorEditable, nodeViewStopsEvent } from "@/modules/editor-kit/ui/editor-editable";
 
-const PageEmbedView = dynamic(() => loadView(() => import("./page-embed-view")), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
+const PageEmbedView = dynamic(() => loadView(() => import("./page-embed-view")), { ssr: false, loading: () => <div className="page-embed-loading min-h-fixed-56" aria-busy="true" /> });
 // The document the embed is drawn with, loaded with the embed's content.
-const ReadOnlyDocumentView = dynamic(() => loadView(() => import("./read-only-document").then((m) => ({ default: m.ReadOnlyDocument }))), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
+const ReadOnlyDocumentView = dynamic(() => loadView(() => import("./read-only-document").then((m) => ({ default: m.ReadOnlyDocument }))), { ssr: false, loading: () => <div className="page-embed-loading min-h-fixed-56" aria-busy="true" /> });
 
 type Options = { pageId: string; pages: () => readonly EmbedPage[] };
 

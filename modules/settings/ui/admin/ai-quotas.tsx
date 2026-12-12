@@ -112,7 +112,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
           </label>
         }
       >
-        <p className="ai-quota-instance">
+        <p className="ai-quota-instance m-[0] p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-22)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-base)] [font-weight:600] [font-variant-numeric:tabular-nums]">
           {view.instance.limit !== null
             ? t(`Ganze Instanz: ${amount(view.instance.used)} von ${amount(view.instance.limit)}`, `Whole instance: ${amount(view.instance.used)} of ${amount(view.instance.limit)}`)
             : t(`Ganze Instanz: ${amount(view.instance.used)} (ohne Obergrenze)`, `Whole instance: ${amount(view.instance.used)} (no ceiling)`)}
@@ -126,7 +126,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
           )}
         </p>
         <PeopleTable view={view} amount={amount} />
-        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Gruppe", "By group")}</h3>
+        <h3 className={`ai-quota-sub m-[0] ${subheadType}`}>{t("Nach Gruppe", "By group")}</h3>
         <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Gruppe", "By group")}
@@ -154,7 +154,7 @@ export function AiQuotasSection({ part }: { part: "limits" | "usage" }) {
             ]}
           />
         </AdminTableFrame>
-        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Modell", "By model")}</h3>
+        <h3 className={`ai-quota-sub m-[0] ${subheadType}`}>{t("Nach Modell", "By model")}</h3>
         <AdminTableFrame>
           <ResponsiveTable
             label={t("Nach Modell", "By model")}
@@ -202,7 +202,7 @@ function QuotaSettings({ view, save, status }: { view: AdminQuotaView; save: (pa
       <SettingRow
         id={ids.unit}
         label={t("Einheit", "Unit")}
-        description={view.priced ? t("Kosten rechnet Flowplan aus den Preisen je Modell oben.", "Flowplan computes cost from the prices per model above.") : t("Kosten gibt es, sobald oben Preise je Modell eingetragen sind.", "Cost becomes available once prices per model are entered above.")}
+        description={view.priced ? t("Kosten rechnet K-Note aus den Preisen je Modell oben.", "K-Note computes cost from the prices per model above.") : t("Kosten gibt es, sobald oben Preise je Modell eingetragen sind.", "Cost becomes available once prices per model are entered above.")}
       >
         <Select
           id={ids.unit}
@@ -372,7 +372,7 @@ function QuotaLimitsTable({ view, save, saveRule }: { view: AdminQuotaView; save
                 r.scope === "instance" || r.exempt || !view.model.provider ? (
                   <span className="muted">–</span>
                 ) : (
-                  <span className="ai-quota-after-cell">
+                  <span className="ai-quota-after-cell flex flex-col gap-fixed-4">
                     <AfterSelect
                       className="ai-quota-after"
                       label={t(`${name(r)}: nach Erreichen des Kontingents`, `${name(r)}: once the quota is reached`)}
@@ -470,8 +470,8 @@ function PeopleTable({ view, amount }: { view: AdminQuotaView; amount: (n: numbe
     .sort((a, b) => (sort === "name" ? (a.name || a.email).localeCompare(b.name || b.email) : sort === "left" ? left(a) - left(b) : b.used - a.used));
   return (
     <>
-      <div className="ai-quota-people-head">
-        <h3 className={`ai-quota-sub ${subheadType}`}>{t("Nach Person", "By person")}</h3>
+      <div className="ai-quota-people-head flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-16)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-22)_theme(--spacing-fixed-4)]">
+        <h3 className={`ai-quota-sub m-[0] ${subheadType}`}>{t("Nach Person", "By person")}</h3>
         <label className={quotaSortRange} htmlFor={sortId}>
           <span>{t("Sortieren nach", "Sort by")}</span>
           <Select id={sortId} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
@@ -553,7 +553,7 @@ function ModelCell({ view, rule, label, own, onChange }: { view: AdminQuotaView;
   );
   if (!own?.choice || !own.model) return select;
   return (
-    <span className="ai-quota-model-cell">
+    <span className="ai-quota-model-cell flex flex-col gap-fixed-4">
       {select}
       <DefaultModelSelect className="ai-quota-model" label={t(`Standardmodell für ${label}`, `Default model for ${label}`)} value={own.defaultModel ?? "largest"} onChange={(d) => onChange(own.model, true, d)} />
     </span>

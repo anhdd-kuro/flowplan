@@ -127,7 +127,7 @@ export async function sharePage(user: Identity, raw: unknown) {
     await setPageGrant(page.id, target.id, b.role, page.workspace_id);
     const workspace = await workspaceName(page.workspace_id);
     // The e-mail goes out right away; the summary then leaves this one out.
-    const mailed = mailAllowed(email) && await queueShareMail({ userId: target.id, inviter: user.name, pageId: page.id, page: page.title, workspace: workspace?.name || "Flowplan" });
+    const mailed = mailAllowed(email) && await queueShareMail({ userId: target.id, inviter: user.name, pageId: page.id, page: page.title, workspace: workspace?.name || "K-Note" });
     // Raw: NOTIFICATION_FIELDS lists the shared columns as SQL text.
     await run(
       `INSERT INTO notifications(id,user_id,body,page_id,kind,emailed_at,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'share',?,${NOTIFICATION_FIELD_VALUES})`,
@@ -167,7 +167,7 @@ export async function sharePage(user: Identity, raw: unknown) {
     mail: {
       email,
       inviter: user.name,
-      workspace: workspace?.name || "Flowplan",
+      workspace: workspace?.name || "K-Note",
       guest: true,
       page: page.title,
       token: (await orm.select({ token: invitesTable.token }).from(invitesTable).where(inviteOf).limit(1))[0]?.token || undefined,

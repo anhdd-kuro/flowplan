@@ -612,7 +612,7 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
       { title: { de: "Vorlage aus Datei importieren", en: "Import template from file" }, keywords: { de: "marketplace flowplan-template", en: "marketplace flowplan-template" }, anchor: "marketplace-file", level: "normal" },
       { title: { de: "Arbeitsbereich exportieren", en: "Export workspace" }, anchor: "export" },
       { title: { de: "Bereich als Markdown exportieren", en: "Export space as Markdown" }, keywords: { de: "pdf epub e-book", en: "pdf epub e-book" }, anchor: "export" },
-      { title: { de: "Flowplan-Archiv wiederherstellen", en: "Restore a Flowplan archive" }, keywords: { de: "backup importieren sicherung", en: "import backup" }, anchor: "backups", level: "normal" },
+      { title: { de: "K-Note-Archiv wiederherstellen", en: "Restore a K-Note archive" }, keywords: { de: "backup importieren sicherung", en: "import backup" }, anchor: "backups", level: "normal" },
       { title: { de: "Papierkorb & Aufbewahrung", en: "Trash & retention" }, anchor: "trash" },
     ],
   },
@@ -667,7 +667,7 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
     level: "beginner",
     group: "help",
     icon: "Info",
-    title: { de: "Über Flowplan", en: "About Flowplan" },
+    title: { de: "Über K-Note", en: "About K-Note" },
     description: { de: "Version, Lizenz und Quellcode, Links zu Hilfe und Community.", en: "Version, licence and source code, links to help and community." },
     keywords: {
       de: "über info version build commit beta release lizenz agpl quellcode source github website dokumentation hilfe discord community fehler melden bug",
@@ -773,7 +773,7 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
     group: "data",
     icon: "FileArrowDown",
     title: { de: "Markdown- & Git-Export", en: "Markdown & Git export" },
-    description: { de: "Eine lesbare Kopie gewählter Seiten außerhalb von Flowplan.", en: "A readable copy of chosen pages outside Flowplan." },
+    description: { de: "Eine lesbare Kopie gewählter Seiten außerhalb von K-Note.", en: "A readable copy of chosen pages outside K-Note." },
     keywords: { de: "markdown export git repository forgejo gitea github", en: "markdown export git repository forgejo gitea github" },
   },
   {

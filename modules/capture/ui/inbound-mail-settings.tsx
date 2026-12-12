@@ -3,10 +3,10 @@
 // mail into pages or records (modules/capture/inbound-mail.ts). Owners create them with
 // a target, allowed senders and an optional signing key, copy the webhook
 // URL (or the IMAP address), rotate the token and remove them.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowsClockwise, Copy, EnvelopeSimple, Plus, Trash } from "@phosphor-icons/react";
-import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
+import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import type { Page } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -32,7 +32,7 @@ type Address = {
 type Listing = { imap: boolean; domain: string; addresses: Address[] };
 
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("noch nie", "never yet");
+  ms ? displayDateTime(new Date(ms)) : tr("noch nie", "never yet");
 const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
 
 export function InboundMailSettings({ workspaceId, pages, onError }: { workspaceId: string; pages: Page[]; onError: (message: string) => void }) {
@@ -66,7 +66,7 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
     <form
       method="post"
       action="/api/auth/no-script"
-      className="ws-form"
+      className="ws-form display-grid gap-fixed-14"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -86,7 +86,7 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
         }
       }}
     >
-      <div className="ws-field">
+      <div className="ws-field display-grid gap-fixed-6 min-w-0">
         <label htmlFor="inbound-target">{t("Ziel der E-Mails", "Target of the e-mails")}</label>
         <Select id="inbound-target" required value={pageId} onChange={(e) => setPageId(e.target.value)}>
           <option value="">{t("Ziel wählen …", "Choose a target …")}</option>
@@ -98,16 +98,16 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
         </Select>
         <small>{t("E-Mails werden Unterseiten einer Seite oder Einträge einer Datenbank – oder starten einen Workflow (Auslöser „E-Mail empfangen“).", "E-mails become subpages of a page or records of a database – or start a workflow (trigger “E-mail received”).")}</small>
       </div>
-      <div className="ws-field">
+      <div className="ws-field display-grid gap-fixed-6 min-w-0">
         <label htmlFor="inbound-label">{t("Bezeichnung (optional)", "Label (optional)")}</label>
         <input id="inbound-label" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={100} />
       </div>
-      <div className="ws-field">
+      <div className="ws-field display-grid gap-fixed-6 min-w-0">
         <label htmlFor="inbound-senders">{t("Erlaubte Absender", "Allowed senders")}</label>
         <input id="inbound-senders" required value={senders} onChange={(e) => setSenders(e.target.value)} placeholder="firma.de, ada@example.org" aria-describedby="inbound-senders-hint" />
         <small id="inbound-senders-hint">{t("Adressen oder Domains, durch Komma getrennt.", "Addresses or domains, separated by commas.")}</small>
       </div>
-      <div className="ws-field">
+      <div className="ws-field display-grid gap-fixed-6 min-w-0">
         <label htmlFor="inbound-secret">{t("Signaturschlüssel (optional)", "Signing key (optional)")}</label>
         <input id="inbound-secret" value={secret} onChange={(e) => setSecret(e.target.value)} type="password" autoComplete="off" aria-describedby="inbound-secret-hint" />
         <small id="inbound-secret-hint">{t("Für die HMAC-Prüfung des Webhooks.", "For the HMAC check of the webhook.")}</small>
@@ -155,15 +155,15 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
         </div>
       )}
       {!!data?.addresses.length && (
-        <ul className="ws-list" aria-label={t("Adressen", "Addresses")}>
+        <ul className="ws-list display-grid m-0 p-0 list-none" aria-label={t("Adressen", "Addresses")}>
           {data.addresses.map((a) => {
             const address = data.imap && a.email ? a.email : a.webhookUrl;
             return (
-              <li key={a.id} className="ws-item">
-                <span className="ws-item-icon" aria-hidden>
+              <li key={a.id} className="ws-item border-t border-t-border">
+                <span className="ws-item-icon display-grid place-items-center rounded-fixed-10 bg-surface text-secondary-text" aria-hidden>
                   <EnvelopeSimple size={18} />
                 </span>
-                <div className="ws-item-text">
+                <div className="ws-item-text display-grid gap-fixed-3 min-w-0 text-md-plus">
                   <strong>
                     {a.label || a.target.title || t("Ohne Titel", "Untitled")}
                     {a.target.deleted && <StatusBadge tone="warn">{t("Ziel im Papierkorb", "target in the trash")}</StatusBadge>}
@@ -181,7 +181,7 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
                     {a.lastError ? ` · ${serverMessage(a.lastError)}` : ""}
                   </small>
                 </div>
-                <span className="ws-item-controls">
+                <span className="ws-item-controls min-w-0">
                   <button type="button" className="icon-button" title={t("Adresse kopieren", "Copy address")} aria-label={t("Adresse kopieren", "Copy address")} onClick={() => copy(address)}>
                     <Copy size={18} />
                   </button>
@@ -215,7 +215,7 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
         </ul>
       )}
       <div className="setting-row wide">
-        <p className="ws-note">
+        <p className="ws-note m-0 text-secondary-text text-md leading-normal">
           {t(
             "Workflows mit „Nur geprüfte Absender“ starten nur, wenn die Administration INBOUND_MAIL_AUTHSERV_ID setzt – die Kennung, mit der der eigene Mailserver oder Anbieter seinen Authentication-Results-Header beginnt.",
             "Workflows set to “Verified senders only” start only once the administrators set INBOUND_MAIL_AUTHSERV_ID – the id your own mail server or provider starts its Authentication-Results header with.",
@@ -224,7 +224,7 @@ export function InboundMailSettings({ workspaceId, pages, onError }: { workspace
       </div>
       {data && !data.imap && (
         <div className="setting-row wide">
-          <p className="ws-note">
+          <p className="ws-note m-0 text-secondary-text text-md leading-normal">
             {t(
               "Die Webhook-Adresse trägst du bei Mailgun, Postmark, SendGrid oder in einem Cloudflare Email Worker ein. Für ein eigenes Postfach per IMAP setzt die Administration INBOUND_IMAP_HOST und INBOUND_MAIL_DOMAIN.",
               "Enter the webhook address at Mailgun, Postmark, SendGrid or in a Cloudflare Email Worker. For a mailbox of your own over IMAP the administrators set INBOUND_IMAP_HOST and INBOUND_MAIL_DOMAIN.",

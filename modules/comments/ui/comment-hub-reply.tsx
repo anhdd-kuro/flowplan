@@ -103,7 +103,7 @@ export default function CommentHubReply({
         </form>
       )}
       {error && (
-        <p className="inline-comment-error" role="alert">
+        <p className="inline-comment-error text-comment-error" role="alert">
           {error}
         </p>
       )}

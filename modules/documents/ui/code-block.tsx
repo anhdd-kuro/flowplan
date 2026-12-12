@@ -156,12 +156,12 @@ function CodeView({ node, editor, updateAttributes, getPos }: NodeViewProps) {
       }}
     >
       <div className="code-block-toolbar" contentEditable={false}>
-        <span className="code-block-language">
+        <span className="code-block-language flex items-center gap-fixed-8 min-w-[0]">
           <span aria-hidden="true">{t("Sprache", "Language")}</span>
           <CodeLanguagePicker value={language} disabled={!editable} onChange={setLanguage} />
         </span>
         {suggestion && plain && editable && (
-          <span className="code-language-suggestion">
+          <span className="code-language-suggestion inline-flex items-center rounded-[var(--radius-control)] [background:var(--blue-light)]">
             <button type="button" onClick={() => setLanguage(suggestion)}>
               {t(`Sieht aus wie ${languageLabel(suggestion)} – übernehmen?`, `Looks like ${languageLabel(suggestion)} – set?`)}
             </button>

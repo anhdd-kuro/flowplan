@@ -28,7 +28,7 @@ export function CoverView({ src, view, position, alt = "", lazy = false }: { src
     outer.current?.style.setProperty("--fp-cover-y", String(y));
   }, [y]);
   return (
-    <span ref={outer} className="fp-cover-view">
+    <span ref={outer} className="fp-cover-view [container-type:size] block relative w-full h-full overflow-hidden">
       <span ref={box}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={img} src={src} alt={alt} loading={lazy ? "lazy" : undefined} />

@@ -7,26 +7,9 @@
 .feature-assistant-dialog.modal {
   width: min(980px, calc(100% - 32px));
 }
-.assistant-intro {
-  margin: 0 0 14px;
-  color: var(--secondary);
-  line-height: 1.5;
-}
 .feature-assistant {
   display: grid;
   gap: 14px;
-}
-.assistant-progress {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.assistant-dots {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 .assistant-dots li {
   width: 9px;
@@ -47,15 +30,7 @@
 .assistant-dots li.assistant-dot-proposal {
   border-radius: 3px;
 }
-.assistant-count {
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-}
 /* Questions with the AI's field beside them (below on phones). */
-.assistant-layout {
-  display: grid;
-  gap: 16px;
-}
 .assistant-layout[data-ai] {
   grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);
   align-items: start;
@@ -73,7 +48,7 @@
 }
 .assistant-question h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--text-section-title);
   font-weight: 650;
 }
 .assistant-question h3:focus {
@@ -86,14 +61,9 @@
 }
 .assistant-hint {
   margin: 4px 0 10px;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-  line-height: 1.45;
 }
 .assistant-tiles {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
 }
 .assistant-tiles[data-count="3"],
 .assistant-tiles[data-count="5"] {
@@ -102,11 +72,9 @@
 /* A tile: the whole label is the target; the input stays focusable and
    read by screen readers, the tile shows its state and focus. */
 .assistant-tile {
-  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
   min-height: 64px;
   padding: 14px;
   border: 1px solid var(--border);
@@ -144,7 +112,6 @@
   color: var(--blue);
 }
 .assistant-tile-check {
-  display: flex;
   color: var(--muted);
 }
 .assistant-tile[data-checked] .assistant-tile-check {
@@ -168,10 +135,8 @@
 .assistant-ai {
   display: grid;
   gap: 8px;
-  padding: 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface);
 }
 .assistant-ai h3 {
   display: flex;
@@ -202,22 +167,8 @@
   margin: 0;
 }
 /* The proposal. */
-.assistant-proposal {
-  display: grid;
-  gap: 14px;
-}
 .assistant-proposal .feature-groups {
   padding: 0;
-}
-.assistant-summary-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-}
-.assistant-summary {
-  margin: 0;
-  font-size: var(--text-lg);
 }
 .assistant-summary-row .text-button {
   display: inline-flex;
@@ -235,7 +186,6 @@
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--surface);
 }
 .assistant-checklist ul {
   display: grid;
@@ -249,30 +199,10 @@
 }
 /* The reasons on the cards (modules/feature-modules/ui/feature-cards.tsx notes). */
 .feature-card-notes {
-  display: grid;
-  gap: 3px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
   color: var(--blue);
-  font-size: var(--text-sm-plus);
-  line-height: 1.4;
 }
 .feature-card.off .feature-card-notes {
   color: var(--secondary);
-}
-.feature-card-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: 6px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--blue) 14%, transparent);
-  color: var(--blue);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  white-space: nowrap;
 }
 /* The buttons: below the content; on phones they stay in view. */
 .assistant-actions {
@@ -322,15 +252,8 @@
    administrator's proposal ("Als Link kopieren", "Als Einstellungsdatei
    herunterladen"). */
 .setup-link-banner {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
-  margin: 0 0 14px;
-  padding: 12px 14px;
   border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--warn) 10%, var(--bg));
-  line-height: 1.45;
 }
 .setup-link-banner > svg {
   margin-top: 2px;
@@ -344,23 +267,6 @@
   color: var(--secondary);
   font-size: var(--text-sm-plus);
 }
-.setup-link-notes {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  color: var(--secondary);
-  font-size: var(--text-sm-plus);
-}
-.assistant-export {
-  display: grid;
-  gap: 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.assistant-export-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .assistant-export-buttons .button {
   display: inline-flex;
   align-items: center;
@@ -373,7 +279,5 @@
   display: none;
 }
 .assistant-export-link {
-  width: 100%;
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
 }

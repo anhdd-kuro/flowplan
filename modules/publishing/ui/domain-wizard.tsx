@@ -177,7 +177,7 @@ export function DomainWizard({
       onClose={onClose}
       note={
         domain && !domain.verified && step > 0 ? (
-          <p className="wizard-hint" role="status">
+          <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]" role="status">
             {t(
               "Die Domain ist eingetragen, aber noch nicht bestätigt. Du kannst den Dialog schließen und später unter „Eigene Domain“ prüfen – unbestätigt wird sie nach 7 Tagen wieder entfernt.",
               "The domain is added but not verified yet. You can close the dialog and check later under “Custom domain” – unverified, it is removed again after 7 days.",
@@ -207,7 +207,7 @@ function DomainStep({
   const t = useT();
   const problem = "problem" in parsed ? parsed.problem : null;
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <label className="setup-field">
         {t("Domain", "Domain")}
         <input ref={field} autoFocus value={host} spellCheck={false} autoComplete="off" inputMode="url" placeholder="docs.example.org" onChange={(e) => setHost(e.target.value)} />
@@ -224,7 +224,7 @@ function DomainStep({
         </p>
       )}
       {error && <SetupNote tone="error" title={error} />}
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t("„Nur eintragen“ trägt die Domain ein – den TXT-Eintrag siehst du dann in der Zeile „Eigene Domain“. „Weiter einrichten“ führt durch DNS, Prüfung und HTTPS.", "“Just add it” adds the domain – you then see the TXT record in the “Custom domain” row. “Continue setting up” guides you through DNS, the check and HTTPS.")}
       </p>
     </div>
@@ -234,9 +234,9 @@ function DomainStep({
 function RecordView({ record }: { record: DnsRecord }) {
   const t = useT();
   return (
-    <div className="setup-record" data-type={record.type}>
-      <span className="setup-record-type">{record.type}</span>
-      <div className="setup-record-rows">
+    <div className="setup-record [display:grid] gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--surface)]" data-type={record.type}>
+      <span className="setup-record-type [align-self:start] [justify-self:start] p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-6)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-primary [font-family:var(--font-mono)] [font-size:var(--text-sm)] [font-weight:600]">{record.type}</span>
+      <div className="setup-record-rows [display:grid] gap-fixed-6 min-w-[0]">
         <CopyValue label={t("Name", "Name")} value={record.short} copyLabel={t(`Name des ${record.type}-Eintrags kopieren`, `Copy the name of the ${record.type} record`)} />
         <CopyValue label={t("Wert", "Value")} value={record.value} copyLabel={t(`Wert des ${record.type}-Eintrags kopieren`, `Copy the value of the ${record.type} record`)} />
         <small>
@@ -256,44 +256,44 @@ function RecordView({ record }: { record: DnsRecord }) {
 
 function DnsStep({ domain, appHost }: { domain: DomainState["domain"]; appHost: string }) {
   const t = useT();
-  if (!domain) return <p className="wizard-hint">{t("Trag zuerst die Domain ein.", "Add the domain first.")}</p>;
+  if (!domain) return <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Trag zuerst die Domain ein.", "Add the domain first.")}</p>;
   const records = dnsRecords(domain.host, appHost, domain.record);
   const { zone } = zoneOf(domain.host);
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           `Lege diese zwei Einträge bei dem Anbieter an, der die DNS-Zone ${zone} verwaltet. Die Namen stehen hier ohne „.${zone}“ – so wollen es die meisten Anbieter; wer den vollen Namen will, bekommt ihn unten.`,
           `Create these two records at the provider that manages the DNS zone ${zone}. The names are shown without “.${zone}” – as most providers want them; the full name is below.`,
         )}
       </p>
-      <div className="setup-records">
+      <div className="setup-records [display:grid] gap-fixed-8">
         {records.map((r) => (
           <RecordView key={r.type} record={r} />
         ))}
       </div>
       <details className="setup-registrars">
         <summary>{t("Wo trage ich das ein?", "Where do I enter this?")}</summary>
-        <ul className="setup-list">
+        <ul className="setup-list m-[0] pl-fixed-18 [display:grid] gap-fixed-5 [font-size:var(--text-sm-plus)] [line-height:1.45]">
           {REGISTRARS.map((r) => (
             <li key={r}>{registrarLine(t, r)}</li>
           ))}
         </ul>
       </details>
-      <p className="wizard-hint">{t("Neue Einträge brauchen oft ein paar Minuten, manchmal bis zu einer Stunde, bis sie überall sichtbar sind.", "New records often take a few minutes, sometimes up to an hour, until they are visible everywhere.")}</p>
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Neue Einträge brauchen oft ein paar Minuten, manchmal bis zu einer Stunde, bis sie überall sichtbar sind.", "New records often take a few minutes, sometimes up to an hour, until they are visible everywhere.")}</p>
     </div>
   );
 }
 
 function CheckStep({ domain, busy, error, onVerify }: { domain: DomainState["domain"]; busy: string; error: string; onVerify: () => void }) {
   const t = useT();
-  if (!domain) return <p className="wizard-hint">{t("Trag zuerst die Domain ein.", "Add the domain first.")}</p>;
+  if (!domain) return <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Trag zuerst die Domain ein.", "Add the domain first.")}</p>;
   const stage = domainStage(domain);
   const problem = domainProblem(domain.lastError);
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">{t("Flowplan sucht den TXT-Eintrag. Erst wenn er gefunden ist, zeigt die Domain die Veröffentlichung.", "Flowplan looks for the TXT record. Only once it is found does the domain show the publication.")}</p>
-      <div className="setup-inline">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("K-Note sucht den TXT-Eintrag. Erst wenn er gefunden ist, zeigt die Domain die Veröffentlichung.", "K-Note looks for the TXT record. Only once it is found does the domain show the publication.")}</p>
+      <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
         <button type="button" className="button primary" disabled={!!busy || stage === "verified"} onClick={onVerify}>
           <MagnifyingGlass size={16} aria-hidden /> {busy === "verify" ? t("Wird geprüft …", "Checking …") : stage === "failed" ? t("Erneut prüfen", "Check again") : t("Jetzt prüfen", "Check now")}
         </button>
@@ -330,28 +330,28 @@ function HttpsStep({ domain }: { domain: DomainState["domain"] }) {
   const t = useT();
   const verified = !!domain?.verified;
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupNote tone={verified ? "ok" : "info"} title={verified ? t("Das Zertifikat kommt beim ersten Aufruf.", "The certificate comes with the first visit.") : t("Erst nach der Bestätigung", "Only after the verification")}>
         <p>
           {verified
             ? t(
-                "Der Reverse Proxy vor Flowplan (z. B. Caddy mit „on demand TLS“) holt das Zertifikat, sobald die Domain zum ersten Mal aufgerufen wird. Das dauert ein paar Sekunden.",
-                "The reverse proxy in front of Flowplan (e.g. Caddy with “on demand TLS”) fetches the certificate the first time the domain is visited. That takes a few seconds.",
+                "Der Reverse Proxy vor K-Note (z. B. Caddy mit „on demand TLS“) holt das Zertifikat, sobald die Domain zum ersten Mal aufgerufen wird. Das dauert ein paar Sekunden.",
+                "The reverse proxy in front of K-Note (e.g. Caddy with “on demand TLS”) fetches the certificate the first time the domain is visited. That takes a few seconds.",
               )
             : t(
-                "Der Reverse Proxy holt ein Zertifikat nur für bestätigte Domains – vorher fragt er Flowplan (/api/domains/allowed) und bekommt ein Nein.",
-                "The reverse proxy fetches a certificate only for verified domains – it asks Flowplan first (/api/domains/allowed) and gets a no until then.",
+                "Der Reverse Proxy holt ein Zertifikat nur für bestätigte Domains – vorher fragt er K-Note (/api/domains/allowed) und bekommt ein Nein.",
+                "The reverse proxy fetches a certificate only for verified domains – it asks K-Note first (/api/domains/allowed) and gets a no until then.",
               )}
         </p>
       </SetupNote>
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
-          "Flowplan selbst sieht das Zertifikat nicht. Klappt der Aufruf nicht, liegt es meist am Proxy: Er muss Anfragen für fremde Domains an Flowplan weitergeben und Zertifikate bei Bedarf holen (siehe Anleitung „Eigene Domains“).",
-          "Flowplan itself does not see the certificate. If the visit fails, it is usually the proxy: it must pass requests for other domains on to Flowplan and fetch certificates on demand (see the “Custom domains” guide).",
+          "K-Note selbst sieht das Zertifikat nicht. Klappt der Aufruf nicht, liegt es meist am Proxy: Er muss Anfragen für fremde Domains an K-Note weitergeben und Zertifikate bei Bedarf holen (siehe Anleitung „Eigene Domains“).",
+          "K-Note itself does not see the certificate. If the visit fails, it is usually the proxy: it must pass requests for other domains on to K-Note and fetch certificates on demand (see the “Custom domains” guide).",
         )}
       </p>
       {verified && domain && (
-        <div className="setup-inline">
+        <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
           <a className="button" href={`https://${domain.host}/`} target="_blank" rel="noopener noreferrer">
             <LockSimple size={16} aria-hidden /> {t(`https://${domain.host} öffnen`, `Open https://${domain.host}`)} <ArrowSquareOut size={14} aria-hidden />
           </a>
@@ -364,16 +364,16 @@ function HttpsStep({ domain }: { domain: DomainState["domain"] }) {
 function PageStep({ domain, title, pages }: { domain: DomainState["domain"]; title: string; pages: number }) {
   const t = useT();
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupNote tone="info" title={t(`Die Domain zeigt „${title}“`, `The domain shows “${title}”`)}>
         <p>
           {pages === 1
-            ? t("Nur diese veröffentlichte Seite – unter der Domain gibt es nichts anderes aus Flowplan.", "Only this published page – nothing else from Flowplan is reachable under the domain.")
-            : t(`Diese Veröffentlichung mit ihren ${pages} Seiten – unter der Domain gibt es nichts anderes aus Flowplan.`, `This publication with its ${pages} pages – nothing else from Flowplan is reachable under the domain.`)}
+            ? t("Nur diese veröffentlichte Seite – unter der Domain gibt es nichts anderes aus K-Note.", "Only this published page – nothing else from K-Note is reachable under the domain.")
+            : t(`Diese Veröffentlichung mit ihren ${pages} Seiten – unter der Domain gibt es nichts anderes aus K-Note.`, `This publication with its ${pages} pages – nothing else from K-Note is reachable under the domain.`)}
         </p>
         {domain && <p>{t(`Startseite: https://${domain.host}/ · dazu sitemap.xml und robots.txt.`, `Start page: https://${domain.host}/ · plus sitemap.xml and robots.txt.`)}</p>}
       </SetupNote>
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "Eine andere Seite unter einer eigenen Domain? Öffne dort „Teilen“ → „Web“ und richte die Domain dort ein – jede Veröffentlichung hat höchstens eine. Mit Passwort geschützte Veröffentlichungen gehen nicht.",
           "Another page under a custom domain? Open “Share” → “Web” there and set up the domain there – each publication has at most one. Publications protected by a password do not work.",
@@ -400,9 +400,9 @@ function SummaryStep({ domain, title, pages, appHost }: { domain: DomainState["d
       ]
     : [{ label: t("Domain", "Domain"), value: t("Nicht eingetragen", "Not added"), state: "warn" }];
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupSummary rows={rows} />
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         <Globe size={14} aria-hidden />{" "}
         {t("Gespeichert ist die Domain schon; „Fertig“ schließt nur. Entfernen kannst du sie jederzeit unter „Eigene Domain“.", "The domain is saved already; “Done” only closes. You can remove it at any time under “Custom domain”.")}
       </p>

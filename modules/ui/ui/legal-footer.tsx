@@ -14,7 +14,7 @@ export function LegalFooter({ links, locale, report, userContent = false }: { li
   return (
     <nav className="legal-footer" aria-label={say("Rechtliches", "Legal")}>
       {userContent && legal && (
-        <span className="legal-footer-note">{say("Inhalt von Nutzer:innen erstellt – der Betreiber ist nicht Verfasser.", "Content created by users – the operator is not its author.")}</span>
+        <span className="legal-footer-note basis-full text-center text-muted-foreground">{say("Inhalt von Nutzer:innen erstellt – der Betreiber ist nicht Verfasser.", "Content created by users – the operator is not its author.")}</span>
       )}
       {links.imprint && (
         <a href={links.imprint} rel="noopener" data-link-checked="">

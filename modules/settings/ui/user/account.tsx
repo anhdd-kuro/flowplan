@@ -46,7 +46,7 @@ function ProfilePictureActions({ hasPicture, onChanged, onError }: { hasPicture:
     }
   };
   return (
-    <span className="account-picture-actions">
+    <span className="account-picture-actions flex flex-wrap gap-fixed-6 mt-fixed-6">
       <input
         ref={input}
         type="file"
@@ -83,7 +83,7 @@ export default function AccountSection() {
       <SettingGroup id="profile" title={t("Profil", "Profile")} description={t("So sehen dich andere in Kommentaren, Erwähnungen und der Mitgliederliste.", "How others see you in comments, mentions and the member list.")}>
         <div className="setting-row account-identity">
           <Avatar name={boot.user.name} userId={boot.user.id} />
-          <span className="account-identity-text">
+          <span className="account-identity-text [display:grid] gap-fixed-2 min-w-[0]">
             <strong>{boot.user.name}</strong>
             <small>{boot.user.email}</small>
             {local ? (

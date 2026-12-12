@@ -353,7 +353,7 @@ export default function ExpandViewer({
 
   const title = item.title || (item.kind === "image" ? item.alt : "") || (item.kind === "image" ? t("Bild", "Image") : t("Diagramm", "Diagram"));
   const button = (label: string, icon: React.ReactNode, action: () => void, extra: Record<string, unknown> = {}) => (
-    <button type="button" className="expand-viewer-button" aria-label={label} title={label} onClick={action} {...extra}>
+    <button type="button" className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none]" aria-label={label} title={label} onClick={action} {...extra}>
       {icon}
     </button>
   );
@@ -374,13 +374,13 @@ export default function ExpandViewer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="expand-viewer-panel">
-        <div className="expand-viewer-bar">
-          <span className="expand-viewer-title" title={title}>
+      <div className="expand-viewer-panel flex min-w-[0] min-h-[0] overflow-hidden [background:var(--bg)] text-foreground [box-shadow:var(--shadow)]">
+        <div className="expand-viewer-bar flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
+          <span className="expand-viewer-title min-w-[0] overflow-hidden [font-size:var(--text-base)] [font-weight:600] text-ellipsis whitespace-nowrap" title={title}>
             {title}
           </span>
           {items.length > 1 && (
-            <div className="expand-viewer-group">
+            <div className="expand-viewer-group flex items-center gap-fixed-2">
               {button(t("Zurück", "Previous"), <CaretLeft size={16} />, () => go(-1), { disabled: index === 0 })}
               <span className="expand-viewer-count" aria-live="polite">
                 {index + 1} / {items.length}
@@ -388,7 +388,7 @@ export default function ExpandViewer({
               {button(t("Weiter", "Next"), <CaretRight size={16} />, () => go(1), { disabled: index === items.length - 1 })}
             </div>
           )}
-          <div className="expand-viewer-group">
+          <div className="expand-viewer-group flex items-center gap-fixed-2">
             {button(t("Verkleinern", "Zoom out"), <MagnifyingGlassMinus size={16} />, () => zoom((s) => stepScale(s, -1)))}
             <output className="expand-viewer-zoom" aria-live="polite">
               {view ? percent(view.scale) : ""}
@@ -399,7 +399,7 @@ export default function ExpandViewer({
             })}
             <button
               type="button"
-              className="expand-viewer-button expand-viewer-actual"
+              className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none] expand-viewer-actual"
               aria-label={t("Originalgröße", "Actual size")}
               title={t("Originalgröße", "Actual size")}
               aria-pressed={!!view && Math.abs(view.scale - 1) < 0.01}
@@ -408,10 +408,10 @@ export default function ExpandViewer({
               1:1
             </button>
           </div>
-          <div className="expand-viewer-group">
+          <div className="expand-viewer-group flex items-center gap-fixed-2">
             {item.kind === "image" ? (
               <>
-                <a className="expand-viewer-button" href={item.src} target="_blank" rel="noopener" aria-label={t("Original öffnen", "Open original")} title={t("Original öffnen", "Open original")}>
+                <a className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none]" href={item.src} target="_blank" rel="noopener" aria-label={t("Original öffnen", "Open original")} title={t("Original öffnen", "Open original")}>
                   <ArrowSquareOut size={16} />
                 </a>
                 {button(t("Herunterladen", "Download"), <DownloadSimple size={16} />, () => save(item.src, imageFileName(item)))}
@@ -420,7 +420,7 @@ export default function ExpandViewer({
               <>
                 <button
                   type="button"
-                  className="expand-viewer-button expand-viewer-text"
+                  className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none] expand-viewer-text"
                   title={t("Als SVG herunterladen", "Download SVG")}
                   aria-label={t("Als SVG herunterladen", "Download SVG")}
                   onClick={() => void exportUrl(item).then((url) => save(url, "diagramm.svg"))}
@@ -429,7 +429,7 @@ export default function ExpandViewer({
                 </button>
                 <button
                   type="button"
-                  className="expand-viewer-button expand-viewer-text"
+                  className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none] expand-viewer-text"
                   title={t("Als PNG herunterladen", "Download PNG")}
                   aria-label={t("Als PNG herunterladen", "Download PNG")}
                   onClick={() =>
@@ -452,14 +452,14 @@ export default function ExpandViewer({
                   )}
               </>
             )}
-            <button ref={close} type="button" className="expand-viewer-button image-viewer-close" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+            <button ref={close} type="button" className="expand-viewer-button inline-grid place-items-center min-w-fixed-32 h-fixed-32 p-[0_theme(--spacing-fixed-6)] [font-weight:600] [text-decoration:none] image-viewer-close" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
               <X size={18} />
             </button>
           </div>
         </div>
         <div
           ref={stage}
-          className="expand-viewer-stage"
+          className="expand-viewer-stage relative flex-[1] min-h-[0] overflow-hidden [background:var(--surface)] touch-none [user-select:none]"
           data-kind={item.kind}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -476,7 +476,7 @@ export default function ExpandViewer({
           <img
             key={item.kind === "image" ? item.src : item.url}
             ref={picture}
-            className="expand-viewer-content"
+            className="expand-viewer-content absolute top-[0] left-[0] w-[var(--expand-w,_auto)] max-w-[none] h-[var(--expand-h,_auto)] max-h-[none] rounded-none"
             data-kind={item.kind}
             src={item.kind === "image" ? item.src : item.url}
             alt={item.kind === "image" ? item.alt : title}

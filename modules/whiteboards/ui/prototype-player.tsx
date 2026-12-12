@@ -17,7 +17,7 @@ import { BOARD_LINK_BADGE } from "./rich-styles";
 import { PLAYER_FRAME } from "./player-styles";
 
 const BAR_BUTTON =
-  "inline-flex rounded-[0.5rem] p-2 text-inherit bg-transparent bg-position-[initial] data-hint:bg-wb-player-hover hover-any:enabled:bg-wb-player-hover disabled:opacity-35 " +
+  "inline-flex rounded-control p-2 text-inherit bg-transparent bg-position-[initial] data-hint:bg-wb-player-hover hover-any:enabled:bg-wb-player-hover disabled:opacity-35 " +
   "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-wb-player-focus";
 const CAPTION = "m-0 px-4 pt-2 pb-3 text-center text-wb-player-muted";
 const HOTSPOT =

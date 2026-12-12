@@ -115,7 +115,7 @@ export function RecordPropertiesFold({
         >
           <CaretRight size={13} weight="bold" className="page-properties-caret" aria-hidden />
           <span className="sr-only">{t("Eigenschaften ausklappen:", "Expand properties:")} </span>
-          {summary.length === 0 && <span className="record-properties-label">{label}</span>}
+          {summary.length === 0 && <span className="record-properties-label [font-weight:500]">{label}</span>}
           {summary}
           {more > 0 && (
             <span className="page-properties-count">
@@ -134,11 +134,11 @@ export function RecordPropertiesFold({
           onClick={toggle}
         >
           <CaretRight size={13} weight="bold" className="page-properties-caret" aria-hidden />
-          <span className="record-properties-label">{label}</span>
+          <span className="record-properties-label [font-weight:500]">{label}</span>
         </button>
       )}
-      <div className="record-properties-body" id={bodyId} inert={collapsed}>
-        <div className="record-properties-inner">{children}</div>
+      <div className="record-properties-body [display:grid]" id={bodyId} inert={collapsed}>
+        <div className="record-properties-inner min-h-[0] min-w-[0]">{children}</div>
       </div>
     </div>
   );

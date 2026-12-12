@@ -2,9 +2,6 @@
    modules/databases/ui/record-property-order.tsx): a heading that folds its
    properties, and – with "Layout anpassen" open – tools to rename, move
    and delete it. */
-.record-section {
-  margin: 4px 0 10px;
-}
 .record-section-heading {
   display: flex;
   align-items: center;
@@ -23,19 +20,12 @@
   font-weight: 600;
 }
 .record-section-toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
   min-height: 28px;
-  margin-left: -6px;
-  padding: 0 8px 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   font: inherit;
-  text-align: start;
   cursor: pointer;
 }
 .record-section-toggle:hover {
@@ -53,28 +43,12 @@
 .record-section-toggle[aria-expanded="true"] .record-section-caret {
   transform: rotate(90deg);
 }
-.record-section-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .record-section-count {
-  flex: none;
-  min-width: 20px;
-  padding: 0 6px;
-  border-radius: 10px;
-  background: var(--hover);
   color: var(--secondary);
   font-size: var(--text-xs);
-  font-weight: 500;
-  line-height: 18px;
-  text-align: center;
 }
 .record-section-tools {
   display: flex;
-  flex: none;
-  gap: 2px;
 }
 .record-section-tools .icon-button {
   width: 28px;
@@ -104,12 +78,8 @@
   background: var(--blue-light);
 }
 .record-section-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 30px;
-  padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -128,11 +98,6 @@ button.record-section-add {
   align-items: center;
   gap: 4px;
   margin: 2px 0 12px;
-}
-.record-section-choice {
-  display: grid;
-  gap: 6px;
-  margin: 14px 0 0;
 }
 @media (max-width: 600px) {
   .record-section-tools .icon-button {

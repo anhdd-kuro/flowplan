@@ -8,7 +8,7 @@ import { HistoryBackLink } from "@/modules/app-shell/ui/history-back-link";
 // published page that is no longer public.
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: (await serverT())("Seite nicht gefunden · Flowplan", "Page not found · Flowplan"),
+    title: (await serverT())("Seite nicht gefunden · K-Note", "Page not found · K-Note"),
     robots: { index: false, follow: false },
   };
 }
@@ -28,18 +28,18 @@ export default async function NotFound() {
   const user = await signedIn();
   return (
     <main className="not-found">
-      <a className="not-found-brand" href="/">
-        <BrandMark size={22} /> flowplan
+      <a className="not-found-brand inline-flex items-center gap-fixed-8 self-start [font-weight:650] [text-decoration:none]" href="/">
+        <BrandMark size={22} /> K-Note
       </a>
-      <section className="not-found-body" aria-labelledby="not-found-title">
-        <p className="not-found-code" aria-hidden="true">
+      <section className="not-found-body w-[min(theme(--spacing-fixed-560),_100%)] m-auto pt-fixed-40" aria-labelledby="not-found-title">
+        <p className="not-found-code m-[0_0_theme(--spacing-fixed-6)] [font-family:var(--font-display)] text-[clamp(theme(--spacing-fixed-88),_22vw,_theme(--spacing-fixed-148))] [line-height:0.9] [letter-spacing:-0.02em] text-foreground" aria-hidden="true">
           404<span>.</span>
         </p>
         <h1 id="not-found-title">{t("Diese Seite gibt es hier nicht.", "This page doesn't exist here.")}</h1>
-        <p className="not-found-lead">
+        <p className="not-found-lead m-[0_0_theme(--spacing-fixed-14)] text-secondary-text">
           {t("Der Link führt ins Leere. Meist hat einer dieser Gründe:", "The link leads nowhere. Usually for one of these reasons:")}
         </p>
-        <ul className="not-found-reasons">
+        <ul className="not-found-reasons [display:grid] gap-fixed-10 m-[0_0_theme(--spacing-fixed-20)] p-[0] [list-style:none]">
           <li>
             <strong>{t("Nicht mehr öffentlich.", "No longer public.")}</strong>{" "}
             {t("Die Seite wurde nicht mehr geteilt oder der Link zurückgezogen.", "The page is no longer shared or the link was withdrawn.")}
@@ -55,13 +55,13 @@ export default async function NotFound() {
         </ul>
         {user ? (
           <>
-            <p className="not-found-hint">
+            <p className="not-found-hint m-[0_0_theme(--spacing-fixed-22)] [font-size:var(--text-base)] text-muted-foreground">
               {t(
                 "Gehört die Seite zu deinem Arbeitsbereich? Über die Suche findest du sie – sofern du sie sehen darfst.",
                 "Does the page belong to your workspace? Find it with the search – if you may see it.",
               )}
             </p>
-            <div className="not-found-actions">
+            <div className="not-found-actions flex flex-wrap gap-fixed-10">
               <a className="button primary" href="/">
                 {t("Zur Startseite", "Go to the start page")}
               </a>
@@ -74,13 +74,13 @@ export default async function NotFound() {
           </>
         ) : (
           <>
-            <p className="not-found-hint">
+            <p className="not-found-hint m-[0_0_theme(--spacing-fixed-22)] [font-size:var(--text-base)] text-muted-foreground">
               {t(
                 "Gehört die Seite zu deinem Arbeitsbereich? Nach der Anmeldung findest du sie über die Suche – sofern du sie sehen darfst.",
                 "Does the page belong to your workspace? After signing in, find it with the search – if you may see it.",
               )}
             </p>
-            <div className="not-found-actions">
+            <div className="not-found-actions flex flex-wrap gap-fixed-10">
               <a className="button primary" href="/">
                 {t("Zur Startseite", "Go to the start page")}
               </a>

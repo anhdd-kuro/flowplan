@@ -42,11 +42,11 @@ const LABEL = cn("metric-label pr-7 text-secondary-text font-ui text-sm-plus fon
 const VALUE = cn("metric-value mt-1 text-foreground font-display text-[2.5rem] font-normal leading-[1.05] [font-variant-ligatures:normal] [font-feature-settings:normal] tabular-nums wrap-anywhere");
 const CAPTION = cn("mt-1.5 min-h-[1.2em] text-muted-foreground text-sm");
 const GEAR =
-  cn("absolute top-2 right-2 w-6.5 h-6.5 p-0 rounded-[0.4375rem] text-muted-foreground text-base opacity-0 [transition:opacity_0.15s] group-hover:opacity-100 focus-visible:opacity-100 [.ProseMirror-selectednode_&]:opacity-100 hover:bg-hover hover:text-foreground hover-none:opacity-100");
+  cn("absolute top-2 right-2 w-6.5 h-6.5 p-0 rounded-control text-muted-foreground text-base opacity-0 [transition:opacity_0.15s] group-hover:opacity-100 focus-visible:opacity-100 [.ProseMirror-selectednode_&]:opacity-100 hover:bg-hover hover:text-foreground hover-none:opacity-100");
 const SETTINGS =
   cn("display-grid gap-2 px-4 pt-3 pb-3.5 border-t border-t-border bg-surface rounded-b-[0.75rem] text-md text-secondary-text [&[hidden]]:hidden");
 const FIELD = cn("display-grid gap-0.75 [&_span]:font-semibold [&_span]:text-sm [&_select]:w-full [&_select]:min-w-0 [&_input]:w-full [&_input]:min-w-0");
-const DONE = cn("[justify-self:start] px-3 py-1.25 rounded-[0.5rem] [background:var(--blue)] text-primary-foreground font-semibold");
+const DONE = cn("[justify-self:start] px-3 py-1.25 rounded-control [background:var(--blue)] text-primary-foreground font-semibold");
 
 // Draws the card into `element`. `pageId` is the page the card is on (for
 // choosing a source); `onChange` saves settings in the editor.

@@ -36,7 +36,7 @@ test("a Pages file in a document: the card and the content preview; a locked one
     data: { action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Pages ${info.project.name} ${Date.now()}`, kind: "document" },
   });
   await page.goto(`/#page=${(await created.json()).id}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
   const text = page.locator(".page-content .ProseMirror").first();
   await expect(text).toBeVisible({ timeout: 20_000 });

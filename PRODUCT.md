@@ -44,7 +44,7 @@ text.
 
 ## How it is offered
 
-- **Open source under AGPL-3.0**: [github.com/anhdd-kuro/flowplan](https://github.com/anhdd-kuro/flowplan).
+- **Open source under AGPL-3.0**: [github.com/anhdd-kuro/knote](https://github.com/anhdd-kuro/knote).
 - **Hosted** at [app.flowplan.org](https://app.flowplan.org) on servers in
   Germany, or **self-hosted**: one container per organisation (Next.js,
   SQLite, optional S3 backup), image `ghcr.io/anhdd-kuro/flowplan`

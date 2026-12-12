@@ -53,7 +53,7 @@ export function RecordSideColumnToggle({ folded, onToggle }: { folded: boolean; 
       onClick={onToggle}
     >
       <SidebarSimple size={16} mirrored aria-hidden />
-      {folded && <span className="record-side-toggle-label">{t("Eigenschaften", "Properties")}</span>}
+      {folded && <span className="record-side-toggle-label [writing-mode:vertical-rl]">{t("Eigenschaften", "Properties")}</span>}
     </button>
   );
 }

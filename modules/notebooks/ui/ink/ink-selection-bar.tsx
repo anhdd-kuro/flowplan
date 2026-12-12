@@ -135,9 +135,9 @@ export function InkSelectionBar({
         <InkPopover
           label={t("Farbe und Stärke", "Colour and width")}
           className="ink-selection-style"
-          button={<span className="ink-selection-dot" style={{ "--swatch": draft || color || "#868e96" } as React.CSSProperties} />}
+          button={<span className="ink-selection-dot block w-fixed-18 h-fixed-18 rounded-[50%] [background:var(--swatch)] [box-shadow:0_0_0_theme(--spacing-fixed-2)_#ecebf1]" style={{ "--swatch": draft || color || "#868e96" } as React.CSSProperties} />}
         >
-          <div className="ink-selection-colors" role="group" aria-label={t("Farbe", "Colour")}>
+          <div className="ink-selection-colors flex flex-wrap gap-fixed-6" role="group" aria-label={t("Farbe", "Colour")}>
             {[...PEN_COLORS, ...editor.recentColors.filter((c) => !PEN_COLORS.includes(c))].map((c) => (
               <button
                 key={c}
@@ -160,10 +160,10 @@ export function InkSelectionBar({
             }}
             recent={[]}
           />
-          <div className="ink-selection-widths" role="group" aria-label={t("Strichstärke", "Line width")}>
+          <div className="ink-selection-widths flex gap-fixed-6" role="group" aria-label={t("Strichstärke", "Line width")}>
             {Array.from({ length: WIDTH_STEPS }, (_, i) => (
               <button key={i} type="button" aria-label={widthLabels[i]} title={widthLabels[i]} aria-pressed={step === i} className={step === i ? "active" : ""} onClick={() => editor.setSelectionWidth(i)}>
-                <span className="ink-width" style={{ height: 2 + i * 2.5 }} />
+                <span className="ink-width block rounded-[theme(--spacing-fixed-4)] [background:currentColor]" style={{ height: 2 + i * 2.5 }} />
               </button>
             ))}
           </div>

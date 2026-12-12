@@ -847,7 +847,7 @@ export function htmlToMarkdown(
       case "tocBlock":
       case "subPages":
       case "recentPages":
-        return `*${markdownText(`${blockLabels[node.type.name]()} (${ct("nur in Flowplan", "only in Flowplan")})`)}*`;
+        return `*${markdownText(`${blockLabels[node.type.name]()} (${ct("nur in K-Note", "only in K-Note")})`)}*`;
       // The button cannot work in Markdown: its label as a note.
       case "workflowButton":
         return `*${markdownText(`${ct("Workflow-Knopf", "Workflow button")}: ${String(node.attrs.label || "")}`.trim())}*`;
@@ -860,10 +860,10 @@ export function htmlToMarkdown(
         const source = context.embed?.(String(node.attrs.pageId || ""));
         return source
           ? embedSyntax(source.title, String(node.attrs.heading || ""))
-          : `*${markdownText(ct("Eingebettete Seite (nur in Flowplan)", "Embedded page (only in Flowplan)"))}*`;
+          : `*${markdownText(ct("Eingebettete Seite (nur in K-Note)", "Embedded page (only in K-Note)"))}*`;
       }
       case "queryBlock":
-        return `*${markdownText(ct("Abfrage (nur in Flowplan)", "Query (only in Flowplan)"))}*`;
+        return `*${markdownText(ct("Abfrage (nur in K-Note)", "Query (only in K-Note)"))}*`;
       case "linkedDatabase": {
         const linked = context.linked(String(node.attrs.source || ""));
         return linked

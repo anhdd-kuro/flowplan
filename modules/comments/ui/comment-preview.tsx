@@ -63,17 +63,17 @@ export default function CommentPreview({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onOpen}
     >
-      <span className="comment-preview-author">
+      <span className="comment-preview-author flex items-center gap-fixed-6 min-w-0">
         <Avatar name={first?.name || "?"} small />
         <strong>{first?.name || t("Unbekannt", "Unknown")}</strong>
         {!!thread.resolved && (
-          <span className="comment-preview-resolved">
+          <span className="comment-preview-resolved inline-flex items-center gap-fixed-3 ml-auto py-0 px-fixed-6 rounded-[var(--radius-control)] text-sm whitespace-nowrap">
             <Check size={12} /> {t("Erledigt", "Resolved")}
           </span>
         )}
       </span>
-      <span className="comment-preview-text">{text}</span>
-      <small className="comment-preview-replies">
+      <span className="comment-preview-text line-clamp-3">{text}</span>
+      <small className="comment-preview-replies text-muted-foreground">
         {replies === 0 ? t("Keine Antworten", "No replies") : replies === 1 ? t("1 Antwort", "1 reply") : t(`${replies} Antworten`, `${replies} replies`)}
       </small>
     </button>

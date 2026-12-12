@@ -2,7 +2,7 @@
 // The dialogs of the page overview: a title (rename a sheet, mark it as a
 // chapter), copy or move sheets into another notebook, a link on a sheet
 // (to another sheet or any page), and the deleted sheets.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowCounterClockwise, FileText, FolderSimple, Notebook } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -40,7 +40,7 @@ export function TitleDialog({
   return (
     <Modal sheet open={open} onClose={onClose} title={title} className="notebook-title-dialog">
       <form
-        className="notebook-paper-form"
+        className="notebook-paper-form [display:grid] gap-fixed-14"
         onSubmit={(e) => {
           e.preventDefault();
           onSave(cleanTitle(value));
@@ -50,7 +50,7 @@ export function TitleDialog({
           {label}
           <input autoFocus value={value} maxLength={200} onChange={(e) => setValue(e.target.value)} />
         </label>
-        {hint && <p className="notebook-insert-hint">{hint}</p>}
+        {hint && <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{hint}</p>}
         <div className="modal-actions">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
@@ -96,7 +96,7 @@ function PeerList({
             </button>
           </li>
         ))}
-        {!list.length && <li className="notebook-peers-empty">{t("Nichts gefunden.", "Nothing found.")}</li>}
+        {!list.length && <li className="notebook-peers-empty p-fixed-8 text-secondary-text [font-size:var(--text-md)]">{t("Nichts gefunden.", "Nothing found.")}</li>}
       </ul>
     </div>
   );
@@ -128,7 +128,7 @@ export function TransferDialog({
   const writable = useMemo(() => (peers || []).filter((p) => p.writable), [peers]);
   return (
     <Modal sheet open={open} onClose={onClose} title={t(count === 1 ? "Blatt in anderes Notizbuch" : `${count} Blätter in anderes Notizbuch`, count === 1 ? "Sheet to another notebook" : `${count} sheets to another notebook`)} className="notebook-transfer-dialog">
-      <div className="notebook-paper-form">
+      <div className="notebook-paper-form [display:grid] gap-fixed-14">
         <fieldset>
           <legend>{t("Aktion", "Action")}</legend>
           <label>
@@ -141,15 +141,15 @@ export function TransferDialog({
           </label>
         </fieldset>
         <div>
-          <p className="notebook-field-label">{t("Ziel", "Destination")}</p>
+          <p className="notebook-field-label m-[0_0_theme(--spacing-fixed-6)] [font-size:var(--text-md)] [font-weight:600]">{t("Ziel", "Destination")}</p>
           {error ? (
-            <p className="notebook-insert-hint">{error}</p>
+            <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{error}</p>
           ) : !peers ? (
-            <p className="notebook-insert-hint">{t("Notizbücher werden geladen …", "Loading notebooks …")}</p>
+            <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t("Notizbücher werden geladen …", "Loading notebooks …")}</p>
           ) : writable.length ? (
             <PeerList peers={peers} filter={(p) => p.writable} value={target} onPick={setTarget} label={t("Notizbücher", "Notebooks")} />
           ) : (
-            <p className="notebook-insert-hint">{t("Kein anderes Notizbuch, in das du schreiben darfst.", "No other notebook you may write in.")}</p>
+            <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t("Kein anderes Notizbuch, in das du schreiben darfst.", "No other notebook you may write in.")}</p>
           )}
         </div>
         <label className="notebook-insert-place">
@@ -212,7 +212,7 @@ export function LinkDialog({
   const target: NotebookLinkTarget | null = kind === "sheet" ? (sheet ? { sheet } : null) : page ? { page } : null;
   return (
     <Modal sheet open={open} onClose={onClose} title={link ? t("Link bearbeiten", "Edit link") : t("Link einfügen", "Insert link")} className="notebook-link-dialog">
-      <div className="notebook-paper-form">
+      <div className="notebook-paper-form [display:grid] gap-fixed-14">
         <fieldset>
           <legend>{t("Ziel", "Destination")}</legend>
           <label>
@@ -221,7 +221,7 @@ export function LinkDialog({
           </label>
           <label>
             <input type="radio" name="notebook-link-kind" checked={kind === "page"} onChange={() => setKind("page")} />
-            {t("Seite in Flowplan", "Page in Flowplan")}
+            {t("Seite in K-Note", "Page in K-Note")}
           </label>
         </fieldset>
         {kind === "sheet" ? (
@@ -239,11 +239,11 @@ export function LinkDialog({
             </Select>
           </label>
         ) : error ? (
-          <p className="notebook-insert-hint">{error}</p>
+          <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{error}</p>
         ) : peers ? (
           <PeerList peers={peers} filter={(p) => p.id !== pageId} value={page} onPick={setPage} label={t("Seiten", "Pages")} />
         ) : (
-          <p className="notebook-insert-hint">{t("Seiten werden geladen …", "Loading pages …")}</p>
+          <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t("Seiten werden geladen …", "Loading pages …")}</p>
         )}
         <fieldset>
           <legend>{t("Aussehen", "Appearance")}</legend>
@@ -262,7 +262,7 @@ export function LinkDialog({
             <input value={label} maxLength={200} onChange={(e) => setLabel(e.target.value)} placeholder={t("z. B. Zu Kapitel 2", "e.g. To chapter 2")} />
           </label>
         )}
-        <p className="notebook-insert-hint">
+        <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">
           {t("Ziehen verschiebt den Link, die Ecke unten rechts ändert die Größe.", "Drag to move the link, the corner at the bottom right resizes it.")}
         </p>
         <div className="modal-actions">
@@ -301,22 +301,22 @@ export function TrashDialog({ open, pageId, onClose, onRestore }: { open: boolea
       .then((r) => setList(r.trash))
       .catch((e) => setError((e as Error).message));
   }, [open, pageId]);
-  const when = (at: number) => new Date(at).toLocaleString(undefined, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+  const when = (at: number) => displayDateTime(at);
   return (
     <Modal sheet open={open} onClose={onClose} title={t("Gelöschte Blätter", "Deleted sheets")} className="notebook-trash-dialog">
-      <div className="notebook-paper-form">
-        <p className="notebook-insert-hint">{t("Gelöschte Blätter bleiben 30 Tage hier und kommen an ihre alte Stelle zurück.", "Deleted sheets stay here for 30 days and go back to their former place.")}</p>
+      <div className="notebook-paper-form [display:grid] gap-fixed-14">
+        <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t("Gelöschte Blätter bleiben 30 Tage hier und kommen an ihre alte Stelle zurück.", "Deleted sheets stay here for 30 days and go back to their former place.")}</p>
         {error ? (
-          <p className="notebook-insert-hint">{error}</p>
+          <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{error}</p>
         ) : !list ? (
-          <p className="notebook-insert-hint">{t("Wird geladen …", "Loading …")}</p>
+          <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">{t("Wird geladen …", "Loading …")}</p>
         ) : list.length ? (
-          <ul className="notebook-trash-list">
+          <ul className="notebook-trash-list [display:grid] gap-fixed-6 m-[0] p-[0] [list-style:none]">
             {list.map((item) => (
               <li key={item.id}>
                 <span>
                   <strong>{item.title || t(`Blatt ${item.position + 1}`, `Sheet ${item.position + 1}`)}</strong>
-                  <span className="notebook-insert-hint">
+                  <span className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">
                     {item.deletedBy ? t(`${when(item.deletedAt)} von ${item.deletedBy}`, `${when(item.deletedAt)} by ${item.deletedBy}`) : when(item.deletedAt)}
                   </span>
                 </span>

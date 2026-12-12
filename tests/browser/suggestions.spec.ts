@@ -1,6 +1,7 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect } from "@playwright/test";
 
-test("suggest changes, then accept and reject them", async ({ page }, info) => {
+fixedToolbarTest("suggest changes, then accept and reject them", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -49,7 +50,7 @@ test("suggest changes, then accept and reject them", async ({ page }, info) => {
   expect(errors).toEqual([]);
 });
 
-test("changes of others arriving live are not turned into own suggestions", async ({ page }, info) => {
+fixedToolbarTest("changes of others arriving live are not turned into own suggestions", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Same on mobile.");
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });

@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { fixedToolbarTest } from "./fixed-toolbar";
+import { expect } from "@playwright/test";
 
-test("typing / opens a small menu at the caret; /h2 and Enter make a heading", async ({
+fixedToolbarTest("typing / opens a small menu at the caret; /h2 and Enter make a heading", async ({
   page,
 }, info) => {
   const errors: string[] = [];

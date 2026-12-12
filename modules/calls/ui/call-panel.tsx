@@ -91,8 +91,8 @@ const CONTROLS_AREA = cn("position-sticky bottom-0 z-3 flex-none border-t border
 const NOTICE = cn("absolute right-0 bottom-[calc(100%+0.5rem)] left-0 z-3 flex items-start gap-1.5 rounded-md border border-danger-border bg-call-notice py-2 pr-1.5 pl-2.5 text-sm text-danger shadow-raised");
 // The small bar.
 const BAR = cn(
-  "call-bar position-fixed right-4 bottom-[calc(1rem+var(--safe-bottom,0rem))] z-(--z-toast) flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-border bg-popover py-2 pr-2.5 pl-3.5 text-foreground shadow-raised",
-  "max-phone:right-2 max-phone:bottom-[calc(4.5rem+var(--safe-bottom,0rem))] max-phone:left-2 max-phone:rounded-md",
+  "call-bar position-fixed right-4 bottom-[calc(1rem+var(--safe-bottom,0rem))] z-(--z-toast) flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-control border border-border bg-popover py-2 pr-2.5 pl-3.5 text-foreground shadow-raised",
+  "max-phone:right-2 max-phone:bottom-[calc(4.5rem+var(--safe-bottom,0rem))] max-phone:left-2",
 );
 const noop = () => () => {};
 const none = () => null;
@@ -469,7 +469,7 @@ function Controls({
         {side && (
           <button type="button" className={control({ toolbar: true })} title={t("Personen, Chat und Werkzeuge zeigen", "Show people, chat and tools")} aria-label={t("Personen, Chat und Werkzeuge zeigen", "Show people, chat and tools")} onClick={side.open}>
             <Users size={20} />
-            {side.badge > 0 && <small className="absolute -top-1 -right-1 min-w-4 rounded-[0.5rem] bg-primary px-1 py-0 text-2xs leading-4 text-primary-foreground">{side.badge}</small>}
+            {side.badge > 0 && <small className="absolute -top-1 -right-1 min-w-4 rounded-control bg-primary px-1 py-0 text-2xs leading-4 text-primary-foreground">{side.badge}</small>}
           </button>
         )}
       </div>
@@ -578,7 +578,7 @@ function Floating({ view }: { view: SessionView }) {
   return (
     <div className="pointer-events-none absolute right-3 bottom-[calc(100%+0.5rem)] flex flex-col items-end gap-1" aria-live="polite">
       {view.reactions.map((r) => (
-        <span key={r.id} className="animate-call-rise rounded-full bg-popover px-2 py-0.5 text-xs shadow-raised">
+        <span key={r.id} className="animate-call-rise rounded-control bg-popover px-2 py-0.5 text-xs shadow-raised">
           <span className="text-[1.125rem]">{r.emoji}</span> {r.name}
         </span>
       ))}
@@ -625,8 +625,8 @@ function Settings({ view, session, onClose }: { view: SessionView; session: Call
       {view.googleStun && <p className={hint("subtle")}>{t("Verbindungsaufbau über Googles STUN-Server – dabei sieht Google deine IP-Adresse.", "Connections are set up through Google's STUN server – Google sees your IP address.")}</p>}
       <p className={hint("subtle")}>
         {view.context.kind === "page"
-          ? t("Ton und Bild gehen direkt zwischen den Browsern, verschlüsselt. Flowplan speichert nichts davon – auch den Chat nicht.", "Sound and picture go directly between the browsers, encrypted. Flowplan stores none of it – not the chat either.")
-          : t("Ton und Bild gehen direkt zwischen den Browsern, verschlüsselt. Flowplan speichert nichts davon – der Chat des Anrufs geht in die Unterhaltung.", "Sound and picture go directly between the browsers, encrypted. Flowplan stores none of it – the call's chat goes into the conversation.")}
+          ? t("Ton und Bild gehen direkt zwischen den Browsern, verschlüsselt. K-Note speichert nichts davon – auch den Chat nicht.", "Sound and picture go directly between the browsers, encrypted. K-Note stores none of it – not the chat either.")
+          : t("Ton und Bild gehen direkt zwischen den Browsern, verschlüsselt. K-Note speichert nichts davon – der Chat des Anrufs geht in die Unterhaltung.", "Sound and picture go directly between the browsers, encrypted. K-Note stores none of it – the call's chat goes into the conversation.")}
       </p>
     </section>
   );

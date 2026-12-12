@@ -24,10 +24,10 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
   const q = await searchParams;
   const t = await serverT();
   const settings = await instanceSettings();
-  const instance = settings.name || "Flowplan";
+  const instance = settings.name || "K-Note";
   const header = (
-    <a href="/" className="public-brand">
-      flowplan <span className="muted">/ {t("Inhalt melden", "Report content")}</span>
+    <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+      K-Note <span className="muted">/ {t("Inhalt melden", "Report content")}</span>
     </a>
   );
   // After the plain form (without JavaScript): the confirmation.
@@ -68,7 +68,7 @@ export default async function ReportPage({ searchParams }: { searchParams: Promi
             `Here you report content that you believe is illegal or breaks the rules of ${instance}. The administration reviews every report and decides whether the content stays public.`,
           )}
         </p>
-        <div className="report-target">
+        <div className="report-target [display:grid] gap-fixed-4 m-[theme(--spacing-fixed-22)_0] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [background:var(--surface)]">
           <span className="muted small">{t("Gemeldete Seite", "Reported page")}</span>
           <a href={resolved.url} className="report-url">
             {resolved.url}

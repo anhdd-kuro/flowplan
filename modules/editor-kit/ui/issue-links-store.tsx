@@ -187,7 +187,7 @@ function LabelChip({ name, color }: { name: string; color: string }) {
     else element.style.removeProperty("--issue-label");
   }, [color]);
   return (
-    <span ref={ref} className={`issue-label${color ? " issue-label-colored" : ""}`}>
+    <span ref={ref} className={`issue-label max-w-full overflow-hidden p-[0_theme(--spacing-fixed-7)] [font-size:var(--text-fixed-sm)] [font-weight:500] leading-fixed-18 text-ellipsis whitespace-nowrap${color ? " issue-label-colored" : ""}`}>
       {name}
     </span>
   );
@@ -201,7 +201,7 @@ function AuthorMark({ name }: { name: string }) {
     ref.current?.style.setProperty("--issue-author-hue", String(hue));
   }, [name]);
   return (
-    <span ref={ref} className="issue-author-mark" aria-hidden>
+    <span ref={ref} className="issue-author-mark inline-grid place-items-center w-fixed-18 h-fixed-18 rounded-[50%] flex-[none] text-[length:theme(--spacing-fixed-9)] [font-weight:700]" aria-hidden>
       {initials(name)}
     </span>
   );
@@ -215,7 +215,7 @@ export function IssueCardBody({ result }: { result: IssuePreviewResult | null })
   if (!result) return <small>{t("Vorschau wird geladen …", "Loading preview …")}</small>;
   if ("error" in result)
     return (
-      <small className="issue-preview-error">
+      <small className="issue-preview-error text-secondary-text">
         {result.error === "private"
           ? t("Privates Repository – nicht verfügbar", "Private repository – not available")
           : result.error === "not_found"
@@ -233,17 +233,17 @@ export function IssueCardBody({ result }: { result: IssuePreviewResult | null })
         <span className="issue-state-icon" data-state={result.state} data-kind={result.kind} aria-hidden />
         <span>{result.title || t("Ohne Titel", "Untitled")}</span>
       </strong>
-      <small className="issue-preview-meta">
-        <span className="issue-state-badge" data-state={result.state}>
+      <small className="issue-preview-meta flex flex-wrap items-center gap-fixed-6">
+        <span className="issue-state-badge p-[0_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:var(--issue-color)] text-[#ffffff] [font-weight:600] [font-size:var(--text-fixed-sm)] leading-fixed-18" data-state={result.state}>
           {label}
         </span>
         <span>
           {result.repo} #{result.number}
         </span>
-        <span className="issue-preview-provider">{providerName[result.provider]}</span>
+        <span className="issue-preview-provider ml-auto">{providerName[result.provider]}</span>
       </small>
       {result.author && (
-        <small className="issue-preview-author">
+        <small className="issue-preview-author flex items-center gap-fixed-6">
           <AuthorMark name={result.author} />
           <span>
             {Number.isFinite(created)
@@ -254,7 +254,7 @@ export function IssueCardBody({ result }: { result: IssuePreviewResult | null })
       )}
       {result.excerpt && <p>{result.excerpt}</p>}
       {result.labels.length > 0 && (
-        <span className="issue-preview-labels">
+        <span className="issue-preview-labels flex flex-wrap gap-fixed-4">
           {result.labels.map((l) => (
             <LabelChip key={l.name} name={l.name} color={l.color} />
           ))}

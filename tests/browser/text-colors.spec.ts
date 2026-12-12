@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { fixedToolbarTest } from "./fixed-toolbar";
+import { expect } from "@playwright/test";
 
-test("text gets colours, highlight colours and super/subscript", async ({
+fixedToolbarTest("text gets colours, highlight colours and super/subscript", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];

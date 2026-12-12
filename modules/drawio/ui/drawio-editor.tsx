@@ -166,6 +166,13 @@ export function DrawioEditorDialog({
     void import("@/modules/document-model/drawio-svg").catch(() => undefined);
     const origin = config.origin;
     let saving: string | null = null;
+    // A fast Escape or backdrop click can beat the iframe's asynchronous
+    // autosave message. Once focus enters the loaded editor, guard external
+    // dismissal too. draw.io's own Save and Exit remain authoritative.
+    let loaded = false;
+    const guardFrameEdits = () => {
+      if (loaded && frame.current && document.activeElement === frame.current) modified.current = true;
+    };
     const post = (message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(JSON.stringify(message), origin);
     const fail = (text: string) => {
       saving = null;
@@ -214,6 +221,7 @@ export function DrawioEditorDialog({
           post({ action: "load", xml: target.xml, autosave: 1, title: drawioLabel() });
           return;
         case "load":
+          loaded = true;
           setState("ready");
           return;
         case "autosave":
@@ -239,7 +247,11 @@ export function DrawioEditorDialog({
       }
     };
     window.addEventListener("message", listener);
-    return () => window.removeEventListener("message", listener);
+    window.addEventListener("blur", guardFrameEdits);
+    return () => {
+      window.removeEventListener("message", listener);
+      window.removeEventListener("blur", guardFrameEdits);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -284,8 +296,8 @@ export function DrawioEditorDialog({
       {config?.external && (
         <p className="drawio-privacy mx-0 mt-0 mb-2.5 text-[0.8125rem] text-secondary-text">
           {t(
-            "Während du bearbeitest, wird der Inhalt des Diagramms an diagrams.net (draw.io) gesendet. Zum Anzeigen braucht Flowplan diagrams.net nicht.",
-            "While you edit, the diagram's content is sent to diagrams.net (draw.io). Flowplan does not need diagrams.net to show it.",
+            "Während du bearbeitest, wird der Inhalt des Diagramms an diagrams.net (draw.io) gesendet. Zum Anzeigen braucht K-Note diagrams.net nicht.",
+            "While you edit, the diagram's content is sent to diagrams.net (draw.io). K-Note does not need diagrams.net to show it.",
           )}
         </p>
       )}
@@ -303,7 +315,7 @@ export function DrawioEditorDialog({
         </p>
       )}
       {problem && (
-        <p className="math-validation" role="alert">
+        <p className="math-validation text-danger wrap-anywhere text-md" role="alert">
           {problem}
         </p>
       )}

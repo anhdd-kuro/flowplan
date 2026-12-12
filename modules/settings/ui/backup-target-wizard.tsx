@@ -332,7 +332,7 @@ type StepProps = { draft: Draft; change: (patch: Partial<Draft>) => void };
 function KindStep({ draft, onChoose }: { draft: Draft; onChoose: (kind: BackupTargetKind) => void }) {
   const t = useT();
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupTiles
         legend={t("Wohin sollen die Sicherungen zusätzlich gehen? Die Datenbank geht verschlüsselt dorthin, auf Wunsch mit allen Dateien.", "Where should the backups also go? The database goes there encrypted, with all files if you like.")}
         value={draft.kind}
@@ -352,7 +352,7 @@ function KindStep({ draft, onChoose }: { draft: Draft; onChoose: (kind: BackupTa
           },
         ]}
       />
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "S3 (Bucket mit Litestream) richtest du über die Umgebungsvariablen S3_* ein – siehe die Karte „Sicherungen“. SMB- oder NFS-Freigaben hängst du als Docker-Volume ein.",
           "S3 (a bucket with Litestream) is set up through the S3_* environment variables – see the “Backups” card. Mount SMB or NFS shares as a Docker volume.",
@@ -369,7 +369,7 @@ function ConnectionStep({ draft, change }: StepProps) {
   const login = storageBoxLogin(draft.box);
   const touched = box ? !!draft.box.trim() : !!(draft.host.trim() || draft.username.trim());
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       {box ? (
         <>
           <label className="setup-field">
@@ -386,13 +386,13 @@ function ConnectionStep({ draft, change }: StepProps) {
             />
             <small>
               {t(
-                "Steht in der Hetzner Console bei der Storage Box. Für ein Unterkonto (empfohlen: nur für Flowplan) u123456-sub1.",
-                "Shown in the Hetzner Console at the Storage Box. For a sub-account (recommended: one only for Flowplan) u123456-sub1.",
+                "Steht in der Hetzner Console bei der Storage Box. Für ein Unterkonto (empfohlen: nur für K-Note) u123456-sub1.",
+                "Shown in the Hetzner Console at the Storage Box. For a sub-account (recommended: one only for K-Note) u123456-sub1.",
               )}
             </small>
           </label>
           {login && (
-            <div className="setup-records">
+            <div className="setup-records [display:grid] gap-fixed-8">
               <CopyValue label={t("Server", "Server")} value={login.host} />
               <CopyValue label={t("Port", "Port")} value={String(login.port)} />
             </div>
@@ -409,7 +409,7 @@ function ConnectionStep({ draft, change }: StepProps) {
           )}
         </>
       ) : (
-        <div className="setup-fields">
+        <div className="setup-fields [display:grid] gap-fixed-12">
           <label>
             {t("Server", "Server")}
             <input value={draft.host} autoComplete="off" spellCheck={false} placeholder="backup.example.org" onChange={(e) => change({ host: e.target.value })} />
@@ -427,7 +427,7 @@ function ConnectionStep({ draft, change }: StepProps) {
       <label className="setup-field">
         {t("Ordner auf dem Server", "Folder on the server")}
         <input value={draft.directory} spellCheck={false} placeholder={DEFAULT_BACKUP_FOLDER} onChange={(e) => change({ directory: e.target.value })} />
-        <small>{t("Relativ zum Anmeldeordner oder absolut (/srv/backups). Flowplan legt ihn an.", "Relative to the login folder or absolute (/srv/backups). Flowplan creates it.")}</small>
+        <small>{t("Relativ zum Anmeldeordner oder absolut (/srv/backups). K-Note legt ihn an.", "Relative to the login folder or absolute (/srv/backups). K-Note creates it.")}</small>
       </label>
       {touched &&
         problems.map((p) => (
@@ -444,13 +444,13 @@ function KeyStep({ draft, change }: StepProps) {
   const box = draft.kind === "storagebox";
   const commands = keyCommands(draft);
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupTiles
-        legend={t("Wie meldet sich Flowplan an?", "How does Flowplan sign in?")}
+        legend={t("Wie meldet sich K-Note an?", "How does K-Note sign in?")}
         value={draft.auth}
         onChange={(auth) => change({ auth })}
         tiles={[
-          { value: "key", icon: Key, label: t("Schlüssel (empfohlen)", "Key (recommended)"), description: t("Ein eigenes Schlüsselpaar nur für Flowplan.", "A key pair of its own, only for Flowplan.") },
+          { value: "key", icon: Key, label: t("Schlüssel (empfohlen)", "Key (recommended)"), description: t("Ein eigenes Schlüsselpaar nur für K-Note.", "A key pair of its own, only for K-Note.") },
           { value: "password", icon: Password, label: t("Passwort", "Password"), description: t("Einfacher, aber schwächer.", "Simpler, but weaker.") },
         ]}
       />
@@ -458,17 +458,17 @@ function KeyStep({ draft, change }: StepProps) {
         <>
           <section aria-labelledby="backup-key-make">
             <h4 id="backup-key-make">{t("1. Schlüsselpaar erzeugen", "1. Make a key pair")}</h4>
-            <p className="wizard-hint">
+            <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
               {t(
-                "Auf deinem Rechner oder dem Server – Flowplan erzeugt keine Schlüssel. Es entstehen zwei Dateien: flowplan-backup (privat, kommt gleich hier hinein) und flowplan-backup.pub (öffentlich, kommt auf den Server).",
-                "On your computer or the server – Flowplan makes no keys itself. Two files result: flowplan-backup (private, goes in here in a moment) and flowplan-backup.pub (public, goes on the server).",
+                "Auf deinem Rechner oder dem Server – K-Note erzeugt keine Schlüssel. Es entstehen zwei Dateien: flowplan-backup (privat, kommt gleich hier hinein) und flowplan-backup.pub (öffentlich, kommt auf den Server).",
+                "On your computer or the server – K-Note makes no keys itself. Two files result: flowplan-backup (private, goes in here in a moment) and flowplan-backup.pub (public, goes on the server).",
               )}
             </p>
             <CopyBlock label={t("Befehl", "Command")} shown={commands.generate} copyLabel={t("Kopieren", "Copy")} />
           </section>
           <section aria-labelledby="backup-key-install">
             <h4 id="backup-key-install">{t("2. Öffentlichen Schlüssel auf den Server bringen", "2. Put the public key on the server")}</h4>
-            <p className="wizard-hint">
+            <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
               {box
                 ? t(
                     "Die Storage Box nimmt ihn mit ihrem eigenen Befehl install-ssh-key an – oder mit ssh-copy-id über SFTP (-s). Beide fragen einmal nach dem Passwort der Box.",
@@ -541,19 +541,19 @@ function HostKeyStep({
   const t = useT();
   const pending = test && test.state !== "ok" ? test : null;
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
-          "Der Hostschlüssel weist den Server aus. Flowplan holt seinen Fingerabdruck, ohne sich anzumelden; erst wenn du ihn bestätigst, schickt Flowplan Zugangsdaten. Ändert er sich später, hält jede Sicherung an.",
-          "The host key identifies the server. Flowplan fetches its fingerprint without signing in; only once you confirm it does Flowplan send credentials. If it changes later, every backup stops.",
+          "Der Hostschlüssel weist den Server aus. K-Note holt seinen Fingerabdruck, ohne sich anzumelden; erst wenn du ihn bestätigst, schickt K-Note Zugangsdaten. Ändert er sich später, hält jede Sicherung an.",
+          "The host key identifies the server. K-Note fetches its fingerprint without signing in; only once you confirm it does K-Note send credentials. If it changes later, every backup stops.",
         )}
       </p>
       {!savedNow && (
         <>
-          <p className="wizard-hint">
-            {t("Dafür speichert Flowplan die Verbindung jetzt – noch nicht aktiv: Sicherungen gehen erst nach dem letzten Schritt dorthin.", "For that Flowplan saves the connection now – not active yet: backups go there only after the last step.")}
+          <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
+            {t("Dafür speichert K-Note die Verbindung jetzt – noch nicht aktiv: Sicherungen gehen erst nach dem letzten Schritt dorthin.", "For that K-Note saves the connection now – not active yet: backups go there only after the last step.")}
           </p>
-          <div className="setup-inline">
+          <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
             <button type="button" className="button primary" disabled={!!busy} onClick={onFetch}>
               <ShieldCheck size={16} aria-hidden /> {busy === "save" || busy === "test" ? t("Holt den Hostschlüssel …", "Fetching the host key …") : t("Speichern und Hostschlüssel abrufen", "Save and fetch the host key")}
             </button>
@@ -580,7 +580,7 @@ function HostKeyStep({
           </p>
           {pending.expected && <CopyValue label={t("Bisher", "Before")} value={pending.expected} />}
           <CopyValue label={t("Fingerabdruck", "Fingerprint")} value={pending.fingerprint} />
-          <div className="setup-inline">
+          <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
             <button type="button" className={`button ${pending.state === "changed" ? "danger" : "primary"}`} disabled={!!busy} onClick={() => onTrust(pending.fingerprint)}>
               {busy === "trust" ? t("Bestätigt …", "Confirming …") : pending.state === "changed" ? t("Neuen Schlüssel annehmen", "Accept the new key") : t("Schlüssel vertrauen", "Trust this key")}
             </button>
@@ -617,19 +617,19 @@ function TestStep({
 }) {
   const t = useT();
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "„Verbindung testen“ meldet sich an, legt den Ordner an, schreibt eine Testdatei, löscht sie wieder und liest den freien Platz.",
           "“Test connection” signs in, creates the folder, writes a test file, deletes it again and reads the free space.",
         )}
       </p>
-      <div className="setup-inline">
+      <div className="setup-inline flex flex-wrap items-center gap-fixed-8">
         <button type="button" className="button" disabled={!!busy || !confirmed} onClick={onTest}>
           {busy === "test" ? t("Prüft …", "Checking …") : t("Verbindung testen", "Test connection")}
         </button>
       </div>
-      {!confirmed && <p className="wizard-hint">{t("Bestätige zuerst den Hostschlüssel (Schritt davor).", "Confirm the host key first (the step before).")}</p>}
+      {!confirmed && <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">{t("Bestätige zuerst den Hostschlüssel (Schritt davor).", "Confirm the host key first (the step before).")}</p>}
       {error && (
         <SetupNote tone="error" title={error}>
           <p>{problemText(t, sftpProblem(error), box)}</p>
@@ -650,21 +650,21 @@ function TestStep({
 function ScheduleStep({ draft, change }: StepProps) {
   const t = useT();
   return (
-    <div className="setup-step">
-      <p className="wizard-hint">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "Jede geplante Sicherung geht auch auf dieses Ziel. Den Zeitplan teilen sich alle Ziele (Datenordner, S3, SFTP); ändern kannst du ihn später unter „Sicherungen“.",
           "Every scheduled backup also goes to this target. All targets (data folder, S3, SFTP) share the schedule; change it later under “Backups”.",
         )}
       </p>
-      <div className="setup-switch-row">
+      <div className="setup-switch-row justify-between">
         <span>
           {t("Geplante Sicherung", "Scheduled backup")}
           <small>{t("Aus: Sicherungen nur, wenn du „Jetzt sichern“ wählst.", "Off: backups only when you choose “Back up now”.")}</small>
         </span>
         <Switch checked={draft.schedule} label={t("Geplante Sicherung", "Scheduled backup")} onChange={(schedule) => change({ schedule })} />
       </div>
-      <div className="setup-switch-row">
+      <div className="setup-switch-row justify-between">
         <span>
           {t("Stündlich statt täglich", "Hourly instead of daily")}
           <small>{t("Für verschlüsselte Sicherungen ohne Litestream. Dann mehr Kopien aufbewahren, z. B. 72 für drei Tage.", "For encrypted backups without Litestream. Keep more copies then, e.g. 72 for three days.")}</small>
@@ -681,7 +681,7 @@ function ScheduleStep({ draft, change }: StepProps) {
           )}
         </small>
       </label>
-      <div className="setup-switch-row">
+      <div className="setup-switch-row justify-between">
         <span>
           {t("Dateien mitsichern", "Include files")}
           <small>
@@ -700,7 +700,7 @@ function ScheduleStep({ draft, change }: StepProps) {
 function FirstRunStep({ draft, change }: StepProps) {
   const t = useT();
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <label className="checkbox-label">
         <input type="checkbox" checked={draft.firstRun} onChange={(e) => change({ firstRun: e.target.checked })} />
         <span>
@@ -740,9 +740,9 @@ function SummaryStep({ draft, hostKey, test, space }: { draft: Draft; hostKey: s
     { label: t("Erste Sicherung", "First backup"), value: draft.firstRun ? t("Startet gleich", "Starts right away") : t("Mit der nächsten geplanten", "With the next scheduled one"), state: draft.firstRun ? "ok" : "todo" },
   ];
   return (
-    <div className="setup-step">
+    <div className="setup-step [display:grid] gap-fixed-14 min-w-[0]">
       <SetupSummary rows={rows} />
-      <p className="wizard-hint">
+      <p className="wizard-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "„Einrichten“ schaltet das Ziel ein und speichert den Zeitplan. Ändern kannst du alles später unter Speicher & Sicherung → SFTP-Ziel.",
           "“Set up” switches the target on and saves the schedule. You can change everything later under Storage & backup → SFTP target.",
@@ -755,7 +755,7 @@ function SummaryStep({ draft, hostKey, test, space }: { draft: Draft; hostKey: s
 function FailureNote({ failure }: { failure: { saved: string[]; missing: string[]; message: string } }) {
   const t = useT();
   return (
-    <div className="step-dialog-failed" role="status">
+    <div className="step-dialog-failed m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--danger-soft)] text-danger [font-size:var(--text-sm-plus)]" role="status">
       <strong>{failure.message}</strong>
       <p>
         {t("Gespeichert:", "Saved:")} {failure.saved.join(", ") || t("nichts", "nothing")}. {t("Nicht gespeichert:", "Not saved:")} {failure.missing.join(", ")}.{" "}
@@ -794,7 +794,7 @@ function RunningView({ initial, onDone }: { initial: SftpState; onDone: () => vo
   }, [running]);
   const last = state.status.last;
   return (
-    <div className="setup-done">
+    <div className="setup-done [display:grid] gap-fixed-14">
       <SetupNote tone="ok" title={t("Das Backup-Ziel ist eingerichtet.", "The backup target is set up.")}>
         <p>{t("Die erste Sicherung läuft im Hintergrund – du kannst den Dialog schließen.", "The first backup runs in the background – you can close the dialog.")}</p>
       </SetupNote>

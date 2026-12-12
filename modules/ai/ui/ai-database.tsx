@@ -3,15 +3,14 @@
 // alle ausfüllen", "Neu berechnen" in a record, "Mit KI ausfüllen" for
 // selected records, the queue status with a short highlight of freshly
 // filled cells, and "Mit KI erstellen" when a database is created.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useRef, useState } from "react";
 import { ArrowClockwise, Sparkle, Trash } from "@phosphor-icons/react";
-import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { aiProviderLabel, type AiStatus } from "@/modules/shared/features";
 import { contentReferenceFor, isContentReferenceName } from "@/modules/ai/content-references";
-import { localeTag } from "@/modules/i18n/i18n";
 import type { Field, FieldType } from "@/modules/shared/types";
 import { PROPOSAL_LOADING } from "./ai-parts";
 
@@ -103,7 +102,7 @@ export function AiFieldEditor({
         )}
       </div>
       {unknown.length > 0 && (
-        <p className="form-error" role="alert">
+        <p className="form-error text-danger text-md wrap-anywhere" role="alert">
           {t(`Unbekannt oder nicht verwendbar: ${unknown.map((n) => `{${n}}`).join(", ")}`, `Unknown or not usable: ${unknown.map((n) => `{${n}}`).join(", ")}`)}
         </p>
       )}
@@ -248,9 +247,8 @@ export function AiCellControl({
   onError: (m: string) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const [busy, setBusy] = useState(false);
-  const when = meta?.at ? new Date(meta.at).toLocaleString(localeTag(locale), clockOptions({ dateStyle: "short", timeStyle: "short" })) : "";
+  const when = meta?.at ? displayDateTime(new Date(meta.at)) : "";
   return (
     <div className="ai-cell-control -mt-1 mx-0 mb-1.5 flex flex-wrap items-center gap-1.5 pl-0.5 text-muted-foreground">
       <Sparkle size={13} aria-hidden />

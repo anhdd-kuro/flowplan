@@ -15,13 +15,13 @@
 
 ### [Demo](https://flowplan.org/en/demo) · [Docs](https://docs.flowplan.org/en) · [Install](https://docs.flowplan.org/en/installation)
 
-[![CI](https://github.com/anhdd-kuro/flowplan/actions/workflows/ci.yml/badge.svg)](https://github.com/anhdd-kuro/flowplan/actions/workflows/ci.yml)
-[![Docker image](https://github.com/anhdd-kuro/flowplan/actions/workflows/docker.yml/badge.svg)](https://github.com/anhdd-kuro/flowplan/pkgs/container/flowplan)
-[![Release](https://img.shields.io/github/v/release/anhdd-kuro/flowplan?color=3b3fd8)](https://github.com/anhdd-kuro/flowplan/releases)
+[![CI](https://github.com/anhdd-kuro/knote/actions/workflows/ci.yml/badge.svg)](https://github.com/anhdd-kuro/knote/actions/workflows/ci.yml)
+[![Docker image](https://github.com/anhdd-kuro/knote/actions/workflows/docker.yml/badge.svg)](https://github.com/anhdd-kuro/knote/pkgs/container/flowplan)
+[![Release](https://img.shields.io/github/v/release/anhdd-kuro/knote?color=3b3fd8)](https://github.com/anhdd-kuro/knote/releases)
 [![Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyannicschuller%2Fflowplan-status%2Fstatus-data%2Fbadge.json&cacheSeconds=300)](https://status.flowplan.org)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-3b3fd8.svg)](LICENSE)
 <br>
-[![Stars](https://img.shields.io/github/stars/anhdd-kuro/flowplan?color=3b3fd8)](https://github.com/anhdd-kuro/flowplan/stargazers)
+[![Stars](https://img.shields.io/github/stars/anhdd-kuro/knote?color=3b3fd8)](https://github.com/anhdd-kuro/knote/stargazers)
 [![Discord](https://img.shields.io/badge/Discord-community-5865F2?logo=discord&logoColor=white)](https://discord.gg/bCEdB6MPrR)
 
 <br>
@@ -101,8 +101,8 @@ volumes:
 The repository also has a ready-made [`compose.yaml`](compose.yaml) with an example configuration:
 
 ```sh
-curl -O https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/compose.yaml
-curl -o .env https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/.env.example
+curl -O https://raw.githubusercontent.com/anhdd-kuro/knote/main/compose.yaml
+curl -o .env https://raw.githubusercontent.com/anhdd-kuro/knote/main/.env.example
 # edit .env: at least APP_URL (optionally OIDC_* and SMTP_*)
 docker compose up -d
 ```
@@ -138,11 +138,11 @@ More in the documentation: [Installation](https://docs.flowplan.org/en/installat
 
 One click to a running instance with your own address – or one command on any server:
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/anhdd-kuro/flowplan)
-[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/anhdd-kuro/flowplan/tree/main)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/anhdd-kuro/knote)
+[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/anhdd-kuro/knote/tree/main)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
+curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/knote/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
 ```
 
 - **Render** ([`render.yaml`](render.yaml)): the image with a persistent disk on `/app/data` – disks need a paid instance (Starter or larger); the address is the `onrender.com` one until you set `APP_URL` to your domain.
@@ -243,7 +243,7 @@ A fair comparison is hard – every tool here is good at something. This is our 
 | **Apps (iOS / Android / desktop)** | ⚠️ desktop and iOS; Android as APK | ✅ | ⚠️ mobile only | ⚠️ desktop; mobile apps newer | ✅ | ⚠️ desktop; mobile via the web |
 | **Real-time collaboration** | ✅ | ✅ | ✅ | ✅ | ✅ with AppFlowy Cloud | ✅ |
 
-<sub>✅ yes · ⚠️ partly · ❌ no. As of November 2026, corrections welcome – please [open an issue](https://github.com/anhdd-kuro/flowplan/issues/new/choose).<br>
+<sub>✅ yes · ⚠️ partly · ❌ no. As of November 2026, corrections welcome – please [open an issue](https://github.com/anhdd-kuro/knote/issues/new/choose).<br>
 ¹ Atlassian sells no new Server licences and has announced the end of Data Center. ² Enterprise features under a separate licence. ³ Documents and records; encrypted pages and changes to a database's properties and views need a connection ([details](https://docs.flowplan.org/en/offline-and-apps#work-without-a-connection)). ⁴ Content and files are encrypted in the browser; page structure and member lists are not ([details](https://docs.flowplan.org/en/encrypted-spaces)).</sub>
 
 ## Private by design
@@ -580,7 +580,7 @@ Stack: Next.js 16 (App Router), React 19, TypeScript, SQLite (`node:sqlite`) or 
 
 ## Community
 
-Questions, ideas, show-and-tell or just a hello: join the **[Flowplan Discord](https://discord.gg/bCEdB6MPrR)**. Bugs and feature requests are best filed as [GitHub issues](https://github.com/anhdd-kuro/flowplan/issues), so nothing gets lost. Is flowplan.org down or slow? The [status page](https://status.flowplan.org) shows disruptions and maintenance.
+Questions, ideas, show-and-tell or just a hello: join the **[Flowplan Discord](https://discord.gg/bCEdB6MPrR)**. Bugs and feature requests are best filed as [GitHub issues](https://github.com/anhdd-kuro/knote/issues), so nothing gets lost. Is flowplan.org down or slow? The [status page](https://status.flowplan.org) shows disruptions and maintenance.
 
 ### Featured on
 
@@ -630,11 +630,11 @@ Help translate on [translate.flowplan.org](https://translate.flowplan.org) – s
 
 ### Star history
 
-<a href="https://www.star-history.com/#anhdd-kuro/flowplan&Date">
+<a href="https://www.star-history.com/#anhdd-kuro/knote&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/knote&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/knote&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=anhdd-kuro/knote&type=Date" />
   </picture>
 </a>
 

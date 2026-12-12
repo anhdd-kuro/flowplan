@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
@@ -6,7 +7,7 @@ import { mkdirSync } from "node:fs";
 // project; a record template keeps the reference for every new project.
 const THIS_RECORD = "@this-record";
 
-test("linked views filtered by this record, + New and record templates", async ({ page }, info) => {
+fixedToolbarTest("linked views filtered by this record, + New and record templates", async ({ page }, info) => {
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

@@ -49,12 +49,11 @@ test("a synced block edited on one page changes on the other", async ({ page }, 
   // Edit here …
   const copyText = copy.getByLabel("Dokumentinhalt", { exact: true });
   await copyText.click();
-  // 20 ms after an editor gets the focus, ProseMirror puts its own selection
-  // back into the page (prosemirror-view's focus handler): an End pressed
-  // right after the click is undone, and the text lands where the click
-  // was. Pressed until the caret stays at the end of the line.
+  // End stops at a visual line break on a narrow phone. Place the
+  // caret at the paragraph end and verify it stays there after focus.
+  const paragraph = copyText.getByText(text, { exact: true });
   await expect(async () => {
-    await page.keyboard.press("End");
+    await paragraph.evaluate((el) => window.getSelection()!.collapse(el, el.childNodes.length));
     await page.waitForTimeout(50);
     const atEnd = await copyText.evaluate((editor) => {
       const selection = getSelection();

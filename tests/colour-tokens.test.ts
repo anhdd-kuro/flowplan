@@ -25,7 +25,7 @@ const stylesheets = () =>
 
 test("--danger keeps 4.5:1 as text and --on-danger 4.5:1 on --danger-solid, light and dark (#678)", () => {
   for (const block of [light, dark]) {
-    const backgrounds = [block === light ? "#fcfbf8" : "#16151b", block === light ? "#f6f4ef" : "#1d1c23", block === light ? "#ebe8e0" : "#29272f"];
+    const backgrounds = ["bg", "surface", "hover"].map((name) => token(block, name));
     for (const bg of backgrounds) assert.ok(contrast(token(block, "danger"), bg) >= 4.5, `--danger on ${bg}`);
     for (const fill of ["danger-solid", "danger-solid-hover"]) assert.ok(contrast(token(block, "on-danger"), token(block, fill)) >= 4.5, `--on-danger on --${fill}`);
     assert.ok(contrast(token(block, "danger"), token(block, "danger-soft")) >= 4.5, "--danger on --danger-soft");

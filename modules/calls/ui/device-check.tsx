@@ -26,7 +26,7 @@ import "@/modules/calls/ui/device-check.css";
 // A join switch on the camera's picture (dark in both themes; dc-toggle: the
 // hook of specs), red while it is off.
 const TOGGLE = cn(
-  "dc-toggle inline-flex min-h-9 items-center gap-1.5 rounded-full border border-dc-toggle-edge bg-dc-toggle px-3.5 py-1.5 text-md font-medium whitespace-nowrap text-white backdrop-call",
+  "dc-toggle inline-flex min-h-9 items-center gap-1.5 rounded-control border border-dc-toggle-edge bg-dc-toggle px-3.5 py-1.5 text-md font-medium whitespace-nowrap text-white backdrop-call",
   "data-[on=false]:border-transparent data-[on=false]:bg-dc-toggle-off hover:brightness-call focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
 );
 const BARS = 12;

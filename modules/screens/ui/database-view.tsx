@@ -1,5 +1,5 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { postUpload } from "@/modules/ui/upload-progress";
 import { takeDropped, type Dropped } from "@/modules/files/dropped-files";
 import { carriesFiles } from "@/modules/files/file-page-uploads";
@@ -287,7 +287,6 @@ import {
   parseRepeat,
 } from "@/modules/shared/recurrence";
 import {
-  dateFormats,
   formatFieldDate,
   formatTimestamp,
   isTimestampType,
@@ -296,7 +295,6 @@ import {
   formulaNumberFormat,
   numberFormats,
   ratingMax,
-  timeFormats,
   UNIT_MAX,
   unitFormat,
 } from "@/modules/database-model/field-format";
@@ -514,13 +512,21 @@ const computedTypes = [
   "created_by",
   "updated_by",
 ];
-// "Kompakter Kopf" (#1078): with a title, the title, the view tabs and the
-// toolbar share one wrapping row (app/globals.css, .database-compact-head);
-// without one, nothing around them.
-function CompactHead({ title, children }: { title?: ReactNode; children: ReactNode }) {
-  if (!title) return <>{children}</>;
-  return <div className="database-compact-head">{title}{children}</div>;
+// A view picked from More can land outside the visible strip. Keep it in
+// view as the tools expand, without scrolling the document or pane.
+function revealCurrentTab(tab: HTMLButtonElement | null) {
+  const strip = tab?.parentElement;
+  if (!tab || !strip) return;
+  const observer = new ResizeObserver(() => {
+    const bounds = strip.getBoundingClientRect();
+    const button = tab.getBoundingClientRect();
+    if (button.left < bounds.left || button.width > bounds.width) strip.scrollLeft += button.left - bounds.left;
+    else if (button.right > bounds.right) strip.scrollLeft += button.right - bounds.right;
+  });
+  observer.observe(strip);
+  return () => observer.disconnect();
 }
+
 // Every view sets the record it sits in for its filter controls (#649); a
 // view nested in another starts without one.
 export default function DatabaseView(props: DatabaseViewProps) {
@@ -1583,7 +1589,7 @@ function DatabaseViewBody({
             title={aiSummarize === "blocked" ? aiBlockedHint : t("Mit KI zusammenfassen", "Summarise with AI")}
             onClick={() => {
               if (aiSummarize !== "ok") return;
-              setAiSummary({ pageId: page.id, rowId: row.id, title: cellText(row.cells[fields[0]?.id || "title"]) || t("Eintrag", "Record"), kind: "record" });
+              setAiSummary({ pageId: page.id, rowId: row.id, title: cellText(row.cells[fields[0]?.id || "title"]) || t("Eintrag", "Record||database noun"), kind: "record" });
             }}
           >
             <Sparkle size={17} />
@@ -1592,7 +1598,7 @@ function DatabaseViewBody({
         <RecordExportMenu
           pageId={page.id}
           rowId={row.id}
-          title={cellText(row.cells[fields[0]?.id || "title"]) || t("Eintrag", "Record")}
+          title={cellText(row.cells[fields[0]?.id || "title"]) || t("Eintrag", "Record||database noun")}
           printRoot={() => document.querySelector<HTMLElement>(pageRecord ? ".record-page .row-detail" : ".modal .row-detail")}
           onError={onError}
           onToPage={editable && row.role !== "viewer" ? () => setToPage(row.id) : undefined}
@@ -3202,16 +3208,16 @@ function DatabaseViewBody({
       const urls = fileUrls(v);
       return (
         urls.length > 0 && (
-          <span className="file-cell">
+          <span className="file-cell inline-flex flex-wrap gap-fixed-4">
             {urls.slice(0, 3).map((url) => (
-              <span key={url} className="file-chip">
+              <span key={url} className="file-chip inline-flex items-center gap-fixed-4 min-w-[0] p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-6)] overflow-hidden whitespace-nowrap">
                 {data.files
                   ?.find((x) => x.url === url)
                   ?.mime.startsWith("image/") && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={url} alt="" />
                 )}
-                <span className="file-chip-name">{fileLabel(url, names)}</span>
+                <span className="file-chip-name min-w-[0] overflow-hidden text-ellipsis">{fileLabel(url, names)}</span>
               </span>
             ))}
             {urls.length > 3 && (
@@ -3235,7 +3241,7 @@ function DatabaseViewBody({
       const estimate = f.estimateField ? Number(r.cells[f.estimateField]) : NaN;
       if (!spent && !Number.isFinite(estimate)) return null;
       return (
-        <span className={`time-cell${Number.isFinite(estimate) && spent > estimate * 3600 ? " over" : ""}`}>
+        <span className={`time-cell [font-variant-numeric:tabular-nums]${Number.isFinite(estimate) && spent > estimate * 3600 ? " over" : ""}`}>
           {formatDuration(spent)}
           {Number.isFinite(estimate) && <span className="muted"> / {estimate} h</span>}
         </span>
@@ -3243,8 +3249,8 @@ function DatabaseViewBody({
     }
     if (f.type === "progress")
       return typeof v === "number" ? (
-        <span className="progress-cell" title={`${Math.round(v * 100)} %`}>
-          <span className="progress-track">
+        <span className="progress-cell inline-flex items-center gap-fixed-8 [font-variant-numeric:tabular-nums] [font-size:var(--text-md)]" title={`${Math.round(v * 100)} %`}>
+          <span className="progress-track overflow-hidden [background:var(--hover)]">
             <span style={{ width: `${Math.round(v * 100)}%` }} />
           </span>
           {Math.round(v * 100)} %
@@ -3264,7 +3270,7 @@ function DatabaseViewBody({
           </span>
         );
       return (
-        <span className="person-cells">
+        <span className="person-cells inline-flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] min-w-[0] max-w-full">
           {people.map((u) => (
             <span key={u.id} className="person-cell">
               <Avatar name={u.name} userId={u.id} small />
@@ -3303,7 +3309,7 @@ function DatabaseViewBody({
       const ids = Array.isArray(v) ? (v as string[]) : [];
       // Each related record links to its own entry.
       return (
-        <span className="relation-links">
+        <span className="relation-links inline-flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)]">
           {ids.map((rid) => {
             const target = related[f.relationPage || ""]?.find(
               (x) => x.id === rid,
@@ -3348,7 +3354,7 @@ function DatabaseViewBody({
     }
     if (f.type === "date" && v) {
       return (
-        <span className="date-cell">
+        <span className="date-cell inline-flex items-center gap-fixed-5 [font-size:var(--text-sm)]">
           <CalendarBlank size={14} />
           <span className="date-cell-text">{formatFieldDate(v, f)}</span>
         </span>
@@ -3357,7 +3363,7 @@ function DatabaseViewBody({
     // Created and edited time in the viewer's time zone, like a date with time.
     if (isTimestampType(f.type) && v) {
       return (
-        <span className="date-cell">
+        <span className="date-cell inline-flex items-center gap-fixed-5 [font-size:var(--text-sm)]">
           <CalendarBlank size={14} />
           <span className="date-cell-text">{formatTimestamp(v, f)}</span>
         </span>
@@ -3416,12 +3422,12 @@ function DatabaseViewBody({
     return (
       <span className="record-value-links">
         {fileUrls(v).map((url) => (
-          <a key={url} className="file-chip" href={url} target="_blank" rel="noreferrer noopener" {...fileImageProps(data.files?.find((x) => x.url === url)?.mime)}>
+          <a key={url} className="file-chip inline-flex items-center gap-fixed-4 min-w-[0] p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-6)] overflow-hidden whitespace-nowrap" href={url} target="_blank" rel="noreferrer noopener" {...fileImageProps(data.files?.find((x) => x.url === url)?.mime)}>
             {data.files?.find((x) => x.url === url)?.mime.startsWith("image/") && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={url} alt="" />
             )}
-            <span className="file-chip-name">{fileLabel(url, names)}</span>
+            <span className="file-chip-name min-w-[0] overflow-hidden text-ellipsis">{fileLabel(url, names)}</span>
           </a>
         ))}
       </span>
@@ -3437,12 +3443,12 @@ function DatabaseViewBody({
           {(Array.isArray(v) ? (v as string[]) : []).map((rid) => {
             const target = related[f.relationPage || ""]?.find((x) => x.id === rid);
             return target ? (
-              <span key={rid} className="relation-chip">
+              <span key={rid} className="relation-chip inline-flex items-center gap-fixed-4 max-w-full min-h-fixed-22 rounded-[var(--radius-control)] overflow-hidden text-ellipsis whitespace-nowrap [text-underline-offset:theme(--spacing-fixed-3)]">
                 {target.icon && <PageIcon name={target.icon} size={14} className="relation-icon" />}
                 {cellText(target.cells.title) || t("Ohne Titel", "Untitled")}
               </span>
             ) : (
-              <span key={rid} className="relation-chip muted">
+              <span key={rid} className="relation-chip inline-flex items-center gap-fixed-4 max-w-full min-h-fixed-22 rounded-[var(--radius-control)] overflow-hidden text-ellipsis whitespace-nowrap [text-underline-offset:theme(--spacing-fixed-3)] muted">
                 {t("Nicht verfügbar", "Not available")}
               </span>
             );
@@ -3464,7 +3470,7 @@ function DatabaseViewBody({
       );
     if (locked)
       return (
-        <span className="record-value readonly">
+        <span className="record-value box-border m-[0] [line-height:1.5] readonly">
           {isEmptyValue(v, f.type) ? (
             <span className="record-value-empty">{t("Leer", "Empty")}</span>
           ) : f.type === "files" ? (
@@ -3492,7 +3498,7 @@ function DatabaseViewBody({
           text={offset ? t(`${recordValueText(r, f)}, Erinnerung ${offset}`, `${recordValueText(r, f)}, reminder ${offset}`) : recordValueText(r, f)}
           display={
             shown && (
-              <span className="phone-date-value">
+              <span className="phone-date-value inline-flex flex-col items-end gap-fixed-1">
                 <span>{shown}</span>
                 {offset && (
                   <small>
@@ -3508,7 +3514,6 @@ function DatabaseViewBody({
               name={f.name}
               value={v}
               allowTime={!f.noTime}
-              timeFormat={f.timeFormat}
               onChange={(next) => updateCell(r, f, next)}
               reminder={reminder}
               onDone={done}
@@ -3518,13 +3523,13 @@ function DatabaseViewBody({
                     {more.canAddRecurrence && (
                       <button
                         type="button"
-                        className="phone-row phone-row-button"
+                        className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-row-button"
                         onClick={() => {
                           setAddedExtras((x) => ({ ...(x?.rowId === r.id ? x : {}), rowId: r.id, recurrence: true, open: "recurrence" }));
                           leave();
                         }}
                       >
-                        <span className="phone-row-label">
+                        <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                           <RecurrenceIcon size={18} aria-hidden />
                           <span>{t("Wiederholung", "Recurrence")}</span>
                         </span>
@@ -3534,13 +3539,13 @@ function DatabaseViewBody({
                     {more.canAddRepeat && (
                       <button
                         type="button"
-                        className="phone-row phone-row-button"
+                        className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-row-button"
                         onClick={() => {
                           setAddedExtras((x) => ({ ...(x?.rowId === r.id ? x : {}), rowId: r.id, repeat: true, open: "repeat" }));
                           leave();
                         }}
                       >
-                        <span className="phone-row-label">
+                        <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                           <Repeat size={18} aria-hidden />
                           <span>{t("Wiederkehrende Aufgabe", "Repeating task")}</span>
                         </span>
@@ -3593,7 +3598,7 @@ function DatabaseViewBody({
           />
           {f.id === firstDateId && r.id === selected?.id && dateExtras && (dateExtras.canAddRecurrence || dateExtras.canAddRepeat) && (
             // Not set yet, so no rows of their own (#521): added here.
-            <span className="record-date-more">
+            <span className="record-date-more flex-wrap pt-fixed-6 [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
               {dateExtras.canAddRecurrence && (
                 <button
                   type="button"
@@ -3685,7 +3690,7 @@ function DatabaseViewBody({
             );
           })()}
           {/* Room for the time tracking button (#963). */}
-          {timerField && <span className="card-bottom" aria-hidden="true" />}
+          {timerField && <span className="card-bottom flex items-center justify-between gap-fixed-8" aria-hidden="true" />}
           <span className="card-open" aria-hidden="true">
             <ArrowSquareOut size={14} />
           </span>
@@ -3717,14 +3722,7 @@ function DatabaseViewBody({
         ? t("Diese Erinnerung passt nicht zum aktuellen Datum und ist inaktiv.", "This reminder does not fit the current date and is inactive.")
         : target.epochMilliseconds < Date.now() - ARM_GRACE_MS
           ? t("Der Erinnerungszeitpunkt liegt in der Vergangenheit.", "The reminder time is in the past.")
-          : t(`Erinnerung am ${new Date(target.epochMilliseconds).toLocaleString(
-              LOCALE_TAG,
-              clockOptions({
-                timeZone: reminder.timeZone,
-                dateStyle: "medium",
-                timeStyle: "short",
-              }),
-            )}`, `Reminder on ${new Date(target.epochMilliseconds).toLocaleString(LOCALE_TAG, clockOptions({ timeZone: reminder.timeZone, dateStyle: "medium", timeStyle: "short" }))}`);
+          : t(`Erinnerung am ${displayDateTime(target.epochMilliseconds, reminder.timeZone)}`, `Reminder on ${displayDateTime(target.epochMilliseconds, reminder.timeZone)}`);
     const options: { value: string; label: string; disabled?: boolean }[] = [
       { value: "", label: t("Keine Erinnerung", "No reminder") },
       ...(reminder && !offsets.includes(reminder.offset)
@@ -3769,12 +3767,12 @@ function DatabaseViewBody({
       (d) => d.type === "date" && (validDateValue(row.cells[d.id]) || data.reminders?.some((x) => x.rowId === row.id && x.fieldId === d.id)),
     ).length;
     return (
-      <label className="row-property reminder-property">
-        <span className="row-property-name">
+      <label className="row-property [font-weight:400] reminder-property">
+        <span className="row-property-name min-w-[0]">
           <BellIcon size={13} aria-hidden />
-          <span className="row-property-label">{reminderRowLabel(t("Erinnerung", "Reminder"), field.name, rows)}</span>
+          <span className="row-property-label min-w-[0]">{reminderRowLabel(t("Erinnerung", "Reminder"), field.name, rows)}</span>
         </span>
-        <span className={`reminder-choice${paused ? " paused" : ""}`}>
+        <span className={`reminder-choice gap-fixed-4${paused ? " paused" : ""}`}>
           <Select
             aria-label={t(`Erinnerung für ${field.name}`, `Reminder for ${field.name}`)}
             disabled={reminderBusy || !validDateValue(value)}
@@ -3839,7 +3837,7 @@ function DatabaseViewBody({
     const before = horizontal ? t("nach links", "to the left") : t("nach oben", "up");
     const after = horizontal ? t("nach rechts", "to the right") : t("nach unten", "down");
     return (
-      <span className="group-move">
+      <span className="group-move inline-flex gap-[var(--action-gap)]">
         <button
           className="icon-button"
           aria-label={t(`Gruppe ${group.label} ${before} verschieben`, `Move group ${group.label} ${before}`)}
@@ -4086,7 +4084,7 @@ function DatabaseViewBody({
           <span className={g.missing ? "group-missing" : undefined}>{g.label}</span>
           <span className="muted">{g.rows.length}</span>
         </button>
-        <span className="group-summary">{summaries(g.rows)}</span>
+        <span className="group-summary flex gap-fixed-12 [font-size:var(--text-sm)]">{summaries(g.rows)}</span>
         {canCreate && (
           <button
             className="icon-button"
@@ -4168,7 +4166,7 @@ function DatabaseViewBody({
           <span className={sub.missing ? "group-missing" : undefined}>{sub.label}</span>
           <span className="muted">{sub.rows.length}</span>
         </button>
-        <span className="group-summary">{summaries(sub.rows)}</span>
+        <span className="group-summary flex gap-fixed-12 [font-size:var(--text-sm)]">{summaries(sub.rows)}</span>
         {canSubEdit && (
           <button
             className="icon-button"
@@ -4232,7 +4230,7 @@ function DatabaseViewBody({
             }}
           />
         )}
-        <span className="group-summary">{summaries(group.rows)}</span>
+        <span className="group-summary flex gap-fixed-12 [font-size:var(--text-sm)]">{summaries(group.rows)}</span>
         {groupMoveButtons(group)}
         {editable && canGroupEdit && (
           <button
@@ -4255,12 +4253,35 @@ function DatabaseViewBody({
   function rowKeyDown(e: React.KeyboardEvent<HTMLTableRowElement>, r: Row) {
     const target = e.target as HTMLElement;
     if (target.closest("input, textarea, select, [contenteditable=true], .inline-cell")) return;
+    const cell = target.closest<HTMLElement>("td[data-keyboard-cell]");
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (cell && target !== cell) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+      // A row title remains the table's Tab stop; arrows reach its cells.
+      if (!cell && !target.classList.contains("row-title-link")) return;
+      const cells = [...e.currentTarget.querySelectorAll<HTMLElement>("td[data-keyboard-cell]")];
+      const index = cell ? cells.indexOf(cell) : -1;
+      const next = cells[index + (e.key === "ArrowRight" ? 1 : -1)];
+      if (next) { e.preventDefault(); next.focus(); }
+      else if (cell && index === 0 && e.key === "ArrowLeft") {
+        e.preventDefault();
+        e.currentTarget.querySelector<HTMLElement>(".row-title-link")?.focus();
+      }
+      return;
+    }
+    if (cell && target === cell && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      cell.click();
+      return;
+    }
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !e.altKey) {
       const rows = [...(boardRef.current?.querySelectorAll<HTMLElement>("tr[data-row-id]") || [])];
       const next = rows[rows.indexOf(e.currentTarget) + (e.key === "ArrowDown" ? 1 : -1)];
       if (!next) return;
       e.preventDefault();
-      (next.querySelector<HTMLElement>(".row-title-link") || next).focus();
+      const column = cell ? [...e.currentTarget.querySelectorAll<HTMLElement>("td[data-keyboard-cell]")].indexOf(cell) : -1;
+      (column >= 0 ? next.querySelectorAll<HTMLElement>("td[data-keyboard-cell]")[column] : null)?.focus();
+      if (column < 0) (next.querySelector<HTMLElement>(".row-title-link") || next).focus();
       if (docked && next.dataset.rowId) setRowId(next.dataset.rowId);
     } else if (e.key === "Enter" && target === e.currentTarget) {
       e.preventDefault();
@@ -4281,7 +4302,7 @@ function DatabaseViewBody({
       >
         {editable && (
           <td role="gridcell" className="selection-cell sticky-col" style={{ left: 0 }}>
-            <div className="row-selection-controls">
+            <div className="row-selection-controls flex items-center justify-center">
               {orderHandle(r, groupKey)}
               {/* The label is the checkbox's larger touch area (app/mobile-ux.css). */}
               <label className="hit-check">
@@ -4300,6 +4321,8 @@ function DatabaseViewBody({
           <td
             key={f.id}
             role="gridcell"
+            tabIndex={f.id !== fields[0].id ? -1 : undefined}
+            data-keyboard-cell={f.id !== fields[0].id ? "" : undefined}
             className={`${stickyCell(f, i).className}${aiStatus.fresh.has(`${r.id}:${f.id}`) ? " ai-filled" : ""}`.trim() || undefined}
             style={stickyCell(f, i).style}
             title={lockedTitle(f, r)}
@@ -4368,7 +4391,11 @@ function DatabaseViewBody({
                   editing
                   formatted={isFormattedText(f, fields)}
                   optionPicker={optionPicker(f)}
-                  onCancel={() => closeCell(r.id, f.id, groupKey)}
+                  onCancel={() => {
+                    const cell = document.activeElement?.closest<HTMLElement>("td[data-keyboard-cell]");
+                    closeCell(r.id, f.id, groupKey);
+                    if (cell) requestAnimationFrame(() => cell.isConnected && cell.focus({ preventScroll: true }));
+                  }}
                 />
               </InlineCellEditor>
             ) : (
@@ -4414,7 +4441,7 @@ function DatabaseViewBody({
                     }}
                   >
                     {r.icon && <PageIcon name={r.icon} size={15} className="row-icon" />}
-                    <span className="row-title-text">{display(r, f)}</span>
+                    <span className="row-title-text flex-[1] min-w-[0]">{display(r, f)}</span>
                     <ArrowSquareOut size={14} className="row-open-mark" aria-hidden="true" />
                   </button>
                   {timerButton(r, title)}
@@ -4509,7 +4536,7 @@ function DatabaseViewBody({
     return phoneFields
       .filter((f) => !isEmptyValue(cells[f.id], f.type))
       .map((f) => (
-        <span key={f.id} className="phone-card-chip" data-type={f.type}>
+        <span key={f.id} className="phone-card-chip inline-flex items-center max-w-full min-w-[0]" data-type={f.type}>
           {display({ ...r, cells }, f, "button")}
         </span>
       ));
@@ -4596,7 +4623,7 @@ function DatabaseViewBody({
     const f = fields.find((x) => x.id === fieldId);
     if (!f) return null;
     if (f.type === "date")
-      return <PhoneDatePanel name={f.name} value={value} allowTime={!f.noTime} timeFormat={f.timeFormat} onChange={(next) => onChange(next || undefined)} onDone={done} />;
+      return <PhoneDatePanel name={f.name} value={value} allowTime={!f.noTime} onChange={(next) => onChange(next || undefined)} onDone={done} />;
     const once = f.type === "select" || (f.type === "person" && !isMultiPerson(f)) || f.type === "checkbox";
     return (
       <>
@@ -4604,7 +4631,7 @@ function DatabaseViewBody({
           onChange(next);
           if (once) done();
         })}
-        <div className="phone-sheet-footer">
+        <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
           <button type="button" className="button primary" onClick={done}>
             {t("Fertig", "Done")}
           </button>
@@ -4636,9 +4663,9 @@ function DatabaseViewBody({
     const groupedCards = grouped && !treeParent;
     const all = groupedCards ? [] : viewOrder();
     return (
-      <section className="phone-cards" aria-label={t(`${view.name} – Karten`, `${view.name} – cards`)}>
+      <section className="phone-cards flex flex-col gap-fixed-8 pb-fixed-96" aria-label={t(`${view.name} – Karten`, `${view.name} – cards`)}>
         {paging.ready && !shown.length && (
-          <div className="phone-cards-empty">
+          <div className="phone-cards-empty flex flex-col items-center gap-fixed-10 m-[theme(--spacing-fixed-40)_theme(--spacing-fixed-16)] text-muted-foreground text-center">
             {appliedQuery || activeFilterCount ? <MagnifyingGlass size={28} aria-hidden /> : <Rows size={28} aria-hidden />}
             <p>{appliedQuery || activeFilterCount ? t("Keine Einträge passen zur Suche oder zu den Filtern.", "No records match the search or the filters.") : t("Noch keine Einträge.", "No records yet.")}</p>
             {query ? (
@@ -4662,7 +4689,7 @@ function DatabaseViewBody({
                 const limit = groupLimits[g.key] ?? ROW_STEP;
                 const value = g.value === null || g.value === undefined ? "" : String(g.value);
                 return (
-                  <section key={g.key} className={`phone-group${folded ? " folded" : ""}`} aria-label={g.label}>
+                  <section key={g.key} className={`phone-group flex flex-col gap-fixed-8${folded ? " folded" : ""}`} aria-label={g.label}>
                     <PhoneGroupHeader
                       label={g.label}
                       count={g.rows.length}
@@ -4671,7 +4698,7 @@ function DatabaseViewBody({
                       chip={groupField && value && (groupField.type === "select" || groupField.type === "multiselect") ? <span className={chipClass(groupField, value)}>{g.label}</span> : undefined}
                     />
                     {!folded && (
-                      <div className="phone-group-cards">
+                      <div className="phone-group-cards flex flex-col gap-fixed-8">
                         {g.rows.slice(0, limit).map((r) => phoneCard(r, g.key))}
                         {g.rows.length > limit && (
                           <MoreRows auto remaining={g.rows.length - limit} onMore={() => setGroupLimits((l) => ({ ...l, [g.key]: limit + ROW_STEP }))} />
@@ -4838,7 +4865,7 @@ function DatabaseViewBody({
               }
             : undefined
         }
-        extra={<span className="phone-tool-extra">{toolbarRightItems()}</span>}
+        extra={<span className="phone-tool-extra inline-flex items-center gap-[var(--action-gap)]">{toolbarRightItems()}</span>}
         sheetBody={(sheet) =>
           sheet === "search" ? (
             <p className="phone-search-count muted" role="status">
@@ -4933,7 +4960,7 @@ function DatabaseViewBody({
       }}
     >
       {backgroundDrop && (
-        <div className="database-drop-hint" aria-hidden="true">
+        <div className="database-drop-hint absolute top-fixed-8 left-[50%] z-5 max-w-[calc(100%_-_theme(--spacing-fixed-16))] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [background:var(--blue-light)] text-foreground [font-size:var(--text-fixed-md)] [font-weight:500] pointer-events-none" aria-hidden="true">
           {backgroundDrop === "page"
             ? t("Loslassen, um die Seite in diese Datenbank zu verschieben", "Drop to move the page into this database")
             : t("Loslassen: jede Datei wird ein Eintrag", "Drop: each file becomes a record")}
@@ -4944,7 +4971,7 @@ function DatabaseViewBody({
       {!record && !pageRecord && (<>
       {/* Compact (#852): only a search field, while asked for or searching. */}
       {compact && (compactSearch || !!query) && (
-        <div className="database-compact-search">
+        <div className="database-compact-search flex p-[0_theme(--spacing-fixed-40)_theme(--spacing-fixed-10)_0]">
           <SearchChip key={searchRequest} query={query} onQuery={setQuery} startOpen onFold={() => setCompactSearch(false)} />
         </div>
       )}
@@ -4952,13 +4979,14 @@ function DatabaseViewBody({
           and the real table. */}
       {phoneTableView && headTitle && <div className="database-compact-head database-compact-head-phone">{headTitle}</div>}
       {phoneTableView && phoneTools()}
-      {!compact && !phoneTableView && (<CompactHead title={headTitle}>
+      {!compact && !phoneTableView && (<div className={headTitle ? "database-compact-head" : "database-view-head"}>
+      {headTitle}
       <ScrollFade className="database-tabs" role="group" aria-label={t("Ansichten", "Views")}>
         {viewTabs.shown.map((v) => {
           const Icon = viewIcons[v.type];
           if (renamingView === v.id && !phoneLayout)
             return (
-              <span key={v.id} className="view-tab-rename">
+              <span key={v.id} className="view-tab-rename flex flex-[none] items-center gap-fixed-6 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)]">
                 <Icon size={17} />
                 <input
                   autoFocus
@@ -4984,6 +5012,7 @@ function DatabaseViewBody({
           return (
             <button
               key={v.id}
+              ref={v.id === view.id ? revealCurrentTab : undefined}
               aria-current={v.id === view.id ? "true" : undefined}
               className={`${v.id === view.id ? "selected" : ""}${viewDrop?.id === v.id ? (viewDrop.after ? " view-drop-after" : " view-drop-before") : ""}${draggedView === v.id ? " dragging" : ""}`}
               onClick={() => {
@@ -5005,7 +5034,7 @@ function DatabaseViewBody({
               onPointerUp={pressTab.bind(v.id).onPointerUp}
               onPointerCancel={pressTab.bind(v.id).onPointerCancel}
             >
-              <Icon size={17} />
+              <Icon size={15} />
               {v.name}
               {v.default && views.length > 1 && (
                 <Star className="view-default-mark" size={11} weight="fill" aria-hidden />
@@ -5064,7 +5093,7 @@ function DatabaseViewBody({
         )}
       </ScrollFade>
       <div className="database-toolbar">
-        <div className="toolbar-left toolbar-chips">
+        <div className="toolbar-left toolbar-chips flex-wrap min-w-[0]">
           <DatabaseToolbarChips
             key={view.id}
             view={view}
@@ -5089,16 +5118,16 @@ function DatabaseViewBody({
           {toolbarRightItems()}
         </div>
       </div>
-      </CompactHead>)}
+      </div>)}
       {editable && view.type === "table" && !phoneCards && selectionRows.length > 0 && (
         <div
-          className="bulk-toolbar"
+          className="bulk-toolbar flex items-center flex-wrap gap-fixed-8 p-fixed-12 [background:var(--surface)] mb-fixed-12"
           role="toolbar"
           aria-label={t("Ausgewählte Einträge", "Selected records")}
         >
           <strong>{selectionRows.length} {t("ausgewählt", "selected")}</strong>
           {tooManyRows && (
-            <span className="bulk-toolbar-limit" role="status">
+            <span className="bulk-toolbar-limit basis-full order-1 text-muted-foreground [font-size:var(--text-xs)]" role="status">
               {t(`Höchstens ${ROWS_BULK_MAX} Einträge auf einmal.`, `At most ${ROWS_BULK_MAX} records at a time.`)}
             </span>
           )}
@@ -5156,7 +5185,7 @@ function DatabaseViewBody({
         </div>
       )}
       {!!aiStatus.status?.pending && (
-        <div className="ai-pending" role="status">
+        <div className="ai-pending inline-flex items-center gap-fixed-6 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-8)] p-[theme(--spacing-fixed-3)_theme(--spacing-fixed-10)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-md)]" role="status">
           <Sparkle size={14} /> {t(`KI berechnet ${aiStatus.status.pending} Werte …`, `AI is computing ${aiStatus.status.pending} values …`)}
         </div>
       )}
@@ -5174,7 +5203,7 @@ function DatabaseViewBody({
         onError={onError}
       />
       {grouped && !compact && !phoneCards && (
-        <div className="group-view-toolbar">
+        <div className="group-view-toolbar flex items-center gap-fixed-8 flex-wrap p-[theme(--spacing-fixed-10)_0] [font-size:var(--text-sm)] text-secondary-text">
           <span>
             {groups.length} {t("Gruppen ·", "Groups ·")}{" "}{shown.length} {t("Einträge", "records")}
           </span>
@@ -5227,7 +5256,7 @@ function DatabaseViewBody({
             ref={tableRef}
             role="grid"
             aria-label={t(`${view.name} – Tabelle`, `${view.name} – table`)}
-            className={`data-table configurable-table${wrapCells ? " wrap-cells" : ""}`}
+            className={`data-table border-collapse text-left configurable-table table-fixed${wrapCells ? " wrap-cells" : ""}`}
             style={{
               // The selection column is wider on touch screens
               // (--selection-column, app/mobile-ux.css); the pinned first
@@ -5254,7 +5283,7 @@ function DatabaseViewBody({
                   <th className="selection-cell sticky-col" style={{ left: 0 }}>
                     {/* The rows' structure (handle, checkbox): "select all"
                         stands right above their checkboxes (#676). */}
-                    <div className="row-selection-controls">
+                    <div className="row-selection-controls flex items-center justify-center">
                       {viewEditable && <span className="row-order-handle-spacer" aria-hidden="true" />}
                       <label className="hit-check">
                         <input
@@ -5327,7 +5356,7 @@ function DatabaseViewBody({
                         setHeaderMenu({ x: box.left, y: box.bottom, id: f.id });
                       }}
                     >
-                      <span className="property-type">
+                      <span className="property-type inline-flex items-center [font-size:var(--text-sm)] text-muted-foreground">
                         <FieldTypeIcon field={f} />
                       </span>
                       {f.name}
@@ -5335,7 +5364,7 @@ function DatabaseViewBody({
                     </button>
                     {viewEditable && (
                       <span
-                        className="column-resizer"
+                        className="column-resizer absolute top-[0] right-[0] w-fixed-8 h-full cursor-col-resize touch-none"
                         role="separator"
                         aria-orientation="vertical"
                         aria-label={t(`${f.name}: Spaltenbreite`, `${f.name}: column width`)}
@@ -5471,7 +5500,7 @@ function DatabaseViewBody({
             <tfoot>
               <tr className="table-footer-row">
                 <td colSpan={visibleFields.length + (editable ? 2 : 0)}>
-                  <div className="table-footer-bar">
+                  <div className="table-footer-bar flex items-center flex-wrap gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-3)_0]">
                     {editable && (
                       <button className="new-record" onClick={() => createRow()}>
                         <Plus size={15} />
@@ -5480,7 +5509,7 @@ function DatabaseViewBody({
                     )}
                     {/* With no records the empty state below says so (#606). */}
                     {shown.length > 0 && (
-                      <span className="record-count">{shownCount} {t("Einträge", "records")}</span>
+                      <span className="record-count [font-size:var(--text-sm)]">{shownCount} {t("Einträge", "records")}</span>
                     )}
                   </div>
                 </td>
@@ -5535,11 +5564,11 @@ function DatabaseViewBody({
       )}
       {lanes && (
         <div className={`board board-swimlanes${tintColumns ? " board-tinted" : ""}`}>
-          <div className="board-lane-head">
+          <div className="board-lane-head [position:sticky] top-[0] z-2 [background:var(--bg)] pb-fixed-8 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
             {groups.map((g) => (
               <header
                 key={g.key}
-                className={`board-lane-column${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}`}
+                className={`board-lane-column flex gap-fixed-9${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}`}
                 aria-label={t(`Spalte ${g.label}`, `Column ${g.label}`)}
               >
                 <button
@@ -5574,10 +5603,10 @@ function DatabaseViewBody({
             return (
               <section
                 key={lane.key}
-                className="board-lane"
+                className="board-lane [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] p-[theme(--spacing-fixed-8)_0_theme(--spacing-fixed-12)]"
                 aria-label={t(`Swimlane ${lane.label}`, `Swimlane ${lane.label}`)}
               >
-                <div className="board-lane-title">
+                <div className="board-lane-title [position:sticky] left-[0] w-[fit-content] mb-fixed-8">
                   <button
                     className="group-toggle"
                     aria-expanded={!closed}
@@ -5609,7 +5638,7 @@ function DatabaseViewBody({
                           key={g.key}
                           role="group"
                           aria-label={`${g.label} · ${lane.label}`}
-                          className={`board-cell${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}${columnClass(g)}`}
+                          className={`board-cell flex gap-fixed-8${collapsed(g.key) ? " collapsed" : ""}${ungroupedEmpty(g)}${columnClass(g)}`}
                           {...rowZone(target)}
                         >
                           {collapsed(g.key) ? (
@@ -5655,7 +5684,7 @@ function DatabaseViewBody({
         </div>
       )}
       {view.type === "board" && !lanes && !groupField && viewEditable && !compact && (
-        <p className="board-group-hint" role="note">
+        <p className="board-group-hint flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-10)] text-secondary-text [font-size:var(--text-base)]" role="note">
           <span>
             {t(
               "Die Spalten eines Boards kommen aus einer Auswahl-, Status- oder Personen-Eigenschaft.",
@@ -5816,7 +5845,7 @@ function DatabaseViewBody({
       {/* Flashcards or forms switched off for the instance (#386): the view
           stays, without its content. */}
       {(view.type === "study" || view.type === "form") && moduleOffHere(VIEW_MODULE[view.type]) && (
-        <p className="muted empty-state" role="note">
+        <p className="muted empty-state text-center items-center" role="note">
           {view.type === "study" ? t("Lernkarten sind auf dieser Instanz ausgeschaltet. Die Karten und dein Lernstand bleiben erhalten.", "Flashcards are switched off on this instance. The cards and your progress are kept.") : t("Formulare sind auf dieser Instanz ausgeschaltet. Das Formular und seine Antworten bleiben erhalten.", "Forms are switched off on this instance. The form and its answers are kept.")}
         </p>
       )}
@@ -5947,7 +5976,7 @@ function DatabaseViewBody({
         </div>
       )}
       {view.type === "list" && (
-        <div className={`record-list${listTitleWidth ? " record-list-sized" : ""}`} ref={listRef}>
+        <div className={`record-list relative${listTitleWidth ? " record-list-sized" : ""}`} ref={listRef}>
           {viewEditable && shown.length > 0 && (
             <ListTitleResizer
               listRef={listRef}
@@ -5961,7 +5990,7 @@ function DatabaseViewBody({
                 <section
                   key={g.key}
                   aria-label={t(`Gruppe ${g.label}`, `Group ${g.label}`)}
-                  className="database-list-group"
+                  className="database-list-group [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]"
                 >
                   {groupHeader(g)}
                   {!collapsed(g.key) &&
@@ -6082,7 +6111,7 @@ function DatabaseViewBody({
         // The view's one empty state (#717): the timeline and the feed show
         // no notice of their own. The funnel only while a search or filter
         // hides records; "Add your first record" is a button.
-        <div className="empty-state database-empty">
+        <div className="empty-state text-center items-center database-empty">
           {appliedQuery || activeFilterCount ? <Funnel size={30} aria-hidden /> : <Rows size={30} aria-hidden />}
           <h3>{t("Keine Einträge", "No records")}</h3>
           {appliedQuery || activeFilterCount ? (
@@ -6224,7 +6253,7 @@ function DatabaseViewBody({
               <SettingsSection
                 title={t("Allgemein", "General")}
                 hint={
-                  <span className="view-type-line">
+                  <span className="view-type-line flex items-center gap-fixed-6">
                     {(() => {
                       const Icon = viewIcons[view.type];
                       return <Icon size={15} aria-hidden="true" />;
@@ -6424,7 +6453,7 @@ function DatabaseViewBody({
                         </Select>
                       </SettingsRow>
                       <SettingsBlock>
-                        <fieldset className="checklist-meta-setting" disabled={!viewEditable}>
+                        <fieldset className="checklist-meta-setting flex flex-col gap-fixed-6 m-[0] p-[0] [border:0]" disabled={!viewEditable}>
                           <legend>{t(`Unter dem Titel zeigen (bis zu ${CHECKLIST_META_MAX})`, `Show below the title (up to ${CHECKLIST_META_MAX})`)}</legend>
                           {choosable.map((f) => {
                             const on = config.meta.includes(f.id);
@@ -6903,14 +6932,14 @@ function DatabaseViewBody({
       >
         <p>
           {(() => {
-            const title = moveRow ? cellText(moveRow.cells[fields[0].id]) || t("Ohne Titel", "Untitled") : t("Eintrag", "Record");
+            const title = moveRow ? cellText(moveRow.cells[fields[0].id]) || t("Ohne Titel", "Untitled") : t("Eintrag", "Record||database noun");
             return t(`„${title}“ in Ansicht „${view.name}“ anordnen.`, `Arrange “${title}” in the view “${view.name}”.`);
           })()}
         </p>
         <p className="muted">
           {t("Die Reihenfolge gilt für diese Ansicht. Ausgeblendete Einträge behalten ihre relative Reihenfolge.", "The order applies to this view. Hidden records keep their relative order.")}
         </p>
-        <div className="row-move-actions">
+        <div className="row-move-actions [display:grid] grid-cols-[1fr_1fr] gap-fixed-8 m-[theme(--spacing-fixed-18)_0]">
           <button
             className="button"
             disabled={orderBusy || !moveRow || moveIndex <= 0}
@@ -7238,7 +7267,7 @@ function DatabaseViewBody({
             />
           )}
           {fieldDraft.ai && canAi && editable && fields.some((f) => f.id === fieldDraft.id && f.ai?.prompt === fieldDraft.ai?.prompt && f.type === fieldDraft.type) && (
-            <div className="ai-field-run">
+            <div className="ai-field-run mt-fixed-4">
               <AiFillAll pageId={page.id} field={fieldDraft} onError={onError} onQueued={(n) => aiQueued(n)} />
               <small className="muted">{t("Berechnet die Werte aller Einträge neu (im Hintergrund).", "Recomputes the values of all records (in the background).")}</small>
             </div>
@@ -7495,41 +7524,6 @@ function DatabaseViewBody({
           )}
           {fieldDraft.type === "date" && (
             <>
-              <label>
-                {t("Datumsformat", "Date format")}
-                <Select
-                  aria-label={t("Datumsformat", "Date format")}
-                  value={fieldDraft.format || ""}
-                  onChange={(e) =>
-                    setFieldDraft((f) => ({ ...f, format: e.target.value }))
-                  }
-                >
-                  {Object.entries(dateFormats).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {t(label)}
-                    </option>
-                  ))}
-                </Select>
-              </label>
-              <label>
-                {t("Zeitformat", "Time format")}
-                <Select
-                  aria-label={t("Zeitformat", "Time format")}
-                  value={fieldDraft.timeFormat || "24"}
-                  onChange={(e) =>
-                    setFieldDraft((f) => ({
-                      ...f,
-                      timeFormat: e.target.value as "24" | "12",
-                    }))
-                  }
-                >
-                  {Object.entries(timeFormats).map(([key, label]) => (
-                    <option key={key} value={key}>
-                      {t(label)}
-                    </option>
-                  ))}
-                </Select>
-              </label>
               {/* #327: off, the date fields offer no time; values that
                   have one keep it (and can lose it). */}
               <label className="checkbox-label">
@@ -7876,7 +7870,7 @@ function DatabaseViewBody({
           {optionConfirm && editable && allowFieldChanges && (
             // Renamed or merged options change existing records: asked
             // here, in place of the dialog's buttons, before saving.
-            <div className="option-rename-confirm" role="group" aria-labelledby="option-rename-confirm-title">
+            <div className="option-rename-confirm mt-fixed-16 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)]" role="group" aria-labelledby="option-rename-confirm-title">
               <h3 id="option-rename-confirm-title" className="settings-heading">
                 {t("Vorhandene Einträge anpassen?", "Update existing records?")}
               </h3>
@@ -8032,13 +8026,13 @@ function DatabaseViewBody({
             }
           }}
         >
-          <fieldset className="view-type-picker">
+          <fieldset className="view-type-picker m-[0_0_theme(--spacing-fixed-14)] p-[0] [border:0]">
             <legend>{t("Darstellung", "Display")}</legend>
-            <div role="radiogroup" aria-label={t("Darstellung", "Display")} className="view-type-grid">
+            <div role="radiogroup" aria-label={t("Darstellung", "Display")} className="view-type-grid [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-150),_1fr))] gap-fixed-8">
               {(Object.keys(viewIcons) as View["type"][]).filter((type) => moduleShownIn(hiddenModules, VIEW_MODULE[type]) && (type !== "checklist" || !!checklistRuleNow)).map((type) => {
                 const Icon = viewIcons[type];
                 return (
-                  <label key={type} className="view-type-card" data-active={viewType === type}>
+                  <label key={type} className="view-type-card relative [display:grid] grid-cols-[auto_minmax(0,_1fr)] items-center gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-10)] m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)]" data-active={viewType === type}>
                     <input
                       type="radio"
                       name="view-type"
@@ -8088,7 +8082,7 @@ function DatabaseViewBody({
           {t("Leeren Eintrag erstellen", "Create empty record")}
         </button>
         {data.rowTemplates?.map((template) => (
-          <div className="row-template-item" key={template.id}>
+          <div className="row-template-item p-[theme(--spacing-fixed-18)_0] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]" key={template.id}>
             <strong>{template.name}</strong>
             <label className="checkbox-label">
               <input
@@ -8158,9 +8152,9 @@ function DatabaseViewBody({
             <RecordSkeleton />
           </div>
         ) : selected && (
-          <div className={`row-detail${phoneRecord ? " phone-record" : ""}`} ref={phoneRecord ? phoneRecordRef : watchRecordWidth}>
+          <div className={`row-detail${phoneRecord ? " phone-record [touch-action:pan-y_pinch-zoom]" : ""}`} ref={phoneRecord ? phoneRecordRef : watchRecordWidth}>
             {phoneRecord && phoneArrange && (
-              <div className="phone-arrange-bar" role="status">
+              <div className="phone-arrange-bar [position:sticky] top-[var(--modal-heading-bottom,_theme(--spacing-fixed-0))] z-5 flex items-center gap-fixed-10 m-[0_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-8)_theme(--spacing-fixed-8)_theme(--spacing-fixed-14)] rounded-[theme(--spacing-fixed-12)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-md)]" role="status">
                 <span>{t("Tippe auf einen Griff, um die Eigenschaft zu verschieben.", "Tap a handle to move the property.")}</span>
                 <button type="button" className="button primary compact" onClick={() => setPhoneArrange(false)}>
                   {t("Fertig", "Done")}
@@ -8170,7 +8164,7 @@ function DatabaseViewBody({
             {record && (
               // Opened from a relation in another view (#192): where the
               // record lives, and the way there.
-              <p className="related-record-origin">
+              <p className="related-record-origin flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)] m-[0_0_theme(--spacing-fixed-12)] text-secondary-text [font-size:var(--text-md)]">
                 <PageIcon name={shownPageIcon(page.icon, "database")} size={15} />
                 <span>{pages.find((p) => p.id === page.id)?.title || page.title}</span>
                 <a
@@ -8188,22 +8182,14 @@ function DatabaseViewBody({
             )}
             {occurrence?.rowId === selected.id &&
               parseRecurrence(selected.recurrence) && (
-                <div className="occurrence-banner" role="status">
+                <div className="occurrence-banner flex flex-wrap items-center justify-between gap-fixed-8 mb-fixed-12 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--surface)] [font-size:var(--text-md)]" role="status">
                   <span>
                     {t("Termin am", "Occurrence on")}{" "}
-                    {new Date(`${occurrence.date}T00:00:00`).toLocaleDateString(
-                      LOCALE_TAG,
-                      {
-                        weekday: "short",
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      },
-                    )}{" "}
+                    {occurrence.date}{" "}
                     {t("aus einer Serie. Änderungen hier gelten für alle Termine.", "from a series. Changes here apply to all occurrences.")}
                   </span>
                   {selectedEditable && (
-                    <span className="occurrence-actions">
+                    <span className="occurrence-actions flex flex-wrap gap-fixed-6">
                       {(
                         [
                           ["single", t("Nur diesen Termin bearbeiten", "Edit only this occurrence")],
@@ -8267,7 +8253,7 @@ function DatabaseViewBody({
               />
             )}
             {selected.role === "viewer" && (
-              <p className="row-access-note" role="note">
+              <p className="row-access-note text-muted-foreground [font-size:var(--text-md)]" role="note">
                 {t("Dieser Eintrag ist für dich schreibgeschützt.", "This record is read-only for you.")}
               </p>
             )}
@@ -8281,7 +8267,7 @@ function DatabaseViewBody({
                 />
               )}
             {selectedEditable && !phoneRecord && (
-              <div className="row-title-tools">
+              <div className="row-title-tools flex gap-fixed-4">
                 <button
                   className="text-button"
                   onClick={() => setRowIconPicker(true)}
@@ -8335,7 +8321,7 @@ function DatabaseViewBody({
               ) : selectedEditable && !fieldLocked(selected, fields[0]) && titleMode(fields[0]) === "editor" ? (
                 // Other types (a checkbox, relation, files …): the property's
                 // own editor, as in the table.
-                <span className="row-title-editor">
+                <span className="row-title-editor flex-[1] min-w-[0] [font-size:var(--text-field)] [font-weight:400] [letter-spacing:normal]">
                   <CellInput
                     field={fields[0]}
                     value={selected.cells[fields[0].id]}
@@ -8406,16 +8392,16 @@ function DatabaseViewBody({
                     render={(f) => (
                     <Fragment key={`${selected.id}-${f.id}`}>
                       <PropertyRow>
-                        <span className="row-property-name">
+                        <span className="row-property-name min-w-[0]">
                           <FieldTypeIcon field={f} />
-                          <span className="row-property-label">{f.name}</span>
+                          <span className="row-property-label min-w-[0]">{f.name}</span>
                           {isRequired(f) && <RequiredMark />}
                           {contactLocked(data.contacts, selected.id, f.id) && <LdapMarker />}
                           {isMissing(f, selected.cells) && <RequiredMissing label />}
                         </span>
                         {computedTypes.includes(f.type) ? (
                           // Computed: shown, never edited.
-                          <span className="record-value readonly">
+                          <span className="record-value box-border m-[0] [line-height:1.5] readonly">
                             {display(
                               {
                                 ...selected,
@@ -8637,7 +8623,7 @@ function DatabaseViewBody({
           );
         if (pageRecord && selected)
           return (
-            <section className={`record-page${recordFullWidth ? " record-page-wide" : ""}${besideText ? " record-page-side" : ""}`} aria-label={t("Eintrag", "Record")}>
+            <section className={`record-page${recordFullWidth ? " record-page-wide" : ""}${besideText ? " record-page-side" : ""}`} aria-label={t("Eintrag", "Record||database noun")}>
               <div className="record-page-bar">
                 <div className="modal-heading-actions">{recordActions(selected)}</div>
               </div>
@@ -8662,7 +8648,7 @@ function DatabaseViewBody({
           event.preventDefault();
           opener.focus();
         }}
-        title={t("Eintrag", "Record")}
+        title={t("Eintrag", "Record||database noun")}
         wide
         // Centred records are bottom sheets on phones.
         sheet={!phoneRecord && recordMode !== "full" && recordMode !== "side"}
@@ -8995,7 +8981,7 @@ function watchRecordWidth(el: HTMLDivElement | null) {
 // Files cells contain several controls; a <label> would forward every click
 // to the first one (the file chooser).
 function PropertyRow({ children }: { children: ReactNode }) {
-  return <div className="row-property">{children}</div>;
+  return <div className="row-property [font-weight:400]">{children}</div>;
 }
 // Incoming relations of a record ("Verknüpft von").
 function RelationBacklinks({
@@ -9018,7 +9004,7 @@ function RelationBacklinks({
   }, [pageId, rowId]);
   if (!links?.length) return null;
   return (
-    <section className="row-backlinks" aria-label={t("Verknüpft von", "Linked from")}>
+    <section className="row-backlinks m-[theme(--spacing-fixed-12)_0]" aria-label={t("Verknüpft von", "Linked from")}>
       <h3>{t("Verknüpft von", "Linked from")}</h3>
       <ul>
         {links.map((link) => (
@@ -9071,7 +9057,7 @@ function AddBoardGroup({
   };
   return open ? (
     <form
-      className="board-add-group open"
+      className="board-add-group self-start open"
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -9101,7 +9087,7 @@ function AddBoardGroup({
           {error}
         </span>
       )}
-      <div className="board-add-group-actions">
+      <div className="board-add-group-actions flex gap-fixed-6">
         <button type="submit" className="button primary compact" disabled={disabled || !name.trim()}>
           {t("Hinzufügen", "Add")}
         </button>
@@ -9119,7 +9105,7 @@ function AddBoardGroup({
       </div>
     </form>
   ) : (
-    <button type="button" className="board-add-group" onClick={() => setOpen(true)}>
+    <button type="button" className="board-add-group self-start" onClick={() => setOpen(true)}>
       <Plus size={16} />
       {t("Gruppe hinzufügen", "Add group")}
     </button>

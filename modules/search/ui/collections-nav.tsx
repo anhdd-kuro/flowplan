@@ -57,7 +57,8 @@ export function CollectionsNav({
     return (
       <div
         key={c.id}
-        className={`collection-nav${current === c.id ? " selected" : ""}${drag === c.id ? " dragging" : ""}`}
+        className={`collection-nav flex items-center m-[theme(--spacing-fixed-1)_var(--sidebar-list-inset)]${drag === c.id ? " dragging" : ""}`}
+        data-current={current === c.id || undefined}
         draggable
         onDragStart={(e) => {
           e.dataTransfer.setData("application/x-flowplan-collection", c.id);
@@ -84,13 +85,13 @@ export function CollectionsNav({
       >
         <button
           type="button"
-          className="favorite-nav"
+          className="favorite-nav flex justify-start"
           aria-current={current === c.id ? "page" : undefined}
           title={c.query}
           onClick={() => onOpen(c.id)}
         >
-          <span className="collection-nav-icon" aria-hidden>
-            {c.icon || <FunnelSimple size={16} />}
+          <span className="collection-nav-icon inline-flex w-[var(--sidebar-list-icon-size)] h-[var(--sidebar-list-icon-size)] text-[var(--sidebar-list-icon)] [font-size:var(--sidebar-list-icon-size)] [line-height:1] items-center justify-center flex-[none]" aria-hidden>
+            {c.icon || <FunnelSimple size="100%" />}
           </span>
           <span>{c.name}</span>
           {c.mine && c.shared && <ShareNetwork size={12} className="collection-nav-shared" aria-label={t("Geteilt", "Shared")} />}
@@ -147,14 +148,9 @@ export function CollectionsNav({
         {!folded ? (
           <div id="collections-list">
             {own.map((c) => item(c, own))}
-            {!collections.length && (
-              <button type="button" className="sidebar-empty collection-nav-empty" onClick={onNew}>
-                {t("Suchen und Filter als Sammlung speichern", "Save searches and filters as a collection")}
-              </button>
-            )}
             {others.length > 0 && (
               <>
-                <div className="collection-nav-heading">{t("Geteilt", "Shared")}</div>
+                <div className="collection-nav-heading text-muted-foreground [font-size:var(--text-sm)] [font-weight:600] overflow-hidden whitespace-nowrap text-ellipsis">{t("Geteilt", "Shared")}</div>
                 {others.map((c) => item(c, others))}
               </>
             )}

@@ -52,8 +52,8 @@ export function AiStatisticsSection() {
       id="ai-statistics"
       title={t("Statistik", "Statistics")}
       description={t(
-        "KI-Anfragen je Modell, Funktion, Arbeitsbereich und Person – nur Zahlen, nie Texte. Kosten sind geschätzt aus den Preisen oben; Tokens schätzt Flowplan, wo der Anbieter keine Zahl meldet.",
-        "AI requests per model, feature, workspace and person – numbers only, never text. Costs are estimated from the prices above; Flowplan estimates tokens where the provider reports none.",
+        "KI-Anfragen je Modell, Funktion, Arbeitsbereich und Person – nur Zahlen, nie Texte. Kosten sind geschätzt aus den Preisen oben; Tokens schätzt K-Note, wo der Anbieter keine Zahl meldet.",
+        "AI requests per model, feature, workspace and person – numbers only, never text. Costs are estimated from the prices above; K-Note estimates tokens where the provider reports none.",
       )}
       actions={
         <label className={monitoringRange}>
@@ -75,8 +75,8 @@ export function AiStatisticsSection() {
           {t("Sobald jemand die KI nutzt, erscheinen hier Tokens, Kosten und Antwortzeiten (mit eingeschalteter Statistik unter Überwachung).", "As soon as someone uses AI, tokens, costs and response times appear here (with statistics on under Monitoring).")}
         </EmptyState>
       ) : (
-        <div className="ai-stats">
-          <div className="ai-stats-totals">
+        <div className="ai-stats display-grid gap-fixed-4 min-w-0 pt-fixed-4 px-fixed-22 pb-fixed-18">
+          <div className="ai-stats-totals display-grid grid-cols-stats gap-y-fixed-12 gap-x-fixed-16">
             <Kpi label={t("Anfragen", "Requests")} value={num(s.total.requests)} />
             <Kpi label={t("Tokens", "Tokens")} value={compact(s.total.tokensIn + s.total.tokensOut)} note={t(`${compact(s.total.tokensIn)} ein · ${compact(s.total.tokensOut)} aus`, `${compact(s.total.tokensIn)} in · ${compact(s.total.tokensOut)} out`)} />
             <Kpi label={t("Kosten (geschätzt)", "Cost (estimated)")} value={money(s.total.cost)} note={s.total.cost === null ? t("Keine Preise eingetragen", "No prices entered") : undefined} />

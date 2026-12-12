@@ -178,7 +178,7 @@ export default function SheetToTable({
         <input type="checkbox" checked={header} onChange={(e) => setHeader(e.target.checked)} />
         {t("Kopfzeile: Die erste Zeile nennt die Spalten", "Header row: the first row names the columns")}
       </label>
-      <fieldset className="sheet-import-sheets">
+      <fieldset className="sheet-import-sheets [display:grid] gap-fixed-6 m-[0_0_theme(--spacing-fixed-12)] p-[0] [border:0]">
         <legend>{t("Die Datei", "The file")}</legend>
         <label className="checkbox-label">
           <input type="radio" name="sheet-file" checked={keep} onChange={() => setKeep(true)} />
@@ -190,7 +190,7 @@ export default function SheetToTable({
         </label>
       </fieldset>
       {error && (
-        <p className="form-error" role="alert">
+        <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere" role="alert">
           {error}
         </p>
       )}

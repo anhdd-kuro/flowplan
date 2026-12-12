@@ -15,9 +15,11 @@ test("a space is exported as Markdown from the sidebar's … menu", async ({ pag
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const space = boot.spaces[0];
-  await page.goto("/");
+  await page.goto("/#home");
   const header = page.locator(`.sidebar .nav-section[data-space-id="${space.id}"] > .nav-section-title`);
   await expect(header).toBeVisible({ timeout: 30_000 });
+  // The server renders the sidebar before the menu has keyboard handlers.
+  await expect(page.locator(".route-pending")).toHaveCount(0, { timeout: 20_000 });
   // Three tools in the header: …, Seiten auswählen, Seite hinzufügen.
   await expect(header.locator(".nav-section-tools > button")).toHaveCount(3);
   await expect(page.getByRole("button", { name: `${space.name} als Markdown exportieren` })).toHaveCount(0);

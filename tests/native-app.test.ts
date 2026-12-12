@@ -36,11 +36,11 @@ test("the iPhone and iPad app is named as the reason, not the browser", () => {
   assert.equal(offlineUnsupportedReason(undefined, safari), "browser");
 });
 
-test("open in the desktop app: a flowplan://open link, offered in browsers on computers only", () => {
+test("open in the desktop app: a knote://open link, offered in browsers on computers only", () => {
   const page = "3f2b8c1e-7d4a-4b6e-9a1c-2e5f6a7b8c9d";
   // flowplan-desktop's deep-links.js reads exactly this form.
-  assert.equal(desktopPageLink("https://flowplan.example.com", page), `flowplan://open?instance=https%3A%2F%2Fflowplan.example.com&page=${page}`);
-  assert.equal(desktopPageLink("http://localhost:3000", page, page), `flowplan://open?instance=http%3A%2F%2Flocalhost%3A3000&page=${page}&row=${page}`);
+  assert.equal(desktopPageLink("https://flowplan.example.com", page), `knote://open?instance=https%3A%2F%2Fflowplan.example.com&page=${page}`);
+  assert.equal(desktopPageLink("http://localhost:3000", page, page), `knote://open?instance=http%3A%2F%2Flocalhost%3A3000&page=${page}&row=${page}`);
   for (const os of ["macos", "windows", "linux"] as const) assert.equal(offerDesktopApp(os, false, undefined), true, os);
   assert.equal(offerDesktopApp("macos", true, undefined), false, "not inside the desktop app");
   assert.equal(offerDesktopApp("macos", false, { platform: "ios" }), false, "not in the iPad app (iPadOS names itself a Mac)");

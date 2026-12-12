@@ -158,7 +158,7 @@ export function PhoneFieldsSetting({
   const own = Array.isArray(chosen);
   const list = own ? chosen.filter((id) => fields.some((f) => f.id === id)) : automatic;
   return (
-    <fieldset className="phone-fields-setting" disabled={disabled}>
+    <fieldset className="phone-fields-setting m-[0] p-[0] [border:0] min-w-[0]" disabled={disabled}>
       <legend className="sr-only">{t("Auf dem Handy zeigen", "Show on phones")}</legend>
       <p className="muted phone-fields-hint">
         {t(
@@ -170,7 +170,7 @@ export function PhoneFieldsSetting({
         <input type="checkbox" checked={!own} onChange={(e) => onChange(e.target.checked ? undefined : automatic.slice(0, max))} />
         {t("Automatisch wählen", "Choose automatically")}
       </label>
-      <ul className="phone-fields-list">
+      <ul className="phone-fields-list [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-180),_1fr))] gap-[0_theme(--spacing-fixed-12)] m-[0] p-[0] [list-style:none]">
         {fields.map((f) => {
           const on = list.includes(f.id);
           return (
@@ -290,24 +290,24 @@ export function PhoneCard({
   return (
     <div
       ref={wrap}
-      className={`phone-card-wrap${selected ? " selected" : ""}${revealed ? " revealed" : ""}${sliding ? ` sliding-${sliding}` : ""}`}
+      className={`phone-card-wrap relative isolate${selected ? " selected" : ""}${revealed ? " revealed" : ""}${sliding ? ` sliding-${sliding}` : ""}`}
       data-row-id={id}
       data-row-group={groupKey}
       data-docked={docked ? "" : undefined}
     >
       {primary && (
-        <div className={`phone-card-under phone-card-under-right${primary.done ? " done" : ""}`} aria-hidden="true">
+        <div className={`phone-card-under absolute inset-[0] flex items-center rounded-[theme(--spacing-fixed-12)] phone-card-under-right gap-fixed-8 p-[0_theme(--spacing-fixed-18)] text-primary-foreground [font-weight:600]${primary.done ? " done" : ""}`} aria-hidden="true">
           <CheckCircle size={20} weight="fill" />
           <span>{primary.label}</span>
         </div>
       )}
       {actions.length > 0 && (
-        <div className="phone-card-under phone-card-under-left">
+        <div className="phone-card-under absolute inset-[0] flex items-center rounded-[theme(--spacing-fixed-12)] phone-card-under-left justify-end gap-fixed-4 p-[0_theme(--spacing-fixed-6)] [background:var(--surface)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_color-mix(in_srgb,_var(--border)_70%,_transparent)]">
           {actions.map((a) => (
             <button
               key={a.id}
               type="button"
-              className={`phone-card-reveal-action${a.danger ? " phone-card-reveal-delete" : ""}`}
+              className={`phone-card-reveal-action inline-flex flex-col items-center justify-center gap-fixed-4 w-fixed-84 self-stretch min-h-fixed-56 m-[theme(--spacing-fixed-6)_0] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)] [font-weight:500] [line-height:1.15]${a.danger ? " phone-card-reveal-delete" : ""}`}
               tabIndex={revealed ? 0 : -1}
               aria-hidden={!revealed}
               onClick={() => {
@@ -324,7 +324,7 @@ export function PhoneCard({
       )}
       <div
         ref={card}
-        className="phone-card"
+        className="phone-card relative z-1 flex items-start [box-shadow:0_theme(--spacing-fixed-1)_theme(--spacing-fixed-2)_#1723390a] [touch-action:pan-y] [user-select:none]"
         onPointerDown={(e) => {
           lastPointer.current = e.pointerType;
           // A new gesture: what the last swipe or long press swallowed is over
@@ -409,7 +409,7 @@ export function PhoneCard({
       >
         <button
           type="button"
-          className="phone-card-main"
+          className="phone-card-main flex-[1] min-w-[0] flex items-start justify-start gap-fixed-10 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-4)_theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] text-left"
           aria-pressed={selecting ? selected : undefined}
           onClick={() => {
             if (swallowClick.current) {
@@ -426,16 +426,16 @@ export function PhoneCard({
           }}
         >
           {selecting && (
-            <span className={`phone-card-check${selected ? " checked" : ""}`} aria-hidden="true">
+            <span className={`phone-card-check flex-[none] inline-grid w-fixed-22 h-fixed-22 mt-fixed-1${selected ? " checked" : ""}`} aria-hidden="true">
               {selected && <Check size={13} weight="bold" />}
             </span>
           )}
-          <span className="phone-card-body">
-            <strong className="phone-card-title">
+          <span className="phone-card-body min-w-[0] items-start flex gap-fixed-7">
+            <strong className="phone-card-title flex items-center gap-fixed-6 [font-size:var(--text-base)] [font-weight:600] [line-height:1.3] wrap-anywhere">
               {icon}
               {title}
             </strong>
-            {chips.length > 0 && <span className="phone-card-chips">{chips}</span>}
+            {chips.length > 0 && <span className="phone-card-chips flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)] [font-size:var(--text-sm-plus)] text-secondary-text">{chips}</span>}
           </span>
         </button>
         <Dropdown.Root open={menu} onOpenChange={setMenu}>
@@ -507,11 +507,11 @@ export function PhoneGroupHeader({
 }) {
   const t = useT();
   return (
-    <h3 className="phone-group-head">
+    <h3 className="phone-group-head m-[0] [font-size:inherit]">
       <button type="button" aria-expanded={!folded} onClick={() => onFold(!folded)}>
         <CaretDown size={14} className="phone-group-caret" aria-hidden />
-        <span className="phone-group-label">{chip ?? label}</span>
-        <span className="phone-group-count" aria-hidden="true">
+        <span className="phone-group-label min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{chip ?? label}</span>
+        <span className="phone-group-count ml-auto min-w-fixed-24 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)] [background:var(--surface)] text-muted-foreground [font-size:var(--text-sm)] [font-weight:500] text-center" aria-hidden="true">
           {count}
         </span>
         <span className="sr-only">{count === 1 ? t("1 Eintrag", "1 record") : t(`${count} Einträge`, `${count} records`)}</span>
@@ -622,7 +622,7 @@ export function PhoneTools({
     group: t("Gruppierung", "Grouping"),
   };
   const tool = (id: Exclude<PhoneSheet, null>, icon: ReactNode, label: string, on: boolean) => (
-    <button type="button" className={`phone-tool${on ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={sheet === id} onClick={() => onSheet(id)}>
+    <button type="button" className={`phone-tool items-center justify-center gap-fixed-2 min-w-fixed-52 min-h-fixed-48 [line-height:1.2]${on ? " active" : ""}`} aria-haspopup="dialog" aria-expanded={sheet === id} onClick={() => onSheet(id)}>
       {icon}
       <span>{label}</span>
     </button>
@@ -632,7 +632,7 @@ export function PhoneTools({
     <div ref={mark} className="phone-tools-mark" aria-hidden="true" />
     <div ref={bar} className={`phone-tools${hidden ? " phone-tools-hidden" : ""}`}>
       <ScrollFade className="phone-view-chips" role="group" aria-label={t("Ansichten", "Views")}>
-        <div ref={chipRow} className="phone-view-chip-row">
+        <div ref={chipRow} className="phone-view-chip-row flex gap-fixed-2 w-[max-content]">
           {views.map((v) => {
             const here = v.id === current;
             const menu = here && !!onViewMenu;
@@ -658,13 +658,13 @@ export function PhoneTools({
             );
           })}
           {onAddView && (
-            <button type="button" className="phone-view-chip phone-view-add" aria-label={t("Ansicht hinzufügen", "Add view")} onClick={onAddView}>
+            <button type="button" className="phone-view-chip phone-view-add justify-center min-w-fixed-44" aria-label={t("Ansicht hinzufügen", "Add view")} onClick={onAddView}>
               <Plus size={15} />
             </button>
           )}
         </div>
       </ScrollFade>
-      <div className="phone-tool-row" role="toolbar" aria-label={t("Werkzeuge der Ansicht", "View tools")}>
+      <div className="phone-tool-row items-center gap-[var(--action-gap)] overflow-x-auto [scrollbar-width:none] overscroll-x-contain" role="toolbar" aria-label={t("Werkzeuge der Ansicht", "View tools")}>
         {tool("search", <MagnifyingGlass size={17} />, query ? t(`„${query}“`, `“${query}”`) : t("Suchen", "Search"), !!query)}
         {tool("filter", <Funnel size={17} />, t("Filter", "Filter"), active.filter)}
         {tool("sort", <SortAscending size={17} />, t("Sortieren", "Sort"), active.sort)}
@@ -686,9 +686,9 @@ export function PhoneTools({
       </div>
       {filterChips.length > 0 && (
         <ScrollFade className="phone-filter-chips" role="group" aria-label={t("Aktive Filter", "Active filters")}>
-          <div className="phone-view-chip-row">
+          <div className="phone-view-chip-row flex gap-fixed-2 w-[max-content]">
             {filterChips.map((chip) => (
-              <span key={chip.index} className="phone-filter-chip">
+              <span key={chip.index} className="phone-filter-chip inline-flex items-center gap-fixed-5 min-h-fixed-32 p-[0_theme(--spacing-fixed-2)_0_theme(--spacing-fixed-10)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-accent-strong [font-size:var(--text-sm-plus)] whitespace-nowrap">
                 <Funnel size={13} aria-hidden />
                 <span>{chip.text}</span>
                 {onRemoveFilter && (
@@ -705,7 +705,7 @@ export function PhoneTools({
         <Modal sheet open title={titles[sheet]} onClose={() => onSheet(null)} className="phone-tool-sheet">
           {sheet === "search" ? (
             <form
-              className="phone-search"
+              className="phone-search flex flex-col gap-fixed-10"
               onSubmit={(e) => {
                 e.preventDefault();
                 onSheet(null);
@@ -721,7 +721,7 @@ export function PhoneTools({
                 enterKeyHint="search"
               />
               {sheetBody("search")}
-              <div className="phone-sheet-footer">
+              <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
                 {query && (
                   <button type="button" className="button" onClick={() => onQuery("")}>
                     {t("Leeren", "Clear")}
@@ -734,9 +734,9 @@ export function PhoneTools({
             </form>
           ) : (
             <>
-              <div className="phone-sheet-body">{sheetBody(sheet)}</div>
+              <div className="phone-sheet-body flex flex-col gap-fixed-12">{sheetBody(sheet)}</div>
               {sheet !== "filter" && (
-                <div className="phone-sheet-footer">
+                <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
                   {onReset?.[sheet] && active[sheet] && (
                     <button type="button" className="button" onClick={onReset[sheet]}>
                       {t("Zurücksetzen", "Reset")}
@@ -830,13 +830,13 @@ export function PhoneViewMenu({ title, items, onClose }: { title: string; items:
       {groups
         .filter((g) => g.length)
         .map((g, index) => (
-          <div key={index} className="phone-rows" role="menu" aria-label={title}>
+          <div key={index} className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden" role="menu" aria-label={title}>
             {g.map((item) => (
               <button
                 key={item.label}
                 type="button"
                 role="menuitem"
-                className={`phone-row phone-row-button${item.danger ? " danger" : ""}`}
+                className={`phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-row-button${item.danger ? " danger" : ""}`}
                 aria-disabled={item.disabled || undefined}
                 onClick={() => {
                   if (item.disabled) return;
@@ -844,7 +844,7 @@ export function PhoneViewMenu({ title, items, onClose }: { title: string; items:
                   setTimeout(item.run, 0);
                 }}
               >
-                <span className="phone-row-label">
+                <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                   {item.icon}
                   <span>{item.label}</span>
                 </span>
@@ -864,7 +864,7 @@ export function PhoneViewRename({ name, onSave, onClose }: { name: string; onSav
   return (
     <Modal sheet open title={t("Ansicht umbenennen", "Rename view")} onClose={onClose} className="phone-tool-sheet phone-view-rename">
       <form
-        className="phone-search"
+        className="phone-search flex flex-col gap-fixed-10"
         onSubmit={(e) => {
           e.preventDefault();
           const next = value.trim();
@@ -882,7 +882,7 @@ export function PhoneViewRename({ name, onSave, onClose }: { name: string; onSav
           onChange={(e) => setValue(e.target.value)}
           enterKeyHint="done"
         />
-        <div className="phone-sheet-footer">
+        <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
           </button>
@@ -947,7 +947,7 @@ export function PhoneQuickAdd({
     <>
       <button
         type="button"
-        className="phone-fab"
+        className="phone-fab [position:fixed] right-fixed-16 bottom-[calc(max(var(--tab-bar-space,_theme(--spacing-fixed-0)),_var(--safe-bottom,_theme(--spacing-fixed-0)))_+_theme(--spacing-fixed-16))] z-40 [display:grid] place-items-center w-fixed-56 h-fixed-56"
         aria-label={t("Schnell hinzufügen", "Quick add")}
         onClick={() => {
           reset();
@@ -983,16 +983,16 @@ export function PhoneQuickAdd({
               enterKeyHint="done"
             />
             {fields.length > 0 && (
-              <div className="phone-rows" role="group" aria-label={t("Eigenschaften", "Properties")}>
+              <div className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden" role="group" aria-label={t("Eigenschaften", "Properties")}>
                 {fields.map((f) => {
                   const shown = values[f.id] === undefined ? null : preview(f.id, values[f.id]);
                   return (
-                    <button key={f.id} type="button" className="phone-row phone-row-button" aria-haspopup="dialog" onClick={() => setEditing(f.id)}>
-                      <span className="phone-row-label">
+                    <button key={f.id} type="button" className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-row-button" aria-haspopup="dialog" onClick={() => setEditing(f.id)}>
+                      <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                         {f.icon}
                         <span>{f.name}</span>
                       </span>
-                      <span className={`phone-row-value${shown ? "" : " empty"}`}>{shown ?? t("Hinzufügen", "Add")}</span>
+                      <span className={`phone-row-value min-w-[0] max-w-[60%] inline-flex justify-end gap-fixed-4 [font-size:var(--text-base)] text-right${shown ? "" : " empty"}`}>{shown ?? t("Hinzufügen", "Add")}</span>
                       <CaretRight size={15} className="phone-row-chevron" aria-hidden />
                     </button>
                   );
@@ -1000,12 +1000,12 @@ export function PhoneQuickAdd({
               </div>
             )}
             {saved > 0 && (
-              <p className="phone-quick-saved" role="status">
+              <p className="phone-quick-saved inline-flex items-center gap-fixed-6 m-[0] text-ok [font-size:var(--text-md)]" role="status">
                 <CheckCircle size={16} weight="fill" aria-hidden />
                 {saved === 1 ? t("1 Eintrag gespeichert", "1 record saved") : t(`${saved} Einträge gespeichert`, `${saved} records saved`)}
               </p>
             )}
-            <div className="phone-sheet-footer">
+            <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
               <button type="button" className="button" disabled={!title.trim() || busy} onClick={() => void save(true)}>
                 {t("Speichern & nächster", "Save & next")}
               </button>
@@ -1018,7 +1018,7 @@ export function PhoneQuickAdd({
       )}
       {open && field && (
         <Modal sheet open title={field.name} onClose={() => setEditing(null)} className="phone-quick-field-sheet">
-          <div className="phone-sheet-body">
+          <div className="phone-sheet-body flex flex-col gap-fixed-12">
             {editor(field.id, values[field.id], (value) => setValues((v) => ({ ...v, [field.id]: value })), () => setEditing(null))}
           </div>
         </Modal>
@@ -1063,14 +1063,14 @@ export function PhoneSelectBar({
   const labels = { status: t("Status", "Status"), person: t("Person", "Person"), date: t("Datum", "Date") };
   return (
     <>
-      <div className="phone-select-bar" role="toolbar" aria-label={t("Ausgewählte Einträge", "Selected records")}>
+      <div className="phone-select-bar [position:fixed] left-fixed-8 right-fixed-8 bottom-[calc(max(var(--tab-bar-space,_theme(--spacing-fixed-0)),_var(--safe-bottom,_theme(--spacing-fixed-0)))_+_theme(--spacing-fixed-8))] z-41 flex flex-wrap items-center gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-6)] p-fixed-6 [background:var(--raised,_var(--bg))] [box-shadow:var(--shadow)]" role="toolbar" aria-label={t("Ausgewählte Einträge", "Selected records")}>
         <button type="button" className="icon-button" aria-label={t("Auswahl aufheben", "Clear selection")} onClick={onClear}>
           <X size={18} />
         </button>
-        <span className="phone-select-count" role="status">
+        <span className="phone-select-count [font-weight:600] [font-size:var(--text-md-plus)]" role="status">
           {t(`${count} ausgewählt`, `${count} selected`)}
         </span>
-        <div className="phone-select-actions">
+        <div className="phone-select-actions flex basis-full justify-between">
           {fields.map((f) => (
             <button
               key={f.kind}
@@ -1101,9 +1101,9 @@ export function PhoneSelectBar({
       </div>
       {open && (
         <Modal sheet open title={t(`${open.name} für ${count} Einträge`, `${open.name} for ${count} records`)} onClose={() => setOpen(null)} className="phone-bulk-sheet">
-          <div className="phone-sheet-body">
+          <div className="phone-sheet-body flex flex-col gap-fixed-12">
             {editor(open.fieldId, value, setValue)}
-            <div className="phone-sheet-actions">
+            <div className="phone-sheet-actions flex justify-end gap-fixed-8 mt-fixed-12">
               <button type="button" className="button" onClick={() => setOpen(null)}>
                 {t("Abbrechen", "Cancel")}
               </button>
@@ -1142,11 +1142,11 @@ export function PhoneRecordPager({
 }) {
   const t = useT();
   return (
-    <nav className="phone-record-pager" aria-label={t("Einträge der Ansicht", "Records of the view")}>
+    <nav className="phone-record-pager [grid-column:2] [grid-row:1] justify-self-center inline-flex items-center h-fixed-44 p-[0_theme(--spacing-fixed-2)] rounded-[var(--radius-control)] [background:var(--surface)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_color-mix(in_srgb,_var(--border)_80%,_transparent)]" aria-label={t("Einträge der Ansicht", "Records of the view")}>
       <button type="button" className="icon-button" disabled={!onPrevious} aria-label={t("Vorheriger Eintrag", "Previous record")} onClick={() => onPrevious?.()}>
         <CaretLeft size={18} />
       </button>
-      <span className="phone-record-position" aria-live="polite">
+      <span className="phone-record-position min-w-fixed-56 text-secondary-text [font-size:var(--text-base)] [font-weight:500] [font-variant-numeric:tabular-nums] text-center whitespace-nowrap" aria-live="polite">
         {t(`${index + 1} von ${total}`, `${index + 1} of ${total}`)}
       </span>
       <button type="button" className="icon-button" disabled={!onNext} aria-label={t("Nächster Eintrag", "Next record")} onClick={() => onNext?.()}>
@@ -1200,13 +1200,13 @@ export function PhoneRecordMenu({
     <button
       key={a.id}
       type="button"
-      className={`phone-row phone-row-button${a.danger ? " danger" : ""}`}
+      className={`phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-row-button${a.danger ? " danger" : ""}`}
       aria-pressed={a.active === undefined ? undefined : a.active}
       aria-disabled={a.disabled || undefined}
       data-action={a.id}
       onClick={() => choose(a)}
     >
-      <span className="phone-row-label">
+      <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
         {a.icon}
         <span>{a.label}</span>
       </span>
@@ -1221,9 +1221,9 @@ export function PhoneRecordMenu({
       {open && (
         <Modal sheet open title={title} onClose={() => setOpen(false)} className="phone-action-sheet">
           {quick.length > 0 && (
-            <div className="phone-action-tiles">
+            <div className="phone-action-tiles [display:grid] grid-cols-[repeat(auto-fit,_minmax(0,_1fr))] grid-flow-col gap-fixed-10 m-[0_0_theme(--spacing-fixed-14)]">
               {quick.map((a) => (
-                <button key={a.id} type="button" className="phone-action-tile" aria-pressed={a.active === undefined ? undefined : a.active} data-action={a.id} disabled={a.disabled} onClick={() => choose(a)}>
+                <button key={a.id} type="button" className="phone-action-tile flex flex-col items-center justify-center gap-fixed-6 min-h-fixed-76 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-6)] text-center" aria-pressed={a.active === undefined ? undefined : a.active} data-action={a.id} disabled={a.disabled} onClick={() => choose(a)}>
                   {a.icon}
                   <span>{a.label}</span>
                 </button>
@@ -1233,12 +1233,12 @@ export function PhoneRecordMenu({
           {groups
             .filter((g) => g.length)
             .map((g) => (
-              <div key={g[0].id} className="phone-rows">
+              <div key={g[0].id} className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden">
                 {g.map(row)}
               </div>
             ))}
-          <div className="phone-rows">{items.map((item) => row({ id: item.id, icon: item.icon, label: item.label, disabled: item.disabled, run: item.run }))}</div>
-          {danger && <div className="phone-rows">{row({ ...danger, danger: true })}</div>}
+          <div className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden">{items.map((item) => row({ id: item.id, icon: item.icon, label: item.label, disabled: item.disabled, run: item.run }))}</div>
+          {danger && <div className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden">{row({ ...danger, danger: true })}</div>}
         </Modal>
       )}
     </>

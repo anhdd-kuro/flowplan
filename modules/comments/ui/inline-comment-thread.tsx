@@ -346,7 +346,7 @@ function CommentColorPicker({
   const [open, setOpen] = useState(false);
   const labels = blockColorLabels(t);
   return (
-    <span className="comment-color-picker">
+    <span className="comment-color-picker inline-flex items-center gap-fixed-4">
       <button
         type="button"
         className="icon-button comment-color-toggle"
@@ -356,13 +356,13 @@ function CommentColorPicker({
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="comment-color-swatch" data-comment-color={value} aria-hidden />
+        <span className="comment-color-swatch inline-block w-fixed-14 h-fixed-14 bg-comment-swatch" data-comment-color={value} aria-hidden />
       </button>
       {open && (
         <span
           role="radiogroup"
           aria-label={t("Farbe der Markierung", "Highlight colour")}
-          className="comment-color-choices"
+          className="comment-color-choices inline-flex flex-wrap gap-fixed-2"
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.preventDefault();
@@ -379,14 +379,14 @@ function CommentColorPicker({
               aria-checked={color === value}
               aria-label={labels[color]}
               title={labels[color]}
-              className="comment-color-choice"
+              className="comment-color-choice place-items-center w-fixed-26 h-fixed-26"
               disabled={disabled}
               onClick={() => {
                 setOpen(false);
                 if (color !== value) onChange(color);
               }}
             >
-              <span className="comment-color-swatch" data-comment-color={color} aria-hidden />
+              <span className="comment-color-swatch inline-block w-fixed-14 h-fixed-14 bg-comment-swatch" data-comment-color={color} aria-hidden />
             </button>
           ))}
         </span>

@@ -142,7 +142,7 @@ function AiSummaryBody({ target }: { target: AiSummaryTarget }) {
         </p>
       )}
       {(info.included !== undefined || info.parts > 1 || info.truncated) && (
-        <p className="ai-summary-note">
+        <p className="ai-summary-note flex gap-fixed-6 m-0 text-sm text-secondary-text">
           <Info size={14} aria-hidden />
           <span>
             {info.included !== undefined &&
@@ -173,7 +173,7 @@ function AiSummaryBody({ target }: { target: AiSummaryTarget }) {
           </p>
         )}
       </div>
-      <div className="ai-writer-buttons">
+      <div className="ai-writer-buttons flex flex-wrap gap-fixed-6">
         {phase === "running" ? (
           <button type="button" className="button compact" onClick={() => controller.current?.abort()}>
             <Stop size={14} weight="fill" /> {t("Stopp", "Stop")}

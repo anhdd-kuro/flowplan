@@ -337,7 +337,7 @@ export function QuestionList({ view, session }: { view: SessionView; session: Ca
           const voted = view.votes.includes(q.id);
           return (
             <li key={q.id} className={cn("flex items-start gap-1.5 text-sm", q.answered && "text-muted-foreground")}>
-              <button type="button" className={cn("inline-flex flex-none cursor-pointer items-center gap-0.5 rounded-md border border-border [background:var(--surface)] px-1.5 py-0.5 font-call-xs text-foreground hover:[background:var(--hover)]", voted && "border-ok text-ok")} aria-pressed={voted} title={t("Diese Frage unterstützen", "Upvote this question")} aria-label={t(`Unterstützen (${q.votes})`, `Upvote (${q.votes})`)} onClick={() => void session.vote(q.id, !voted)}>
+              <button type="button" className={cn("inline-flex flex-none cursor-pointer items-center gap-0.5 rounded-control border border-border [background:var(--surface)] px-1.5 py-0.5 font-call-xs text-foreground hover:[background:var(--hover)]", voted && "border-ok text-ok")} aria-pressed={voted} title={t("Diese Frage unterstützen", "Upvote this question")} aria-label={t(`Unterstützen (${q.votes})`, `Upvote (${q.votes})`)} onClick={() => void session.vote(q.id, !voted)}>
                 <ArrowUp size={14} aria-hidden /> {q.votes}
               </button>
               <span className="flex min-w-0 flex-1 flex-col wrap-anywhere">

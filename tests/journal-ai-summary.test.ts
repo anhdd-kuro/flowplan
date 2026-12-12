@@ -184,7 +184,7 @@ test("saving the preview: a sub page of the journal, once per period; asked agai
   assert.equal(saved.journal_date, null);
   assert.equal(saved.kind, "document");
   assert.equal(saved.icon, "✨");
-  assert.match(saved.title, /^KI-Zusammenfassung 28\. Sept?\. 2026 – 4\. Okt\. 2026$/);
+  assert.equal(saved.title, "KI-Zusammenfassung 2026-09-28 – 2026-10-04");
   const body = await html(created.id);
   assert.match(body, /Mit KI aus den Einträgen dieses Zeitraums zusammengefasst/);
   assert.match(body, /<h2>Highlights &amp; achievements<\/h2>/);

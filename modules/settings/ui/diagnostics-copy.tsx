@@ -77,16 +77,16 @@ export function DiagnosticsCopy({ backend, anchor }: { backend?: BackendDiagnost
             )
       }
     >
-      <div className="about-diagnostics">
-        <code ref={box} className="about-diagnostics-text" data-testid="diagnostics-text" aria-label={t("Installationsdetails", "Installation details")}>
+      <div className="about-diagnostics flex flex-col gap-fixed-8 w-full min-w-[0]">
+        <code ref={box} className="about-diagnostics-text block p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:var(--bg)] text-foreground whitespace-pre-wrap wrap-anywhere [user-select:all]" data-testid="diagnostics-text" aria-label={t("Installationsdetails", "Installation details")}>
           {text || t("Wird geladen …", "Loading …")}
         </code>
-        <div className="about-diagnostics-actions">
+        <div className="about-diagnostics-actions flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)]">
           <button type="button" className="button" onClick={() => void copy()} disabled={!text}>
             {state === "copied" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
             {state === "copied" ? t("Kopiert", "Copied") : t("Für Bug-Report kopieren", "Copy for bug report")}
           </button>
-          <span role="status" className="about-diagnostics-status">
+          <span role="status" className="about-diagnostics-status text-muted-foreground [font-size:var(--text-md)]">
             {state === "copied"
               ? t("In die Zwischenablage kopiert.", "Copied to the clipboard.")
               : state === "failed"

@@ -1,9 +1,9 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { personIds } from "@/modules/database-model/person-values";
 import { useEffect, useState } from "react";
 import { Flag, Play, CheckCircle, PencilSimple, Trash, Plus, ChartLine, DotsSixVertical } from "@phosphor-icons/react";
-import { useT, useLocale } from "@/modules/i18n/ui/i18n";
-import { localeTag } from "@/modules/i18n/i18n";
+import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { cellText } from "@/modules/shared/cell-text";
@@ -45,7 +45,6 @@ export function DatabaseSprints({
   onOpen: (rowId: string) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const settings = database.settings || {};
   const fields = database.fields;
   const field = fields.find((f) => f.type === "sprint");
@@ -97,7 +96,6 @@ export function DatabaseSprints({
   const open = sprints.filter((s) => s.state !== "closed");
   const closedIds = new Set(sprints.filter((s) => s.state === "closed").map((s) => s.id));
   const backlog = rows.filter((r) => !sprintOf(r) || (closedIds.has(sprintOf(r)) && !isDone(rule, r.cells)));
-  const date = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(localeTag(locale), { day: "2-digit", month: "short" });
   const move = async (row: Row, target: string) => {
     if (target === sprintOf(row)) return;
     await run({ action: "row.update", rowId: row.id, version: row.version, cells: { [field.id]: target } });
@@ -223,7 +221,7 @@ export function DatabaseSprints({
   const unit = pointsField ? pointsField.name : t("Einträge", "records");
   return (
     <div className="sprints">
-      <div className="sprints-bar">
+      <div className="sprints-bar flex flex-wrap [align-items:end] justify-between gap-fixed-10">
         {editable && (
           <label>
             {t("Umfang messen in", "Measure size in")}
@@ -257,7 +255,7 @@ export function DatabaseSprints({
                   {s.state === "active" && <span className="sprint-chip sprint-active">{t("läuft", "active")}</span>}
                 </h3>
                 <p className="muted">
-                  {date(s.start)} – {date(s.end)} · {sum(finished)}/{sum(items)} {unit} {t("erledigt", "done")}
+                  {s.start} – {s.end} · {sum(finished)}/{sum(items)} {unit} {t("erledigt", "done")}
                 </p>
                 {s.goal && <p className="sprint-goal">{s.goal}</p>}
               </div>
@@ -350,11 +348,11 @@ function SprintForm({ sprint, busy, onSave }: { sprint: Sprint; busy: boolean; o
       <div className="form-row">
         <label>
           {t("Start", "Start")}
-          <input type="date" required value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
+          <DatePart type="date" required value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
         </label>
         <label>
           {t("Ende", "End")}
-          <input type="date" required min={draft.start} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
+          <DatePart type="date" required min={draft.start} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
         </label>
       </div>
       <label>
@@ -372,7 +370,7 @@ function CompleteSprint({ sprint, open, targets, busy, onComplete }: { sprint: S
   const t = useT();
   const [target, setTarget] = useState(targets.find((s) => s.state === "planned")?.id || "backlog");
   return (
-    <div className="complete-sprint">
+    <div className="complete-sprint [display:grid] gap-fixed-12">
       <p>
         {open
           ? t(`${open} Einträge in „${sprint.name}“ sind noch nicht erledigt. Wohin damit?`, `${open} records in “${sprint.name}” are not done yet. Where should they go?`)
@@ -424,16 +422,16 @@ function SprintCharts({ pageId, sprintId, version }: { pageId: string; sprintId:
       {show && (
         <svg viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t(`Burndown: noch ${charts.remaining.filter((v) => v !== null).at(-1) ?? charts.total} von ${charts.total}`, `Burndown: ${charts.remaining.filter((v) => v !== null).at(-1) ?? charts.total} of ${charts.total} left`)}>
           <line className="chart-axis" x1={pad} y1={h - pad + 4} x2={w - pad} y2={h - pad + 4} />
-          <polyline className="chart-ideal" points={charts.ideal.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
-          <polyline className="chart-actual" points={actual} />
-          {charts.remaining.map((v, i) => v !== null && <circle key={i} className="chart-dot" cx={x(i)} cy={y(v)} r={3} />)}
-          <text className="chart-label" x={pad} y={h - 6}>
+          <polyline className="chart-ideal fill-none" points={charts.ideal.map((v, i) => `${x(i)},${y(v)}`).join(" ")} />
+          <polyline className="chart-actual fill-none" points={actual} />
+          {charts.remaining.map((v, i) => v !== null && <circle key={i} className="chart-dot fill-background" cx={x(i)} cy={y(v)} r={3} />)}
+          <text className="chart-label fill-muted-foreground" x={pad} y={h - 6}>
             {charts.days[0].slice(5)}
           </text>
-          <text className="chart-label" x={w - pad} y={h - 6} textAnchor="end">
+          <text className="chart-label fill-muted-foreground" x={w - pad} y={h - 6} textAnchor="end">
             {charts.days.at(-1)!.slice(5)}
           </text>
-          <text className="chart-label" x={pad - 6} y={y(max) + 4} textAnchor="end">
+          <text className="chart-label fill-muted-foreground" x={pad - 6} y={y(max) + 4} textAnchor="end">
             {charts.total}
           </text>
         </svg>
@@ -458,17 +456,17 @@ function Velocity({ sprints, unit }: { sprints: Sprint[]; unit: string }) {
           </p>
         </div>
       </header>
-      <div className="velocity-bars">
+      <div className="velocity-bars flex [align-items:end] gap-fixed-14 h-fixed-140 p-[0_theme(--spacing-fixed-4)_theme(--spacing-fixed-22)]">
         {closed.map((s) => (
-          <div key={s.id} className="velocity-bar" title={`${s.name}: ${s.completed ?? 0}/${s.committed ?? 0}`}>
-            <span className="velocity-committed" style={{ height: `${((s.committed ?? 0) / max) * 100}%` }} />
-            <span className="velocity-completed" style={{ height: `${((s.completed ?? 0) / max) * 100}%` }} />
+          <div key={s.id} className="velocity-bar relative flex flex-[0_1_theme(--spacing-fixed-48)] [align-items:end] justify-center h-full" title={`${s.name}: ${s.completed ?? 0}/${s.committed ?? 0}`}>
+            <span className="velocity-committed [background:var(--hover)]" style={{ height: `${((s.committed ?? 0) / max) * 100}%` }} />
+            <span className="velocity-completed [background:var(--blue)]" style={{ height: `${((s.completed ?? 0) / max) * 100}%` }} />
             <small>{s.name}</small>
           </div>
         ))}
       </div>
-      <p className="muted velocity-legend">
-        <span className="velocity-key completed" /> {t("erledigt", "completed")} <span className="velocity-key committed" /> {t("geplant", "committed")}
+      <p className="muted velocity-legend flex items-center gap-fixed-6">
+        <span className="velocity-key inline-block w-fixed-10 h-fixed-10 rounded-[theme(--spacing-fixed-3)] completed" /> {t("erledigt", "completed")} <span className="velocity-key inline-block w-fixed-10 h-fixed-10 rounded-[theme(--spacing-fixed-3)] committed" /> {t("geplant", "committed")}
       </p>
     </section>
   );

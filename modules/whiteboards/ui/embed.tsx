@@ -96,7 +96,7 @@ export function WhiteboardEmbedView({
   const loading = <div className="sk whiteboard-embed-loading" style={{ height }} />;
   return (
     <div className="whiteboard-embed" data-embedded-board={pageId}>
-      <div className="whiteboard-embed-head">
+      <div className="whiteboard-embed-head flex items-center gap-fixed-8 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--bg)] [font-size:var(--text-base)]">
         {/* The board's own icon (#96). */}
         {board ? <PageIcon name={shownPageIcon(board.icon, "whiteboard")} size={16} /> : <PresentationChart size={16} />}
         <strong>
@@ -107,14 +107,14 @@ export function WhiteboardEmbedView({
         </a>
       </div>
       {error ? (
-        <p className="muted whiteboard-embed-error">{error}</p>
+        <p className="muted whiteboard-embed-error text-center">{error}</p>
       ) : board ? (
         board.items.length ? (
           <Suspense fallback={loading}>
             <WhiteboardStatic items={board.items} pages={pages} height={height} />
           </Suspense>
         ) : (
-          <p className="muted whiteboard-embed-error">
+          <p className="muted whiteboard-embed-error text-center">
             {t("Dieses Whiteboard ist noch leer.", "This whiteboard is still empty.")}
           </p>
         )
@@ -134,7 +134,7 @@ function EmbedNodeView({ node, updateAttributes, editor }: NodeViewProps) {
       <WhiteboardEmbedView pageId={pageId} height={height} />
       {editable && (
         <div
-          className="whiteboard-embed-size"
+          className="whiteboard-embed-size flex gap-fixed-4 m-[calc(-1_*_theme(--spacing-fixed-6))_0_theme(--spacing-fixed-8)] [font-size:var(--text-sm)]"
           role="group"
           aria-label={t("Höhe des Whiteboards", "Whiteboard height")}
         >

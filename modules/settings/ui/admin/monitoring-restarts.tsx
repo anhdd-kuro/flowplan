@@ -88,7 +88,7 @@ export function RestartsCard() {
             {data ? ` ${t(`Aufbewahrt ${data.keepDays} Tage.`, `Kept ${data.keepDays} days.`)}` : ""}
           </p>
         </div>
-        <div className="setting-group-actions">
+        <div className="setting-group-actions flex flex-wrap gap-fixed-8">
           <button type="button" className="button compact" onClick={reload} aria-label={t("Neu laden", "Reload")} title={t("Neu laden", "Reload")}>
             <ArrowClockwise size={16} aria-hidden />
           </button>
@@ -99,20 +99,20 @@ export function RestartsCard() {
           failed ? <p className="muted">{failed}</p> : <p className="muted">{t("Lädt …", "Loading …")}</p>
         ) : !data.counts.all ? (
           <EmptyState icon={<CheckCircle size={20} />} title={t("Keine Neustarts in den letzten 30 Tagen.", "No restarts in the last 30 days.")}>
-            {t("Startet Flowplan neu, steht hier, wann und warum.", "When Flowplan restarts, this shows when and why.")}
+            {t("Startet K-Note neu, steht hier, wann und warum.", "When K-Note restarts, this shows when and why.")}
           </EmptyState>
         ) : (
           <>
-            <div className="security-filters justify-between">
+            <div className="security-filters flex flex-wrap gap-fixed-10 items-center justify-between">
               <div className="segmented" role="group" aria-label={t("Neustarts filtern", "Filter restarts")}>
                 {segments.map(([value, label, n]) => (
                   <button key={value} type="button" aria-pressed={only === value} onClick={() => choose(value)} data-testid={`restarts-${value}`}>
                     {label}
-                    {n !== null && <span className="security-segment-count"> {num(n)}</span>}
+                    {n !== null && <span className="security-segment-count tabular-nums opacity-75"> {num(n)}</span>}
                   </button>
                 ))}
               </div>
-              <p className="security-incident-count muted m-0" role="status" aria-live="polite" data-testid="restarts-count">
+              <p className="security-incident-count min-h-compact-line muted m-0" role="status" aria-live="polite" data-testid="restarts-count">
                 {data.total ? t(`${num(rows.length)} von ${num(data.total)}`, `${num(rows.length)} of ${num(data.total)}`) : ""}
               </p>
             </div>
@@ -155,7 +155,7 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
   const download = () => {
     if (!detail) return;
     const head = [
-      `Flowplan ${t("Neustart", "restart")} ${new Date(r.at).toISOString()}`,
+      `K-Note ${t("Neustart", "restart")} ${new Date(r.at).toISOString()}`,
       `${t("Grund", "Reason")}: ${reasonLabel(r.reason, t)}`,
       `${t("Instanz", "Instance")}: ${r.instance || "–"}${r.version ? ` · v${r.version}` : ""}`,
       `${t("Gestartet", "Started")}: ${new Date(r.previousStart).toISOString()} · ${t("Laufzeit", "Uptime")}: ${uptime(r.uptimeMs / 1000, t)}`,
@@ -202,8 +202,8 @@ function Restart({ r, t }: { r: RestartRow; t: T }) {
               {r.reason === "killed" && (
                 <p className={disclosure.hint}>
                   {t(
-                    "Der Prozess endete ohne Signal an Flowplan und ohne Fehler: etwa SIGKILL nach einem fehlgeschlagenen Healthcheck, durch den Host oder kill -9, oder ein OOM-Kill ohne Spur.",
-                    "The process ended without a signal to Flowplan and without an error: e.g. SIGKILL after a failed healthcheck, by the host or kill -9, or an OOM kill that left no trace.",
+                    "Der Prozess endete ohne Signal an K-Note und ohne Fehler: etwa SIGKILL nach einem fehlgeschlagenen Healthcheck, durch den Host oder kill -9, oder ein OOM-Kill ohne Spur.",
+                    "The process ended without a signal to K-Note and without an error: e.g. SIGKILL after a failed healthcheck, by the host or kill -9, or an OOM kill that left no trace.",
                   )}
                 </p>
               )}

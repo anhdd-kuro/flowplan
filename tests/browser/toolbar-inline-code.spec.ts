@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -38,7 +39,7 @@ const select = (page: Page, selector: string, from: number, to: number) =>
 // docked on the keyboard is the only way to it. Right after
 // strikethrough; it marks the selection as code, shows as pressed there,
 // and is off inside a code block.
-test("inline code from the formatting toolbar", async ({ page }) => {
+fixedToolbarTest("inline code from the formatting toolbar", async ({ page }) => {
   test.setTimeout(120_000);
   const { command, host } = await setup(page);
   try {

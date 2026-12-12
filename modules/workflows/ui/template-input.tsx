@@ -27,7 +27,7 @@ const TYPE_TEXT: Record<OutputType, [string, string]> = {
   datetime: ["Zeitpunkt", "Date and time"],
   person: ["Person", "Person"],
   page: ["Seite", "Page"],
-  record: ["Eintrag", "Record"],
+  record: ["Eintrag", "Record||database noun"],
   list: ["Liste", "List"],
   object: ["Gruppe", "Group"],
   file: ["Datei", "File"],

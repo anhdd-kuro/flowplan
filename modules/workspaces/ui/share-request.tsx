@@ -19,8 +19,8 @@ export function ShareRequests({ requests, busy, command }: { requests: ShareRequ
   const id = useId();
   if (!requests.length) return null;
   return (
-    <div className="sh-requests">
-      <div className="sh-label-row">
+    <div className="sh-requests m-[theme(--spacing-fixed-14)_0]">
+      <div className="sh-label-row relative flex items-center gap-fixed-4 mb-fixed-8 [font-size:var(--text-md)] [font-weight:600] text-secondary-text">
         <span id={`${id}-title`}>{t("Zugangsanfragen", "Access requests")}</span>
         <Hint
           text={t(
@@ -29,11 +29,11 @@ export function ShareRequests({ requests, busy, command }: { requests: ShareRequ
           )}
         />
       </div>
-      <ul className="sh-list" aria-labelledby={`${id}-title`}>
+      <ul className="sh-list [list-style:none] p-[0]" aria-labelledby={`${id}-title`}>
         {requests.map((r) => (
-          <li className="sh-row sh-request" key={r.email} data-share-request={r.email}>
+          <li className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)] sh-request" key={r.email} data-share-request={r.email}>
             <Avatar name={r.email} userId={null} />
-            <span className="sh-who">
+            <span className="sh-who flex min-w-[0]">
               <strong>{r.email}</strong>
               <small>{t(`Angefragt von ${r.requestedBy.join(", ")} · Ansehen`, `Requested by ${r.requestedBy.join(", ")} · View`)}</small>
               {r.messages.map((m, i) => (
@@ -42,7 +42,7 @@ export function ShareRequests({ requests, busy, command }: { requests: ShareRequ
                 </small>
               ))}
             </span>
-            <span className="sh-request-actions">
+            <span className="sh-request-actions flex justify-end gap-fixed-6">
               <button
                 type="button"
                 className="button compact primary"
@@ -87,8 +87,8 @@ export function ShareRequestForm({
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   return (
-    <div className="sh-request-ask">
-      <div className="sh-label-row">
+    <div className="sh-request-ask mt-fixed-18">
+      <div className="sh-label-row relative flex items-center gap-fixed-4 mb-fixed-8 [font-size:var(--text-md)] [font-weight:600] text-secondary-text">
         <span id={`${id}-title`}>{t("Zugang für jemanden anfragen", "Request access for someone")}</span>
         <Hint
           text={t(
@@ -98,7 +98,7 @@ export function ShareRequestForm({
         />
       </div>
       <form
-        className="page-people-add sh-request-form"
+        className="page-people-add [display:grid] gap-fixed-8 sh-request-form"
         aria-labelledby={`${id}-title`}
         onSubmit={async (e) => {
           e.preventDefault();
@@ -154,11 +154,11 @@ export function ShareRequestForm({
           <p className="sh-note" id={`${id}-mine`}>
             {t("Deine offenen Anfragen", "Your open requests")}
           </p>
-          <ul className="sh-list sh-request-mine" aria-labelledby={`${id}-mine`}>
+          <ul className="sh-list [list-style:none] p-[0] sh-request-mine" aria-labelledby={`${id}-mine`}>
             {mine.map((r) => (
-              <li className="sh-row" key={r.id}>
+              <li className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)]" key={r.id}>
                 <Avatar name={r.email} userId={null} />
-                <span className="sh-who">
+                <span className="sh-who flex min-w-[0]">
                   <strong>{r.email}</strong>
                   <small>{t("Ansehen · wartet auf Entscheidung", "View · waiting for a decision")}</small>
                 </span>

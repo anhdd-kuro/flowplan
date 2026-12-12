@@ -154,8 +154,8 @@ export function FeedbackSheetPart({ entries, onChosen }: { entries: FeedbackEntr
   const t = useT();
   if (!entries.length) return null;
   return (
-    <section className="sidebar-more-account sidebar-more-feedback" aria-label={t("Feedback", "Feedback")}>
-      <h3 className="sidebar-more-heading">{t("Feedback", "Feedback")}</h3>
+    <section className="sidebar-more-account mt-fixed-10 pt-fixed-10 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] sidebar-more-feedback" aria-label={t("Feedback", "Feedback")}>
+      <h3 className="sidebar-more-heading m-[0_0_theme(--spacing-fixed-4)] [font-size:var(--text-sidebar)] [font-weight:600] text-secondary-text">{t("Feedback", "Feedback")}</h3>
       <ul className="sidebar-more-account-list">
         {entries.map((entry) => (
           <li key={entry.id}>

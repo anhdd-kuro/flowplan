@@ -4,11 +4,10 @@
 // its graph and what differs from the current draft (nodes added, removed,
 // changed with their settings before and after) and can become the draft –
 // never the active version directly.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { workflowGraphSchema, type WorkflowGraph } from "@/modules/workflows/graph";
 import { graphDiff, diffSize, typeName, type Person, useStableT, type T } from "./model";
 import { cn } from "@/modules/ui/cn";
@@ -76,7 +75,6 @@ export function VersionsView({
       live = false;
     };
   }, [open, pageId, onError]);
-  const time = new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   const entries = useMemo<Entry[]>(() => {
     if (!data) return [];
     const v: Entry[] = data.versions.map((x) => ({
@@ -101,7 +99,7 @@ export function VersionsView({
             <button type="button" className={cn(VERSION, open === e.id && "chosen [background:var(--blue-light)] [&:hover]:[background:var(--blue-light)]")} aria-pressed={open === e.id} onClick={() => setOpen(open === e.id ? null : e.id)}>
               <strong>{e.title}</strong>
               <span className="muted">
-                {Number.isFinite(e.at) ? time.format(new Date(e.at)) : ""}
+                {Number.isFinite(e.at) ? displayDateTime(e.at) : ""}
                 {e.who ? ` · ${e.who}` : ""}
               </span>
               {e.note && <span className="text-sm-plus italic">{e.note}</span>}

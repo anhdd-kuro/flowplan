@@ -85,7 +85,7 @@ export function PrintOptionsForm({ options, onChange, kind }: { options: PrintOp
     </>
   );
   return (
-    <div className="print-options-form">
+    <div className="print-options-form [display:grid] gap-fixed-16">
       <SettingsGroup className="print-section" title={t("Inhalt", "Content")}>
         <Check label={t("Titelbild", "Cover image")} checked={options.cover} onChange={set("cover")} />
         {page && <Check label={t("Icon", "Icon")} checked={options.icon} onChange={set("icon")} />}
@@ -170,7 +170,7 @@ function NameForm({ initial, onSave, onCancel, label, children }: { initial: str
   const [name, setName] = useState(initial);
   const inputId = useId();
   return (
-    <div className="print-preset-name" role="group" aria-label={label}>
+    <div className="print-preset-name flex flex-wrap items-center gap-fixed-8" role="group" aria-label={label}>
       <label htmlFor={inputId} className="sr-only">
         {t("Name der Vorlage", "Preset name")}
       </label>
@@ -326,14 +326,14 @@ function PrintDialog({
   return (
     <Modal open onClose={close} title={request.kind === "book" ? t("Drucken / PDF mit Unterseiten", "Print / PDF with sub-pages") : t("Drucken / PDF", "Print / PDF")} className="print-dialog" sheet>
       <form
-        className="print-dialog-form"
+        className="print-dialog-form [display:grid] gap-fixed-14"
         onSubmit={(e) => {
           e.preventDefault();
           if (!naming) print();
         }}
       >
         <div className="print-presets">
-          <label className="print-field">
+          <label className="print-field [display:grid] gap-fixed-4 m-[0] min-w-[0]">
             <span>{t("Druckvorlage", "Print preset")}</span>
             <Select
               value={current ? chosen : ""}
@@ -364,9 +364,9 @@ function PrintDialog({
               )}
             </Select>
           </label>
-          <div className="print-preset-actions">
+          <div className="print-preset-actions flex flex-wrap items-center gap-fixed-6 min-h-fixed-28">
             {current?.scope === "workspace" && (
-              <span className="print-badge" title={owner ? t("Vorlage des Arbeitsbereichs", "Workspace preset") : t("Vorlage des Arbeitsbereichs – nur Eigentümer können sie ändern", "Workspace preset – only owners can change it")}>
+              <span className="print-badge inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-[var(--accent-strong,_var(--blue))] text-[length:theme(--spacing-fixed-11.5)] [font-weight:500] whitespace-nowrap" title={owner ? t("Vorlage des Arbeitsbereichs", "Workspace preset") : t("Vorlage des Arbeitsbereichs – nur Eigentümer können sie ändern", "Workspace preset – only owners can change it")}>
                 <Buildings size={13} aria-hidden /> {t("Arbeitsbereich", "Workspace")}
               </span>
             )}
@@ -450,24 +450,24 @@ export function PresetManager({
   };
   const nameTaken = (name: string, except?: string) => presets.some((p) => p.id !== except && p.name.trim().toLowerCase() === name.trim().toLowerCase());
   return (
-    <div className="print-preset-manager">
+    <div className="print-preset-manager [display:grid] gap-fixed-12 w-full">
       {presets.length === 0 && !editing && <p className="muted print-preset-empty">{emptyText}</p>}
       {presets.length > 0 && (
-        <ul className="print-preset-list">
+        <ul className="print-preset-list [display:grid] gap-[0] m-[0] p-[0] [list-style:none]">
           {presets.map((preset) => (
             <li key={preset.id}>
-              <span className="print-preset-title">
+              <span className="print-preset-title flex flex-wrap items-center gap-fixed-6 [font-weight:500]">
                 {preset.name}
                 {scope === "workspace" && (
-                  <span className="print-badge">
+                  <span className="print-badge inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-[var(--accent-strong,_var(--blue))] text-[length:theme(--spacing-fixed-11.5)] [font-weight:500] whitespace-nowrap">
                     <Buildings size={12} aria-hidden /> {t("Arbeitsbereich", "Workspace")}
                   </span>
                 )}
-                {defaultId === preset.id && <span className="print-badge">{t("Standard", "Default")}</span>}
+                {defaultId === preset.id && <span className="print-badge inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-[var(--accent-strong,_var(--blue))] text-[length:theme(--spacing-fixed-11.5)] [font-weight:500] whitespace-nowrap">{t("Standard", "Default")}</span>}
               </span>
-              <span className="muted print-preset-summary">{summary(preset.options, t)}</span>
+              <span className="muted print-preset-summary [grid-column:1]">{summary(preset.options, t)}</span>
               {editable && (
-                <span className="print-preset-row-actions">
+                <span className="print-preset-row-actions [grid-column:2] [grid-row:1_/_span_2] flex gap-fixed-2">
                   {scope === "workspace" && (
                     <button
                       type="button"
@@ -503,12 +503,12 @@ export function PresetManager({
         </ul>
       )}
       {editing && (
-        <div className="print-preset-editor">
-          <label className="print-field">
+        <div className="print-preset-editor [display:grid] gap-fixed-12 p-fixed-14">
+          <label className="print-field [display:grid] gap-fixed-4 m-[0] min-w-[0]">
             <span>{t("Name der Vorlage", "Preset name")}</span>
             <input value={editing.name} maxLength={PRINT_PRESET_LIMITS.name} placeholder={t("z. B. Sauber für extern", "e.g. Clean for external")} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
           </label>
-          {nameTaken(editing.name, editing.id) && <p className="print-problem">{t("Eine Vorlage mit diesem Namen gibt es schon.", "A preset with this name already exists.")}</p>}
+          {nameTaken(editing.name, editing.id) && <p className="print-problem m-[0] text-danger text-[length:theme(--spacing-fixed-12.5)]">{t("Eine Vorlage mit diesem Namen gibt es schon.", "A preset with this name already exists.")}</p>}
           <PrintOptionsForm options={editing.options} onChange={(options) => setEditing({ ...editing, options })} kind="all" />
           <div className="modal-actions">
             <button type="button" className="button" onClick={() => setEditing(null)}>

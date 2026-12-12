@@ -35,13 +35,8 @@ async function copiedDay(page: Page, title: string) {
     ).toString("base64"),
   });
   // Today's page is made: the open tasks are copied there.
-  await command({ action: "journal.roll", pageId: journal.id, date: localDay(new Date()) });
-  const continuedOn = new Date(`${localDay(new Date())}T00:00:00Z`).toLocaleDateString("de-DE", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const continuedOn = localDay(new Date());
+  await command({ action: "journal.roll", pageId: journal.id, date: continuedOn });
   return { journal, dayId, command, continuedOn };
 }
 
@@ -78,7 +73,7 @@ test("a continued task keeps its state and a ➔ badge on the day before", async
   await box("Angebot schicken").click();
   await expect(task("Angebot schicken")).toHaveAttribute("data-checked", "true");
   await expect(task("Angebot schicken")).not.toHaveAttribute("data-status", /.*/);
-  await expect(task("Angebot schicken")).toHaveAttribute("data-journal-continued", localDay(new Date()));
+  await expect(task("Angebot schicken")).toHaveAttribute("data-journal-continued", continuedOn);
   expect(await badge("Angebot schicken")).toBe('"➔"');
   // Unticked: open again, still closed and marked.
   await box("Angebot schicken").click();
@@ -86,7 +81,7 @@ test("a continued task keeps its state and a ➔ badge on the day before", async
   await expect(task("Angebot schicken")).toHaveAttribute("data-status", "cancelled");
   // Editing the text keeps it.
   await editor.locator('p:text-is("Angebot schicken")').click();
-  await page.keyboard.press("End");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
   await page.keyboard.type(" heute");
   await expect(task("Angebot schicken heute")).toHaveAttribute("data-journal-was", "open");
 

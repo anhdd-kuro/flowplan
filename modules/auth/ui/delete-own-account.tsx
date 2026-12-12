@@ -63,7 +63,7 @@ export function DeleteOwnAccount() {
       <button type="button" className="button danger" disabled={busy} onClick={open}>
         {t("Konto löschen …", "Delete account …")}
       </button>
-      {!plan && error && <span role="alert" className="save-state error">{error}</span>}
+      {!plan && error && <span role="alert" className="save-state gap-fixed-6 min-h-fixed-20 error">{error}</span>}
       <Modal sheet open={!!plan} onClose={() => !busy && setPlan(null)} title={t("Dein Konto löschen?", "Delete your account?")}>
         {plan && (
           <form method="post" action="/api/auth/no-script" className="delete-account" onSubmit={submit}>

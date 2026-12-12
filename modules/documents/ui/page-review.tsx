@@ -5,6 +5,7 @@
 // Verified pages (#806, modules/documents/page-verification.ts): the badge "Geprüft bis …"
 // once the owner confirmed the review. Archived pages (modules/document-model/page-archive.ts):
 // the banner "Archiviert – Wiederherstellen".
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useEffect, useId, useState } from "react";
 import { Archive, SealCheck, SealWarning } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -51,7 +52,7 @@ export function PageReview({ page, members, editable, act, userId }: { page: Pag
   return (
     <>
       {page.archived_at && (
-        <div className="page-archived-banner" role="status">
+        <div className="page-archived-banner flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] m-[0_0_theme(--spacing-fixed-16)] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)_theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] [background:var(--surface)] [font-size:var(--text-md)]" role="status">
           <Archive size={16} aria-hidden />
           <span>
             {t(`Archiviert am ${dayLabel(page.archived_at, tag)}.`, `Archived on ${dayLabel(page.archived_at, tag)}.`)}{" "}
@@ -68,7 +69,7 @@ export function PageReview({ page, members, editable, act, userId }: { page: Pag
         </div>
       )}
       {verification.state !== "none" && !due && (
-        <p className="page-verified-badge" data-state={verification.state}>
+        <p className="page-verified-badge inline-flex items-center gap-fixed-5 m-[0_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-9)_theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] text-foreground [font-size:var(--text-md)]" data-state={verification.state}>
           <SealCheck size={15} weight="fill" aria-hidden />
           <span>
             {verification.until
@@ -79,13 +80,13 @@ export function PageReview({ page, members, editable, act, userId }: { page: Pag
         </p>
       )}
       {verification.state === "expired" && (
-        <p className="page-verified-badge" data-state="expired">
+        <p className="page-verified-badge inline-flex items-center gap-fixed-5 m-[0_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-9)_theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] text-foreground [font-size:var(--text-md)]" data-state="expired">
           <SealWarning size={15} aria-hidden />
           <span>{t("Überprüfung fällig", "Review due")}</span>
         </p>
       )}
       {due && (
-        <div className="page-review-banner" role="status">
+        <div className="page-review-banner flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] m-[0_0_theme(--spacing-fixed-16)] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)_theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] [background:color-mix(in_srgb,_var(--signal)_7%,_var(--bg))] [font-size:var(--text-md)]" role="status">
           <SealCheck size={16} aria-hidden />
           <span>
             {owner
@@ -134,7 +135,7 @@ function PageReviewDialog({ page, members, editable, act, onClose, isOwner }: { 
   return (
     <Modal open sheet title={t("Besitzer und Prüfung", "Owner and review")} onClose={onClose}>
       <form
-        className="page-review-form"
+        className="page-review-form [display:grid] gap-fixed-12"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -160,7 +161,7 @@ function PageReviewDialog({ page, members, editable, act, onClose, isOwner }: { 
         </SettingsGroup>
         <SettingsGroup title={t("Prüfung", "Review")}>
           <SettingsRow label={t("Nächste Prüfung am", "Next review on")} htmlFor={`${id}-at`}>
-            <input id={`${id}-at`} type="date" value={reviewAt} disabled={!editable} onChange={(e) => setReviewAt(e.target.value)} />
+            <DatePart id={`${id}-at`} type="date" value={reviewAt} disabled={!editable} onChange={(e) => setReviewAt(e.target.value)} />
           </SettingsRow>
           <SettingsRow label={t("Danach alle … Tage", "Then every … days")} htmlFor={`${id}-every`}>
             <input
@@ -192,7 +193,7 @@ function PageReviewDialog({ page, members, editable, act, onClose, isOwner }: { 
         </SettingsGroup>
         {/* The owner confirms the review whenever they checked the page (#806). */}
         {editable && isOwner && page.review_at && (
-          <p className="page-review-verify">
+          <p className="page-review-verify [display:grid] justify-items-start gap-fixed-4 m-[0] [font-size:var(--text-md)]">
             <button
               type="button"
               className="button"

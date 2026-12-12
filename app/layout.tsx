@@ -1,6 +1,7 @@
 import "@/modules/ui/ui/tailwind.css";
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./scrollbars.css";
 import "./expand-viewer.css";
 import "./mobile-ux.css";
 import "./whiteboard-diagrams.css";
@@ -85,6 +86,7 @@ import { ClipboardFallback } from "@/modules/ui/ui/clipboard-fallback";
 import { ConfirmHost } from "@/modules/ui/ui/confirm-dialog";
 import { headers } from "next/headers";
 import { THEME_SCRIPT } from "@/modules/appearance/theme";
+import { HeadScripts } from "@/modules/app-shell/ui/head-scripts";
 import { ROUTE_PENDING_SCRIPT } from "@/modules/app-shell/route-pending";
 import { UUID_POLYFILL_SCRIPT } from "@/modules/shared/uuid-polyfill";
 import { NativeAppZoomLock } from "@/modules/mobile/ui/native-app-zoom-lock";
@@ -99,27 +101,27 @@ import "@/modules/api/file-containers-registration";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await requestLocale();
   const say = translate(locale);
-  const title = say("Flowplan — Dein Raum für Ideen", "Flowplan — Room for your ideas");
-  const description = say("Flowplan: Dokumente, Datenbanken, Whiteboards und Journal in einem Arbeitsbereich. Open Source, ohne Tracking.", "Flowplan: documents, databases, whiteboards and a journal in one workspace. Open source, without tracking.");
+  const title = say("K-Note — Dein Raum für Ideen", "K-Note — Room for your ideas");
+  const description = say("K-Note: Dokumente, Datenbanken, Whiteboards und Journal in einem Arbeitsbereich. Open Source, ohne Tracking.", "K-Note: documents, databases, whiteboards and a journal in one workspace. Open source, without tracking.");
   return {
   metadataBase: new URL(siteUrl()),
   title,
   description,
-  applicationName: "Flowplan",
+  applicationName: "K-Note",
   // Workspaces are private; the public pages switch indexing on.
   robots: { index: false, follow: false },
   openGraph: {
     type: "website",
-    siteName: "Flowplan",
+    siteName: "K-Note",
     title,
     description,
     // Open Graph wants language_REGION: "zh-Hant-TW" → "zh_TW".
     locale: localeTag(locale).replace(/-(?:[A-Za-z]{4}-)?/, "_"),
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Flowplan" }],
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "K-Note" }],
   },
   twitter: { card: "summary_large_image", title, description, images: ["/opengraph-image"] },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Flowplan", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "K-Note", statusBarStyle: "default" },
   other: { "apple-mobile-web-app-capable": "yes" },
   icons: {
     icon: [
@@ -137,8 +139,8 @@ export const viewport: Viewport = {
   // (safe areas in globals.css), the iOS app shows it full screen.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfbf8" },
-    { media: "(prefers-color-scheme: dark)", color: "#16151b" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#202020" },
   ],
 };
 export default async function RootLayout({
@@ -163,23 +165,27 @@ export default async function RootLayout({
             files are gone – an outdated stored copy (modules/platform/stale-copy.ts, #61). */}
         <meta name={BUILD_META} content={build} />
         {publicPages && <meta name={PUBLIC_PAGES_META} content={publicPages} />}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: selfHealScript(build) }} />
-        {/* Light or dark before the first paint (modules/appearance/theme.ts). */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {/* A reload on another place than the start page (#page=…,
-            #settings/…): a placeholder instead of the server's start page
-            until the app shows that place (modules/app-shell/route-pending.ts). */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ROUTE_PENDING_SCRIPT }} />
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: UUID_POLYFILL_SCRIPT }} />
-        {/* The Android app's own bars instead of the page's safe areas
-            (modules/mobile/app-safe-areas.ts, #61). */}
-        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: APP_BARS_SCRIPT }} />
-        {/* The catalogue of a language beyond German and English, before the
-            app (modules/i18n/i18n-catalogs.ts) – only on such pages: the parts
-            of this route, and where the code finds the parts it loads later
-            (modules/i18n/catalog-parts-server.ts). */}
-        {catalog && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: catalog.config }} />}
-        {catalog?.scripts.map((src) => <script key={src} nonce={nonce} src={src} />)}
+        <HeadScripts>
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: selfHealScript(build) }} />
+          {/* Light or dark before the first paint (modules/appearance/theme.ts). */}
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+          {/* A reload on another place than the start page (#page=…,
+              #settings/…): a placeholder instead of the server's start page
+              until the app shows that place (modules/app-shell/route-pending.ts). */}
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ROUTE_PENDING_SCRIPT }} />
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: UUID_POLYFILL_SCRIPT }} />
+          {/* The Android app's own bars instead of the page's safe areas
+              (modules/mobile/app-safe-areas.ts, #61). */}
+          <script nonce={nonce} dangerouslySetInnerHTML={{ __html: APP_BARS_SCRIPT }} />
+          {/* The catalogue of a language beyond German and English, before the
+              app (modules/i18n/i18n-catalogs.ts) – only on such pages: the parts
+              of this route, and where the code finds the parts it loads later
+              (modules/i18n/catalog-parts-server.ts). */}
+          {catalog && <script nonce={nonce} dangerouslySetInnerHTML={{ __html: catalog.config }} />}
+          {catalog?.scripts.map((src) => <script key={src} nonce={nonce} src={src} />)}
+          {/* Keep the stylesheet after the scripts so it cannot block their execution. */}
+          <link rel="stylesheet" href="/fonts.css" />
+        </HeadScripts>
         <link
           rel="preload"
           href="/fonts/instrument-sans-latin-standard-normal.woff2"
@@ -187,7 +193,6 @@ export default async function RootLayout({
           type="font/woff2"
           crossOrigin=""
         />
-        <link rel="stylesheet" href="/fonts.css" />
         {/* The labels the style sheets draw (page break, callouts) in the
             page's language, from the translations (modules/documents/content-labels.ts). */}
         <style data-content-labels="" dangerouslySetInnerHTML={{ __html: contentLabelsCss(translate(locale)) }} />

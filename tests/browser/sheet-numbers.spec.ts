@@ -58,7 +58,7 @@ test("a Numbers file in a document: the card, the viewer with its sheets, Conver
   });
   const doc = (await created.json()).id as string;
   await page.goto(`/#page=${doc}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
   const text = page.locator(".page-content .ProseMirror").first();
   await expect(text).toBeVisible({ timeout: 20_000 });

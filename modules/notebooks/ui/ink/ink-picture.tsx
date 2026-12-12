@@ -202,7 +202,7 @@ export function ImageFrame({
   return (
     <>
       <div
-        className={`ink-ui ink-image-frame${cropping ? " is-cropping" : ""}${dragging ? " is-dragging" : ""}`}
+        className={`ink-ui ink-image-frame absolute box-border touch-none [transform-origin:50%_50%]${cropping ? " is-cropping" : ""}${dragging ? " is-dragging" : ""}`}
         style={style}
         role="group"
         aria-label={label}
@@ -210,7 +210,7 @@ export function ImageFrame({
         {...handlers}
       >
         {cropping && (
-          <div className="ink-image-whole" style={whole} aria-hidden="true">
+          <div className="ink-image-whole absolute box-border [outline:theme(--spacing-fixed-1)_dashed_color-mix(in_srgb,_var(--blue)_63%,_transparent)] pointer-events-none" style={whole} aria-hidden="true">
             {item.file && <img src={src(item.file)} alt="" draggable={false} />}
           </div>
         )}
@@ -224,7 +224,7 @@ export function ImageFrame({
         ))}
         {!cropping && (
           <span
-            className="ink-image-rotate"
+            className="ink-image-rotate [display:grid] place-items-center cursor-grab"
             role="presentation"
             title={t("Drehen (Umschalt: in 15°-Schritten)", "Rotate (Shift: in 15° steps)")}
             onPointerDown={(e) => begin(e, { kind: "rotate", pointer: e.pointerId, base: item })}

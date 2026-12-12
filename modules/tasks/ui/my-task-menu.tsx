@@ -170,7 +170,7 @@ export function useTaskMenu(): {
     menu = (
       <Dropdown.Root open modal={false} onOpenChange={(next) => !next && close()}>
         <Dropdown.Trigger asChild>
-          <span aria-hidden className="task-status-anchor" style={{ left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height }} />
+          <span aria-hidden className="task-status-anchor position-fixed pointer-events-none" style={{ left: anchor.left, top: anchor.top, width: anchor.width, height: anchor.height }} />
         </Dropdown.Trigger>
         <Dropdown.Portal>
           <Dropdown.Content
@@ -206,7 +206,7 @@ export function useTaskMenu(): {
               <Dropdown.RadioGroup value={status.current} onValueChange={(next) => next !== status.current && status.onChoose(next)}>
                 {status.options.map((option) => (
                   <Dropdown.RadioItem key={option.name} value={option.name} className="dropdown-item task-status-item my-task-menu-option">
-                    <span className="task-status-name flex min-w-0">
+                    <span className="task-status-name flex-1 flex min-w-0">
                       <span className={choiceChipClass({ type: "select", optionColors: option.color ? { [option.name]: option.color } : undefined }, option.name)}>
                         {option.name}
                       </span>
@@ -240,7 +240,7 @@ export function useTaskMenu(): {
                         <Dropdown.Item className="dropdown-item" onSelect={choice.run}>
                           {choice.icon}
                           <span>{choice.label}</span>
-                          {choice.hint && <span className="dropdown-item-hint">{choice.hint}</span>}
+                          {choice.hint && <span className="dropdown-item-hint ml-auto pl-fixed-16 text-muted-foreground text-xs tabular-nums whitespace-nowrap">{choice.hint}</span>}
                         </Dropdown.Item>
                       </Fragment>
                     ))}

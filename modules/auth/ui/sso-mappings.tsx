@@ -66,9 +66,9 @@ export function SsoMappings({
       header: t("SSO-Gruppe", "SSO group"),
       primary: true,
       render: (m) => (
-        <span className="sso-mapping-name">
+        <span className="sso-mapping-name inline-flex items-center gap-fixed-8 min-w-[0] [font-weight:550]">
           <IdentificationCard size={16} aria-hidden />
-          <span className="ws-break">{m.sso_group}</span>
+          <span className="ws-break wrap-anywhere">{m.sso_group}</span>
         </span>
       ),
     },
@@ -84,12 +84,12 @@ export function SsoMappings({
     {
       key: "role",
       header: t("Rolle", "Role"),
-      render: (m) => (m.role ? roleName(m.role) : <span className="sso-mapping-none">{t("Keine Mitgliedschaft", "No membership")}</span>),
+      render: (m) => (m.role ? roleName(m.role) : <span className="sso-mapping-none text-muted-foreground">{t("Keine Mitgliedschaft", "No membership")}</span>),
     },
     {
       key: "group",
       header: t("Gruppe", "Group"),
-      render: (m) => (m.group_id ? groupName(m.group_id) : <span className="sso-mapping-none">{t("Keine Gruppe", "No group")}</span>),
+      render: (m) => (m.group_id ? groupName(m.group_id) : <span className="sso-mapping-none text-muted-foreground">{t("Keine Gruppe", "No group")}</span>),
     },
     ...(readOnly
       ? []
@@ -117,7 +117,7 @@ export function SsoMappings({
     <>
       {!readOnly && (
         <form
-          className="setting-row wide sso-mapping-form"
+          className="setting-row wide sso-mapping-form [container-type:inline-size]"
           aria-label={t("Neue Zuordnung", "New mapping")}
           onSubmit={async (e) => {
             e.preventDefault();
@@ -133,9 +133,9 @@ export function SsoMappings({
             }
           }}
         >
-          <div className={`ws-form ws-form-inline${workspaces ? "" : " three"}`}>
+          <div className={`ws-form [display:grid] gap-fixed-14 ws-form-inline [align-items:start]${workspaces ? "" : " three"}`}>
             {workspaces && (
-              <div className="ws-field">
+              <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
                 <label htmlFor="sso-map-workspace">{t("Arbeitsbereich", "Workspace")}</label>
                 <Select
                   id="sso-map-workspace"
@@ -154,11 +154,11 @@ export function SsoMappings({
                 </Select>
               </div>
             )}
-            <div className="ws-field">
+            <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
               <label htmlFor="sso-map-group">{t("SSO-Gruppe", "SSO group")}</label>
               <input id="sso-map-group" required value={ssoGroup} maxLength={200} placeholder={t("z. B. marketing", "e.g. marketing")} onChange={(e) => setSsoGroup(e.target.value)} />
             </div>
-            <div className="ws-field">
+            <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
               <label htmlFor="sso-map-role">{t("Rolle im Arbeitsbereich", "Role in the workspace")}</label>
               <Select id="sso-map-role" value={role} onChange={(e) => setRole(e.target.value)}>
                 <option value="">{t("Keine Mitgliedschaft", "No membership")}</option>
@@ -167,7 +167,7 @@ export function SsoMappings({
                 <option value="owner">{t("Eigentümer", "Owner")}</option>
               </Select>
             </div>
-            <div className="ws-field">
+            <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
               <label htmlFor="sso-map-target">{t("Gruppe im Arbeitsbereich", "Group in the workspace")}</label>
               <Select id="sso-map-target" value={groupId} onChange={(e) => setGroupId(e.target.value)}>
                 <option value="">{t("Keine Gruppe", "No group")}</option>

@@ -9,7 +9,7 @@ The original project `yannicschuller/flowplan`, git remote `upstream`; its sourc
 _Avoid_: origin (that is the fork's own remote)
 
 **Fork**:
-This repository (`anhdd-kuro/flowplan`), which keeps upstream's product but owns its own layout, tooling and pnpm.
+This repository (`anhdd-kuro/knote`), which keeps upstream's product but owns its own layout, tooling and pnpm.
 
 **Sync** (lần sync):
 One pass of bringing an upstream range into the fork: mapping, port list, merge, ports, lockfile, verify suite, baseline. Procedure: `.claude/skills/sync-upstream/SKILL.md`.

@@ -48,8 +48,8 @@ export function FeatureModulesSettings() {
         anchor="feature-assistant"
         label={t("Funktionsassistent", "Feature assistant")}
         description={t(
-          "Ein paar Fragen dazu, wofür du Flowplan nutzt – dann ein Vorschlag mit Grund für jede Funktion. Geändert wird erst, wenn du übernimmst.",
-          "A few questions about what you use Flowplan for – then a proposal with a reason for every feature. Nothing changes until you apply it.",
+          "Ein paar Fragen dazu, wofür du K-Note nutzt – dann ein Vorschlag mit Grund für jede Funktion. Geändert wird erst, wenn du übernimmst.",
+          "A few questions about what you use K-Note for – then a proposal with a reason for every feature. Nothing changes until you apply it.",
         )}
       >
         <button type="button" className="button compact" onClick={() => setAssistant(true)}>

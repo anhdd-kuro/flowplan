@@ -1,6 +1,6 @@
 "use client";
 // "Neue Seite": the name on top, the kinds of page as compact tiles (a radio
-// group, arrow keys move through it), one line about the chosen kind, its
+// group, arrow keys move through it), the chosen template name, its
 // options in place below and the space as one row. The buttons stay at the
 // bottom edge of the dialog – on phones above the on-screen keyboard, the
 // sheet ends at it, as high as its content, and its middle scrolls when the
@@ -53,9 +53,6 @@ function trackSheetHeight(form: HTMLFormElement | null) {
     sheet.style.removeProperty("--np-height");
   };
 }
-// Up and down move by a row of tiles (app/new-page-dialog.css).
-const COLUMNS = 4;
-
 export function NewPageDialog({
   open,
   onClose,
@@ -191,9 +188,12 @@ export function NewPageDialog({
     let next: number;
     if (e.key === "ArrowRight") next = (at + (rtl ? n - 1 : 1)) % n;
     else if (e.key === "ArrowLeft") next = (at + (rtl ? 1 : n - 1)) % n;
-    else if (e.key === "ArrowDown") next = at + COLUMNS < n ? at + COLUMNS : at;
-    else if (e.key === "ArrowUp") next = at - COLUMNS >= 0 ? at - COLUMNS : at;
-    else if (e.key === "Home") next = 0;
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      // The same column in the next row, even when a phone switches to three columns.
+      const columns = buttons.findIndex((b) => b.offsetTop !== buttons[0].offsetTop);
+      const target = at + (e.key === "ArrowDown" ? columns : -columns);
+      next = columns > 0 && buttons[target] ? target : at;
+    } else if (e.key === "Home") next = 0;
     else if (e.key === "End") next = n - 1;
     else return;
     e.preventDefault();
@@ -215,7 +215,7 @@ export function NewPageDialog({
         name.current?.focus();
       }}
     >
-      <form className="np-form" data-type={chosen} onSubmit={onSubmit} ref={trackSheetHeight}>
+      <form className="np-form flex" data-type={chosen} onSubmit={onSubmit} ref={trackSheetHeight}>
         <label className="np-name">
           {t("Name", "Name")}
           <input
@@ -232,7 +232,7 @@ export function NewPageDialog({
           />
         </label>
         <DuplicateHint workspaceId={boot.workspace.id} title={title} onOpen={onOpenDuplicate} />
-        <div className="np-types" role="radiogroup" aria-label={t("Art der Seite", "Kind of page")} aria-describedby="np-desc" ref={tiles} onKeyDown={arrows}>
+        <div className="np-types [display:grid] w-[min(100%,_theme(--spacing-fixed-438))] self-center gap-fixed-6" role="radiogroup" aria-label={t("Art der Seite", "Kind of page")} aria-describedby="np-desc" ref={tiles} onKeyDown={arrows}>
           {types.map((type) => (
             <button
               key={type.id}
@@ -240,7 +240,7 @@ export function NewPageDialog({
               role="radio"
               aria-checked={chosen === type.id}
               tabIndex={chosen === type.id ? 0 : -1}
-              className={`np-type${chosen === type.id ? " chosen" : ""}`}
+              className={`np-type flex flex-col items-center justify-center gap-fixed-6 min-w-[0] min-h-[0] w-full aspect-square p-fixed-4 [line-height:1.2] text-center${chosen === type.id ? " chosen" : ""}`}
               data-type={type.id}
               aria-label={type.short ? type.label : undefined}
               onClick={() => choose(type.id)}
@@ -250,15 +250,15 @@ export function NewPageDialog({
             </button>
           ))}
         </div>
-        <p className="np-desc" id="np-desc" aria-live="polite">
+        <p className={template ? "np-desc" : "sr-only"} id="np-desc" aria-live="polite">
           {description}
         </p>
         {chosen === "template" && templateValues && templateValues.fields.length > 0 && <TemplatePropertyValues {...templateValues} />}
         {database && (
-          <div className="np-options">
+          <div className="np-options [display:grid] mt-fixed-16 pt-fixed-12 [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
             {aiDatabase && (
               <div className="np-row">
-                <span className="np-row-label" aria-hidden="true">
+                <span className="np-row-label [font-weight:500]" aria-hidden="true">
                   {t("Anlegen", "Create")}
                 </span>
                 <div className="segmented np-segmented" role="radiogroup" aria-label={t("Wie anlegen?", "How to create?")}>
@@ -298,8 +298,8 @@ export function NewPageDialog({
           </div>
         )}
         {chosen === "notebook" && (
-          <div className="np-options">
-            <label className="np-pdf">
+          <div className="np-options [display:grid] mt-fixed-16 pt-fixed-12 [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+            <label className="np-pdf m-[0]">
               {t("PDF als Notizbuch öffnen (optional)", "Open a PDF as the notebook (optional)")}
               <input
                 type="file"
@@ -314,31 +314,41 @@ export function NewPageDialog({
           </div>
         )}
         {onUploadFiles && (
-          <p className="np-upload">
-            <button type="button" className="text-button" onClick={onUploadFiles}>
+          <p className="np-upload flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] m-[theme(--spacing-fixed-6)_0_0] text-muted-foreground [font-size:var(--text-sm-plus)]">
+            <button type="button" className="text-button" aria-describedby="np-upload-hint" onClick={onUploadFiles}>
               <UploadSimple size={15} aria-hidden="true" />
               {t("Datei hochladen …", "Upload file…")}
             </button>
-            <span>
+            <span id="np-upload-hint" className={database ? undefined : "sr-only"}>
               {database
                 ? t("CSV, Excel oder Numbers wird eine Datenbank, andere Dateien eine eigene Seite.", "A CSV, Excel or Numbers file becomes a database, other files a page of their own.")
                 : t("Jede Datei wird eine eigene Seite.", "Each file becomes a page of its own.")}
             </span>
           </p>
         )}
-        <label className="np-row np-space">
-          <span className="np-row-label">{t("Bereich", "Space")}</span>
-          <span className="np-select">
-            <Folder size={15} aria-hidden="true" />
-            <Select value={spaceId} onChange={(e) => onSpace(e.target.value)}>
-              {boot.spaces.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </Select>
-          </span>
-        </label>
+        {boot.spaces.length === 1 && boot.spaces[0].id === spaceId ? (
+          <div className="np-row np-space">
+            <span className="np-row-label [font-weight:500]">{t("Bereich", "Space")}</span>
+            <span className="np-destination flex items-center gap-fixed-8 [font-size:var(--text-base)] wrap-anywhere">
+              <Folder size={15} aria-hidden="true" />
+              {boot.spaces[0].name}
+            </span>
+          </div>
+        ) : (
+          <label className="np-row np-space">
+            <span className="np-row-label [font-weight:500]">{t("Bereich", "Space")}</span>
+            <span className="np-select relative block min-w-[0]">
+              <Folder size={15} aria-hidden="true" />
+              <Select value={spaceId} onChange={(e) => onSpace(e.target.value)}>
+                {boot.spaces.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </span>
+          </label>
+        )}
         <div className="modal-actions np-footer">
           <button type="button" className="button" onClick={onClose}>
             {t("Abbrechen", "Cancel")}
@@ -368,11 +378,11 @@ function TemplatePropertyValues({ fields, values, members, onChange }: TemplateV
   const t = useT();
   const titleId = useId();
   return (
-    <section className="np-options np-props" aria-labelledby={titleId}>
-      <h3 className="np-props-title" id={titleId}>
+    <section className="np-options [display:grid] mt-fixed-16 pt-fixed-12 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] np-props" aria-labelledby={titleId}>
+      <h3 className="np-props-title m-[0] [font-size:var(--text-md)] [font-weight:600] text-secondary-text" id={titleId}>
         {t("Eigenschaftswerte", "Property values")}
       </h3>
-      <div className="np-props-list">
+      <div className="np-props-list flex flex-col overscroll-contain -mx-fixed-4 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)]">
         {fields.map((property) => {
           const field: Field = { id: property.key, name: property.name, type: property.type, options: property.options };
           const TypeIcon = TYPE_ICONS[property.type];
@@ -389,7 +399,7 @@ function TemplatePropertyValues({ fields, values, members, onChange }: TemplateV
             />
           );
           const name = (
-            <span className="np-prop-name">
+            <span className="np-prop-name flex items-center gap-fixed-6 min-w-[0] text-secondary-text">
               <TypeIcon size={14} aria-hidden="true" />
               <span>{property.name}</span>
             </span>
@@ -398,12 +408,12 @@ function TemplatePropertyValues({ fields, values, members, onChange }: TemplateV
           // multi-select) are a group: a <label> would pass a tap on its
           // name to the first of them.
           return property.type === "date" || property.type === "multiselect" ? (
-            <div key={property.key} className="np-prop" data-type={property.type} role="group" aria-label={property.name}>
+            <div key={property.key} className="np-prop shrink-0 [display:grid] gap-x-fixed-12 m-[0] [font-weight:400]" data-type={property.type} role="group" aria-label={property.name}>
               {name}
               {input}
             </div>
           ) : (
-            <label key={property.key} className="np-prop" data-type={property.type}>
+            <label key={property.key} className="np-prop shrink-0 [display:grid] gap-x-fixed-12 m-[0] [font-weight:400]" data-type={property.type}>
               {name}
               {input}
             </label>

@@ -40,6 +40,7 @@
 //
 // Pure: no database, no browser – the server validates with it, the menu
 // and tests/postpone-options-1031.test.ts compute with it.
+import { displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 
@@ -267,15 +268,15 @@ export function postponeName(key: PostponeKind | "today", t: T): string {
 }
 // The target at the right of a choice: the time alone today, else the
 // weekday – with the date from a week on – and the time if there is one
-// ("Fr., 09:00", "Mo., 21. Dez."). `timeOptions` carries the person's
-// clock (modules/ui/clock.ts clockOptions).
-export function formatPostponeTarget(target: PostponeTarget, today: string, tag: string | undefined, timeOptions: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" }): string {
+// ("Fri, 09:00", "2026-12-21 (Mon)"). Keep the old options argument
+// for existing callers, independent of the device's clock.
+export function formatPostponeTarget(target: PostponeTarget, today: string, tag: string | undefined, _timeOptions?: Intl.DateTimeFormatOptions): string {
   const [h, m] = (target.time ?? "00:00").split(":").map(Number);
-  const time = target.time ? new Intl.DateTimeFormat(tag, { ...timeOptions, timeZone: "UTC" }).format(Date.UTC(2000, 0, 1, h, m)) : "";
+  const time = target.time ? displayTime(Date.UTC(2000, 0, 1, h, m), "UTC") : "";
   if (target.day === today && time) return time;
   const days = Temporal.PlainDate.from(today).until(Temporal.PlainDate.from(target.day)).days;
   const at = Date.parse(`${target.day}T00:00:00Z`);
-  const date = new Intl.DateTimeFormat(tag, { weekday: "short", ...(days >= 7 ? { day: "numeric", month: "short" } : {}), timeZone: "UTC" }).format(at);
+  const date = days >= 7 ? displayWeekdayDate(at, tag, "short", "UTC") : new Intl.DateTimeFormat(tag, { weekday: "short", timeZone: "UTC" }).format(at);
   return time ? `${date}, ${time}` : date;
 }
 

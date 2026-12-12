@@ -62,7 +62,7 @@ export function SharedCanvas({
   return (
     <section className={`shared-canvas${editing ? " is-editing" : ""}`}>
       {!editing && (
-        <div className="shared-canvas-start">
+        <div className="shared-canvas-start flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] mb-fixed-12">
           <button type="button" className="button primary" disabled={busy} onClick={() => void load()}>
             <PencilSimple size={16} aria-hidden="true" />{" "}
             {kind === "whiteboard" ? t("Whiteboard bearbeiten", "Edit whiteboard") : t("Notizbuch bearbeiten", "Edit notebook")}

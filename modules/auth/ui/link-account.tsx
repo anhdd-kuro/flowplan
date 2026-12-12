@@ -71,8 +71,8 @@ export default function LinkAccount({ info, ...frame }: AuthFrame & { info: Pend
       intro={
         <p>
           {t(
-            `Dein SSO-Anbieter hat ${info.email} bestätigt. Bestätige, dass das bestehende Flowplan-Konto dir gehört – danach meldest du dich mit SSO und wie bisher an, mit allen deinen Inhalten.`,
-            `Your SSO provider confirmed ${info.email}. Confirm that the existing Flowplan account is yours – afterwards you sign in with SSO and as before, with all your content.`,
+            `Dein SSO-Anbieter hat ${info.email} bestätigt. Bestätige, dass das bestehende K-Note-Konto dir gehört – danach meldest du dich mit SSO und wie bisher an, mit allen deinen Inhalten.`,
+            `Your SSO provider confirmed ${info.email}. Confirm that the existing K-Note account is yours – afterwards you sign in with SSO and as before, with all your content.`,
           )}
         </p>
       }
@@ -108,7 +108,7 @@ export default function LinkAccount({ info, ...frame }: AuthFrame & { info: Pend
           {busy === "passkey" ? <SpinnerGap className="spin" aria-hidden /> : <Fingerprint size={19} aria-hidden />} {t("Mit Passkey bestätigen", "Confirm with passkey")}
         </button>
       )}
-      <div className="link-account-other">
+      <div className="link-account-other flex flex-wrap justify-between gap-fixed-8">
         {info.separate && (
           <button type="button" className="text-button" disabled={!!busy} onClick={() => void run("separate", () => post("link-separate"))}>
             {t("Stattdessen ein eigenes Konto anlegen", "Create a separate account instead")}

@@ -82,7 +82,7 @@ export function PresenterView({ deckId }: { deckId: string }) {
   const clock = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
   if (!deck)
     return (
-      <main className="presenter-view presenter-waiting">
+      <main className="presenter-view presenter-waiting place-items-center text-center">
         <p role="status">
           {deckId
             ? t("Warte auf die Präsentation … Öffne die Referentenansicht aus einer laufenden Präsentation.", "Waiting for the presentation … Open the presenter view from a running presentation.")
@@ -94,16 +94,16 @@ export function PresenterView({ deckId }: { deckId: string }) {
     next = deck.slides[index + 1];
   return (
     <main className="presenter-view">
-      <header className="presenter-header">
+      <header className="presenter-header [grid-area:header] flex flex-wrap items-center gap-fixed-16">
         <h1>{deck.title}</h1>
-        <span className="presenter-time" role="timer" aria-label={t("Verstrichene Zeit", "Elapsed time")}>
+        <span className="presenter-time inline-flex items-center gap-fixed-6 [font-size:var(--text-heading-2)] [font-variant-numeric:tabular-nums]" role="timer" aria-label={t("Verstrichene Zeit", "Elapsed time")}>
           <Timer size={16} aria-hidden="true" />
           {clock}
         </span>
-        <span className="presenter-counter" aria-live="polite">
+        <span className="presenter-counter text-secondary-text [font-variant-numeric:tabular-nums]" aria-live="polite">
           {t(`Folie ${index + 1} von ${deck.slides.length}`, `Slide ${index + 1} of ${deck.slides.length}`)}
         </span>
-        <span className="presenter-nav">
+        <span className="presenter-nav inline-flex gap-fixed-8">
           <button type="button" className="button compact" onClick={() => go(index - 1)} disabled={index === 0}>
             <ArrowLeft size={16} />
             {t("Zurück", "Back")}
@@ -115,18 +115,18 @@ export function PresenterView({ deckId }: { deckId: string }) {
         </span>
       </header>
       {ended && (
-        <p className="presenter-ended" role="status">
+        <p className="presenter-ended [grid-area:header] justify-self-center [align-self:end] m-[0] text-signal" role="status">
           {t("Die Präsentation wurde beendet.", "The presentation has ended.")}
         </p>
       )}
-      <section className="presenter-current" aria-label={t("Aktuelle Folie", "Current slide")}>
+      <section className="presenter-current [grid-area:current]" aria-label={t("Aktuelle Folie", "Current slide")}>
         {slide && <FittedSlide key={`now-${index}`} html={slide.html} animate={false} />}
       </section>
-      <section className="presenter-next" aria-label={t("Nächste Folie", "Next slide")}>
+      <section className="presenter-next [grid-area:next]" aria-label={t("Nächste Folie", "Next slide")}>
         <h2>{t("Als Nächstes", "Up next")}</h2>
         {next ? <FittedSlide key={`next-${index}`} html={next.html} animate={false} /> : <p className="muted">{t("Ende der Präsentation", "End of the presentation")}</p>}
       </section>
-      <section className="presenter-notes" aria-label={t("Notizen", "Notes")}>
+      <section className="presenter-notes [grid-area:notes] min-h-[0] overflow-auto" aria-label={t("Notizen", "Notes")}>
         <h2>{t("Notizen", "Notes")}</h2>
         {slide?.notes ? (
           <ReadOnlyDocument key={`notes-${index}`} html={slide.notes} className="presenter-notes-text" />

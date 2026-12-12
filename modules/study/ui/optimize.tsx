@@ -13,6 +13,7 @@
 // in a disclosure. The person decides whether to apply them. Loaded on
 // demand from the deck's "Meine Einstellungen" (modules/study/ui/database-
 // study.tsx), never with the app shell.
+import { displayDate } from "@/modules/shared/display-date";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
@@ -21,7 +22,6 @@ import { Select } from "@/modules/ui/ui/select";
 import { ChartTable, LineChart } from "@/modules/ui/ui/charts";
 import type { StudyFit, StudyModel, StudyOverview } from "./focus-core";
 import { formatNumber } from "@/modules/database-model/field-format";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { ReviewCosts, SimDeck, TrainingCard, WorkloadPoint } from "@/modules/study/fsrs/optimize";
 import type { OptimizeJob, OptimizeMessage } from "./optimize-worker";
 import { localZone } from "@/modules/ui/ui/format";
@@ -176,7 +176,7 @@ export default function StudyOptimize({
   const applyRetention = (retention: number) =>
     void send({ action: "study.prefs", retention }, t(`Behaltensrate ${Math.round(retention * 100)} % übernommen.`, `Retention ${Math.round(retention * 100)} % applied.`));
 
-  const date = (at: number | null) => (at ? new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }).format(new Date(at)) : "");
+  const date = (at: number | null) => (at ? displayDate(at) : "");
   const decimal = (n: number, digits: number) => formatNumber(n, "", digits);
   const percent = (n: number) => `${formatNumber(n * 100, "", 1)} %`;
   const typeNames: Record<string, string> = {
@@ -212,8 +212,8 @@ export default function StudyOptimize({
     <Modal open={open} onClose={onClose} title={t("Parameter optimieren", "Optimise parameters")} className="study-optimize" sheet>
       <p className="muted">
         {t(
-          "Flowplan passt das Gedächtnismodell (FSRS) an deine eigenen Wertungen an. Gerechnet wird in deinem Browser; gespeichert werden nur die 21 Parameter.",
-          "Flowplan fits the memory model (FSRS) to your own ratings. The calculation runs in your browser; only the 21 parameters are stored.",
+          "K-Note passt das Gedächtnismodell (FSRS) an deine eigenen Wertungen an. Gerechnet wird in deinem Browser; gespeichert werden nur die 21 Parameter.",
+          "K-Note fits the memory model (FSRS) to your own ratings. The calculation runs in your browser; only the 21 parameters are stored.",
         )}
       </p>
       <div className="segmented max-w-full flex-wrap" role="group" aria-label={t("Wertungen", "Ratings")}>
@@ -289,8 +289,8 @@ export default function StudyOptimize({
               <>
                 <strong className="text-study-good">{t("Die neuen Parameter passen besser zu dir.", "The new parameters fit you better.")}</strong>{" "}
                 {t(
-                  `Flowplan sagt damit genauer voraus, wann du eine Karte vergisst – ausgewertet aus ${formatNumber(fits.fitted.items)} Wiederholungen nach mindestens einem Tag.`,
-                  `With them Flowplan predicts more accurately when you forget a card – based on ${formatNumber(fits.fitted.items)} reviews after a day or more.`,
+                  `K-Note sagt damit genauer voraus, wann du eine Karte vergisst – ausgewertet aus ${formatNumber(fits.fitted.items)} Wiederholungen nach mindestens einem Tag.`,
+                  `With them K-Note predicts more accurately when you forget a card – based on ${formatNumber(fits.fitted.items)} reviews after a day or more.`,
                 )}
               </>
             ) : (

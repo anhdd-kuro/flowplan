@@ -55,10 +55,10 @@ export function ClipPlayer({ src, name }: { src: string; name?: string }) {
   const label = (s: number) => `${s.toLocaleString(LOCALE_TAG)}×`;
   return (
     <div className="clip-player" data-clip-player="">
-      <video ref={video} className="clip-video" src={src} controls playsInline preload="metadata" aria-label={name || t("Clip", "Clip")} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} />
-      <div className="clip-speeds" role="group" aria-label={t("Geschwindigkeit", "Speed")}>
+      <video ref={video} className="clip-video block w-full max-h-fixed-480 rounded-fixed-8 bg-black" src={src} controls playsInline preload="metadata" aria-label={name || t("Clip", "Clip")} onLoadedMetadata={(e) => (e.currentTarget.playbackRate = speed)} />
+      <div className="clip-speeds flex flex-wrap gap-fixed-4" role="group" aria-label={t("Geschwindigkeit", "Speed")}>
         {CLIP_SPEEDS.map((s) => (
-          <button key={s} type="button" className={`clip-speed${speed === s ? " selected" : ""}`} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
+          <button key={s} type="button" className={`clip-speed min-w-fixed-44 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)]${speed === s ? " selected" : ""}`} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
             {label(s)}
           </button>
         ))}

@@ -47,7 +47,7 @@ export function UnlinkedMentions({
   if (!mentions.length) return null;
   return (
     <section className="unlinked-mentions">
-      <button type="button" className="unlinked-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="unlinked-toggle inline-flex items-center gap-fixed-6 [font-weight:600]" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <CaretDown size={13} /> : <CaretRight size={13} />}
         {t("Nicht verlinkte Erwähnungen", "Unlinked mentions")}{" "}<small>{mentions.length}</small>
       </button>
@@ -55,13 +55,13 @@ export function UnlinkedMentions({
         <ul>
           {mentions.map((mention) => (
             <li key={`${mention.id}-${mention.rowId || ""}`}>
-              <button type="button" className="unlinked-page" onClick={() => onOpen(mention.id, mention.rowId)}>
+              <button type="button" className="unlinked-page inline-flex items-center gap-fixed-6 [font-weight:550] [justify-self:start]" onClick={() => onOpen(mention.id, mention.rowId)}>
                 <PageIcon name={mention.icon} size={15} />
                 {mention.title}
-                {mention.alias && <span className="alias-hit"> · {mention.alias}</span>}
+                {mention.alias && <span className="alias-hit text-secondary-text [font-weight:400]"> · {mention.alias}</span>}
                 {mention.pageTitle && <small className="muted">{mention.pageTitle}</small>}
               </button>
-              <span className="unlinked-snippet">{mention.snippet}</span>
+              <span className="unlinked-snippet [grid-column:1] [font-size:var(--text-md)]">{mention.snippet}</span>
               {editable && (
                 <button
                   type="button"

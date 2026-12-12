@@ -167,16 +167,26 @@ test("a range is one grid, All records fits, zoom with buttons and Ctrl+wheel, s
     await expect(axis.locator(".timeline-axis-top")).toContainText(["Januar 2027"]);
     // ‹ goes back by 80 % of the lanes.
     await timeline.getByRole("button", { name: "Timeline: vorheriger Zeitraum", exact: true }).click();
-    expect(await scroller.evaluate((el) => el.scrollLeft)).toBeCloseTo(left + 480 - Math.round((await scroller.evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el.firstElementChild!).getPropertyValue("--timeline-label")))) * 0.8), 0);
-    const kept = await (await settings(timeline)).getByLabel("Timeline: Datum", { exact: true }).inputValue();
+    const step = Math.round(lanes * 0.8);
+    const expectedScroll = left + 480 - step;
+    expect(await scroller.evaluate((el) => el.scrollLeft)).toBeCloseTo(expectedScroll, 0);
+    // scrollLeft changes synchronously, but the date field follows on the next frame.
+    // Calculate the expected day independently at the week preset's 80px/day.
+    const firstDay = Date.parse("2027-01-03") / 86400000 - step / 80;
+    const kept = new Date(Math.floor(firstDay) * 86400000).toISOString().slice(0, 10);
+    await expect((await settings(timeline)).getByLabel("Timeline: Datum", { exact: true })).toHaveValue(kept);
 
     // Reopening: range, zoom and scroll position as left.
-    await page.waitForTimeout(400);
+    await expect.poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || "null")?.day, `flowplan:timeline-scroll:${f.page.id}:timeline`)).toBe(Math.round(firstDay * 100) / 100);
     await page.reload();
     await expect(timeline.locator(".timeline-entry")).toHaveCount(6);
     await expect(timeline.getByLabel("Timeline: Zeitraum")).toHaveValue("fit");
     await expect(timeline.getByLabel("Timeline: Maßstab")).toHaveValue("week");
     await expect((await settings(timeline)).getByLabel("Timeline: Datum", { exact: true })).toHaveValue(kept);
+    await expect.poll(() => scroller.evaluate((el) => {
+      const label = parseFloat(getComputedStyle(el.firstElementChild!).getPropertyValue("--timeline-label"));
+      return el.scrollLeft + (el.clientWidth - label) / 2;
+    })).toBeCloseTo(expectedScroll + lanes / 2, 0);
 
     // Keys while the timeline has the focus: F fits, T goes to today.
     await scroller.focus();

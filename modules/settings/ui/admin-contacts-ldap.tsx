@@ -49,8 +49,8 @@ export function AdminContactsLdap({
       description={
         status.server
           ? t(
-              "Kontakte-Datenbanken übernehmen Personen aus einer OU und gleichen sie regelmäßig ab (nur Verzeichnis → Flowplan). Server, Suchkonto und TLS sind die der LDAP-Anmeldung; das Passwort bleibt in der Umgebung.",
-              "Contacts databases import people from an OU and sync them regularly (directory → Flowplan only). Server, search account and TLS are those of the LDAP sign-in; the password stays in the environment.",
+              "Kontakte-Datenbanken übernehmen Personen aus einer OU und gleichen sie regelmäßig ab (nur Verzeichnis → K-Note). Server, Suchkonto und TLS sind die der LDAP-Anmeldung; das Passwort bleibt in der Umgebung.",
+              "Contacts databases import people from an OU and sync them regularly (directory → K-Note only). Server, search account and TLS are those of the LDAP sign-in; the password stays in the environment.",
             )
           : t("Nicht verfügbar: LDAP_URL ist nicht gesetzt.", "Not available: LDAP_URL is not set.")
       }

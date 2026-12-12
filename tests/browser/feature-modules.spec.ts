@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { showSidebarTools } from "./sidebar-tools";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -51,7 +52,7 @@ async function sidebarTools(page: Page, mobile: boolean) {
     await page.locator("aside.sidebar .sidebar-more").click();
     return page.getByRole("dialog", { name: "Mehr" });
   }
-  return page.locator("aside.sidebar .sidebar-tools");
+  return showSidebarTools(page);
 }
 async function openDrawer(page: Page, mobile: boolean) {
   if (!mobile) return;

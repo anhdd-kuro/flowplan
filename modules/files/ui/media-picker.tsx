@@ -109,7 +109,7 @@ export function MediaPickerList({
   };
   return (
     <div className="media-picker">
-      <div className="media-picker-search">
+      <div className="media-picker-search flex flex-wrap items-center gap-fixed-8">
         {filters.length > 1 && (
           <div role="radiogroup" aria-label={t("Medientyp", "Media type")}>
             {filters.map((value) => (
@@ -126,7 +126,7 @@ export function MediaPickerList({
             ))}
           </div>
         )}
-        <label className="media-picker-query">
+        <label className="media-picker-query grow shrink basis-fixed-200 min-w-0 flex items-center gap-fixed-6">
           <MagnifyingGlass size={15} aria-hidden="true" />
           <input
             type="search"
@@ -144,17 +144,17 @@ export function MediaPickerList({
           {error}
         </p>
       )}
-      <ul className="media-picker-grid" id={listId} aria-label={t("Dateien der Mediathek", "Files of the media library")} aria-busy={loading}>
+      <ul className="media-picker-grid list-none m-0 p-fixed-4 display-grid grid-cols-media gap-fixed-10 max-h-media overflow-y-auto overscroll-contain" id={listId} aria-label={t("Dateien der Mediathek", "Files of the media library")} aria-busy={loading}>
         {shown.map((item) => (
           <li key={item.id}>
             <button
               type="button"
-              className="media-picker-pick"
+              className="media-picker-pick flex flex-col gap-fixed-3 w-full min-w-0 p-0 text-left"
               disabled={!!choosing}
               onClick={() => void choose(item)}
               aria-label={t(`${item.name} einfügen (aus „${item.pageTitle}“)`, `Insert ${item.name} (from “${item.pageTitle}”)`)}
             >
-              <span className="media-picker-thumb">
+              <span className="media-picker-thumb flex items-center justify-center aspect-4/3 bg-surface text-secondary-text overflow-hidden">
                 {item.kind === "image" ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={item.url} alt="" loading="lazy" />
@@ -164,7 +164,7 @@ export function MediaPickerList({
                   <FileIcon size={34} weight="duotone" />
                 )}
               </span>
-              <span className="media-picker-name" title={item.name}>
+              <span className="media-picker-name text-md overflow-hidden text-ellipsis whitespace-nowrap" title={item.name}>
                 {item.name}
               </span>
               <small className="muted">
@@ -175,7 +175,7 @@ export function MediaPickerList({
         ))}
       </ul>
       {!loading && !shown.length && !error && (
-        <p className="muted media-picker-empty">
+        <p className="muted media-picker-empty flex items-center gap-fixed-6 m-0">
           <Images size={20} aria-hidden="true" />{" "}
           {query ? t("Keine Datei passt zu dieser Suche.", "No file matches this search.") : t("Die Mediathek ist noch leer.", "The media library is still empty.")}
         </p>

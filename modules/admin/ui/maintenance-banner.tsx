@@ -1,9 +1,8 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useState } from "react";
 import { Wrench, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useInstanceNotices } from "./instance-notices";
 import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
 
@@ -13,7 +12,7 @@ import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
 // of the page it takes the status bar's room itself, as that rule of the shell did.
 const BANNER =
   "maintenance-banner flex items-center gap-2 py-1.5 pr-2.5 pl-4 bg-blue-light text-foreground text-md border-b border-b-border print:hidden [.main>&:first-child]:pt-[calc(0.5rem+var(--safe-top))]";
-const HIDE = "inline-grid place-items-center flex-none size-6 p-0 border-none rounded-[0.375rem] bg-transparent text-muted-foreground cursor-pointer [&:hover]:bg-hover";
+const HIDE = "inline-grid place-items-center flex-none size-6 p-0 border-none rounded-control bg-transparent text-muted-foreground cursor-pointer [&:hover]:bg-hover";
 
 const dismissedKey = (n: MaintenanceNotice) => `flowplan-maintenance-dismissed:${n.start}:${n.end}`;
 
@@ -43,7 +42,7 @@ export function MaintenanceBanner({ initial }: { initial: MaintenanceNotice | nu
     return () => timers.forEach(clearTimeout);
   }, [notice]);
   if (!mounted || !notice || dismissed || notice.end <= now) return null;
-  const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
+  const when = (ms: number) => displayDateTime(ms);
   const running = notice.start <= now;
   return (
     <div className={BANNER} role="status">

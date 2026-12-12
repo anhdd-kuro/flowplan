@@ -2,22 +2,21 @@
 // The date sheet on phones (#992): what a date property of the full-screen
 // record and of quick add opens. Quick choices as chips (Heute, Morgen,
 // Nächste Woche, Kein Datum), a month to tap a day in, a switch for the
-// time of day with hour and minute in the person's clock (#986), the
+// time of day with a 24-hour clock, the
 // reminder and the further date choices (recurrence, repeating task) as
 // rows, and "Fertig" at the sheet's foot. Every choice is saved at once;
 // the values go through modules/shared/date-values.ts like the desktop's date field
 // (modules/ui/ui/date-input.tsx). The day arithmetic is in modules/database-model/database-phone.ts.
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { displayWeekdayDate } from "@/modules/shared/display-date";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Bell, CaretLeft, CaretRight, Clock } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG, WEEK_START } from "@/modules/i18n/locale-tag";
-import { currentClockHours } from "@/modules/ui/clock";
-import { useClockVersion } from "@/modules/ui/use-clock";
 import { monthGrid, shiftMonth, weekdayOrder } from "@/modules/shared/journal-nav";
 import { browserZone, dateInZone, dateToSave, draftDateValue, fieldValue, isTimed, repeatedLocalTime, InvalidDateDraft, type TimeChoice } from "@/modules/shared/date-values";
-import { draftTime, minuteChoices, quickDates, twelveHours, withDay, withTime, type QuickDate } from "@/modules/database-model/database-phone";
+import { draftTime, hourLabel, minuteChoices, quickDates, withDay, withTime, type QuickDate } from "@/modules/database-model/database-phone";
 
 export type PhoneReminder = {
   // The chosen offset as the select's value ("" for none).
@@ -34,7 +33,6 @@ export function PhoneDatePanel({
   name,
   value,
   allowTime = true,
-  timeFormat,
   onChange,
   reminder,
   extras,
@@ -45,7 +43,6 @@ export function PhoneDatePanel({
   // false: a date property without a time of day (#327).
   allowTime?: boolean;
   // The property's own clock (#327), else the person's (#986).
-  timeFormat?: "24" | "12";
   onChange: (value: string) => unknown;
   reminder?: PhoneReminder | null;
   // Further rows below the reminder (recurrence, repeating task).
@@ -53,7 +50,6 @@ export function PhoneDatePanel({
   onDone: () => void;
 }) {
   const t = useT();
-  useClockVersion();
   const timeLabel = useId();
   const zone = browserZone();
   const today = dateInZone(zone);
@@ -96,13 +92,8 @@ export function PhoneDatePanel({
     }
   }
 
-  const twelve = twelveHours(timeFormat, currentClockHours(), new Intl.DateTimeFormat(LOCALE_TAG, { hour: "numeric" }).resolvedOptions().hourCycle?.startsWith("h1") === true);
-  const hourLabel = useMemo(() => {
-    const format = new Intl.DateTimeFormat(LOCALE_TAG, { hour: "numeric", hourCycle: "h12", timeZone: "UTC" });
-    return (h: number) => (twelve ? format.format(new Date(Date.UTC(2026, 0, 1, h))) : String(h).padStart(2, "0"));
-  }, [twelve]);
   const monthName = new Intl.DateTimeFormat(LOCALE_TAG, { month: "long", year: "numeric", timeZone: "UTC" }).format(utc(`${month}-01`));
-  const dayName = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const dayName = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "long", "UTC");
   const weekdays = weekdayOrder(t("Mo Di Mi Do Fr Sa So", "Mo Tu We Th Fr Sa Su").split(" "), WEEK_START);
   const chips: [QuickDate | "none", string][] = [
     ["today", t("Heute", "Today")],
@@ -111,15 +102,15 @@ export function PhoneDatePanel({
     ["none", t("Kein Datum", "No date")],
   ];
   return (
-    <div className="phone-date">
-      <div className="phone-date-chips" role="group" aria-label={t("Schnellauswahl", "Quick choices")}>
+    <div className="phone-date flex flex-col gap-[0]">
+      <div className="phone-date-chips flex flex-wrap gap-fixed-8 m-[0_0_theme(--spacing-fixed-12)]" role="group" aria-label={t("Schnellauswahl", "Quick choices")}>
         {chips.map(([id, label]) => {
           const target = id === "none" ? "" : quick[id];
           return (
             <button
               key={id}
               type="button"
-              className="phone-date-chip"
+              className="phone-date-chip flex-[1_1_auto] min-h-fixed-40 p-[0_theme(--spacing-fixed-12)] whitespace-nowrap"
               data-choice={id}
               aria-pressed={id === "none" ? !draft : day === target}
               onClick={() => void save(id === "none" ? "" : withDay(draft, target))}
@@ -129,8 +120,8 @@ export function PhoneDatePanel({
           );
         })}
       </div>
-      <div className="phone-date-month" role="group" aria-label={monthName}>
-        <div className="phone-date-month-head">
+      <div className="phone-date-month m-[0_0_theme(--spacing-fixed-14)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_theme(--spacing-fixed-8)] [background:var(--bg)]" role="group" aria-label={monthName}>
+        <div className="phone-date-month-head flex items-center justify-between">
           <button type="button" className="icon-button" aria-label={t("Vorheriger Monat", "Previous month")} onClick={() => setMonth(shiftMonth(month, -1))}>
             <CaretLeft size={18} />
           </button>
@@ -139,9 +130,9 @@ export function PhoneDatePanel({
             <CaretRight size={18} />
           </button>
         </div>
-        <div className="phone-date-grid">
+        <div className="phone-date-grid [display:grid] grid-cols-[repeat(7,_minmax(0,_1fr))] justify-items-center gap-y-fixed-2">
           {weekdays.map((d) => (
-            <span key={d} className="phone-date-weekday" aria-hidden="true">
+            <span key={d} className="phone-date-weekday p-[theme(--spacing-fixed-4)_0] text-muted-foreground [font-size:var(--text-sm)] [font-weight:600]" aria-hidden="true">
               {d}
             </span>
           ))}
@@ -152,8 +143,8 @@ export function PhoneDatePanel({
                 <button
                   key={d}
                   type="button"
-                  className="phone-date-day"
-                  aria-label={dayName.format(utc(d))}
+                  className="phone-date-day w-fixed-44 max-w-full h-fixed-44 p-[0]"
+                  aria-label={dayName(utc(d))}
                   aria-pressed={d === day}
                   aria-current={d === today ? "date" : undefined}
                   onClick={() => void save(withDay(draft, d))}
@@ -167,10 +158,10 @@ export function PhoneDatePanel({
         </div>
       </div>
       {(allowTime || timed || reminder || extras) && (
-        <div className="phone-rows">
+        <div className="phone-rows flex flex-col [background:var(--bg)] overflow-hidden">
           {(allowTime || timed) && (
-            <div className="phone-row">
-              <span className="phone-row-label">
+            <div className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left">
+              <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                 <Clock size={18} aria-hidden />
                 <span id={timeLabel}>{t("Uhrzeit", "Time")}</span>
               </span>
@@ -187,9 +178,9 @@ export function PhoneDatePanel({
             </div>
           )}
           {timed && time && (
-            <div className="phone-row phone-date-time">
-              <span className="phone-row-label phone-row-sub">{t("Um", "At")}</span>
-              <span className="phone-date-time-fields">
+            <div className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left phone-date-time">
+              <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0] phone-row-sub text-secondary-text [font-size:var(--text-base)]">{t("Um", "At")}</span>
+              <span className="phone-date-time-fields inline-flex items-center gap-fixed-6">
                 <Select aria-label={t(`${name}: Stunde`, `${name}: hour`)} value={String(time.hour)} onChange={(e) => void save(withTime(draft, today, Number(e.target.value), time.minute), "reject")}>
                   {Array.from({ length: 24 }, (_, h) => (
                     <option key={h} value={h}>
@@ -209,8 +200,8 @@ export function PhoneDatePanel({
             </div>
           )}
           {timed && (choice !== "reject" || repeatedLocalTime(draft, zone)) && (
-            <div className="phone-row">
-              <span className="phone-row-label phone-row-sub">{t("Zeitumstellung", "Clock change")}</span>
+            <div className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left">
+              <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0] phone-row-sub text-secondary-text [font-size:var(--text-base)]">{t("Zeitumstellung", "Clock change")}</span>
               <Select aria-label={t(`${name}: Zeitumstellung`, `${name}: clock change`)} value={choice} onChange={(e) => void save(draft, e.target.value as TimeChoice)}>
                 <option value="reject">{t("Doppelte Uhrzeit: nachfragen", "Repeated time: ask")}</option>
                 <option value="earlier">{t("Erstes Vorkommen", "First occurrence")}</option>
@@ -219,8 +210,8 @@ export function PhoneDatePanel({
             </div>
           )}
           {reminder && (
-            <div className="phone-row">
-              <span className="phone-row-label">
+            <div className="phone-row w-full m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-14)] text-left">
+              <span className="phone-row-label flex-[1] inline-flex items-center gap-fixed-12 min-w-[0]">
                 <Bell size={18} aria-hidden />
                 <span>{t("Erinnerung", "Reminder")}</span>
               </span>
@@ -233,17 +224,17 @@ export function PhoneDatePanel({
               </Select>
             </div>
           )}
-          {reminder?.hint && <p className="phone-row-note">{reminder.hint}</p>}
+          {reminder?.hint && <p className="phone-row-note m-[0] p-[0_theme(--spacing-fixed-14)_theme(--spacing-fixed-12)_theme(--spacing-fixed-44)] text-muted-foreground [font-size:var(--text-md)] [line-height:1.45]">{reminder.hint}</p>}
           {extras}
         </div>
       )}
-      {timed && <p className="phone-date-zone muted">{t(`Zeitzone: ${zone}`, `Time zone: ${zone}`)}</p>}
+      {timed && <p className="phone-date-zone text-center muted">{t(`Zeitzone: ${zone}`, `Time zone: ${zone}`)}</p>}
       {error && (
         <p className="error" role="alert">
           {error}
         </p>
       )}
-      <div className="phone-sheet-footer">
+      <div className="phone-sheet-footer [position:sticky] z-4 flex items-center justify-end gap-fixed-8 [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--modal-bg,_var(--bg))]">
         <button type="button" className="button primary" onClick={onDone}>
           {t("Fertig", "Done")}
         </button>

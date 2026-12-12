@@ -1,16 +1,17 @@
 // The fork's theme names `cn build` cannot read from a stylesheet yet
 // (scripts/cn-tables.mjs passes this file as `--config`).
 //
-// The type scale of app/globals.css (`:root { --text-2xs … --text-lg }`).
+// The type roles of app/globals.css (`:root { --text-* }`).
 // tailwind-merge's defaults treat `xs-plus`, `sm-plus`, `md-plus` as colours
 // (`cn("text-xs-plus text-foreground")` would drop the size), so they are
 // registered as font sizes here. tests/cn.test.ts fails when this list and
 // globals.css disagree, and, once modules/ui/ui/tailwind.css exists (U0b),
 // when its `@theme` declares another `--text-*`.
-// TODO(U0b): when tailwind.css maps the scale with `@theme inline`,
-// scripts/cn-tables.mjs reads it (`css`); this list then only adds the
-// safelist that keeps the scale's group in the tables.
-export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-plus", "base", "lg", "monitoring-small", "monitoring-value"];
+export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-plus", "base", "lg",
+  "fixed-2xs", "fixed-xs", "fixed-xs-plus", "fixed-sm", "fixed-sm-plus", "fixed-md", "fixed-base", "fixed-lg",
+  "menu-row", "field", "sidebar", "section-title", "login-title", "settings-title", "settings-title-compact", "page-title", "page-title-compact", "heading-1", "heading-2",
+  "display-22", "display-24", "display-26", "display-28", "display-30", "display-32", "display-34", "display-36", "display-40", "display-42", "display-46",
+  "monitoring-small", "monitoring-value"];
 // The `@utility` classes of modules/ui/ui/tailwind.css, by the group whose
 // property they set: `cn build` does not read @utility, and a class it does
 // not know conflicts with nothing (`cn("position-fixed relative")` kept both).
@@ -69,7 +70,7 @@ export const UTILITY_GROUPS = {
   "backdrop-call": ["backdrop-call"],
   // Chat (unit U4+): a pinned message's edge, the presence dot's rings
   // ("do not disturb" adds a red outer ring) and a box's focus ring.
-  "presence-ring": ["presence-sidebar", "presence-hover"],
+  "presence-ring": ["presence-sidebar", "presence-hover", "presence-sidebar-active"],
   "shadow-chat": ["shadow-chat-pinned", "shadow-presence-ring", "shadow-presence-dnd", "shadow-field-focus"],
   // My tasks (unit U4+): a field's glow, the similar list's, a card's, the date suggestion's and an
   // avatar's ring (one shadow each); a row shown on request; a card title and the title field (each
@@ -91,5 +92,14 @@ export const UTILITY_GROUPS = {
 };
 
 export default {
-  extend: { classGroups: { "font-size": [{ text: TEXT_SIZES }], ...UTILITY_GROUPS } },
+  extend: {
+    classGroups: {
+      ...UTILITY_GROUPS,
+      "font-size": [{ text: TEXT_SIZES }],
+      "bg-image": [...UTILITY_GROUPS["bg-image"], "bg-label-stripes"],
+      "grid-cols": ["grid-cols-stats", "grid-cols-media", "grid-cols-duplicates"],
+      "grid-rows": ["grid-rows-week"],
+      "max-h": [...UTILITY_GROUPS["max-h"], "max-h-media"],
+    },
+  },
 };

@@ -14,8 +14,18 @@ export function DocumentTitle({ title }: { title: string | null }) {
   }, []);
   useEffect(() => {
     const fallback = original.current;
-    if (title) document.title = title;
-    else if (fallback !== null) document.title = fallback;
+    if (!title) {
+      if (fallback !== null) document.title = fallback;
+      return;
+    }
+    document.title = title;
+    // Streamed route metadata can restore the initial title after hydration.
+    // Only reclaim that fallback, leaving unrelated title changes visible.
+    const observer = new MutationObserver(() => {
+      if (document.title === fallback && fallback !== title) document.title = title;
+    });
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [title]);
   return null;
 }

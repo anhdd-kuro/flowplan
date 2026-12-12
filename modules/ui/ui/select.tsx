@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { useEscapeLayer } from "./escape-layers";
 import { safeInsets } from "./safe-area";
 import { CaretDown, Check } from "@phosphor-icons/react";
 
@@ -139,6 +140,11 @@ export function Select({
     [label, setLabel] = useState(""),
     [labelFont, setLabelFont] = useState<string | undefined>(undefined),
     [place, setPlace] = useState<ListPlacement | null>(null);
+  // The enclosing dialog handles Escape during capture, before keyDown.
+  useEscapeLayer(open, (event) => {
+    event.preventDefault();
+    setOpen(false);
+  });
   const setRefs = useCallback(
     (node: HTMLSelectElement | null) => {
       native.current = node;
@@ -380,7 +386,7 @@ export function Select({
           if (!list.current?.contains(e.relatedTarget as Node)) setOpen(false);
         }}
       />
-      <span className="fp-select-value" aria-hidden="true" style={labelFont ? { fontFamily: labelFont } : undefined}>
+      <span className="fp-select-value flex-[1] min-w-[0] text-ellipsis text-left" aria-hidden="true" style={labelFont ? { fontFamily: labelFont } : undefined}>
         {label || " "}
       </span>
       <CaretDown className="fp-select-caret" size={13} aria-hidden="true" />
@@ -402,11 +408,11 @@ export function Select({
             {choices.map((c, i) => (
               <div key={`${i}:${c.value}`}>
                 {c.group && c.group !== choices[i - 1]?.group && (
-                  <div className="fp-select-group">{c.group}</div>
+                  <div className="fp-select-group p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)_theme(--spacing-fixed-4)] [font-size:var(--text-xs)] [font-weight:600] [letter-spacing:0.04em] uppercase text-muted-foreground">{c.group}</div>
                 )}
                 <div
                   data-index={i}
-                  className={`fp-select-option${i === active ? " active" : ""}${c.disabled ? " disabled" : ""}${native.current?.selectedIndex === i ? " selected" : ""}`}
+                  className={`fp-select-option items-center${i === active ? " active" : ""}${c.disabled ? " disabled" : ""}${native.current?.selectedIndex === i ? " selected" : ""}`}
                   onPointerEnter={() => !c.disabled && setActive(i)}
                   onClick={() => choose(i)}
                 >

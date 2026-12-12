@@ -35,11 +35,11 @@ import {
 // The "Other" field inside a choice.
 const OTHER = "min-w-0 flex-1";
 // A star of a rating (filled ones gold).
-const STAR = "display-grid h-11 w-11 place-items-center rounded-md p-0 text-[1.75rem] text-muted-foreground focus-visible:outline-2 focus-visible:outline-survey";
+const STAR = "display-grid h-11 w-11 place-items-center rounded-control p-0 text-[1.75rem] text-muted-foreground focus-visible:outline-2 focus-visible:outline-survey";
 // A number of a scale or NPS.
-const SCALE_BUTTON = "h-11 min-w-0 rounded-[0.5rem] border border-border p-0 tabular-nums";
+const SCALE_BUTTON = "h-11 min-w-0 rounded-control border border-border p-0 tabular-nums";
 // A row of a ranking: its place, the item, up and down.
-const RANK_ROW = "display-grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-md border border-border py-1.5 pr-2 pl-2.5";
+const RANK_ROW = "display-grid grid-cols-[1.75rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-control border border-border py-1.5 pr-2 pl-2.5";
 // The matrix's cells; on a narrow screen each row is a stack and each answer names its column.
 // A row of the matrix: a list item of its own on a narrow screen.
 const MATRIX_ROW = "survey-narrow:display-grid survey-narrow:gap-0.5 survey-narrow:border-b survey-narrow:border-b-border survey-narrow:py-2";

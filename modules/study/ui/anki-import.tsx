@@ -410,8 +410,8 @@ export function StudyAnkiImport({
             {!cards && (
               <p className="py-2 px-2.5 rounded-[0.5rem] [background:var(--surface)] text-foreground" role="status">
                 {t(
-                  "In diesem Paket sind keine Notizen, die Flowplan übernehmen kann. Exportiere in Anki einen Stapel mit Karten und wähle die Datei hier erneut.",
-                  "This package has no notes Flowplan can take over. In Anki, export a deck with cards and choose the file here again.",
+                  "In diesem Paket sind keine Notizen, die K-Note übernehmen kann. Exportiere in Anki einen Stapel mit Karten und wähle die Datei hier erneut.",
+                  "This package has no notes K-Note can take over. In Anki, export a deck with cards and choose the file here again.",
                 )}
               </p>
             )}

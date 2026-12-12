@@ -168,7 +168,7 @@ export const DocumentList = memo(function DocumentList({
   const count = shown.length === entries.length ? t(`${entries.length} Seiten`, `${entries.length} pages`) : t(`${shown.length} von ${entries.length}`, `${shown.length} of ${entries.length}`);
   return (
     <aside className={`doclist${screen ? " doclist-screen" : ""}`} aria-label={t("Dokumentliste", "Document list")} data-doclist-place={placeId}>
-      <header className="doclist-head">
+      <header className="doclist-head flex items-center gap-fixed-6 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
         {onBack && (
           <button type="button" className="icon-button doclist-back" aria-label={t("Zurück zum Seitenbaum", "Back to the page tree")} onClick={onBack}>
             <ArrowLeft size={18} />
@@ -177,20 +177,20 @@ export const DocumentList = memo(function DocumentList({
         {onOpenPlace ? (
           <button type="button" className="doclist-place doclist-place-link" title={t(`${placeTitle} öffnen`, `Open ${placeTitle}`)} onClick={onOpenPlace}>
             {placeIcon}
-            <span className="doclist-place-name">{placeTitle}</span>
+            <span className="doclist-place-name overflow-hidden whitespace-nowrap text-ellipsis">{placeTitle}</span>
           </button>
         ) : (
           <span className="doclist-place">
             {placeIcon}
-            <span className="doclist-place-name">{placeTitle}</span>
+            <span className="doclist-place-name overflow-hidden whitespace-nowrap text-ellipsis">{placeTitle}</span>
           </span>
         )}
         <button type="button" className="icon-button doclist-close" aria-label={t("Dokumentliste ausblenden", "Hide the document list")} title={t("Dokumentliste ausblenden", "Hide the document list")} onClick={onClose}>
           <X size={16} />
         </button>
       </header>
-      <div className="doclist-tools">
-        <div className="doclist-filter">
+      <div className="doclist-tools flex flex-col gap-fixed-8 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)_theme(--spacing-fixed-6)]">
+        <div className="doclist-filter flex items-center gap-fixed-7 h-fixed-32 p-[0_theme(--spacing-fixed-9)] [background:var(--surface)] text-muted-foreground">
           <MagnifyingGlass size={15} aria-hidden="true" />
           <input
             ref={filter}
@@ -211,9 +211,9 @@ export const DocumentList = memo(function DocumentList({
             }}
           />
         </div>
-        <div className="doclist-options">
+        <div className="doclist-options flex items-center justify-between flex-wrap gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] [font-size:var(--text-xs)] text-secondary-text">
           <select
-            className="doclist-sort"
+            className="doclist-sort flex-[0_1_auto] w-auto max-w-full h-fixed-26 p-[0_theme(--spacing-fixed-4)]"
             aria-label={t("Sortieren", "Sort")}
             value={sortValue}
             onChange={(e) => {
@@ -226,16 +226,16 @@ export const DocumentList = memo(function DocumentList({
             <option value="title-asc">{t("Titel A–Z", "Title A–Z")}</option>
             <option value="title-desc">{t("Titel Z–A", "Title Z–A")}</option>
           </select>
-          <label className="doclist-deep">
+          <label className="doclist-deep inline-flex flex-row items-center m-[0] [font-weight:400] gap-fixed-5 whitespace-nowrap">
             <input type="checkbox" checked={prefs.deep} onChange={(e) => setPrefs({ deep: e.target.checked })} />
             {t("Mit Unterseiten", "Include sub-pages")}
           </label>
         </div>
       </div>
-      <div className="doclist-count" aria-live="polite">
+      <div className="doclist-count p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-14)_theme(--spacing-fixed-6)] [font-size:var(--text-2xs)] text-muted-foreground" aria-live="polite">
         {count}
       </div>
-      <div className="doclist-items" role="listbox" aria-label={t(`Seiten in ${placeTitle}`, `Pages in ${placeTitle}`)} ref={list}>
+      <div className="doclist-items flex-[1] min-h-[0] overflow-auto overscroll-contain p-[0_theme(--spacing-fixed-6)_theme(--spacing-fixed-12)]" role="listbox" aria-label={t(`Seiten in ${placeTitle}`, `Pages in ${placeTitle}`)} ref={list}>
         {shown.map((entry, i) => {
           const p = entry.page;
           const preview = excerpts.get(p.id)?.text;
@@ -244,7 +244,7 @@ export const DocumentList = memo(function DocumentList({
           return (
             <div
               key={p.id}
-              className={`doclist-item${current ? " selected" : ""}`}
+              className={`doclist-item flex items-start gap-fixed-9 cursor-pointer [user-select:none]${current ? " selected" : ""}`}
               role="option"
               aria-selected={current}
               tabIndex={p.id === stop ? 0 : -1}
@@ -255,10 +255,10 @@ export const DocumentList = memo(function DocumentList({
               onKeyDown={(e) => rowKey(e, p.id, i)}
             >
               <PageIcon name={shownPageIcon(p.icon, p.kind)} size={17} emojiSize={SIDEBAR_EMOJI} />
-              <span className="doclist-text">
+              <span className="doclist-text flex gap-fixed-2 min-w-[0]">
                 {prefs.deep && entry.path.length > 0 && <span className="doclist-path">{entry.path.join(" / ")}</span>}
-                <span className="doclist-title-row">
-                  <span className="doclist-title">{p.title || t("Ohne Titel", "Untitled")}</span>
+                <span className="doclist-title-row flex items-baseline gap-fixed-5 min-w-[0]">
+                  <span className="doclist-title flex-[1] min-w-[0] overflow-hidden whitespace-nowrap text-ellipsis [font-weight:550] [font-size:var(--text-sm)]">{p.title || t("Ohne Titel", "Untitled")}</span>
                   {p.locked === 1 && <Lock size={12} className="doclist-mark" role="img" aria-label={t("Gesperrt", "Locked")} />}
                   {!!p.protected_at && (
                     <span className="doclist-mark" title={t("Geschützt", "Protected")}>
@@ -266,7 +266,7 @@ export const DocumentList = memo(function DocumentList({
                       <span className="sr-only">{t("Geschützt", "Protected")}</span>
                     </span>
                   )}
-                  {p.updated_at && <time className="doclist-date" dateTime={p.updated_at}>{relativeTime(p.updated_at, clock, locale)}</time>}
+                  {p.updated_at && <time className="doclist-date shrink-0 [font-size:var(--text-2xs)] [font-variant-numeric:tabular-nums]" dateTime={p.updated_at}>{relativeTime(p.updated_at, clock, locale)}</time>}
                 </span>
                 <span className="doclist-preview">{preview || (prefs.deep ? "" : path)}</span>
               </span>
@@ -274,7 +274,7 @@ export const DocumentList = memo(function DocumentList({
           );
         })}
         {!shown.length && (
-          <p className="doclist-empty">
+          <p className="doclist-empty m-[theme(--spacing-fixed-18)_theme(--spacing-fixed-10)] [font-size:var(--text-sm)] text-muted-foreground text-center">
             {entries.length ? t("Keine Seite passt zum Filter.", "No page matches the filter.") : t("Hier gibt es noch keine Seiten.", "There are no pages here yet.")}
           </p>
         )}

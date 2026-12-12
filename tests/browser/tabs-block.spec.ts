@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // The tabs block (#272): insert with /tabs, add, rename, reorder and delete
@@ -24,11 +25,11 @@ async function setup(page: Page, title: string) {
 }
 // The welcome of a new account, if it shows.
 async function dismissWelcome(page: Page) {
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
 }
 
-test("tabs: insert, add, rename, type, switch, delete with undo", async ({ page }, info) => {
+fixedToolbarTest("tabs: insert, add, rename, type, switch, delete with undo", async ({ page }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const mobile = info.project.name === "mobile";

@@ -212,17 +212,17 @@ export default function PageEmbedView({
   const state = blocked ?? result?.state;
   const shown = !blocked && result?.state === "ok";
   return (
-    <div className="page-embed-inner" data-state={state || "loading"} data-depth={depth}>
-      <div className="page-embed-head">
+    <div className="page-embed-inner min-w-[0]" data-state={state || "loading"} data-depth={depth}>
+      <div className="page-embed-head flex items-center gap-fixed-6 min-h-fixed-28 [font-family:var(--font-ui)] [font-size:var(--text-md)] [line-height:1.4]">
         {pageId && state !== "denied" && state !== "missing" ? (
-          <a className="page-embed-source" href={href} title={t("Quelle öffnen", "Open the source")}>
+          <a className="page-embed-source inline-flex items-center gap-fixed-6 min-w-[0] flex-[1_1_auto] [text-decoration:none]" href={href} title={t("Quelle öffnen", "Open the source")}>
             <PageIcon name={shownPageIcon(page?.icon ?? known?.icon, page?.kind ?? known?.kind)} size={16} />
-            <span className="page-embed-title">{title || t("Ohne Titel", "Untitled")}</span>
-            {sectionText && <span className="page-embed-section">› {sectionText}</span>}
+            <span className="page-embed-title [font-weight:600] text-foreground overflow-hidden text-ellipsis whitespace-nowrap">{title || t("Ohne Titel", "Untitled")}</span>
+            {sectionText && <span className="page-embed-section overflow-hidden text-ellipsis whitespace-nowrap">› {sectionText}</span>}
           </a>
         ) : (
-          <span className="page-embed-source">
-            <span className="page-embed-title">{t("Eingebettete Seite", "Embedded page")}</span>
+          <span className="page-embed-source inline-flex items-center gap-fixed-6 min-w-[0] flex-[1_1_auto] [text-decoration:none]">
+            <span className="page-embed-title [font-weight:600] text-foreground overflow-hidden text-ellipsis whitespace-nowrap">{t("Eingebettete Seite", "Embedded page")}</span>
           </span>
         )}
         {shown && (
@@ -264,24 +264,24 @@ export default function PageEmbedView({
         />
       )}
       {error && (
-        <p className="page-embed-note" role="alert">
+        <p className="page-embed-note flex items-center gap-fixed-6 text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-md)]" role="alert">
           {error}
         </p>
       )}
       {shown ? (
-        <div className="page-embed-body" aria-busy={loading || undefined}>
+        <div className="page-embed-body mt-fixed-4 min-w-[0]" aria-busy={loading || undefined}>
           <DocumentRenderer html={result!.html || ""} pageId={shareToken ? undefined : pageId} shareToken={shareToken} title={title} embedDepth={depth} embedChain={innerChain} className="page-embed-document" />
-          {result!.truncated && <p className="page-embed-note">{t("Gekürzt – den Rest liest du auf der Seite.", "Shortened – read the rest on the page.")}</p>}
+          {result!.truncated && <p className="page-embed-note flex items-center gap-fixed-6 text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-md)]">{t("Gekürzt – den Rest liest du auf der Seite.", "Shortened – read the rest on the page.")}</p>}
         </div>
       ) : state && !(open && state === "none") ? (
-        <p className="page-embed-note">
+        <p className="page-embed-note flex items-center gap-fixed-6 text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-md)]">
           {(state === "denied" || state === "locked" || state === "encrypted") && <LockSimple size={14} aria-hidden />}
           {noteText(state, t)}
         </p>
       ) : !error ? (
-        <p className="page-embed-note">{t("Wird geladen …", "Loading …")}</p>
+        <p className="page-embed-note flex items-center gap-fixed-6 text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-md)]">{t("Wird geladen …", "Loading …")}</p>
       ) : null}
-      {editable && <p className="page-embed-hint">{t("Nur lesbar – bearbeite den Inhalt auf seiner Seite.", "Read-only – edit the content on its page.")}</p>}
+      {editable && <p className="page-embed-hint m-[theme(--spacing-fixed-6)_0_0] text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-sm)]">{t("Nur lesbar – bearbeite den Inhalt auf seiner Seite.", "Read-only – edit the content on its page.")}</p>}
     </div>
   );
 }
@@ -339,9 +339,9 @@ function EmbedPicker({
   };
   const chosenPage = pages().find((p) => p.id === chosen);
   return (
-    <div className="page-embed-picker">
-      <label className="page-embed-field">
-        <span className="page-embed-label">{t("Seite", "Page")}</span>
+    <div className="page-embed-picker gap-fixed-8 m-[theme(--spacing-fixed-8)_0] p-fixed-10 rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [font-family:var(--font-ui)] [font-size:var(--text-base)]">
+      <label className="page-embed-field [display:grid] gap-fixed-4 min-w-[0]">
+        <span className="page-embed-label text-secondary-text [font-size:var(--text-md)] [font-weight:600]">{t("Seite", "Page")}</span>
         <input
           ref={input}
           className="input"
@@ -361,12 +361,12 @@ function EmbedPicker({
         />
       </label>
       {(term || !chosen) && (
-        <ul className="page-embed-hits" aria-label={t("Seiten", "Pages")}>
+        <ul className="page-embed-hits [list-style:none] max-h-fixed-260 overflow-y-auto" aria-label={t("Seiten", "Pages")}>
           {hits.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
-                className={`page-embed-hit${p.id === chosen ? " active" : ""}`}
+                className={`page-embed-hit items-center justify-start gap-fixed-8 min-h-fixed-34 text-left${p.id === chosen ? " active" : ""}`}
                 aria-pressed={p.id === chosen}
                 onClick={() => {
                   pick(p.id);
@@ -378,12 +378,12 @@ function EmbedPicker({
               </button>
             </li>
           ))}
-          {!hits.length && <li className="page-embed-note">{t("Keine passende Seite.", "No matching page.")}</li>}
+          {!hits.length && <li className="page-embed-note flex items-center gap-fixed-6 text-muted-foreground [font-family:var(--font-ui)] [font-size:var(--text-md)]">{t("Keine passende Seite.", "No matching page.")}</li>}
         </ul>
       )}
       {chosen && (
-        <label className="page-embed-field">
-          <span className="page-embed-label">{t("Abschnitt", "Section")}</span>
+        <label className="page-embed-field [display:grid] gap-fixed-4 min-w-[0]">
+          <span className="page-embed-label text-secondary-text [font-size:var(--text-md)] [font-weight:600]">{t("Abschnitt", "Section")}</span>
           <Select value={section} onChange={(e) => setSection(e.target.value)} disabled={!outline}>
             <option value="">{t("Ganze Seite", "Whole page")}</option>
             {(outline || [])
@@ -397,7 +397,7 @@ function EmbedPicker({
           </Select>
         </label>
       )}
-      <div className="page-embed-actions">
+      <div className="page-embed-actions flex flex-wrap gap-fixed-8">
         <button type="button" className="button compact primary" disabled={!chosen} onClick={done}>
           {t("Einbetten", "Embed")}
         </button>

@@ -221,24 +221,24 @@ export default function HomeScreen(props: HomeProps) {
             </ViewBoundary>
           ) : (
             <>
-              <div className="home-top">
+              <div className="home-top flex justify-end relative z-2">
                 <button ref={customizeButton} type="button" className="button compact home-customize" onClick={start} disabled={clock === null}>
                   <SlidersHorizontal size={16} aria-hidden />
                   {t("Anpassen", "Customize")}
                 </button>
               </div>
               {(cover || look.icon) && (
-                <div className={`home-header${cover ? " with-cover" : ""}`}>
+                <div className={`home-header relative mb-fixed-26${cover ? " with-cover" : ""}`}>
                   {cover && <div className="home-cover" style={cover} aria-hidden />}
                   {look.icon && (
-                    <span className="home-icon" aria-hidden>
+                    <span className="home-icon inline-flex items-center justify-center [line-height:1]" aria-hidden>
                       {look.icon}
                     </span>
                   )}
                 </div>
               )}
               {!hasGreeting && <h1 className="sr-only">{t("Startseite", "Home")}</h1>}
-              <div className="home-grid-wrap">
+              <div className="home-grid-wrap [container-type:inline-size]">
                 <div className="home-grid" ref={gridRef}>
                   {layout.widgets
                     // Widgets of a switched-off feature (#378) wait in the

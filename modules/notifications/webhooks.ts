@@ -425,7 +425,7 @@ export async function testWebhook(user: Identity, input: unknown) {
   await ensureCatalog(lang);
   const deliveryId = await queueDelivery(hook, b.workspaceId, "test", { workspace: workspace?.name || "" }, () => ({
     ...sampleNotice("test", lang),
-    title: workspace?.name || "Flowplan",
+    title: workspace?.name || "K-Note",
     url: appBase(),
     actor: user.name,
   }));
@@ -460,7 +460,7 @@ export async function processDigests(now = Date.now()) {
       title: "",
       page: "",
       url: hook.page_id ? recordUrl(hook.page_id) : appBase(),
-      actor: "Flowplan",
+      actor: "K-Note",
       at: new Date(now).toISOString(),
       changes: [],
       items: items.map(({ title, page, due, url, overdue }) => ({ title, page, due, url, overdue })),

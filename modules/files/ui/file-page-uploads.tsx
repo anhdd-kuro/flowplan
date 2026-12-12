@@ -158,7 +158,7 @@ export function useFilePageUploads({
           className="file-page-uploads"
           aria-label={asRecords ? t("Dateien als Einträge hochladen", "Uploading files as records") : t("Dateien als Seiten hochladen", "Uploading files as pages")}
         >
-          <header className="file-page-uploads-head">
+          <header className="file-page-uploads-head flex items-center gap-fixed-8 min-h-fixed-26">
             <strong>
               {active
                 ? t(`Hochladen … ${done} von ${items.length}`, `Uploading … ${done} of ${items.length}`)
@@ -186,7 +186,7 @@ export function useFilePageUploads({
               const share = item.size > 0 ? Math.min(1, item.loaded / item.size) : 0;
               const going = item.state === "waiting" || item.state === "uploading";
               return (
-                <li key={item.key} className="file-page-upload" data-state={item.state}>
+                <li key={item.key} className="file-page-upload [display:grid] grid-cols-[minmax(0,_1fr)_auto_auto] items-center gap-x-fixed-8 gap-y-fixed-3 p-[theme(--spacing-fixed-4)_0]" data-state={item.state}>
                   <span className="upload-placeholder-name" title={item.name}>
                     {item.name}
                   </span>
@@ -211,7 +211,7 @@ export function useFilePageUploads({
                             : ""}
                   </span>
                   {item.state === "failed" && (
-                    <span className="file-page-upload-error" role="alert">
+                    <span className="file-page-upload-error col-span-full text-[#cf4850] [font-size:var(--text-sm)] [line-height:1.4]" role="alert">
                       {item.error || t("Hochladen fehlgeschlagen.", "Upload failed.")}
                     </span>
                   )}

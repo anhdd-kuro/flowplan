@@ -6,16 +6,16 @@ import { cn } from "@/modules/ui/cn";
 // A text field of the side panel and the dialogs: the inherited font at the
 // size of the scale, the frame of the builder (.wf-panel input…, .wf-dialog input…).
 export const PANEL_FIELDS = cn(
-  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:px-2.25 [&_input[type=text]]:py-1.5 [&_input[type=text]]:border [&_input[type=text]]:border-border [&_input[type=text]]:rounded-[0.4375rem] [&_input[type=text]]:bg-background [&_input[type=text]]:text-foreground [&_input[type=text]]:font-wf-field",
-  "[&_input:not([type])]:w-full [&_input:not([type])]:min-w-0 [&_input:not([type])]:px-2.25 [&_input:not([type])]:py-1.5 [&_input:not([type])]:border [&_input:not([type])]:border-border [&_input:not([type])]:rounded-[0.4375rem] [&_input:not([type])]:bg-background [&_input:not([type])]:text-foreground [&_input:not([type])]:font-wf-field",
-  "[&_input[type=number]]:w-full [&_input[type=number]]:min-w-0 [&_input[type=number]]:px-2.25 [&_input[type=number]]:py-1.5 [&_input[type=number]]:border [&_input[type=number]]:border-border [&_input[type=number]]:rounded-[0.4375rem] [&_input[type=number]]:bg-background [&_input[type=number]]:text-foreground [&_input[type=number]]:font-wf-field",
-  "[&_input[type=time]]:w-full [&_input[type=time]]:min-w-0 [&_input[type=time]]:px-2.25 [&_input[type=time]]:py-1.5 [&_input[type=time]]:border [&_input[type=time]]:border-border [&_input[type=time]]:rounded-[0.4375rem] [&_input[type=time]]:bg-background [&_input[type=time]]:text-foreground [&_input[type=time]]:font-wf-field",
-  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-[0.4375rem] [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:resize-y [&_textarea]:min-h-0",
+  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:px-2.25 [&_input[type=text]]:py-1.5 [&_input[type=text]]:border [&_input[type=text]]:border-border [&_input[type=text]]:rounded-control [&_input[type=text]]:bg-background [&_input[type=text]]:text-foreground [&_input[type=text]]:font-wf-field",
+  "[&_input:not([type])]:w-full [&_input:not([type])]:min-w-0 [&_input:not([type])]:px-2.25 [&_input:not([type])]:py-1.5 [&_input:not([type])]:border [&_input:not([type])]:border-border [&_input:not([type])]:rounded-control [&_input:not([type])]:bg-background [&_input:not([type])]:text-foreground [&_input:not([type])]:font-wf-field",
+  "[&_input[type=number]]:w-full [&_input[type=number]]:min-w-0 [&_input[type=number]]:px-2.25 [&_input[type=number]]:py-1.5 [&_input[type=number]]:border [&_input[type=number]]:border-border [&_input[type=number]]:rounded-control [&_input[type=number]]:bg-background [&_input[type=number]]:text-foreground [&_input[type=number]]:font-wf-field",
+  "[&_input[type=time]]:w-full [&_input[type=time]]:min-w-0 [&_input[type=time]]:px-2.25 [&_input[type=time]]:py-1.5 [&_input[type=time]]:border [&_input[type=time]]:border-border [&_input[type=time]]:rounded-control [&_input[type=time]]:bg-background [&_input[type=time]]:text-foreground [&_input[type=time]]:font-wf-field",
+  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-control [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:resize-y [&_textarea]:min-h-0",
 );
 export const DIALOG_FIELDS = cn(
-  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:px-2.25 [&_input[type=text]]:py-1.5 [&_input[type=text]]:border [&_input[type=text]]:border-border [&_input[type=text]]:rounded-[0.4375rem] [&_input[type=text]]:bg-background [&_input[type=text]]:text-foreground [&_input[type=text]]:font-wf-field",
-  "[&_input:not([type])]:w-full [&_input:not([type])]:min-w-0 [&_input:not([type])]:px-2.25 [&_input:not([type])]:py-1.5 [&_input:not([type])]:border [&_input:not([type])]:border-border [&_input:not([type])]:rounded-[0.4375rem] [&_input:not([type])]:bg-background [&_input:not([type])]:text-foreground [&_input:not([type])]:font-wf-field",
-  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-[0.4375rem] [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:min-h-0",
+  "[&_input[type=text]]:w-full [&_input[type=text]]:min-w-0 [&_input[type=text]]:px-2.25 [&_input[type=text]]:py-1.5 [&_input[type=text]]:border [&_input[type=text]]:border-border [&_input[type=text]]:rounded-control [&_input[type=text]]:bg-background [&_input[type=text]]:text-foreground [&_input[type=text]]:font-wf-field",
+  "[&_input:not([type])]:w-full [&_input:not([type])]:min-w-0 [&_input:not([type])]:px-2.25 [&_input:not([type])]:py-1.5 [&_input:not([type])]:border [&_input:not([type])]:border-border [&_input:not([type])]:rounded-control [&_input:not([type])]:bg-background [&_input:not([type])]:text-foreground [&_input:not([type])]:font-wf-field",
+  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-control [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:min-h-0",
 );
 
 // A dialog of the workflow pages (its status tints, fields and subheadings).
@@ -34,8 +34,8 @@ export const FIELD_ERROR = cn("selectable text-sm text-wf-fail");
 // A field with placeholders (template-input.tsx finds it by wf-template).
 export const TEMPLATE = cn(
   "wf-template relative flex min-w-0 flex-col gap-1",
-  "[&_input]:w-full [&_input]:min-w-0 [&_input]:px-2.25 [&_input]:py-1.5 [&_input]:border [&_input]:border-border [&_input]:rounded-[0.4375rem] [&_input]:bg-background [&_input]:text-foreground [&_input]:font-wf-field",
-  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-[0.4375rem] [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:resize-y [&_textarea]:box-border [&_textarea]:min-h-16",
+  "[&_input]:w-full [&_input]:min-w-0 [&_input]:px-2.25 [&_input]:py-1.5 [&_input]:border [&_input]:border-border [&_input]:rounded-control [&_input]:bg-background [&_input]:text-foreground [&_input]:font-wf-field",
+  "[&_textarea]:w-full [&_textarea]:min-w-0 [&_textarea]:px-2.25 [&_textarea]:py-1.5 [&_textarea]:border [&_textarea]:border-border [&_textarea]:rounded-control [&_textarea]:bg-background [&_textarea]:text-foreground [&_textarea]:font-wf-field [&_textarea]:resize-y [&_textarea]:box-border [&_textarea]:min-h-16",
 );
 export const TEMPLATE_ROW = cn("flex items-start gap-1 [&>:first-child]:flex-1");
 
@@ -63,7 +63,7 @@ export const NOTE_BOX = cn("m-0 rounded-[0.5rem] bg-blue-light px-2.75 py-2.25 t
 export const WARNING_BOX = cn(NOTE_BOX, "bg-wf-warn-bg");
 
 // A pill: "inline", "untrusted" and the like.
-export const INLINE_BADGE = cn("inline-flex items-center gap-0.75 rounded-[62.4375rem] bg-blue-light px-1.75 text-xs-plus font-[550] text-accent-strong no-select");
+export const INLINE_BADGE = cn("inline-flex items-center gap-0.75 rounded-control bg-blue-light px-1.75 text-xs-plus font-[550] text-accent-strong no-select");
 
 // A step's input and output (the side panel, a run's timeline).
 export const IO_HEADING = cn("mx-0 mt-2.5 mb-1 text-sm text-secondary-text");

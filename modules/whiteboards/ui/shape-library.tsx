@@ -76,8 +76,8 @@ function storeScroll(top: number) {
 export const LIB_FRAME =
   "wb-library absolute top-16 right-3 bottom-3 w-75 wb-narrow:w-[min(18.75rem,calc(100%-1.5rem))] max-h-[calc(100%-4.75rem)] flex flex-col gap-2 p-2.5 rounded-[0.75rem] bg-background border border-border shadow-raised text-foreground z-6 select-none";
 export const LIB_HEAD = "flex items-center justify-between text-base";
-export const LIB_CLOSE = "inline-flex p-1.5 rounded-[0.5rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
-export const LIB_SEARCH = "flex items-center gap-1.5 px-2.5 border border-border rounded-[0.5rem] bg-surface text-muted-foreground focus-within:border-primary";
+export const LIB_CLOSE = "inline-flex p-1.5 rounded-control text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+export const LIB_SEARCH = "flex items-center gap-1.5 px-2.5 border border-border rounded-control bg-surface text-muted-foreground focus-within:border-primary";
 export const LIB_SEARCH_INPUT = "flex-1 min-w-0 py-2 px-0 border-0 border-none border-current rounded-none shadow-off outline-none [background:transparent] text-foreground font-wb-field";
 export const libResults = (dock: boolean) => `flex-1 min-h-0 overflow-y-auto overscroll-contain pr-0.5 ${dock ? "max-h-[52dvh]" : ""}`;
 export const LIB_HEADING = "mt-2.5 mb-1.5 mx-0 text-xs font-semibold tracking-[0.04em] uppercase text-muted-foreground";
@@ -89,7 +89,7 @@ export const IMPORT_ERROR = "text-wb-import-error dark:text-wb-import-error-dark
 export const IMPORT_ACTIONS = "no-select flex justify-end gap-2";
 
 // A set of the library: a pill, the chosen one blue.
-const SET_BUTTON = "py-0.75 px-2.25 rounded-full border text-sm";
+const SET_BUTTON = "py-0.75 px-2.25 rounded-control border text-sm";
 const SET_IDLE = "border-border text-secondary-text bg-transparent hover-any:bg-hover";
 const SET_ACTIVE = "bg-blue-light bg-position-[initial] border-primary text-primary";
 
@@ -197,8 +197,8 @@ export function ShapeLibrary({ board, onClose }: { board: BoardApi; onClose: () 
       </div>
       <p className={`${libNote(board.dock)} muted`}>
         {t(
-          "Alle Formen und Symbole sind für Flowplan gezeichnet (keine Herstellerlogos). Texte per Doppelklick bearbeiten; Abschnitte mit einer Zeile „--“ trennen.",
-          "All shapes and icons are drawn for Flowplan (no vendor logos). Double-click to edit texts; separate compartments with a line “--”.",
+          "Alle Formen und Symbole sind für K-Note gezeichnet (keine Herstellerlogos). Texte per Doppelklick bearbeiten; Abschnitte mit einer Zeile „--“ trennen.",
+          "All shapes and icons are drawn for K-Note (no vendor logos). Double-click to edit texts; separate compartments with a line “--”.",
         )}
       </p>
     </>

@@ -4,6 +4,7 @@
 // updated, creator – sortable). Worked out again on opening and whenever
 // the workspace changes (the shell's refresh hands over a new bootstrap).
 // 500 at a time; "Load more" appends the next page (#270).
+import { displayDate } from "@/modules/shared/display-date";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CaretDown, CaretUp, Copy, FunnelSimple, ListBullets, PencilSimple, Rows, ShareNetwork, Table, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -162,7 +163,10 @@ export function CollectionView({
     } catch {}
   };
   const href = (i: CollectionItem) => pageLocationHash({ pageId: i.pageId, ...(i.rowId ? { rowId: i.rowId } : {}) });
-  const date = (value: string | null) => when(value)?.toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short", year: "numeric" }) ?? "";
+  const date = (value: string | null) => {
+    const at = when(value);
+    return at ? displayDate(at) : "";
+  };
   const chips = (i: CollectionItem) =>
     i.tags
       .map((id) => tags.get(id))
@@ -172,7 +176,7 @@ export function CollectionView({
   if (!collection)
     return (
       <div className="utility-content collection-view">
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <FunnelSimple size={38} />
           <h3>{t("Sammlung nicht gefunden", "Collection not found")}</h3>
           <p>{t("Sie wurde gelöscht oder nicht mehr mit dir geteilt.", "It was deleted or is no longer shared with you.")}</p>
@@ -191,7 +195,7 @@ export function CollectionView({
   return (
     <div className="utility-content collection-view">
       <div className="utility-title collection-title">
-        <span className="collection-title-icon" aria-hidden>
+        <span className="collection-title-icon inline-flex text-[length:theme(--spacing-fixed-28)] [line-height:1]" aria-hidden>
           {collection.icon || <FunnelSimple size={30} />}
         </span>
         <h1>{collection.name}</h1>
@@ -212,7 +216,7 @@ export function CollectionView({
           {collection.query}
         </code>
       </div>
-      <div className="collection-toolbar">
+      <div className="collection-toolbar flex flex-wrap items-center justify-between gap-fixed-8 m-[theme(--spacing-fixed-8)_0_theme(--spacing-fixed-12)]">
         <div className="segmented" role="group" aria-label={t("Darstellung", "Layout")}>
           <button type="button" aria-pressed={view === "list"} className={view === "list" ? "selected" : ""} onClick={() => switchView("list")}>
             <ListBullets size={15} aria-hidden /> {t("Liste", "List")}
@@ -221,7 +225,7 @@ export function CollectionView({
             <Table size={15} aria-hidden /> {t("Tabelle", "Table")}
           </button>
         </div>
-        <span className="collection-toolbar-actions">
+        <span className="collection-toolbar-actions flex flex-wrap gap-fixed-6">
           {collection.canEdit && (
             <button type="button" className="button compact" onClick={() => onEdit(collection)}>
               <PencilSimple size={15} aria-hidden /> {t("Filter bearbeiten", "Edit filters")}
@@ -240,7 +244,7 @@ export function CollectionView({
         </span>
       </div>
       {results?.encryptedLeftOut && (
-        <p className="collection-note" role="note">
+        <p className="collection-note p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] text-secondary-text [font-size:var(--text-md)]" role="note">
           {t(
             "Ende-zu-Ende-verschlüsselte Bereiche werden nicht durchsucht – der Server kann ihren Inhalt nicht lesen.",
             "End-to-end encrypted spaces are not searched – the server cannot read their content.",
@@ -248,7 +252,7 @@ export function CollectionView({
         </p>
       )}
       {results && !items.length && (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <FunnelSimple size={38} />
           <h3>{t("Nichts gefunden", "Nothing found")}</h3>
           <p>{t("Neue und geänderte Seiten, die passen, erscheinen hier von selbst.", "New and changed pages that match appear here by themselves.")}</p>
@@ -259,7 +263,7 @@ export function CollectionView({
           {items.map((i) => (
             <li key={i.rowId ?? i.pageId}>
               <a
-                className="utility-row tag-view-page"
+                className="utility-row flex items-center tag-view-page"
                 href={href(i)}
                 onClick={(e) => {
                   if (i.rowId || e.metaKey || e.ctrlKey) return;
@@ -284,8 +288,8 @@ export function CollectionView({
         </ul>
       )}
       {items.length > 0 && view === "table" && (
-        <div className="collection-table-wrap" tabIndex={0} role="region" aria-label={t("Treffer als Tabelle", "Matches as a table")}>
-          <table className="collection-table">
+        <div className="collection-table-wrap max-w-full overflow-x-auto" tabIndex={0} role="region" aria-label={t("Treffer als Tabelle", "Matches as a table")}>
+          <table className="collection-table w-full min-w-fixed-640 border-collapse [font-size:var(--text-md)]">
             <thead>
               <tr>
                 {header("title", t("Titel", "Title"))}
@@ -315,7 +319,7 @@ export function CollectionView({
                   <td>{typeName(i.type, t)}</td>
                   <td>{spaceName(i.spaceId)}</td>
                   <td>
-                    <span className="collection-table-tags">{chips(i)}</span>
+                    <span className="collection-table-tags inline-flex flex-wrap gap-fixed-4">{chips(i)}</span>
                   </td>
                   <td>
                     <time dateTime={when(i.updatedAt)?.toISOString()}>{date(i.updatedAt)}</time>
@@ -328,8 +332,8 @@ export function CollectionView({
         </div>
       )}
       {results?.truncated && (
-        <div className="collection-load-more">
-          <p className="muted collection-more" aria-live="polite">
+        <div className="collection-load-more flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] mt-fixed-12">
+          <p className="muted collection-more flex items-center gap-fixed-6" aria-live="polite">
             {t(`${results.items.length} von ${results.total} Treffern`, `${results.items.length} of ${results.total} matches`)}
             {moreFailed && ` · ${t("Weitere Treffer konnten nicht geladen werden.", "More matches could not be loaded.")}`}
           </p>
@@ -339,7 +343,7 @@ export function CollectionView({
         </div>
       )}
       {collection.shared && !collection.mine && (
-        <p className="muted collection-more">
+        <p className="muted collection-more flex items-center gap-fixed-6">
           <ShareNetwork size={13} aria-hidden /> {t("Du siehst nur die Treffer, die du lesen darfst.", "You only see the matches you may read.")}
         </p>
       )}

@@ -231,7 +231,7 @@ test("Als Link kopieren: the link round-trips into the same proposal; the settin
     const again = second.getByRole("dialog", { name: "Was braucht deine Instanz?" });
     await expect(again).toBeVisible({ timeout: LOAD });
     await linkGone(second);
-    await expect(again.getByRole("note")).toContainText("Quelle: der Funktionsassistent einer Flowplan-Instanz");
+    await expect(again.getByRole("note")).toContainText("Quelle: der Funktionsassistent einer K-Note-Instanz");
     await expect(again.getByRole("switch", { name: "Journal", exact: true })).not.toBeChecked();
     await expect(again.getByRole("switch", { name: "Whiteboards", exact: true })).not.toBeChecked();
     await expect(again.getByRole("switch", { name: "Lernkarten", exact: true })).toBeChecked();

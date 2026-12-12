@@ -144,7 +144,7 @@ test("an account with a password confirms with it; the last admin is refused", a
     await page.getByRole("button", { name: "Konto erstellen" }).click();
     await expect(page.getByLabel("Dokumentinhalt", { exact: true }).or(page.locator(".sidebar"))).toBeVisible({ timeout: 20_000 });
     // A new account starts with the introduction.
-    const intro = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+    const intro = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
     await intro.getByRole("button", { name: "Überspringen" }).click();
     await expect(intro).toBeHidden();
     const uid = (db.prepare("SELECT user_id FROM local_accounts WHERE email=?").get(email) as { user_id: string }).user_id;

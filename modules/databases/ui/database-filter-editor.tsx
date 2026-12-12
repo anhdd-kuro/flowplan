@@ -240,7 +240,7 @@ export function FilterConditionFields({
           </Select>
         ) : multi && choices ? (
           <span
-            className="filter-values"
+            className="filter-values flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-12)] overflow-auto"
             role="group"
             aria-label={t("Filterwerte", "Filter values")}
           >
@@ -319,7 +319,7 @@ export function FilterConditionFields({
         )}
       {remove}
       {(isRelativeOperator(node.op) || zoned) && (
-        <div className="relative-filter-options">
+        <div className="relative-filter-options p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-10)] [background:var(--surface)] rounded-[theme(--spacing-fixed-5)] flex gap-fixed-10 flex-wrap min-w-[0]">
           {isRelativeOperator(node.op) && ["past_days", "next_days"].includes(node.value) && (
             <label>
               {t("Anzahl Tage", "Number of days")}
@@ -466,7 +466,7 @@ export default function DatabaseFilterEditor({
         key={path.join(".")}
         role="group"
         aria-label={label}
-        className="advanced-filter-condition"
+        className="advanced-filter-condition [display:grid] gap-fixed-8 [align-items:end] m-[theme(--spacing-fixed-12)_0]"
       >
         <FilterConditionFields
           node={node}
@@ -497,12 +497,12 @@ export default function DatabaseFilterEditor({
         : t("Alle Filter", "All filters");
     return (
       <fieldset
-        className="advanced-filter-group"
+        className="advanced-filter-group min-w-[0]"
         aria-label={label}
         key={path.join(".")}
       >
         <legend>{label}</legend>
-        <div className="filter-group-header">
+        <div className="filter-group-header flex items-end gap-fixed-8">
           <label>
             {t("Verknüpfung", "Link")}
             <Select
@@ -540,7 +540,7 @@ export default function DatabaseFilterEditor({
             ? group(rule, [...path, index])
             : condition(rule, [...path, index]),
         )}
-        <div className="filter-group-actions">
+        <div className="filter-group-actions flex gap-fixed-8 mt-fixed-12">
           <button
             type="button"
             className="button compact"
@@ -592,15 +592,15 @@ export default function DatabaseFilterEditor({
     );
   }
   return (
-    <div className="advanced-filter-editor">
+    <div className="advanced-filter-editor min-w-[0]">
       <p className="muted">
         {t("Bedingungen und Gruppen kombinieren. Änderungen werden mit „Anwenden“ gespeichert.", "Combine conditions and groups. Changes are saved with “Apply”.")}
       </p>
-      <div className="filter-preview" role="status">
+      <div className="filter-preview p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--blue-light)] rounded-[theme(--spacing-fixed-6)] text-primary" role="status">
         {preview} {t("von", "of")}{" "}{rows.length} {t("Einträgen passen ·", "records match ·")}{" "}{count} {t("Bedingungen", "Conditions")}
       </div>
       {stale && (
-        <div className="filter-conflict" role="alert">
+        <div className="filter-conflict p-fixed-12 m-[theme(--spacing-fixed-12)_0]" role="alert">
           {t("Die Ansicht wurde inzwischen geändert. Dein Entwurf bleibt erhalten. Lade vor dem Speichern den aktuellen Stand.", "The view was changed in the meantime. Your draft is kept. Load the current state before saving.")}
           <button
             type="button"

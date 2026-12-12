@@ -26,7 +26,7 @@ export function SurveyResults({ survey, fields, rows }: { survey: Survey; fields
   const peak = Math.max(1, ...data.timeline.map(([, n]) => n));
   if (!data.responses)
     return (
-      <div className="survey-results empty-state display-grid gap-3.5">
+      <div className="survey-results empty-state text-center items-center display-grid gap-3.5">
         <p>{t("Noch keine Antworten. Teile den Link der Umfrage – die Auswertung erscheint hier, sobald Antworten da sind.", "No answers yet. Share the survey link – the results appear here as soon as answers arrive.")}</p>
       </div>
     );
@@ -166,7 +166,7 @@ export function SurveyResults({ survey, fields, rows }: { survey: Survey; fields
         {data.timeline.length > 1 && (
           <div className="flex max-w-105 flex-[1_1_12.5rem] [align-items:end] gap-0.5 h-12" role="img" aria-label={t(`Antworten pro Tag, höchstens ${peak}`, `Answers per day, at most ${peak}`)}>
             {data.timeline.map(([day, n]) => (
-              <span key={day} className="min-w-0.75 flex-1 rounded-t-[0.1875rem] bg-primary" title={`${new Date(`${day}T12:00:00`).toLocaleDateString(tag)}: ${n}`} style={{ height: `${Math.max(6, (n / peak) * 100)}%` }} />
+              <span key={day} className="min-w-0.75 flex-1 rounded-t-[0.1875rem] bg-primary" title={`${day}: ${n}`} style={{ height: `${Math.max(6, (n / peak) * 100)}%` }} />
             ))}
           </div>
         )}

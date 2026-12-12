@@ -354,14 +354,14 @@ export function Onboarding({
       open
       wide
       className="onboarding"
-      title={t("Willkommen bei Flowplan", "Welcome to Flowplan")}
+      title={t("Willkommen bei K-Note", "Welcome to K-Note")}
       onClose={() => !importing && void finish()}
       onOpenAutoFocus={(e) => {
         e.preventDefault();
         heading.current?.focus({ preventScroll: true });
       }}
     >
-      <ol className="onboarding-steps" aria-label={t("Schritte", "Steps")}>
+      <ol className="onboarding-steps flex gap-fixed-6 m-[0_0_theme(--spacing-fixed-18)] p-[0] [list-style:none]" aria-label={t("Schritte", "Steps")}>
         {steps.map((s, index) => (
           <li key={s} aria-current={index === step ? "step" : undefined} data-done={index < step || undefined}>
             <span className="sr-only">{t(`Schritt ${index + 1} von ${steps.length}`, `Step ${index + 1} of ${steps.length}`)}</span>
@@ -375,11 +375,11 @@ export function Onboarding({
             <h2 id="onboarding-welcome" tabIndex={-1} ref={heading}>{t(`Hallo ${boot.user.name.split(" ")[0]}!`, `Hello ${boot.user.name.split(" ")[0]}!`)}</h2>
             <p>
               {t(
-                "Flowplan ist dein Ort für Dokumente, Datenbanken, Whiteboards und ein Journal – in einem Seitenbaum, gemeinsam und live. In zwei Minuten richten wir das Wichtigste ein; alles lässt sich später in den Einstellungen ändern.",
-                "Flowplan is your place for documents, databases, whiteboards and a journal – in one page tree, together and live. Let's set up the essentials in two minutes; everything can be changed later in the settings.",
+                "K-Note ist dein Ort für Dokumente, Datenbanken, Whiteboards und ein Journal – in einem Seitenbaum, gemeinsam und live. In zwei Minuten richten wir das Wichtigste ein; alles lässt sich später in den Einstellungen ändern.",
+                "K-Note is your place for documents, databases, whiteboards and a journal – in one page tree, together and live. Let's set up the essentials in two minutes; everything can be changed later in the settings.",
               )}
             </p>
-            <div className="onboarding-fields">
+            <div className="onboarding-fields [display:grid] grid-cols-[minmax(0,_1fr)] gap-fixed-16 mt-fixed-20">
               <label>
                 {t("Sprache", "Language")}
                 <Select
@@ -403,7 +403,7 @@ export function Onboarding({
                 </Select>
               </label>
               <div>
-                <span className="onboarding-label">{t("Erscheinungsbild", "Appearance")}</span>
+                <span className="onboarding-label block mb-fixed-6 [font-size:var(--text-md)] text-secondary-text">{t("Erscheinungsbild", "Appearance")}</span>
                 <div className="segmented" role="radiogroup" aria-label={t("Erscheinungsbild", "Appearance")}>
                   {(
                     [
@@ -480,7 +480,7 @@ export function Onboarding({
         {current === "terms" && tool && (
           <section aria-labelledby="onboarding-terms">
             <h2 id="onboarding-terms" tabIndex={-1} ref={heading}>{t("So heißt das hier", "What it's called here")}</h2>
-            <p>{t(`Was du aus ${tool.name} kennst – und wie es in Flowplan heißt.`, `What you know from ${tool.name} – and what it is called in Flowplan.`)}</p>
+            <p>{t(`Was du aus ${tool.name} kennst – und wie es in K-Note heißt.`, `What you know from ${tool.name} – and what it is called in K-Note.`)}</p>
             <TermsTable source={tool.id} />
           </section>
         )}
@@ -488,14 +488,14 @@ export function Onboarding({
           <section aria-labelledby="onboarding-start">
             <h2 id="onboarding-start" tabIndex={-1} ref={heading}>{t("Womit möchtest du starten?", "What would you like to start with?")}</h2>
             {owner && (
-              <label className="onboarding-name">
+              <label className="onboarding-name m-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-4)]">
                 {t("Name deines Arbeitsbereichs", "Name of your workspace")}
                 <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder={t("z. B. Familie, Team, Verein", "e.g. Family, Team, Club")} />
               </label>
             )}
             {space && canCreate && (
               <>
-                <span className="onboarding-label" id="onboarding-goal-label">{t("Wofür nutzt du Flowplan vor allem?", "What do you mainly use Flowplan for?")}</span>
+                <span className="onboarding-label block mb-fixed-6 [font-size:var(--text-md)] text-secondary-text" id="onboarding-goal-label">{t("Wofür nutzt du K-Note vor allem?", "What do you mainly use K-Note for?")}</span>
                 <div className="segmented onboarding-goals" role="radiogroup" aria-labelledby="onboarding-goal-label">
                   {ONBOARDING_GOALS.map((g) => {
                     const Glyph = goals[g].icon;
@@ -527,7 +527,7 @@ export function Onboarding({
                 <p className="muted">
                   {t(`Wir legen die gewählten Seiten im Bereich „${space.name}“ an. Du kannst auch einfach leer anfangen.`, `We create the chosen pages in the space “${space.name}”. You can also simply start empty.`)}
                 </p>
-                <div className="onboarding-starters" role="group" aria-label={t("Seiten zum Start", "Pages to start with")}>
+                <div className="onboarding-starters [display:grid] gap-fixed-10 mt-fixed-12" role="group" aria-label={t("Seiten zum Start", "Pages to start with")}>
                   {offered.map((kind) => {
                     const info = starterInfo[kind];
                     const on = starters.includes(kind);
@@ -545,7 +545,7 @@ export function Onboarding({
                         <small>{info.text}</small>
                         {/* The cards are a multiple choice: the corner says so
                             before the first click. */}
-                        <span className="onboarding-check" aria-hidden>
+                        <span className="onboarding-check absolute top-fixed-10 right-fixed-10 inline-flex" aria-hidden>
                           {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
                         </span>
                       </button>
@@ -553,7 +553,7 @@ export function Onboarding({
                   })}
                 </div>
                 {!boot.user.demo && (
-                  <div className="onboarding-sample">
+                  <div className="onboarding-sample [display:grid] gap-fixed-12 items-center mt-fixed-12 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)]">
                     <Flask size={22} weight="duotone" aria-hidden />
                     <span>
                       <strong>{sample ? t(`„${sample.name}“ ist angelegt`, `“${sample.name}” is ready`) : t("Erst einmal ausprobieren?", "Try things out first?")}</strong>
@@ -587,8 +587,8 @@ export function Onboarding({
         )}
         {current === "tour" && (
           <section aria-labelledby="onboarding-tour" className="onboarding-tour">
-            <h2 id="onboarding-tour" tabIndex={-1} ref={heading}>{t("Das kann Flowplan", "What Flowplan does")}</h2>
-            <div className="onboarding-tour-grid">
+            <h2 id="onboarding-tour" tabIndex={-1} ref={heading}>{t("Das kann K-Note", "What K-Note does")}</h2>
+            <div className="onboarding-tour-grid [display:grid] gap-fixed-18 mt-fixed-12">
               <div role="tablist" aria-label={t("Funktionen", "Features")} aria-orientation="vertical" ref={featureTabs}>
                 {features.map((f, index) => (
                   <button
@@ -607,10 +607,10 @@ export function Onboarding({
                 <shown.icon size={34} weight="duotone" aria-hidden />
                 <h3>{shown.title}</h3>
                 <p>{shown.text}</p>
-                <p className="onboarding-tip">
+                <p className="onboarding-tip flex gap-fixed-6 items-baseline p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--hover)] [font-size:var(--text-md)]">
                   <Lightning size={15} weight="fill" aria-hidden /> {shown.tip}
                 </p>
-                <div className="onboarding-feature-actions">
+                <div className="onboarding-feature-actions flex flex-wrap gap-fixed-12 items-center mt-fixed-14">
                   <a href={docs(shown.slug)} target="_blank" rel="noreferrer">
                     {t("Mehr in der Dokumentation", "More in the documentation")}
                   </a>
@@ -646,7 +646,7 @@ export function Onboarding({
                 </span>
               </label>
             )}
-            <div className="onboarding-push">
+            <div className="onboarding-push mt-fixed-12">
               <PushSettings />
             </div>
           </section>
@@ -690,7 +690,7 @@ export function Onboarding({
               </p>
             )}
             {!boot.user.demo && (
-              <p className="onboarding-next">
+              <p className="onboarding-next flex gap-fixed-8 items-start p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[var(--radius-control)] [background:var(--blue-light)]">
                 <CheckSquare size={18} aria-hidden />
                 <span>
                   {t(
@@ -703,7 +703,7 @@ export function Onboarding({
             {/* Shortcuts only with a keyboard (modules/ui/keyboard-hints.ts); "/" is
                 typed, but alone (a phone without a keyboard) it is no list. */}
             {(keyHints.action("search") || keyHints.action("capture")) && (
-            <ul className="onboarding-keys">
+            <ul className="onboarding-keys [display:grid] gap-fixed-8 m-[theme(--spacing-fixed-16)_0] p-[0] [list-style:none]">
               {keyHints.action("search") && (
                 <li>
                   <kbd>{keyHints.action("search")}</kbd> {t("Suchen und Befehle", "Search and commands")}

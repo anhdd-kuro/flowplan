@@ -56,10 +56,10 @@ function useLook(field: Field, people: readonly PickerPerson[] | undefined): Loo
     content: (o) => (
       <>
         {/* The name is read out once: the initials are decoration. */}
-        <span className="person-chip-avatar" aria-hidden="true">
+        <span className="person-chip-avatar inline-flex flex-[none]" aria-hidden="true">
           <Avatar name={nameOf(o)} userId={o} small />
         </span>
-        <span className="person-chip-name">{nameOf(o)}</span>
+        <span className="person-chip-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{nameOf(o)}</span>
       </>
     ),
   };
@@ -152,12 +152,12 @@ export function OptionInput({
   );
   if (!multi)
     return (
-      <span className="option-input">
+      <span className="option-input flex-wrap items-center gap-fixed-4 min-w-[0] max-w-full">
         {search || (
           <button
             type="button"
             ref={trigger}
-            className="option-input-trigger"
+            className="option-input-trigger inline-flex items-center justify-between gap-fixed-8 min-w-[min(theme(--spacing-fixed-160),_100%)] max-w-full min-h-[calc(1.5em_+_theme(--spacing-fixed-20))] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-9)_theme(--spacing-fixed-4)_theme(--spacing-fixed-8)] text-left"
             aria-haspopup="listbox"
             aria-expanded={false}
             aria-label={`${field.name}: ${chosen[0] || t("leer", "empty")}`}
@@ -171,10 +171,10 @@ export function OptionInput({
       </span>
     );
   return (
-    <span className="option-input option-input-multi" role="group" aria-label={field.name}>
+    <span className="option-input flex-wrap items-center gap-fixed-4 min-w-[0] max-w-full option-input-multi" role="group" aria-label={field.name}>
       {!search &&
         chosen.map((o) => (
-        <span key={o} className={`${chip(o)} option-input-chip`}>
+        <span key={o} className={`${chip(o)} option-input-chip gap-fixed-2 max-w-full`}>
           {look.content(o)}
           {!disabled && removable && (
             <button
@@ -521,7 +521,7 @@ function OptionSearch({
   };
   const label = (entry: Entry) =>
     entry.kind === "create" ? (
-      <span className="option-picker-new">
+      <span className="option-picker-new inline-flex items-center gap-fixed-6 min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">
         <Plus size={13} aria-hidden /> {t(`„${entry.value}“ anlegen`, `Create “${entry.value}”`)}
       </span>
     ) : (
@@ -537,7 +537,7 @@ function OptionSearch({
       {chosen.length > 0 && (
         <span className="option-picker-chosen" role="group" aria-label={t(`Gewählt: ${field.name}`, `Chosen: ${field.name}`)}>
           {chosen.map((o, i) => (
-            <span key={o} className={`${look.chip(o)} option-input-chip`}>
+            <span key={o} className={`${look.chip(o)} option-input-chip gap-fixed-2 max-w-full`}>
               {look.content(o)}
               {removable && (
                 <button
@@ -604,7 +604,7 @@ function OptionSearch({
                 role="option"
                 aria-selected={i === current}
                 aria-disabled={busy || undefined}
-                className={`fp-select-option${i === current ? " active" : ""}${!multi && entry.kind === "option" && chosen[0] === entry.value ? " selected" : ""}`}
+                className={`fp-select-option items-center${i === current ? " active" : ""}${!multi && entry.kind === "option" && chosen[0] === entry.value ? " selected" : ""}`}
                 onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
                 onClick={() => void pick(entry)}
               >

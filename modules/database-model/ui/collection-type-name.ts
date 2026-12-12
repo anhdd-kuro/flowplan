@@ -9,7 +9,7 @@ export function typeName(type: string, t: T) {
       document: t("Dokument", "Document"),
       database: t("Datenbank", "Database"),
       whiteboard: t("Whiteboard", "Whiteboard"),
-      record: t("Eintrag", "Record"),
+      record: t("Eintrag", "Record||database noun"),
       notebook: t("Notizbuch", "Notebook"),
       journal: t("Journal", "Journal"),
       dashboard: t("Dashboard", "Dashboard"),

@@ -128,7 +128,7 @@ export function PluginSettings({
             description={
               <>
                 {plugin.description && <>{plugin.description} </>}
-                <code className="ws-break">{plugin.origin}</code>
+                <code className="ws-break wrap-anywhere">{plugin.origin}</code>
               </>
             }
             actions={
@@ -152,10 +152,10 @@ export function PluginSettings({
             }
           >
             <SettingRow label={t("Blöcke", "Blocks")}>
-              <span className="ws-value">{plugin.blocks.map((b) => `${b.icon ? b.icon + " " : ""}${b.label}`).join(", ")}</span>
+              <span className="ws-value max-w-[44ch] text-secondary-text [font-size:var(--text-md)]">{plugin.blocks.map((b) => `${b.icon ? b.icon + " " : ""}${b.label}`).join(", ")}</span>
             </SettingRow>
             <SettingRow label={t("Darf", "May")}>
-              <span className="ws-value">{plugin.permissions.length ? plugin.permissions.map(permissionLabel).join(" · ") : t("nur sich selbst zeigen", "only show itself")}</span>
+              <span className="ws-value max-w-[44ch] text-secondary-text [font-size:var(--text-md)]">{plugin.permissions.length ? plugin.permissions.map(permissionLabel).join(" · ") : t("nur sich selbst zeigen", "only show itself")}</span>
             </SettingRow>
             {owner && (
               <SwitchRow
@@ -174,7 +174,7 @@ export function PluginSettings({
             )}
             {owner && anyDatabase && (
               <SettingRow wide label={t("Datenbanken, die sie lesen darf", "Databases it may read")}>
-                <div className="ws-checks" role="group" aria-label={t("Datenbanken, die sie lesen darf", "Databases it may read")}>
+                <div className="ws-checks [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-200),_1fr))] gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-16)]" role="group" aria-label={t("Datenbanken, die sie lesen darf", "Databases it may read")}>
                   {databases.map((d) => (
                     <label key={d.id} className="ws-check">
                       <input
@@ -191,7 +191,7 @@ export function PluginSettings({
                       <span>{d.title || t("Ohne Titel", "Untitled")}</span>
                     </label>
                   ))}
-                  {!databases.length && <p className="ws-note">{t("Im Arbeitsbereich gibt es noch keine Datenbank.", "The workspace has no database yet.")}</p>}
+                  {!databases.length && <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">{t("Im Arbeitsbereich gibt es noch keine Datenbank.", "The workspace has no database yet.")}</p>}
                 </div>
               </SettingRow>
             )}
@@ -203,11 +203,11 @@ export function PluginSettings({
                   void act({ action: "plugin.update", pluginId: plugin.id, settings: draft });
                 }}
               >
-                <div className="setting-text">
+                <div className="setting-text [display:grid] min-w-[0]">
                   <span className="setting-label">{t("Einstellungen", "Settings")}</span>
                   <small>{t("Einstellungen sind für alle sichtbar, die den Block sehen – keine Passwörter eintragen.", "Settings are visible to everyone who sees the block – do not enter passwords.")}</small>
                 </div>
-                <div className="ws-form">
+                <div className="ws-form [display:grid] gap-fixed-14">
                   {Object.entries(plugin.settingsSchema).map(([key, field]) => {
                     const id = `plugin-${plugin.id}-${key}`;
                     const change = (value: unknown) => setDrafts((all) => ({ ...all, [plugin.id]: { ...draft, [key]: value } }));
@@ -217,7 +217,7 @@ export function PluginSettings({
                         <span>{field.label}</span>
                       </label>
                     ) : (
-                      <div key={key} className="ws-field">
+                      <div key={key} className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
                         <label htmlFor={id}>{field.label}</label>
                         <input id={id} type={field.type === "number" ? "number" : "text"} value={String(draft[key] ?? field.default ?? "")} onChange={(e) => change(field.type === "number" ? Number(e.target.value) : e.target.value)} />
                       </div>

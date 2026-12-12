@@ -3,9 +3,8 @@
 // password and the passkeys of an account with e-mail and password, as rows of the settings
 // cards (modules/settings-kit/ui/settings-ui.tsx). The authenticator app is in
 // modules/auth/ui/two-factor.tsx; SSO accounts are managed by their provider.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDate, displayDateTime } from "@/modules/shared/display-date";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { appPasskeysInBrowser, desktopApp, desktopPasskeyLink, desktopPasskeysInBrowser, desktopPasskeysInWindow, nativeApp } from "@/modules/ui/native-app";
 import { APP_PASSKEY_WAIT_MS, appAddsPasskey, passkeyName, waitForAppPasskey, waitForDesktopPasskey, type DesktopPasskeyPoll } from "@/modules/auth/app-passkey";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -34,11 +33,11 @@ async function post<T = { ok: true; passkeys: Passkey[] }>(path: string, body?: 
 function Note({ text, error }: { text: string; error?: boolean }) {
   if (!text) return null;
   return error ? (
-    <span role="alert" className="save-state error">
+    <span role="alert" className="save-state gap-fixed-6 min-h-fixed-20 error">
       {text}
     </span>
   ) : (
-    <span role="status" className="save-state saved">
+    <span role="status" className="save-state gap-fixed-6 min-h-fixed-20 saved">
       {text}
     </span>
   );
@@ -145,7 +144,7 @@ export function PasswordRow() {
               {error}
             </p>
           )}
-          <div className="account-form-actions">
+          <div className="account-form-actions flex flex-wrap gap-fixed-8">
             <button className="button primary" disabled={busy}>
               {t("Passwort ändern", "Change password")}
             </button>
@@ -202,7 +201,7 @@ export function PasskeysRow() {
       setBusy("");
     }
   };
-  const date = (ms: number) => new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short", year: "numeric" });
+  const date = (ms: number) => displayDate(ms);
   const add = () =>
     run("passkey", async () => {
       const options = await post<Parameters<typeof startRegistration>[0]["optionsJSON"]>("passkey-register-options");
@@ -287,8 +286,8 @@ export function PasskeysRow() {
                   "In the app you add passkeys in the browser, where they are stored (iCloud Keychain, Google Password Manager or your password manager). Signing in with a passkey then works in the app too – through the browser.",
                 )
               : t(
-                  "In der App legst du Passkeys im Browser an: Öffne Flowplan in Safari oder Chrome unter Einstellungen → Konto → Passkeys. Anmelden per Passkey geht danach auch in der App – über den Browser.",
-                  "In the app you add passkeys in the browser: open Flowplan in Safari or Chrome under Settings → Account → Passkeys. Signing in with a passkey then works in the app too – through the browser.",
+                  "In der App legst du Passkeys im Browser an: Öffne K-Note in Safari oder Chrome unter Einstellungen → Konto → Passkeys. Anmelden per Passkey geht danach auch in der App – über den Browser.",
+                  "In the app you add passkeys in the browser: open K-Note in Safari or Chrome under Settings → Account → Passkeys. Signing in with a passkey then works in the app too – through the browser.",
                 )
             : inBrowser
             ? t(
@@ -313,7 +312,7 @@ export function PasskeysRow() {
         )}
         {desktopLink && waitingBrowser && (
           <>
-            <span role="status" className="save-state">
+            <span role="status" className="save-state gap-fixed-6 min-h-fixed-20">
               {t("Im Browser fortfahren …", "Continue in the browser …")}
             </span>
             <button type="button" className="button" onClick={() => {
@@ -348,7 +347,7 @@ export function PasskeysRow() {
       </SettingRow>
       {desktopLink && inWindow && choosing && (
         <div id="passkey-choice" className="setting-row wide account-form" role="group" aria-label={t("Wo soll der Passkey liegen?", "Where should the passkey live?")}>
-          <div className="account-form-actions">
+          <div className="account-form-actions flex flex-wrap gap-fixed-8">
             <button type="button" className="button primary" disabled={!!busy} onClick={() => void addInBrowser()}>
               {t("Im Schlüsselbund (iCloud)", "In the Keychain (iCloud)")}
             </button>
@@ -368,7 +367,7 @@ export function PasskeysRow() {
       )}
       {count > 0 && (
         <div className="setting-row wide setting-sublist">
-          <ul className="passkey-list" aria-label={t("Deine Passkeys", "Your passkeys")}>
+          <ul className="passkey-list [display:grid] gap-fixed-6 p-[0] [list-style:none]" aria-label={t("Deine Passkeys", "Your passkeys")}>
             {passkeys!.map((p) => (
               <li key={p.id}>
                 <Fingerprint size={18} aria-hidden />
@@ -412,7 +411,7 @@ export function EmailChangeRow() {
     postStep<EmailChangeState>("email-change-status").then(setState, () => setState(null));
   }, []);
   if (!state?.available) return null;
-  const until = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+  const until = (ms: number) => displayDateTime(ms);
   const cancel = async () => {
     setBusy(true);
     setNote({ text: "" });
@@ -432,7 +431,7 @@ export function EmailChangeRow() {
         `Waiting for confirmation: ${state.pending.email}. The link in that address's inbox is valid until ${until(state.pending.expires)}.`,
       )
     : state.mail
-      ? t("Damit meldest du dich an. Eine neue Adresse bestätigst du mit einem Link, den Flowplan an sie schickt.", "You sign in with it. You confirm a new address with a link Flowplan sends to it.")
+      ? t("Damit meldest du dich an. Eine neue Adresse bestätigst du mit einem Link, den K-Note an sie schickt.", "You sign in with it. You confirm a new address with a link K-Note sends to it.")
       : t("Diese Instanz versendet keine E-Mails – deine Adresse ändert die Administration für dich.", "This instance does not send e-mails – the administrators change your address for you.");
   return (
     <SettingRow anchor="email" label={t("E-Mail-Adresse", "E-mail address")} description={description}>
@@ -459,8 +458,8 @@ export function EmailChangeRow() {
           pending={{
             title: t("E-Mail-Adresse ändern", "Change e-mail address"),
             text: t(
-              "Flowplan schickt einen Link an die neue Adresse; sie gilt erst, wenn du ihn innerhalb von 24 Stunden öffnest. Deine bisherige Adresse bekommt einen Hinweis. Du bleibst angemeldet.",
-              "Flowplan sends a link to the new address; it applies once you open the link within 24 hours. Your current address gets a notice. You stay signed in.",
+              "K-Note schickt einen Link an die neue Adresse; sie gilt erst, wenn du ihn innerhalb von 24 Stunden öffnest. Deine bisherige Adresse bekommt einen Hinweis. Du bleibst angemeldet.",
+              "K-Note sends a link to the new address; it applies once you open the link within 24 hours. Your current address gets a notice. You stay signed in.",
             ),
             button: t("Link senden", "Send link"),
             newEmail: true,

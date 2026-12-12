@@ -50,7 +50,7 @@ export function PublicRecordPeek() {
       const found = recordLinkOf(link.getAttribute("href") || "", location);
       if (!found) return;
       event.preventDefault();
-      setOpen({ ...found, title: link.getAttribute("title") || link.textContent?.trim() || t("Eintrag", "Record") });
+      setOpen({ ...found, title: link.getAttribute("title") || link.textContent?.trim() || t("Eintrag", "Record||database noun") });
     };
     document.addEventListener("click", click);
     return () => document.removeEventListener("click", click);

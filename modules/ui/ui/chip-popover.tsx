@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/modules/ui/cn";
 import {
   useEffect,
   useId,
@@ -131,7 +132,7 @@ export function ChipPopover({
     };
   }, [open]);
   return (
-    <div ref={wrap} className={`chip-popover-anchor ${className}`}>
+    <div ref={wrap} className={`chip-popover-anchor ${cn("relative inline-flex", className)}`}>
       <button
         ref={chip}
         type="button"
@@ -140,6 +141,7 @@ export function ChipPopover({
         aria-haspopup="dialog"
         aria-controls={open ? id : undefined}
         aria-label={name && name !== label ? name : undefined}
+        title={name}
         onClick={() => setOpen(!open)}
       >
         {icon}

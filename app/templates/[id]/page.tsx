@@ -28,8 +28,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       return { robots: { index: false, follow: false } };
     }
   return {
-    title: `${name} · ${t("Vorlage", "Template")} · Flowplan`,
-    description: description || t(`Vorlage „${name}“ für Flowplan – ansehen und übernehmen.`, `Template “${name}” for Flowplan – view it and take it over.`),
+    title: `${name} · ${t("Vorlage", "Template")} · K-Note`,
+    description: description || t(`Vorlage „${name}“ für K-Note – ansehen und übernehmen.`, `Template “${name}” for K-Note – view it and take it over.`),
     alternates: { canonical: `/templates/${id}` },
     robots: { index: true, follow: true },
   };
@@ -55,8 +55,8 @@ export default async function TemplatePreview({
     const titles = new Map((builtIn.pages || []).flatMap((p) => (p.rows || []).flatMap((r) => (r.ref ? [[r.ref, r.cells.title] as const] : []))));
     return (
       <main className="public-page template-preview">
-        <a href="/templates" className="public-brand">
-          flowplan <span className="muted">/ {t("Vorlagen", "Templates")}</span>
+        <a href="/templates" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+          K-Note <span className="muted">/ {t("Vorlagen", "Templates")}</span>
         </a>
         <p className="muted">
           {templateKindLabel(t, builtIn)} · {t(templateCategories[builtIn.category])}
@@ -74,7 +74,7 @@ export default async function TemplatePreview({
               {t("Ansichten:", "Views:")}{" "}{(builtIn.views || []).map((v) => v.name).join(" · ")}
             </p>
             <div className="data-table-scroll">
-              <table className="data-table">
+              <table className="data-table border-collapse text-left">
                 <thead>
                   <tr>
                     {fields.map((f) => (
@@ -109,7 +109,7 @@ export default async function TemplatePreview({
               {t("Ansichten:", "Views:")} {page.views.map((v) => v.name).join(" · ")}
             </p>
             <div className="data-table-scroll">
-              <table className="data-table">
+              <table className="data-table border-collapse text-left">
                 <thead>
                   <tr>
                     {page.fields.map((f) => (
@@ -151,8 +151,8 @@ export default async function TemplatePreview({
   const fields = template.fields.filter(publicField);
   return (
     <main className="public-page template-preview">
-      <a href="/templates" className="public-brand">
-        flowplan <span className="muted">/ {t("Vorlagen", "Templates")}</span>
+      <a href="/templates" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+        K-Note <span className="muted">/ {t("Vorlagen", "Templates")}</span>
       </a>
       <p className="muted">
         {template.kind === "database" ? t("Datenbank", "Database") : t("Dokument", "Document")}
@@ -168,7 +168,7 @@ export default async function TemplatePreview({
       </a>
       {template.kind === "database" ? (
         <div className="data-table-scroll">
-          <table className="data-table">
+          <table className="data-table border-collapse text-left">
             <thead>
               <tr>
                 {fields.map((f) => (

@@ -196,7 +196,7 @@ export function ShapeEditor({
       <svg ref={svg} className="ink-shape-edit" viewBox={`0 0 ${size.width} ${size.height}`} preserveAspectRatio="none" aria-hidden="true">
         <path ref={live} d={paths.body} fill={closed && shape.fill ? shape.fill : "none"} fillOpacity={0.25} stroke={item.color} strokeWidth={Math.max(0.5, item.width)} strokeLinecap="round" strokeLinejoin="round" visibility="hidden" />
         <path ref={liveHeads} d={paths.heads} fill="none" stroke={item.color} strokeWidth={Math.max(0.5, item.width)} strokeLinecap="round" visibility="hidden" />
-        <path ref={outline} className="ink-shape-outline" d={paths.body} fill="none" vectorEffect="non-scaling-stroke" />
+        <path ref={outline} className="ink-shape-outline opacity-[0.8]" d={paths.body} fill="none" vectorEffect="non-scaling-stroke" />
         {/* The body: dragging it moves the shape. */}
         <path
           className="ink-ui ink-shape-body"
@@ -228,7 +228,7 @@ export function ShapeEditor({
           </g>
         ))}
       </svg>
-      <div ref={readout} className="ink-measure" hidden />
+      <div ref={readout} className="ink-measure absolute z-2 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:#1d1c23e6] text-[#fff] whitespace-nowrap pointer-events-none" hidden />
       <div
         ref={bar}
         className="ink-ui ink-selection-bar ink-shape-bar"
@@ -252,12 +252,12 @@ export function ShapeEditor({
           />
         ))}
         {closed && (
-          <span className="ink-shape-fill-anchor">
+          <span className="ink-shape-fill-anchor relative [display:grid]">
             <button type="button" aria-label={t("Füllung", "Fill")} title={t("Füllung", "Fill")} aria-expanded={fillOpen} onClick={() => setFillOpen((o) => !o)}>
               <PaintBucket size={17} weight={shape.fill ? "fill" : "regular"} color={shape.fill && shape.fill !== "#1f1f1f" ? shape.fill : undefined} />
             </button>
             {fillOpen && (
-              <span className="ink-selection-bar ink-shape-fills" role="group" aria-label={t("Füllung", "Fill")}>
+              <span className="ink-selection-bar ink-shape-fills bottom-[calc(100%_+_theme(--spacing-fixed-8))] left-[50%]" role="group" aria-label={t("Füllung", "Fill")}>
                 <button type="button" className={`ink-swatch ink-swatch-none${!shape.fill ? " active" : ""}`} aria-label={t("Keine Füllung", "No fill")} onClick={() => style({ fill: undefined })} />
                 {PEN_COLORS.map((c) => (
                   <button

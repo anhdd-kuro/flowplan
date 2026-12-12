@@ -384,7 +384,7 @@ export function useBoardAi(ctl: BoardAiControl) {
                 )}
               </p>
               {(summaryDone.included < summaryDone.total || summaryDone.truncated || summaryDone.parts > 1) && (
-                <p className="ai-summary-note">
+                <p className="ai-summary-note flex gap-fixed-6 m-[0] [font-size:var(--text-sm)] text-secondary-text">
                   <Info size={14} aria-hidden />
                   <span>
                     {summaryDone.included < summaryDone.total &&

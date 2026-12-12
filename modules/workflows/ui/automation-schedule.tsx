@@ -2,6 +2,7 @@
 // Scheduled automation rules: when they run ("every Monday at 09:00",
 // "monthly on the 1st", "every 3 days") and the record they create from a
 // record template, with dates relative to the run ("Due: +3 days").
+import { DatePart } from "@/modules/ui/ui/date-part";
 import type { ReactNode } from "react";
 import { Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -104,7 +105,7 @@ export function ScheduleFields({ trigger, onChange }: { trigger: ScheduleTrigger
       )}
       <label>
         {t("um", "at")}
-        <input type="time" aria-label={t("Uhrzeit", "Time")} value={trigger.time} onChange={(e) => e.target.value && onChange({ ...trigger, time: e.target.value.slice(0, 5) })} />
+        <DatePart type="time" aria-label={t("Uhrzeit", "Time")} value={trigger.time} onChange={(e) => e.target.value && onChange({ ...trigger, time: e.target.value.slice(0, 5) })} />
       </label>
       <p className="muted">
         {t(

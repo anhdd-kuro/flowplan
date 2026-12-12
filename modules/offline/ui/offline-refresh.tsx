@@ -3,8 +3,8 @@
 // after the start, when the connection comes back, when the app returns to
 // the foreground and every 6 hours while it is visible. Each run asks the
 // server what changed and fetches only that (modules/offline/ui/offline.ts).
+import { displayDate } from "@/modules/shared/display-date";
 import { useEffect, useRef, useState } from "react";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { BUILD_META } from "@/modules/platform/stale-copy";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { persistOffline, refreshOffline, registerPeriodicSync } from "./offline";
@@ -91,9 +91,9 @@ export function useOfflineRefresh(userId: string, online: boolean, quiet: boolea
   const age = marker ? marker.lastRefresh || marker.since : 0;
   if (!online && marker && age && Date.now() - age > OLD_COPY)
     return (
-      <div className="offline-copy-age" role="note">
+      <div className="offline-copy-age text-muted-foreground [font-size:var(--text-sm)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]" role="note">
         {t("Offline-Kopie vom", "Offline copy from")}{" "}
-        {new Date(age).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "short" })}
+        {displayDate(new Date(age))}
       </div>
     );
   if (online && refreshing && quiet)

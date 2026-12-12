@@ -261,7 +261,7 @@ function GroupLimits() {
                 render: (r) => (
                   <span>
                     {name(r.target)}
-                    {members(r.target) !== undefined && <small className="limit-source">{t(`${members(r.target)} Mitglieder`, `${members(r.target)} members`)}</small>}
+                    {members(r.target) !== undefined && <small className="limit-source block text-secondary-text [font-size:var(--text-sm)]">{t(`${members(r.target)} Mitglieder`, `${members(r.target)} members`)}</small>}
                     {isDirectoryKey(r.target) && <DirectoryMembersButton name={directoryName(r.target)} label={name(r.target)} />}
                   </span>
                 ),
@@ -272,7 +272,7 @@ function GroupLimits() {
                 render: (r) => {
                   const addon = r.limits.storageMode === "add";
                   return (
-                    <span className="group-limits-storage">
+                    <span className="group-limits-storage flex flex-wrap items-center gap-fixed-6">
                       <NumberInput
                         value={r.limits.storageMb ?? null}
                         min={addon ? 1 : 0}
@@ -407,7 +407,7 @@ function GroupLimits() {
               },
             ]}
           />
-          <p className="limit-source group-limits-note">
+          <p className="limit-source block text-secondary-text [font-size:var(--text-sm)] group-limits-note m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-22)_theme(--spacing-fixed-14)]">
             {t(
               "Zusätzlich (Add-on): der Speicher der Gruppe kommt zur Grenze der Person dazu (Gruppe oder Standard), statt mit ihren anderen Gruppen verglichen zu werden – nicht bei einem eigenen Wert der Person.",
               "Additional (add-on): the group’s storage is added to the person’s limit (a group or the default) instead of being compared with their other groups – not when the person has their own value.",

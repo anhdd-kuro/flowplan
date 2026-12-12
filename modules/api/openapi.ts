@@ -443,7 +443,7 @@ export const commandActions: ActionDoc[] = [
     action: "study.history",
     summary: "Your review log of a deck, for fitting FSRS parameters",
     description:
-      "Read access is enough; your own ratings only (undone ones left out). `scope`: `deck` (this deck's reviews) or `all` (all your decks). With at least `minimum` (1000) ratings: `cards`, each `{ t, r }` – the ratings in order and the study days since the review before (`t[0]` is 0) – of cards whose log starts with their first rating, at most 200,000 reviews (`truncated`); `costs` (seconds per learning, recalled and forgotten review, shares of the first ratings and of Hard/Good/Easy) for the recommended retention. Also `current` (the weights this scope uses now, null: FSRS-6's defaults), `defaults`, `retention`, `maxInterval`, `model` (what the deck uses: `source` default, deck or all, `at`, `reviews`, `groups`: parts with weights of their own), `groups` (the parts of the deck that may have weights of their own: `key` `subdeck:<value>` – the values of the select the card mapping names as `subdeck` – or, with more than one card type, `type:<card type>`; `cards`, `stored`) and `deck` (the deck's cards with a memory – `s`, `d`, `elapsed` and `due` in days –, `newCards`, `newPerDay`, `reviewsPerDay`, for the workload simulation). `group` limits the log to one part of the deck. Flowplan fits the weights in your browser and stores them with study.params; study.optimize does both on the server.",
+      "Read access is enough; your own ratings only (undone ones left out). `scope`: `deck` (this deck's reviews) or `all` (all your decks). With at least `minimum` (1000) ratings: `cards`, each `{ t, r }` – the ratings in order and the study days since the review before (`t[0]` is 0) – of cards whose log starts with their first rating, at most 200,000 reviews (`truncated`); `costs` (seconds per learning, recalled and forgotten review, shares of the first ratings and of Hard/Good/Easy) for the recommended retention. Also `current` (the weights this scope uses now, null: FSRS-6's defaults), `defaults`, `retention`, `maxInterval`, `model` (what the deck uses: `source` default, deck or all, `at`, `reviews`, `groups`: parts with weights of their own), `groups` (the parts of the deck that may have weights of their own: `key` `subdeck:<value>` – the values of the select the card mapping names as `subdeck` – or, with more than one card type, `type:<card type>`; `cards`, `stored`) and `deck` (the deck's cards with a memory – `s`, `d`, `elapsed` and `due` in days –, `newCards`, `newPerDay`, `reviewsPerDay`, for the workload simulation). `group` limits the log to one part of the deck. K-Note fits the weights in your browser and stores them with study.params; study.optimize does both on the server.",
     input: z.object({
       action: z.literal("study.history"),
       pageId: uuid,
@@ -532,7 +532,7 @@ export const commandActions: ActionDoc[] = [
     action: "workspace.theme",
     summary: "Set the workspace's appearance",
     description:
-      "Needs the owner role. The look every member, guest, publication and form of the workspace shows: `accent` (#rrggbb; its light and dark palette is derived, its lightness adjusted for WCAG AA contrast), `logoColor` (#rrggbb, #591: the colour of the logo in the sidebar and the browser tab; absent or null: it follows the accent), `background` (a preset) and `fonts` per slot (`ui`, `display`, `mono`): a bundled face id or `custom:<id>` of a face uploaded with POST /api/workspace-fonts. Values equal to the default are dropped; `theme: null` restores Flowplan's own look. No custom CSS. Answers the look with every uploaded face.",
+      "Needs the owner role. The look every member, guest, publication and form of the workspace shows: `accent` (#rrggbb; its light and dark palette is derived, its lightness adjusted for WCAG AA contrast), `logoColor` (#rrggbb, #591: the colour of the logo in the sidebar and the browser tab; absent or null: it follows the accent), `background` (a preset) and `fonts` per slot (`ui`, `display`, `mono`): a bundled face id or `custom:<id>` of a face uploaded with POST /api/workspace-fonts. Values equal to the default are dropped; `theme: null` restores K-Note's own look. No custom CSS. Answers the look with every uploaded face.",
     input: z.object({
       action: z.literal("workspace.theme"),
       workspaceId: uuid,
@@ -579,7 +579,7 @@ export const commandActions: ActionDoc[] = [
   },
   {
     action: "profile.plainLook",
-    summary: "Use Flowplan's own look instead of the workspaces' appearance",
+    summary: "Use K-Note's own look instead of the workspaces' appearance",
     description: "For the caller, in every workspace and on all devices; light or dark stays a choice per device.",
     input: z.object({ action: z.literal("profile.plainLook"), plain: z.boolean() }),
     result: z.object({ plainLook: z.boolean() }),
@@ -588,14 +588,14 @@ export const commandActions: ActionDoc[] = [
     action: "profile.personalLook",
     summary: "Use your own accent colour and background in every workspace",
     description:
-      "For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or Flowplan's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`. `patch` (instead of or with `look`) changes only the fields it names – `accent` and/or `background` – on the colours as stored now, so a change made meanwhile on another device is kept; while none are stored, `look` is the base (or `patch` must name an accent).",
+      "For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or K-Note's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`. `patch` (instead of or with `look`) changes only the fields it names – `accent` and/or `background` – on the colours as stored now, so a change made meanwhile on another device is kept; while none are stored, `look` is the base (or `patch` must name an accent).",
     input: z.object({ action: z.literal("profile.personalLook"), look: personalLookSchema.nullable().optional(), patch: personalLookPatchSchema.optional() }),
     result: z.object({ lookChoice: z.enum(LOOK_CHOICES), plainLook: z.boolean(), personalLook: personalLookSchema.nullable() }),
   },
   {
     action: "profile.font",
-    summary: "Choose the typeface you read Flowplan in",
-    description: `For the caller, in every workspace and on all devices (#512): the face of the interface and of the text of pages, records and comments, over the workspace's interface font; headings, code and pages set in serif or mono keep theirs. One of ${PERSONAL_FONTS.map((f) => "`" + f + "`").join(", ")} (\`system\`: the device's own interface font); null for the default – the workspace's interface font, or Flowplan's own. Published pages and forms are not affected. The bootstrap returns it as \`uiFont\`.`,
+    summary: "Choose the typeface you read K-Note in",
+    description: `For the caller, in every workspace and on all devices (#512): the face of the interface and of the text of pages, records and comments, over the workspace's interface font; headings, code and pages set in serif or mono keep theirs. One of ${PERSONAL_FONTS.map((f) => "`" + f + "`").join(", ")} (\`system\`: the device's own interface font); null for the default – the workspace's interface font, or K-Note's own. Published pages and forms are not affected. The bootstrap returns it as \`uiFont\`.`,
     input: z.object({ action: z.literal("profile.font"), font: personalFontSchema }),
     result: z.object({ font: personalFontSchema }),
   },
@@ -657,7 +657,7 @@ export const commandActions: ActionDoc[] = [
   {
     action: "profile.formattingToolbar",
     summary: "Show or hide the fixed formatting toolbar of pages and records",
-    description: "For the caller, on all devices: show (the default) or hide. Hidden, the text menu over a selection offers the whole formatting set; on a phone the formatting row on the keyboard stays.",
+    description: "For the caller, on all devices: show or hide (the default). Hidden, the text menu over a selection offers the whole formatting set; on a phone the formatting row on the keyboard stays.",
     input: z.object({ action: z.literal("profile.formattingToolbar"), formattingToolbar: formattingToolbarSchema }),
     result: z.object({ formattingToolbar: formattingToolbarSchema }),
   },
@@ -734,7 +734,7 @@ export const commandActions: ActionDoc[] = [
   {
     action: "profile.notificationSound",
     summary: "Choose the sound for new notifications in the open app",
-    description: "For the caller, on all devices: the short sound the web app (and the desktop app's window) plays when a new notification reaches the inbox while Flowplan is open – \"soft\" (the default), \"clear\", \"bell\" or \"off\". Only one open tab plays it, never for the caller's own doing, and only after the page was clicked or typed in once (the browser's autoplay rule). Push on phones and the desktop app's system notifications keep their own sound.",
+    description: "For the caller, on all devices: the short sound the web app (and the desktop app's window) plays when a new notification reaches the inbox while K-Note is open – \"soft\" (the default), \"clear\", \"bell\" or \"off\". Only one open tab plays it, never for the caller's own doing, and only after the page was clicked or typed in once (the browser's autoplay rule). Push on phones and the desktop app's system notifications keep their own sound.",
     input: z.object({ action: z.literal("profile.notificationSound"), notificationSound: notificationSoundSchema }),
     result: z.object({ notificationSound: notificationSoundSchema }),
   },
@@ -762,8 +762,8 @@ export const commandActions: ActionDoc[] = [
   },
   {
     action: "profile.startScreen",
-    summary: "What a phone shows when Flowplan is opened fresh",
-    description: "For the caller, on all devices: \"capture\" opens the quick capture first when Flowplan is opened on a phone at its bare address (not for deep links, tablets or computers), \"home\" opens the app as always. The default is \"home\".",
+    summary: "What a phone shows when K-Note is opened fresh",
+    description: "For the caller, on all devices: \"capture\" opens the quick capture first when K-Note is opened on a phone at its bare address (not for deep links, tablets or computers), \"home\" opens the app as always. The default is \"home\".",
     input: z.object({ action: z.literal("profile.startScreen"), startScreen: startScreenSchema }),
     result: z.object({ startScreen: startScreenSchema }),
   },
@@ -832,7 +832,7 @@ export const commandActions: ActionDoc[] = [
     action: "profile.htmlScripts",
     summary: "Always run (or stop remembering) the scripts of an uploaded HTML file",
     description:
-      "For the caller, on all devices: allow true remembers the file (its id and a hash of its current content, computed by the server) so the HTML viewer starts with its scripts running – isolated as with \"Run scripts\", without network or access to Flowplan; allow false forgets it. Allowing needs a file the caller may read, an HTML file within the preview limit, and scripts allowed on the instance (409 otherwise). If the file's content changes, the viewer asks again. Never applies to shared links or published pages. At most 500 files; the oldest is dropped.",
+      "For the caller, on all devices: allow true remembers the file (its id and a hash of its current content, computed by the server) so the HTML viewer starts with its scripts running – isolated as with \"Run scripts\", without network or access to K-Note; allow false forgets it. Allowing needs a file the caller may read, an HTML file within the preview limit, and scripts allowed on the instance (409 otherwise). If the file's content changes, the viewer asks again. Never applies to shared links or published pages. At most 500 files; the oldest is dropped.",
     input: z.object({ action: z.literal("profile.htmlScripts"), fileId: z.uuid(), allow: z.boolean() }),
     result: z.object({ fileId: z.uuid(), allow: z.boolean() }),
   },
@@ -2718,7 +2718,7 @@ const widgetSchemas: Record<string, Json> = {
             theme: {
               type: "object",
               description:
-                "The colours of the workspace the widget's content belongs to (person-wide widgets: the workspace used last): its accent for light and dark mode and the text colour on it, contrast-checked like the web app; Flowplan's own colours for a workspace without an accent or a person who chose Flowplan's look.",
+                "The colours of the workspace the widget's content belongs to (person-wide widgets: the workspace used last): its accent for light and dark mode and the text colour on it, contrast-checked like the web app; K-Note's own colours for a workspace without an accent or a person who chose K-Note's look.",
               properties: {
                 workspaceId: { type: ["string", "null"] },
                 accent: { type: "string", pattern: "^#[0-9a-f]{6}$" },
@@ -3225,7 +3225,7 @@ const schemas: Record<string, Json> = {
     description: "The backend part of the installation details for bug reports. Everyone signed in gets version, channel, build and build date; administrators (a browser session of the admin group – API tokens never carry admin rights) also Node.js, the install method, the database, the storage and the mode. Never host names, addresses or secrets.",
     properties: {
       scope: { type: "string", enum: ["member", "admin"], description: "`admin`: the instance details are included" },
-      version: { type: "string", description: "Flowplan's version, empty when not known" },
+      version: { type: "string", description: "K-Note's version, empty when not known" },
       channel: { type: "string", enum: ["beta", "release", ""] },
       commit: { type: "string", description: "Short commit of the build (7 characters), empty when not known" },
       builtAt: { type: "string", description: "Build time (ISO 8601), empty when not known" },
@@ -3236,7 +3236,7 @@ const schemas: Record<string, Json> = {
       mode: { type: "string", enum: ["single", "cluster"], description: "Administrators only" },
       installMethod: { type: "string", description: "Administrators only: as set by the operator (e.g. `docker-compose`, `helm`), otherwise detected (`kubernetes`, `docker`, `podman`, `no container`)" },
       installMethodSource: { type: "string", enum: ["setting", "detected"], description: "Administrators only" },
-      text: { type: "string", description: "One line for a bug report, e.g. `Flowplan 0.12.2 (release, build 28c0c38, built 2026-11-27T12:10Z)`. The frontend part is added in the browser." },
+      text: { type: "string", description: "One line for a bug report, e.g. `K-Note 0.12.2 (release, build 28c0c38, built 2026-11-27T12:10Z)`. The frontend part is added in the browser." },
     },
     required: ["scope", "version", "channel", "commit", "builtAt", "text"],
   },
@@ -3369,7 +3369,7 @@ const noStore = "Answered with `Cache-Control: no-store`.";
 const operations: { path: string; method: "get" | "post" | "put" | "delete"; op: Op }[] = [
   // Instance
   { path: "/api/health", method: "get", op: { id: "health", tag: "Instance", summary: "Liveness and readiness", description: "No authentication: answers only `service` and `status` (200, or 503 when the database or the storage fails). The details (`checks`, backlogs, object storage, uptime) come with `FLOWPLAN_METRICS_TOKEN` as bearer token or for a signed-in instance administrator.", security: "none", ok: { schema: ref("Health"), description: "Healthy" }, errors: [503] } },
-  { path: "/api/diagnostics", method: "get", op: { id: "diagnostics", tag: "Instance", summary: "Installation details for a bug report", description: `What Settings → About Flowplan copies with “Copy for bug report”, backend part only (the browser adds the frontend): version, channel, build and build date for everyone; Node.js, install method, database, storage and mode only for administrators signed in in the browser – API tokens get the member view. ${noStore}`, ok: { schema: ref("Diagnostics"), description: "Installation details" }, errors: [401] } },
+  { path: "/api/diagnostics", method: "get", op: { id: "diagnostics", tag: "Instance", summary: "Installation details for a bug report", description: `What Settings → About K-Note copies with “Copy for bug report”, backend part only (the browser adds the frontend): version, channel, build and build date for everyone; Node.js, install method, database, storage and mode only for administrators signed in in the browser – API tokens get the member view. ${noStore}`, ok: { schema: ref("Diagnostics"), description: "Installation details" }, errors: [401] } },
   { path: "/api/site-info", method: "get", op: { id: "siteInfo", tag: "Instance", summary: "Whether sign-up, the demo and SSO are open", security: "none", ok: { schema: ref("SiteInfo"), description: "Public facts" }, errors: [] } },
   { path: "/api/openapi.json", method: "get", op: { id: "openapi", tag: "Instance", summary: "This document", description: "Signed-in people and API tokens; public (`info.version` with the major version only for visitors) when the instance sets `FLOWPLAN_PUBLIC_API_DOCS=true`.", ok: { schema: { type: "object", additionalProperties: true }, description: "The OpenAPI document" }, errors: [401] } },
   { path: "/api/metrics", method: "get", op: { id: "metrics", tag: "Instance", summary: "Prometheus metrics", description: "Only with `FLOWPLAN_METRICS_TOKEN` set, sent as bearer token. 404 when metrics are off.", security: "metrics", ok: { content: "text/plain", description: "Prometheus text format" }, errors: [401, 404] } },
@@ -3497,7 +3497,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/journals/{journalId}/review", method: "get", op: { id: "journalReview", tag: "Journal", summary: "Review of a period", params: [p("journalId", "Page ID of the journal"), q("from", "YYYY-MM-DD", { type: "string", format: "date" }, true), q("to", "YYYY-MM-DD", { type: "string", format: "date" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Days, trackers and entries" }, errors: [400, 401, 403, 404] } },
   { path: "/api/journals/{dayId}/events", method: "get", op: { id: "journalEvents", tag: "Journal", summary: "Appointments of a journal day", description: "Dated records of the databases you may read and the journal's iCal calendar, without the sources the journal leaves out (journal option `eventsOff`: database ids and `ics` for the calendar; `eventDates`: the date property chosen per database id). A database created later counts until it is left out.", params: [p("dayId", "Page ID of the day page"), q("zone", "IANA time zone, default UTC")], ok: { schema: { type: "object", additionalProperties: true }, description: "Events" }, errors: [400, 401, 403, 404] } },
   { path: "/api/journals/{journalId}/event-sources", method: "get", op: { id: "journalEventSources", tag: "Journal", summary: "Databases that can give a journal's appointments", description: `For "Appointments from" in the journal's settings: the databases of the journal's workspace with a date property that you may read, with their space, date properties and the date property that counts without a choice. Only for people who may change the journal's settings. ${noStore}`, params: [p("journalId", "Page ID of the journal")], ok: { schema: { type: "object", properties: { databases: { type: "array", items: { type: "object", properties: { id: { type: "string" }, title: { type: "string" }, icon: { type: "string" }, space: { type: "string" }, dateFields: { type: "array", items: { type: "object", properties: { id: { type: "string" }, name: { type: "string" } }, required: ["id", "name"] } }, dateField: { type: "string" } }, required: ["id", "title", "icon", "space", "dateFields", "dateField"] } } }, required: ["databases"] }, description: "Databases" }, errors: [400, 401, 403, 404, 423] } },
-  { path: "/api/journals/{dayId}/completed", method: "get", op: { id: "journalCompleted", tag: "Journal", summary: "Records and tasks completed on a journal day", description: "Tasks ticked off in documents that day (`kind: \"task\"`; any page you may read, your own task page included, not the day page itself; while still done; with `mine=1` those you ticked off or that are given to you) and database records whose latest change to done (by their database's done rule) falls on the day in the given time zone and that are still done; only records the caller may read. With `mine=1` (\"Only mine\") only the caller's: records they made done themselves (an automation counts for the person who set it up) and records a person property assigns to them, whoever completed them; changes recorded before Flowplan knew who made them count only by the assignment. Without `mine` the caller's choice for the journal (command `journal.completedMine`), `1` until they made one. Empty when the journal switched the list off (option `completed`).", params: [p("dayId", "Page ID of the day page"), q("zone", "IANA time zone, default UTC"), q("mine", "1: only mine, 0: all; default: your choice for the journal, else 1", { type: "string", enum: ["0", "1"] })], ok: { schema: { type: "object", additionalProperties: true }, description: "items (kind record or task, pageId, rowId (\"\" for a task in a page), title (a task: its text), database (a task: its page title), icon, at in ms), more (how many beyond the first 100), mine (whether the list is only mine) and all (how many the list would have with mine=0)" }, errors: [400, 401, 403, 404, 423] } },
+  { path: "/api/journals/{dayId}/completed", method: "get", op: { id: "journalCompleted", tag: "Journal", summary: "Records and tasks completed on a journal day", description: "Tasks ticked off in documents that day (`kind: \"task\"`; any page you may read, your own task page included, not the day page itself; while still done; with `mine=1` those you ticked off or that are given to you) and database records whose latest change to done (by their database's done rule) falls on the day in the given time zone and that are still done; only records the caller may read. With `mine=1` (\"Only mine\") only the caller's: records they made done themselves (an automation counts for the person who set it up) and records a person property assigns to them, whoever completed them; changes recorded before K-Note knew who made them count only by the assignment. Without `mine` the caller's choice for the journal (command `journal.completedMine`), `1` until they made one. Empty when the journal switched the list off (option `completed`).", params: [p("dayId", "Page ID of the day page"), q("zone", "IANA time zone, default UTC"), q("mine", "1: only mine, 0: all; default: your choice for the journal, else 1", { type: "string", enum: ["0", "1"] })], ok: { schema: { type: "object", additionalProperties: true }, description: "items (kind record or task, pageId, rowId (\"\" for a task in a page), title (a task: its text), database (a task: its page title), icon, at in ms), more (how many beyond the first 100), mine (whether the list is only mine) and all (how many the list would have with mine=0)" }, errors: [400, 401, 403, 404, 423] } },
   // End-to-end encrypted spaces: ciphertext only
   { path: "/api/e2ee/identity", method: "get", op: { id: "e2eeIdentity", tag: "Encryption", summary: "My key pair as stored on the server", description: "The public key and the private key wrapped with the passphrase and with the recovery key (opaque to the server); null before setup.", ok: { schema: { type: "object", additionalProperties: true }, description: "Identity" }, errors: [401] } },
   { path: "/api/e2ee/spaces/{spaceId}", method: "get", op: { id: "e2eeSpaceKeys", tag: "Encryption", summary: "Sealed keys and key holders of an encrypted space", params: [p("spaceId", "Space ID")], ok: { schema: { type: "object", additionalProperties: true }, description: "Key version, my sealed keys, members holding the key" }, errors: [401, 403, 404] } },
@@ -3777,9 +3777,9 @@ export function openApiDocument(options: { exactVersion?: boolean } = {}): Json 
   return {
     openapi: "3.1.0",
     info: {
-      title: "Flowplan API",
+      title: "K-Note API",
       version: disclosedVersion(buildInfo().version, options.exactVersion !== false),
-      summary: "The HTTP API of a Flowplan instance for scripts, integrations and the generated SDKs.",
+      summary: "The HTTP API of a K-Note instance for scripts, integrations and the generated SDKs.",
       description: [
         "Every request carries a personal API token (`Authorization: Bearer fp_…`, created under Settings → API & AI assistants) and acts with the rights of the person who created it. Read tokens may only call GET endpoints and the Markdown export; write tokens also `POST /api/command`, uploads, imports and webhooks. Tokens never get administration rights and cannot create further tokens.",
         "",
@@ -3810,7 +3810,7 @@ export function openApiDocument(options: { exactVersion?: boolean } = {}): Json 
       delivery: {
         post: {
           summary: "A webhook delivery",
-          description: "Flowplan posts this to the registered address; answer with 2xx. Retried up to six times with growing delays.",
+          description: "K-Note posts this to the registered address; answer with 2xx. Retried up to six times with growing delays.",
           requestBody: { required: true, content: { "application/json": { schema: ref("WebhookDelivery") } } },
           responses: { "2XX": { description: "Received" } },
         },

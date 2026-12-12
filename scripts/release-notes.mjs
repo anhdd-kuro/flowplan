@@ -146,7 +146,7 @@ function main() {
     process.exit(1);
   }
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
-  const repo = (process.env.GITHUB_REPOSITORY || "anhdd-kuro/flowplan").replace(/\.git$/, "");
+  const repo = (process.env.GITHUB_REPOSITORY || "anhdd-kuro/knote").replace(/\.git$/, "");
   const url = `https://github.com/${repo}`;
   let previous = "";
   try {

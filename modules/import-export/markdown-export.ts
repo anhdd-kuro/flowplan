@@ -118,7 +118,7 @@ export type MarkdownExportOptions = {
   directives?: boolean;
 };
 const unavailable = () => ct("Nicht verfügbar", "Not available"),
-  recordWord = () => ct("Eintrag", "Record");
+  recordWord = () => ct("Eintrag", "Record||database noun");
 // Values the database computes (modules/database-model/field-computed.ts); exported, but not read back on import.
 export { computedTypes };
 // What bounds a Markdown export is its size, not a count a large database
@@ -836,7 +836,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
         ? `![${markdownText(page.title || "Whiteboard")}](<${markdownUrl(relative(path, image))}>)\n`
         : zip
           ? ct("*Dieses Whiteboard ist leer.*", "*This whiteboard is empty.*") + "\n"
-          : markdownLink(ct("Whiteboard in Flowplan öffnen", "Open the whiteboard in Flowplan"), `${appUrl().replace(/\/$/, "")}/#page=${page.id}`) + "\n";
+          : markdownLink(ct("Whiteboard in K-Note öffnen", "Open the whiteboard in K-Note"), `${appUrl().replace(/\/$/, "")}/#page=${page.id}`) + "\n";
       // Racks on the board (#90): devices, port assignments and the cable list.
       if (!locked.has(page.id)) {
         const racks = racksMarkdown((await whiteboardSnapshotItems(page)).filter((i) => !i.covered), ct, markdownText);
@@ -878,7 +878,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
             ),
         });
         markdown += markdownLink(ct("Notizbuch als PDF", "Notebook as PDF"), relative(path, pdfPath)) + "\n\n";
-      } else markdown += markdownLink(ct("Notizbuch in Flowplan öffnen", "Open the notebook in Flowplan"), `${appUrl().replace(/\/$/, "")}/#page=${page.id}`) + "\n\n";
+      } else markdown += markdownLink(ct("Notizbuch in K-Note öffnen", "Open the notebook in K-Note"), `${appUrl().replace(/\/$/, "")}/#page=${page.id}`) + "\n\n";
       for (const text of locked.has(page.id) ? [] : (await notebookText(page.id))) markdown += `${markdownText(text)}\n\n`;
       // Audio recordings (modules/notebooks/notebook-audio.ts): next to it in a ZIP, linked otherwise.
       const recordings = locked.has(page.id) ? [] : await notebookRecordings(page.id);
@@ -1103,11 +1103,11 @@ async function markdownHere(
   entries.set(
     "README.txt",
     Buffer.from(
-      ct("Flowplan Markdown-Export\n\n", "Flowplan Markdown export\n\n") +
+      ct("K-Note Markdown-Export\n\n", "K-Note Markdown export\n\n") +
         spaceNote +
         ct(
-          "Öffne index.md. Unterseiten liegen unter pages/, die Tage eines Journals in seinem Ordner unter <Jahr>/<Monat>/<Datum>.md, Datensatzdokumente unter records/, Tabellen zusätzlich als CSV unter tables/ und lokale Anhänge unter assets/ – dort liegen auch Whiteboards als SVG-Bild. Links innerhalb dieses Exports sind relativ. Andere Seitenlinks benötigen weiterhin eine Anmeldung bei Flowplan. Externe Medien werden als Links exportiert und nicht heruntergeladen.\n\nJeder Datensatz unter records/ beginnt mit seinen Eigenschaften als YAML-Frontmatter (wie in Obsidian); berechnete Werte wie Formeln und Zeitstempel stehen unter \"flowplan:\". Eine Datenbank liest solche Dateien über „Markdown importieren“ wieder ein.\n\nDie Datenbankausgabe enthält alle Datensätze und Eigenschaften, unabhängig von Ansichtfiltern. Markdown stellt Spalten nacheinander dar und normalisiert verbundene Tabellenzellen. Formeln verwenden math-Codezäune, Diagramme mermaid-Codezäune. Textwerte in CSV, die wie Tabellenkalkulationsformeln beginnen, erhalten ein führendes Apostroph.\n\nDies ist ein portables Inhaltsformat, kein Flowplan-Wiederherstellungsarchiv. ",
-          "Open index.md. Sub-pages are in pages/, the days of a journal in its folder under <year>/<month>/<date>.md, record documents in records/, tables also as CSV in tables/ and local attachments in assets/ – where whiteboards are too, as SVG images. Links within this export are relative. Other page links still need a Flowplan sign-in. External media are exported as links and not downloaded.\n\nEvery record in records/ starts with its properties as YAML frontmatter (as in Obsidian); computed values such as formulas and timestamps are below \"flowplan:\". A database reads such files back with \"Import Markdown\".\n\nThe database output contains all records and properties, regardless of view filters. Markdown shows columns one after another and normalises merged table cells. Formulas use math code fences, diagrams mermaid code fences. Text values in CSV that start like spreadsheet formulas get a leading apostrophe.\n\nThis is a portable content format, not a Flowplan restore archive. ",
+          "Öffne index.md. Unterseiten liegen unter pages/, die Tage eines Journals in seinem Ordner unter <Jahr>/<Monat>/<Datum>.md, Datensatzdokumente unter records/, Tabellen zusätzlich als CSV unter tables/ und lokale Anhänge unter assets/ – dort liegen auch Whiteboards als SVG-Bild. Links innerhalb dieses Exports sind relativ. Andere Seitenlinks benötigen weiterhin eine Anmeldung bei K-Note. Externe Medien werden als Links exportiert und nicht heruntergeladen.\n\nJeder Datensatz unter records/ beginnt mit seinen Eigenschaften als YAML-Frontmatter (wie in Obsidian); berechnete Werte wie Formeln und Zeitstempel stehen unter \"flowplan:\". Eine Datenbank liest solche Dateien über „Markdown importieren“ wieder ein.\n\nDie Datenbankausgabe enthält alle Datensätze und Eigenschaften, unabhängig von Ansichtfiltern. Markdown stellt Spalten nacheinander dar und normalisiert verbundene Tabellenzellen. Formeln verwenden math-Codezäune, Diagramme mermaid-Codezäune. Textwerte in CSV, die wie Tabellenkalkulationsformeln beginnen, erhalten ein führendes Apostroph.\n\nDies ist ein portables Inhaltsformat, kein K-Note-Wiederherstellungsarchiv. ",
+          "Open index.md. Sub-pages are in pages/, the days of a journal in its folder under <year>/<month>/<date>.md, record documents in records/, tables also as CSV in tables/ and local attachments in assets/ – where whiteboards are too, as SVG images. Links within this export are relative. Other page links still need a K-Note sign-in. External media are exported as links and not downloaded.\n\nEvery record in records/ starts with its properties as YAML frontmatter (as in Obsidian); computed values such as formulas and timestamps are below \"flowplan:\". A database reads such files back with \"Import Markdown\".\n\nThe database output contains all records and properties, regardless of view filters. Markdown shows columns one after another and normalises merged table cells. Formulas use math code fences, diagrams mermaid code fences. Text values in CSV that start like spreadsheet formulas get a leading apostrophe.\n\nThis is a portable content format, not a K-Note restore archive. ",
         ) +
         // Archived pages (#806) come along, marked.
         (archived

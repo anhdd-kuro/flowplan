@@ -1,6 +1,5 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -17,11 +16,11 @@ export default function TicketClient({ token, initial }: { token: string; initia
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const date = (at: number) =>
-    new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+    displayDateTime(new Date(at));
   return (
     <main className="public-page max-w-[42.5rem]">
-      <a href="/" className="public-brand">
-        flowplan
+      <a href="/" className="public-brand flex items-center gap-fixed-8 font-bold">
+        K-Note
       </a>
       <p className="text-md font-semibold text-primary">{ticket.title}</p>
       <h1 className="mx-0 mt-1 mb-1.5 font-display text-[2.125rem] leading-[1.15] font-normal [font-feature-settings:normal]">{ticket.subject || t("Deine Anfrage", "Your request")}</h1>

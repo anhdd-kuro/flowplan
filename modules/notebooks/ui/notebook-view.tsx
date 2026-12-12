@@ -920,9 +920,9 @@ export default function NotebookView({
   return (
     <FileSrcContext.Provider value={fileUrl}>
     <div className={`notebook-view${thumbs ? " with-thumbs" : ""}`}>
-      <div className="notebook-bar">
+      <div className="notebook-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--bg)]">
         {canEdit && <InkToolbar editor={editor} toolKeys page={current} label={t("Schreibwerkzeuge", "Writing tools")} />}
-        <div className="notebook-controls" role="toolbar" aria-label={t("Notizbuch", "Notebook")}>
+        <div className="notebook-controls flex flex-wrap items-center gap-[var(--action-gap)] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] ml-auto" role="toolbar" aria-label={t("Notizbuch", "Notebook")}>
           <button
             type="button"
             className={`icon-button${thumbs ? " active" : ""}`}
@@ -1068,12 +1068,12 @@ export default function NotebookView({
             )}
           </div>
           {canEdit && (
-            <span className={`ink-status notebook-status${sync.status === "error" ? " is-error" : ""}`} role="status">
+            <span className={`ink-status [font-size:var(--text-sm)] whitespace-nowrap notebook-status p-[0_theme(--spacing-fixed-6)]${sync.status === "error" ? " is-error" : ""}`} role="status">
               {busy || status}
             </span>
           )}
           {!canEdit && busy && (
-            <span className="ink-status notebook-status" role="status">
+            <span className="ink-status [font-size:var(--text-sm)] whitespace-nowrap notebook-status p-[0_theme(--spacing-fixed-6)]" role="status">
               {busy}
             </span>
           )}
@@ -1096,7 +1096,7 @@ export default function NotebookView({
         {audio.bar}
       </div>
       {presenter && !presentation && (
-        <p className="notebook-notice notebook-follow-notice" role="status">
+        <p className="notebook-notice flex items-center gap-fixed-8 m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [font-size:var(--text-md)] notebook-follow-notice" role="status">
           <Presentation size={16} aria-hidden="true" />
           {t(`${presenter.name} präsentiert dieses Notizbuch.`, `${presenter.name} is presenting this notebook.`)}
           <button type="button" className="button primary" onClick={() => (setOverview(null), setPresentation({ follow: presenter.userId }))}>
@@ -1105,7 +1105,7 @@ export default function NotebookView({
         </p>
       )}
       {notice && (
-        <p className={`notebook-notice${notice.error ? " is-error" : ""}`} role={notice.error ? "alert" : "status"}>
+        <p className={`notebook-notice flex items-center gap-fixed-8 m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]${notice.error ? " is-error" : ""}`} role={notice.error ? "alert" : "status"}>
           {notice.text}
           {notice.action && (
             <button type="button" className="text-button" onClick={notice.action.run}>
@@ -1127,9 +1127,9 @@ export default function NotebookView({
       )}
       {taping && canEdit && member && (
         // The tape tool (#814): drag over a sheet to stick a strip.
-        <div className="notebook-tape-bar ink-ui" role="toolbar" aria-label={t("Klebeband", "Tape")}>
-          <span className="notebook-tape-hint">{t("Über das Blatt ziehen, um Klebeband aufzukleben. Antippen wählt einen Streifen aus.", "Drag over the sheet to stick tape. Tap a strip to select it.")}</span>
-          <span className="notebook-tape-colors" role="radiogroup" aria-label={t("Farbe des Klebebands", "Tape colour")}>
+        <div className="notebook-tape-bar flex flex-wrap items-center gap-fixed-8 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--blue-light)] text-foreground [font-size:var(--text-md)] ink-ui" role="toolbar" aria-label={t("Klebeband", "Tape")}>
+          <span className="notebook-tape-hint flex-[1_1_theme(--spacing-fixed-220)] min-w-[0]">{t("Über das Blatt ziehen, um Klebeband aufzukleben. Antippen wählt einen Streifen aus.", "Drag over the sheet to stick tape. Tap a strip to select it.")}</span>
+          <span className="notebook-tape-colors inline-flex gap-fixed-6" role="radiogroup" aria-label={t("Farbe des Klebebands", "Tape colour")}>
             {TAPE_COLORS.map((c) => (
               <button
                 key={c}
@@ -1154,7 +1154,7 @@ export default function NotebookView({
       )}
       <div className="notebook-body">
         {thumbs && (
-          <nav className="notebook-thumbs" aria-label={t("Seitenübersicht", "Page overview")}>
+          <nav className="notebook-thumbs flex-[0_0_theme(--spacing-fixed-168)] overflow-y-auto overscroll-contain p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-10)_theme(--spacing-fixed-24)] [border-right:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--bg)]" aria-label={t("Seitenübersicht", "Page overview")}>
             <ol>
               {sheets.map((sheet, index) => {
                 const size = sizes.get(sheet.id)!;
@@ -1192,7 +1192,7 @@ export default function NotebookView({
                   >
                     <button
                       type="button"
-                      className="notebook-thumb-open"
+                      className="notebook-thumb-open [display:grid] justify-items-center gap-fixed-4 w-full p-fixed-6"
                       aria-current={sheet.id === current ? "page" : undefined}
                       aria-label={t(`Blatt ${index + 1}`, `Sheet ${index + 1}`) + (sheet.title ? `: ${sheet.title}` : "")}
                       title={
@@ -1213,7 +1213,7 @@ export default function NotebookView({
                         void move(sheet.id, index + (e.key === "ArrowUp" ? -1 : 1));
                       }}
                     >
-                      <span className="notebook-thumb-frame">
+                      <span className="notebook-thumb-frame relative block">
                         <SheetPicture
                           sheet={sheet}
                           size={size}
@@ -1225,12 +1225,12 @@ export default function NotebookView({
                         />
                         {sheet.bookmark && <BookmarkRibbon label={t("Lesezeichen", "Bookmark")} />}
                       </span>
-                      <span className="notebook-thumb-number">
+                      <span className="notebook-thumb-number [font-size:var(--text-sm)] text-secondary-text [font-variant-numeric:tabular-nums]">
                         {index + 1}
-                        {sheet.title && <span className="notebook-thumb-title">{sheet.title}</span>}
+                        {sheet.title && <span className="notebook-thumb-title block max-w-fixed-120 overflow-hidden text-foreground [font-size:var(--text-sm)] text-ellipsis whitespace-nowrap">{sheet.title}</span>}
                       </span>
                     </button>
-                    <div className="notebook-menu-anchor notebook-thumb-more">
+                    <div className="notebook-menu-anchor notebook-thumb-more top-fixed-6 right-fixed-2">
                       <button
                         type="button"
                         className="icon-button"
@@ -1249,7 +1249,7 @@ export default function NotebookView({
               })}
             </ol>
             {canEdit && (
-              <button type="button" className="notebook-thumb-add" onClick={() => void addSheet(null)}>
+              <button type="button" className="notebook-thumb-add flex items-center justify-center gap-fixed-6 w-full mt-fixed-14 p-fixed-8" onClick={() => void addSheet(null)}>
                 <Plus size={16} /> {t("Blatt am Ende", "Sheet at the end")}
               </button>
             )}
@@ -1272,7 +1272,7 @@ export default function NotebookView({
             onClose={() => setOverview(null)}
           />
         )}
-        <div className="notebook-scroll" ref={scroller} onScroll={onScroll} {...insert.dropProps}>
+        <div className="notebook-scroll relative flex-[1] min-w-[0] overflow-auto overscroll-contain [touch-action:pan-x_pan-y]" ref={scroller} onScroll={onScroll} {...insert.dropProps}>
           <div className="notebook-sheets" ref={sheetsBox} style={{ width }}>
             {sheets.map((sheet, index) => {
               const size = sizes.get(sheet.id)!;
@@ -1366,7 +1366,7 @@ export default function NotebookView({
               );
             })}
             {canEdit && (
-              <button type="button" className="notebook-add-end" onClick={() => void addSheet(null)}>
+              <button type="button" className="notebook-add-end flex items-center gap-fixed-8 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-30)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-18)]" onClick={() => void addSheet(null)}>
                 <Plus size={18} /> {t("Blatt hinzufügen", "Add sheet")}
               </button>
             )}
@@ -1385,8 +1385,8 @@ export default function NotebookView({
         onApply={(draft, scope) => void savePaper(draft, scope)}
       />
       <Modal sheet open={!!inserting} onClose={() => setInserting(null)} title={t("PDF einfügen", "Insert PDF")} className="notebook-insert-dialog">
-        <div className="notebook-paper-form">
-          <fieldset className="notebook-insert-mode">
+        <div className="notebook-paper-form [display:grid] gap-fixed-14">
+          <fieldset className="notebook-insert-mode [display:grid] gap-fixed-8 m-[0_0_theme(--spacing-fixed-14)] p-[0] [border:0]">
             <legend className="sr-only">{t("Wie das PDF ins Notizbuch kommt", "How the PDF goes into the notebook")}</legend>
             <label>
               <input type="radio" name="notebook-pdf-mode" checked={pdfMode === "sheets"} onChange={() => setPdfMode("sheets")} />
@@ -1428,7 +1428,7 @@ export default function NotebookView({
           </label>
           )}
           {pdfMode === "sheets" && (
-          <p className="notebook-insert-hint">
+          <p className="notebook-insert-hint text-secondary-text [font-size:var(--text-md)]">
             {t(
               `Höchstens ${MAX_IMPORT_PAGES} Seiten auf einmal, ${MAX_SHEETS} Blätter je Notizbuch.`,
               `At most ${MAX_IMPORT_PAGES} pages at a time, ${MAX_SHEETS} sheets per notebook.`,

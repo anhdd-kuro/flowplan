@@ -84,7 +84,7 @@ export async function deliver(config: { url: string; plainSecret: string }, even
     title: alertTitle(event),
     detail,
     ...extra,
-    instance: (await instanceSettings()).name || "Flowplan",
+    instance: (await instanceSettings()).name || "K-Note",
     url: process.env.APP_URL || "",
     at: new Date(now).toISOString(),
   });

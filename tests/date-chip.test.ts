@@ -112,18 +112,18 @@ test("the value: ISO text with the offset of its zone, and back", () => {
   assert.equal(chipFromField("", "Europe/Berlin"), null);
 });
 
-test("shown in the reader's language, 12 or 24 hours and zone", () => {
+test("ISO dates, translated weekdays and 24-hour time in the reader’s zone", () => {
   const today = "2026-12-07";
-  assert.equal(formatDateChip(day("2026-12-08"), { tag: "de-DE", zone: "Europe/Berlin", today }).label, "Di., 8. Dez.");
-  assert.equal(formatDateChip(day("2027-01-08"), { tag: "de-DE", zone: "Europe/Berlin", today }).label, "Fr., 8. Jan. 2027");
-  assert.equal(formatDateChip(day("2026-12-08"), { tag: "en-GB", zone: "Europe/Berlin", today }).label, "Tue 8 Dec");
+  assert.equal(formatDateChip(day("2026-12-08"), { tag: "de-DE", zone: "Europe/Berlin", today }).label, "2026-12-08 (Di)");
+  assert.equal(formatDateChip(day("2027-01-08"), { tag: "de-DE", zone: "Europe/Berlin", today }).label, "2027-01-08 (Fr)");
+  assert.equal(formatDateChip(day("2026-12-08"), { tag: "en-GB", zone: "Europe/Berlin", today }).label, "2026-12-08 (Tue)");
   const meeting = at("2026-12-08", "14:00");
-  assert.equal(formatDateChip(meeting, { tag: "de-DE", zone: "Europe/Berlin", today }).label, "Di., 8. Dez., 14:00");
-  assert.match(formatDateChip(meeting, { tag: "en-US", zone: "Europe/Berlin", today }).label, /^Tue, Dec 8, 2:00\sPM$/);
+  assert.equal(formatDateChip(meeting, { tag: "de-DE", zone: "Europe/Berlin", today }).label, "2026-12-08 (Di) 14:00");
+  assert.match(formatDateChip(meeting, { tag: "en-US", zone: "Europe/Berlin", today }).label, /^2026-12-08 \(Tue\) 14:00$/);
   // A reader in New York sees the same moment in their time, the tooltip
   // also the time as written.
   const away = formatDateChip(meeting, { tag: "en-US", zone: "America/New_York", today });
-  assert.match(away.label, /^Tue, Dec 8, 8:00\sAM$/);
+  assert.match(away.label, /^2026-12-08 \(Tue\) 08:00$/);
   assert.match(away.title, /Europe\/Berlin/);
   assert.doesNotMatch(formatDateChip(meeting, { tag: "de-DE", zone: "Europe/Berlin", today }).title, /Europe\/Berlin/);
 });

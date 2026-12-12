@@ -149,7 +149,7 @@ export default function FormulaEditor({
   return (
     <section className="formula-editor" aria-label={t("Formeleditor", "Formula editor")}>
       <label htmlFor={`${id}-input`}>{t("Formel", "Formula")}</label>
-      <div className="formula-source">
+      <div className="formula-source relative">
         <textarea
           id={`${id}-input`}
           ref={input}
@@ -239,7 +239,7 @@ export default function FormulaEditor({
           </div>
         )}
       </div>
-      <div className="formula-editor-meta">
+      <div className="formula-editor-meta flex justify-between text-secondary-text mt-fixed-5 [font-size:var(--text-sm)]">
         <small id={descriptionId}>
           {t("Vorschläge: ↑ ↓ und Enter · Neue Zeile: Umschalt+Enter", "Suggestions: ↑ ↓ and Enter · New line: Shift+Enter")}
         </small>
@@ -270,12 +270,12 @@ export default function FormulaEditor({
           </small>
         </p>
       ) : (
-        <p className="formula-valid" role="status">
+        <p className="formula-valid [font-size:var(--text-sm)] text-secondary-text m-[theme(--spacing-fixed-8)_0]" role="status">
           {t("Formel ist gültig.", "Formula is valid.")}
         </p>
       )}
-      <section className="formula-preview" aria-label={t("Formelvorschau", "Formula preview")}>
-        <div className="formula-preview-heading">
+      <section className="formula-preview p-fixed-12 m-[theme(--spacing-fixed-12)_0] min-w-[0]" aria-label={t("Formelvorschau", "Formula preview")}>
+        <div className="formula-preview-heading flex gap-fixed-10 justify-between [font-size:var(--text-md)]">
           <strong>{t("Live-Vorschau", "Live preview")}</strong>
           {sampleRows.length > 0 && (
             <Select
@@ -321,7 +321,7 @@ export default function FormulaEditor({
       </section>
       <details className="formula-catalog" open>
         <summary>{t("Funktionen und Eigenschaften", "Functions and properties")}</summary>
-        <div className="formula-catalog-filters">
+        <div className="formula-catalog-filters flex gap-fixed-7">
           <input
             type="search"
             aria-label={t("Funktionen und Eigenschaften suchen", "Search functions and properties")}
@@ -343,7 +343,7 @@ export default function FormulaEditor({
             ))}
           </Select>
         </div>
-        <div className="formula-catalog-items">
+        <div className="formula-catalog-items max-h-fixed-190 overflow-y-auto mt-fixed-8">
           {catalog.map((suggestion) => (
             <article
               key={`${suggestion.kind}-${suggestion.kind === "property" ? suggestion.field.id : suggestion.name}`}

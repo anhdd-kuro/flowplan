@@ -607,7 +607,7 @@ self.addEventListener("push", (event) => {
     payload = event.data?.json() || {};
   } catch {}
   event.waitUntil(
-    self.registration.showNotification("Flowplan", {
+    self.registration.showNotification("K-Note", {
       body:
         typeof payload.body === "string"
           ? payload.body.slice(0, 300)

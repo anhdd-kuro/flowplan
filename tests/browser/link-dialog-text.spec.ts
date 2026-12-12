@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 // #530: the link dialog edits the link's text together with its address.
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
@@ -22,7 +23,7 @@ async function selectWord(page: Page, paragraph: Locator, word: string) {
   await page.mouse.dblclick(at.x, at.y);
 }
 
-test("the link dialog sets and changes the text with the address, in one undo step", async ({ page }, info) => {
+fixedToolbarTest("the link dialog sets and changes the text with the address, in one undo step", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "selecting with a mouse");
   const dir = process.env.FLOWPLAN_DATA_DIR;
   test.skip(!dir || dir === "./data", "Braucht einen eigenen Datenordner.");

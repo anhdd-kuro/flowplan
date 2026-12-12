@@ -23,7 +23,7 @@ import { cn } from "@/modules/ui/cn";
 const POPOVER =
   "ai-title-popover absolute top-full left-0 z-30 mt-1 display-grid w-[min(27.5rem,100%)] gap-2.5 rounded-md border border-border bg-surface p-3 text-base shadow-raised focus:[outline:none] ai-title-narrow:w-full [.record-title-suggest_&]:top-0 [.record-title-suggest_&]:-mt-2";
 const OPTION =
-  "cursor-pointer rounded-[0.5rem] border border-border px-2.5 py-1.75 text-left text-foreground wrap-anywhere ai-title-narrow:min-h-10";
+  "cursor-pointer rounded-control border border-border px-2.5 py-1.75 text-left text-foreground wrap-anywhere ai-title-narrow:min-h-10";
 const STATUS = "m-0 display-grid justify-items-start gap-2 text-muted-foreground";
 
 type Phase = { step: "working" } | { step: "done"; titles: string[] } | { step: "failed"; message: string };

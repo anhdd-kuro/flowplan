@@ -33,6 +33,7 @@
 //   is a conditional write, so two rounds at once never send a mail twice
 //   or delete twice.
 // - Every step is in the activity log and in the security events.
+import { displayDate } from "@/modules/shared/display-date";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { and, eq, exists, isNotNull, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
@@ -55,7 +56,7 @@ import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailConfig, queueLinkMail } from "@/modules/notifications/mail";
 import { securityEvent } from "./security-events";
 import { userLocale } from "@/modules/platform/user-locale";
-import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
+import { translate, type Locale } from "@/modules/i18n/i18n";
 import { allow } from "@/modules/platform/action-limits";
 import { deleteInactiveAccount } from "./account-deletion";
 import { auditEntry, dropKeepTokens, KEEP_KIND, keepConfirmed, takeKeepToken } from "./unconfirmed-keep";
@@ -198,14 +199,12 @@ async function issueKeepLink(userId: string, due: number, now: number) {
   await orm.insert(at).values({ id: hash(token), user_id: userId, kind: KEEP_KIND, expires: due });
   return `${appUrl().replace(/\/$/, "")}/api/auth/verify?token=${token}`;
 }
-const dateText = (due: number, locale: Locale) =>
-  new Date(due).toLocaleDateString(localeTag(locale), { day: "numeric", month: "long", year: "numeric" });
 
 async function warningMail(c: Pick<Candidate, "id" | "name" | "email">, due: number, now: number, reminder: boolean) {
   const locale = await userLocale(c.id);
   const t = translate(locale);
-  const instance = (await instanceSettings()).name || "Flowplan";
-  const date = dateText(due, locale);
+  const instance = (await instanceSettings()).name || "K-Note";
+  const date = displayDate(due);
   const url = await issueKeepLink(c.id, due, now);
   return await queueLinkMail({
     to: c.email,

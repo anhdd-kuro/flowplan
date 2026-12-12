@@ -47,7 +47,7 @@ export function NumberField({
 }) {
   const own = useId();
   return (
-    <span className="number-field">
+    <span className="number-field inline-flex items-center [background:var(--bg)] overflow-hidden">
       <input
         id={id || own}
         type="number"
@@ -75,13 +75,13 @@ export function UsageMeter({ used, limit, label, format }: { used: number; limit
   const share = limit > 0 ? Math.min(1, used / limit) : 0;
   const level = share >= 0.95 ? "full" : share >= 0.8 ? "high" : "";
   return (
-    <div className={`usage-meter ${level}`}>
-      <div className="usage-meter-text">
+    <div className={`usage-meter [display:grid] gap-fixed-6 min-w-[0] ${level}`}>
+      <div className="usage-meter-text flex justify-between gap-fixed-12 text-secondary-text [font-size:var(--text-md)]">
         <span>{label}</span>
         <strong>{limit > 0 ? `${format(used)} / ${format(limit)}` : `${format(used)} · ∞`}</strong>
       </div>
       {limit > 0 && (
-        <div className="usage-meter-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)}>
+        <div className="usage-meter-bar h-fixed-6 rounded-[theme(--spacing-fixed-999)] [background:var(--hover)] overflow-hidden" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(used, limit)}>
           <span style={{ width: `${Math.max(share * 100, used > 0 ? 2 : 0)}%` }} />
         </div>
       )}
@@ -93,7 +93,7 @@ export function UsageMeter({ used, limit, label, format }: { used: number; limit
 export function SaveBar({ dirty, busy, onDiscard, saveLabel, discardLabel, message }: { dirty: boolean; busy?: boolean; onDiscard: () => void; saveLabel: string; discardLabel: string; message: string }) {
   if (!dirty) return null;
   return (
-    <div className="save-bar" role="region" aria-label={message}>
+    <div className="save-bar [position:sticky] z-20 bottom-fixed-16 flex items-center gap-fixed-10 mt-fixed-8 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)_theme(--spacing-fixed-10)_theme(--spacing-fixed-18)] [background:var(--bg)] [box-shadow:var(--shadow)]" role="region" aria-label={message}>
       <span>{message}</span>
       <button type="button" className="button" onClick={onDiscard} disabled={busy}>
         {discardLabel}
@@ -142,7 +142,7 @@ export function useSaveState(): [SaveStatus, <T>(fn: () => Promise<T>) => Promis
 export function SaveState({ status }: { status: SaveStatus }) {
   const t = useT();
   return (
-    <span className={`save-state ${status.state}`} role="status" aria-live="polite">
+    <span className={`save-state gap-fixed-6 min-h-fixed-20 ${status.state}`} role="status" aria-live="polite">
       {status.state === "saving" && (
         <>
           <CircleNotch size={14} aria-hidden className="spin" />
@@ -168,8 +168,8 @@ export function SaveState({ status }: { status: SaveStatus }) {
 // Nothing there yet: an icon, one sentence and, if it helps, the action.
 export function EmptyState({ icon, title, children, action }: { icon?: ReactNode; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="settings-empty">
-      {icon && <span className="settings-empty-icon" aria-hidden>{icon}</span>}
+    <div className="settings-empty flex items-center gap-fixed-12 text-secondary-text">
+      {icon && <span className="settings-empty-icon [display:grid] place-items-center shrink-0 w-fixed-36 h-fixed-36 rounded-[theme(--spacing-fixed-10)] [background:var(--surface)]" aria-hidden>{icon}</span>}
       <div>
         <strong>{title}</strong>
         {children && <p>{children}</p>}

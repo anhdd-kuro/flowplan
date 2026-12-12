@@ -23,10 +23,10 @@ export function RecordRecurrence({ row, editable, autoOpen, act }: {
   const base: Recurrence = rule || { freq: "weekly", interval: 1 };
   const summary = rule ? recurrenceText(rule, t) : "";
   return (
-    <div className="row-property recurrence-property">
-      <span className="row-property-name">
+    <div className="row-property [font-weight:400] recurrence-property">
+      <span className="row-property-name min-w-[0]">
         <RecurrenceIcon size={13} aria-hidden />
-        <span className="row-property-label">{t("Wiederholung", "Recurrence")}</span>
+        <span className="row-property-label min-w-[0]">{t("Wiederholung", "Recurrence")}</span>
       </span>
       {editable ? (
         // Compact like the properties (#519, #521): the rule as text,
@@ -39,7 +39,7 @@ export function RecordRecurrence({ row, editable, autoOpen, act }: {
             emptyText={t("Keine", "None")}
             display={summary || null}
             editor={() => (
-              <span className="recurrence-choice">
+              <span className="recurrence-choice flex flex-wrap items-center gap-fixed-8">
                 <Select
                   aria-label={t("Wiederholung", "Recurrence")}
                   disabled={!editable}
@@ -113,7 +113,7 @@ export function RecordRecurrence({ row, editable, autoOpen, act }: {
                       />
                     </label>
                     {!!rule.exclude?.length && (
-                      <span className="recurrence-exclusions">
+                      <span className="recurrence-exclusions flex flex-wrap gap-fixed-4 basis-full">
                         {rule.exclude.map((date) => (
                           <button
                             key={date}
@@ -141,7 +141,7 @@ export function RecordRecurrence({ row, editable, autoOpen, act }: {
           />
         </span>
       ) : (
-        <span className="record-value readonly">
+        <span className="record-value box-border m-[0] [line-height:1.5] readonly">
           {summary || <span className="record-value-empty">{t("Keine", "None")}</span>}
         </span>
       )}

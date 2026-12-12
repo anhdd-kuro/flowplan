@@ -51,13 +51,13 @@ test("a date column starts as wide as its format and can be dragged to 80 px", a
   const table = page.locator(".data-table");
   await expect(table.locator("tbody tr")).toHaveCount(2, { timeout: 30_000 });
 
-  // Default widths: below 180 for every date format, the others unchanged.
+  // Default widths: a timed column at 220, all-day columns narrower, the others unchanged.
   const due = await headerWidth(page, "due");
   const day = await headerWidth(page, "day");
   const iso = await headerWidth(page, "iso");
-  expect(due).toBeLessThan(180);
+  expect(due).toBe(220);
   expect(day).toBeLessThan(due);
-  expect(iso).toBeLessThanOrEqual(day);
+  expect(iso).toBe(day);
   expect(await headerWidth(page, "note")).toBe(180);
   expect(await headerWidth(page, "title")).toBe(280);
   // The default width fits the date: nothing is cut off in the all-day cells.
@@ -67,17 +67,10 @@ test("a date column starts as wide as its format and can be dragged to 80 px", a
     );
     expect(clipped, id).toEqual([false, false]);
   }
-  // With time: the date and time show in full; only the time zone after
-  // them may be cut off.
-  const timed = await table.locator("tbody tr").first().locator("td:nth-child(3) .date-cell-text").evaluate((span) => {
-    const node = span.firstChild!;
-    const range = document.createRange();
-    range.setStart(node, 0);
-    range.setEnd(node, node.textContent!.indexOf(" ("));
-    return { text: range.toString(), needed: range.getBoundingClientRect().width, shown: span.getBoundingClientRect().width };
-  });
-  expect(timed.text).toBe("24. Sept. 2026, 14:05");
-  expect(timed.shown).toBeGreaterThan(timed.needed);
+  // Timed date cells show local wall time without a redundant UTC offset.
+  const timed = table.locator("tbody tr").first().locator("td:nth-child(3) .date-cell-text");
+  await expect(timed).toHaveText("2026-09-24 14:05");
+  expect(await timed.evaluate((span) => span.scrollWidth <= span.clientWidth)).toBe(true);
 
   // Drag the timed date column well below 120 px.
   const handle = page.getByRole("separator", { name: "Fällig: Spaltenbreite" });

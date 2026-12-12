@@ -3,6 +3,7 @@
 // (modules/study/ui/focus.tsx) and the preview of the mask editor
 // (./occlusion-editor.tsx). A module of its own, so the editor (loaded on
 // demand) does not pull in the other card parts.
+import { cn } from "@/modules/ui/cn";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { OcclusionCard } from "@/modules/study/study-content";
@@ -105,7 +106,7 @@ export function MaskShape({ mask, className, scale = { x: 1, y: 1 } }: { mask: O
 export function OcclusionTextShape({ text, scale, className = "" }: { text: OcclusionText; scale: { x: number; y: number }; className?: string }) {
   const size = text.size * scale.y;
   return (
-    <text className={`${OCCLUSION_TEXT} ${className}`.trim()} x={text.x * scale.x} y={text.y * scale.y} fontSize={size} dominantBaseline="hanging">
+    <text className={cn(OCCLUSION_TEXT, className)} x={text.x * scale.x} y={text.y * scale.y} fontSize={size} dominantBaseline="hanging">
       {text.text.split("\n").map((line, i) => (
         <tspan key={i} x={text.x * scale.x} dy={i ? size * 1.2 : 0}>
           {line}

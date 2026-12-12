@@ -283,7 +283,7 @@ function TagSuggestMenu({
           data-index={index}
           role="option"
           aria-selected={index === chosen}
-          className={`fp-select-option${index === chosen ? " active" : ""}`}
+          className={`fp-select-option items-center${index === chosen ? " active" : ""}`}
           onMouseMove={() => index !== chosen && setActive(index)}
           onClick={() => pick(index)}
         >
@@ -301,7 +301,7 @@ function TagSuggestMenu({
           role="option"
           aria-selected={matches.length === chosen}
           aria-disabled={busy || undefined}
-          className={`fp-select-option tag-mention-create${matches.length === chosen ? " active" : ""}`}
+          className={`fp-select-option items-center tag-mention-create${matches.length === chosen ? " active" : ""}`}
           onMouseMove={() => matches.length !== chosen && setActive(matches.length)}
           onClick={() => pick(matches.length)}
         >

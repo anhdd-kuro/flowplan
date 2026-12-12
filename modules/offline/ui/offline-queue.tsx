@@ -639,10 +639,12 @@ const CELL = "border-b border-b-border p-1.5 text-left wrap-anywhere";
 export function OfflineConflicts({
   conflicts,
   fields,
+  row,
   resolve,
 }: {
   conflicts: Conflict[];
   fields: (pageId: string) => Field[];
+  row: (pageId: string, id: string) => Row | undefined;
   resolve: (conflict: Conflict, keepMine: boolean) => Promise<void>;
 }) {
   const t = useT();
@@ -651,10 +653,11 @@ export function OfflineConflicts({
   if (!conflict) return null;
   const names = fields(conflict.change.pageId);
   const name = (id: string) => names.find((f) => f.id === id)?.name || id;
-  const title =
-    cellText(
-      conflict.change.cells[names[0]?.id] ?? conflict.change.base[names[0]?.id],
-    ) || t("Eintrag", "Record");
+  const { change } = conflict;
+  const titleField = names[0]?.id;
+  const title = cellText(
+    change.cells[titleField] ?? change.base[titleField] ?? row(change.pageId, change.rowId)?.cells[titleField],
+  ) || t("Dieser Eintrag", "This record");
   const act = async (keepMine: boolean) => {
     setBusy(true);
     try {
@@ -669,13 +672,13 @@ export function OfflineConflicts({
       onClose={() => undefined}
       title={t("Konflikt mit Offline-Änderungen", "Conflict with offline changes")}
     >
-      <p>
-        „{title}{t("“ wurde geändert, während du offline warst", "” was changed while you were offline")}
+      <p className="wrap-anywhere">
+        {t(`„${title}“ wurde geändert, während du offline warst`, `“${title}” was changed while you were offline`)}
         {conflicts.length > 1 ? t(` (1 von ${conflicts.length} Konflikten)`, ` (1 of ${conflicts.length} conflicts)`) : ""}.
       </p>
       {conflict.current ? (
-        <table className="mx-0 mt-2 mb-3 w-full border-collapse text-md">
-          <thead>
+        <table className="mx-0 mt-2 mb-3 w-full table-fixed border-collapse text-md">
+          <thead className="at-sheet:text-sm">
             <tr>
               <th className={CELL}>{t("Eigenschaft", "Property")}</th>
               <th className={CELL}>{t("Deine Änderung", "Your change")}</th>
@@ -697,7 +700,7 @@ export function OfflineConflicts({
       ) : (
         <p>{t("Der Eintrag wurde inzwischen gelöscht.", "The record has been deleted in the meantime.")}</p>
       )}
-      <div className="modal-actions">
+      <div className="modal-actions flex-wrap at-sheet:[&>button]:grow">
         <button className="button" disabled={busy} onClick={() => act(false)}>
           {conflict.current ? t("Aktuellen Wert behalten", "Keep current value") : t("Änderung verwerfen", "Discard change")}
         </button>

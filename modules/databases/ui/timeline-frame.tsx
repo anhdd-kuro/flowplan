@@ -5,8 +5,10 @@
 // continuous zoom (buttons, slider, Ctrl/⌘ + wheel, pinch) around the
 // cursor or the fingers, ‹/› by 80 % of the width, the two-row axis built
 // only for the visible part, and the remembered scroll position.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { distance, midpoint, pinchFactor, wheelFactor } from "@/modules/shared/pinch-zoom";
+import { displayDate } from "@/modules/shared/display-date";
 import { readCollapsed, writeCollapsed } from "@/modules/database-model/timeline-tree";
 import {
   arrowGeometry,
@@ -364,6 +366,7 @@ export function frameStyle(frame: TimelineFrame, weekends: boolean) {
 }
 
 function format(day: number, tag: string, options: Intl.DateTimeFormatOptions) {
+  if (options.day && options.month) return displayDate(day * DAY, "UTC");
   return new Date(day * DAY).toLocaleDateString(tag, { ...options, timeZone: "UTC" });
 }
 function segmentLabel(s: AxisSegment, tag: string, t: Translate, width: number, top: boolean) {
@@ -373,6 +376,29 @@ function segmentLabel(s: AxisSegment, tag: string, t: Translate, width: number, 
   if (s.unit === "day")
     return width >= 56 ? format(s.start, tag, { weekday: "short", day: "numeric" }) : String(s.value);
   return format(s.start, tag, top ? { month: "long", year: "numeric" } : { month: width >= 70 ? "long" : "short" });
+}
+
+// Keep the dates beside the bar when possible. At either edge, shift the pair
+// together into the visible lane, clear of the sticky record column.
+function highlightDates(range: { start: number; end: number }, frame: TimelineFrame, visibleLeft: number, tag: string) {
+  const { window: w, dayWidth, lane } = frame;
+  const left = (Math.max(range.start, w.start) - w.start) * dayWidth;
+  const right = (Math.min(range.end + 1, w.end) - w.start) * dayWidth;
+  const visibleRight = Math.min(visibleLeft + lane.width, (w.end - w.start) * dayWidth);
+  if (right <= visibleLeft || left >= visibleRight) return null;
+  const pair = range.end > range.start;
+  const dateWidth = 88; // YYYY-MM-DD, including padding
+  const start = Math.max(visibleLeft, left - dateWidth);
+  const end = Math.min(visibleRight, right + dateWidth);
+  const width = Math.min(visibleRight - visibleLeft, pair ? Math.max(2 * dateWidth, end - start) : dateWidth);
+  return (
+    <span className="timeline-axis-highlight" aria-hidden="true" style={{ left, width: right - left }}>
+      <span className="timeline-axis-dates absolute top-fixed-4 h-fixed-15 flex justify-between flex-wrap content-end gap-fixed-2" style={{ left: Math.min(start, visibleRight - width) - left - 1, width }}>
+        <span className="timeline-axis-day rounded-[theme(--spacing-fixed-4)] [background:var(--blue)] text-[#fff] [font-size:var(--text-fixed-sm)] [font-weight:700] leading-fixed-15 whitespace-nowrap start">{format(range.start, tag, { day: "numeric", month: "short" })}</span>
+        {pair && <span className="timeline-axis-day rounded-[theme(--spacing-fixed-4)] [background:var(--blue)] text-[#fff] [font-size:var(--text-fixed-sm)] [font-weight:700] leading-fixed-15 whitespace-nowrap end">{format(range.end, tag, { day: "numeric", month: "short" })}</span>}
+      </span>
+    </span>
+  );
 }
 // The two rows of the axis, for the visible part (plus a screen either side).
 // `highlight`: the days of the bar under the pointer or being dragged,
@@ -397,13 +423,13 @@ export function TimelineAxis({
   const pos = (s: AxisSegment) => ({ left: (s.start - w.start) * dayWidth, width: (s.end - s.start) * dayWidth });
   const today = frame.today;
   return (
-    <div className="timeline-axis" data-units={`${top[0]?.unit || ""}-${bottom[0]?.unit || ""}`}>
+    <div className="timeline-axis relative overflow-hidden" data-units={`${top[0]?.unit || ""}-${bottom[0]?.unit || ""}`}>
       {top.map((s) => {
         const p = pos(s),
           text = segmentLabel(s, tag, t, p.width, true);
         const labelWidth = Math.min(p.width, text.length * 6.5 + 10);
         return (
-          <span key={`t${s.start}`} className="timeline-axis-top" style={{ left: p.left, width: p.width }}>
+          <span key={`t${s.start}`} className="timeline-axis-top top-[0] h-fixed-23 [border-left:theme(--spacing-fixed-1)_solid_var(--border)]" style={{ left: p.left, width: p.width }}>
             <span style={{ left: stickyLabelLeft(p.left, p.left + p.width, visibleLeft, labelWidth) - p.left }}>{text}</span>
           </span>
         );
@@ -413,7 +439,7 @@ export function TimelineAxis({
         return (
           <span
             key={`b${s.start}`}
-            className={`timeline-axis-bottom${s.unit === "day" && today === s.start ? " is-today" : ""}`}
+            className={`timeline-axis-bottom top-fixed-23 h-fixed-23 p-[theme(--spacing-fixed-5)_0_0_theme(--spacing-fixed-4)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] [border-left:theme(--spacing-fixed-1)_solid_color-mix(in_srgb,_var(--border)_60%,_transparent)] text-clip${s.unit === "day" && today === s.start ? " is-today" : ""}`}
             style={{ left: p.left, width: p.width }}
             title={s.unit === "week" ? `${t("Kalenderwoche", "Calendar week")} ${s.value} (${s.year})` : undefined}
           >
@@ -421,20 +447,11 @@ export function TimelineAxis({
           </span>
         );
       })}
-      {highlight && highlight.end + 1 > w.start && highlight.start < w.end && (
-        <span
-          className="timeline-axis-highlight"
-          aria-hidden="true"
-          style={{ left: (Math.max(highlight.start, w.start) - w.start) * dayWidth, width: (Math.min(highlight.end + 1, w.end) - Math.max(highlight.start, w.start)) * dayWidth }}
-        >
-          <span className="timeline-axis-day start">{format(highlight.start, tag, { day: "numeric", month: "short" })}</span>
-          {highlight.end > highlight.start && <span className="timeline-axis-day end">{format(highlight.end, tag, { day: "numeric", month: "short" })}</span>}
-        </span>
-      )}
+      {highlight && highlightDates(highlight, frame, visibleLeft, tag)}
     </div>
   );
 }
-// The visible days, e.g. "3. Nov. 2026 – 12. Jan. 2027".
+// The visible days, e.g. "2026-11-03 – 2027-01-12".
 export function VisibleRange({ frame, tag }: { frame: TimelineFrame; tag: string }) {
   const view = useViewport(frame);
   const { window: w, dayWidth, lane } = frame;
@@ -454,7 +471,7 @@ export function GoToDate({ frame, t }: { frame: TimelineFrame; t: Translate }) {
   return (
     <label>
       {t("Gehe zu", "Go to")}
-      <input
+      <DatePart
         aria-label={t("Timeline: Datum", "Timeline: date")}
         type="date"
         min="0001-01-01"
@@ -687,7 +704,7 @@ export function TimelineArrows({
     {onHover && drawn.length > 0 && (
       // Below the bars: arrows are hovered between them, never over the
       // handles at a bar's ends.
-      <svg className="timeline-arrow-hits" aria-hidden="true">
+      <svg className="timeline-arrow-hits absolute inset-[0] w-full h-full overflow-visible pointer-events-none z-0" aria-hidden="true">
         {drawn.map(({ link, geometry }) => (
           <path key={link.key} d={geometry.d} onPointerEnter={() => onHover(link.key)} onPointerLeave={() => onHover(null)} />
         ))}
@@ -772,7 +789,7 @@ export function OffscreenChip({
   return (
     <button
       type="button"
-      className={`timeline-offscreen ${side}`}
+      className={`timeline-offscreen absolute top-[50%] z-1 inline-flex items-center gap-fixed-4 max-w-fixed-180 h-fixed-22 p-[0_theme(--spacing-fixed-8)] overflow-hidden whitespace-nowrap text-ellipsis ${side}`}
       style={{ left: side === "left" ? view.left + 6 : view.left + lane.width - 6 }}
       aria-label={label}
       title={title || label}
@@ -927,7 +944,7 @@ export function OutlineToggle({
   return (
     <button
       type="button"
-      className="timeline-outline-toggle"
+      className="timeline-outline-toggle inline-flex items-center justify-center p-[0]"
       aria-expanded={!collapsed}
       aria-label={collapsed ? t(`${name} aufklappen`, `Expand ${name}`) : t(`${name} zuklappen`, `Collapse ${name}`)}
       title={collapsed ? t("Aufklappen", "Expand") : t("Zuklappen", "Collapse")}

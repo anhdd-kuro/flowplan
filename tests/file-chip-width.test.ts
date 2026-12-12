@@ -6,6 +6,7 @@
 // right. On the chip (a flex container) text-overflow did nothing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { utilityStyles } from "./helpers/tailwind";
 import { readFileSync } from "node:fs";
 import { OTHER_COLUMN } from "../modules/databases/column-widths";
 
@@ -21,28 +22,36 @@ const rule = (selector: string) => {
   ) as Record<string, string>;
 };
 
-test("the chip is never wider than its cell (#927)", () => {
+const view = readFileSync("modules/screens/ui/database-view.tsx", "utf8");
+const chips = [...view.matchAll(/<(?:span|a) key=\{url\} className="(file-chip [^"]+)"/g)];
+const labels = [...view.matchAll(/<span className="(file-chip-name [^"]+)">\{fileLabel\(url, names\)\}<\/span>/g)];
+const compiled = utilityStyles([...chips, ...labels].map((match) => match[1]));
+
+test("the chip is never wider than its cell (#927)", async () => {
   const cellPadding = Number(rule(".data-table td").padding.split(/\s+/)[1].replace("px", ""));
   // The bug: 160 px of chip in OTHER_COLUMN - 2 × padding = 156 px of cell.
   assert.ok(OTHER_COLUMN - 2 * cellPadding < 160);
   assert.equal(rule(".file-cell")["max-width"], "100%");
   const chip = rule(".file-chip");
   assert.equal(chip["max-width"], "min(160px, 100%)");
-  assert.equal(chip["min-width"], "0");
-  assert.equal(chip.overflow, "hidden");
+  assert.equal(chips.length, 2);
+  for (const style of (await compiled).slice(0, chips.length)) {
+    assert.match(style["min-width"], /^0(?:px)?$/);
+    assert.equal(style.overflow, "hidden");
+    assert.equal(style["text-overflow"], undefined);
+  }
   // "Fit width to content" (#796) still measures the chips at their own width.
   assert.equal(rule(".column-fitting .file-cell")["max-width"], "none");
   assert.equal(rule(".column-fitting .file-chip")["max-width"], "160px");
 });
 
-test("the name carries the ellipsis, not the chip (#927)", () => {
+test("the name carries the ellipsis, not the chip (#927)", async () => {
   assert.equal(rule(".file-chip")["text-overflow"], undefined);
-  const name = rule(".file-chip-name");
-  assert.equal(name["text-overflow"], "ellipsis");
-  assert.equal(name.overflow, "hidden");
-  assert.equal(name["min-width"], "0");
+  assert.equal(labels.length, 2);
+  for (const style of (await compiled).slice(chips.length)) {
+    assert.equal(style["text-overflow"], "ellipsis");
+    assert.equal(style.overflow, "hidden");
+    assert.match(style["min-width"], /^0(?:px)?$/);
+  }
   assert.equal(rule(".file-chip img").flex, "none");
-  const view = readFileSync("modules/screens/ui/database-view.tsx", "utf8");
-  // Both chips (table cell and record) wrap the name.
-  assert.equal(view.match(/<span className="file-chip-name">\{fileLabel\(url, names\)\}<\/span>/g)?.length, 2);
 });

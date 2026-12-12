@@ -187,7 +187,7 @@ test("a page longer than the limit is shortened after a whole block, with a note
   const stored = await html(saved.data.pageId!);
   assert.ok(stored.includes("Section 0"), "the start is there");
   assert.ok(!stored.includes("article-350.html"), "the end is cut");
-  assert.match(stored, /Shortened: Flowplan keeps at most 500,000 characters of a page\./);
+  assert.match(stored, /Shortened: K-Note keeps at most 500,000 characters of a page\./);
   assert.ok(stored.length < MAX_CLIP_HTML + 20_000, `${stored.length}`);
   // The cut falls between whole paragraphs: no half sentence before the note.
   assert.match(stored, /<\/(p|li|tr|table|figure|ol|ul|h2|div)>\s*(<\/[a-z0-9]+>\s*)*<p><em>Shortened/);

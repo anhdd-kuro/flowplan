@@ -125,7 +125,7 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
             {data ? ` ${t(`Aufbewahrt ${data.keep.days} Tage, höchstens ${data.keep.maxGroups} Arten.`, `Kept ${data.keep.days} days, at most ${data.keep.maxGroups} kinds.`)}` : ""}
           </p>
         </div>
-        <div className="setting-group-actions">
+        <div className="setting-group-actions flex flex-wrap gap-fixed-8">
           <button type="button" className="button compact" onClick={() => void load()} aria-label={t("Neu laden", "Reload")} title={t("Neu laden", "Reload")}>
             <ArrowClockwise size={16} aria-hidden />
           </button>
@@ -147,7 +147,7 @@ export function ErrorDetailsCard({ range, refreshKey, slot, onSlot }: { range: R
           <>
             <div className="mb-2 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[0.8125rem]">
               {slot ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-tile-edge-strong bg-blue-light py-0.5 pr-1 pl-2.5 text-foreground">
+                <span className="inline-flex items-center gap-1 rounded-control border border-tile-edge-strong bg-blue-light py-0.5 pr-1 pl-2.5 text-foreground">
                   {t(`Nur ${slotLabel}`, `Only ${slotLabel}`)}
                   <button type="button" className="icon-button" onClick={() => onSlot(null)} aria-label={t("Filter aufheben", "Clear filter")} title={t("Filter aufheben", "Clear filter")}>
                     <X size={14} aria-hidden />
@@ -448,7 +448,7 @@ export function UpstreamFailuresCard({ range, refreshKey }: { range: Range; refr
             )}
           </p>
         </div>
-        <div className="setting-group-actions">
+        <div className="setting-group-actions flex flex-wrap gap-fixed-8">
           <button type="button" className="button compact" onClick={() => void load()} aria-label={t("Neu laden", "Reload")} title={t("Neu laden", "Reload")}>
             <ArrowClockwise size={16} aria-hidden />
           </button>

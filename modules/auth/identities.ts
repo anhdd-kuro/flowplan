@@ -79,8 +79,8 @@ export class IdentityTaken extends HttpError {
     super(
       409,
       translate(locale)(
-        "Dieses SSO-Konto gehört schon zu einem anderen Flowplan-Konto. Bitte die Administration, die beiden Konten zusammenzuführen.",
-        "This SSO identity already belongs to another Flowplan account. Please ask an administrator to merge the two accounts.",
+        "Dieses SSO-Konto gehört schon zu einem anderen K-Note-Konto. Bitte die Administration, die beiden Konten zusammenzuführen.",
+        "This SSO identity already belongs to another K-Note account. Please ask an administrator to merge the two accounts.",
       ),
     );
   }

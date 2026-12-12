@@ -135,10 +135,10 @@ export function JournalAiSummary({
       </h3>
       {phase === "ask" || phase === "exists" ? (
         <>
-          <p className="journal-summary-exists" role="status">
+          <p className="journal-summary-exists flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)] m-[0] text-secondary-text [font-size:var(--text-md)]" role="status">
             {t(`Für ${label} gibt es schon eine KI-Zusammenfassung.`, `There already is an AI summary for ${label}.`)}
           </p>
-          <div className="ai-writer-buttons">
+          <div className="ai-writer-buttons flex flex-wrap gap-fixed-6">
             <button type="button" className="button primary compact" onClick={() => known && onOpen(known)}>
               <ArrowSquareOut size={14} /> {t("Öffnen", "Open")}
             </button>
@@ -160,7 +160,7 @@ export function JournalAiSummary({
       ) : (
         <>
           {(info.parts > 1 || info.truncated || (info.included !== undefined && info.total !== undefined && info.included < info.total)) && (
-            <p className="ai-summary-note">
+            <p className="ai-summary-note flex gap-fixed-6 m-[0] [font-size:var(--text-sm)] text-secondary-text">
               <Info size={14} aria-hidden />
               <span>
                 {info.included !== undefined &&
@@ -184,7 +184,7 @@ export function JournalAiSummary({
               </p>
             )}
           </div>
-          <div className="ai-writer-buttons">
+          <div className="ai-writer-buttons flex flex-wrap gap-fixed-6">
             {phase === "running" ? (
               <button type="button" className="button compact" onClick={() => controller.current?.abort()}>
                 <Stop size={14} weight="fill" /> {t("Stopp", "Stop")}

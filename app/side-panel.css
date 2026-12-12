@@ -27,8 +27,8 @@
   flex: none;
   align-items: center;
   gap: 8px;
-  height: 57px;
-  min-height: 57px;
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   padding: 0 calc(8px + var(--safe-right, 0px)) 0 16px;
   border-bottom: 1px solid var(--border);
 }
@@ -44,7 +44,7 @@
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-size: 15px;
+  font-size: var(--text-base);
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -102,7 +102,7 @@
 @media (min-width: 768px) {
   .app-shell.side-dock-open {
     --side-dock-space: var(--side-dock-width, 520px);
-    grid-template-columns: var(--sidebar-width, 246px) minmax(0, 1fr) var(--side-dock-space);
+    grid-template-columns: var(--sidebar-width, 270px) minmax(0, 1fr) var(--side-dock-space);
   }
   .app-shell.side-dock-open.desktop-collapsed {
     grid-template-columns: 0 minmax(0, 1fr) var(--side-dock-space);
@@ -224,7 +224,7 @@
 }
 .public-record-peek .public-record-body > h1 {
   margin-top: 0;
-  font-size: 28px;
+  font-size: var(--text-display-28);
 }
 .public-record-peek .side-panel-actions a.icon-button {
   display: inline-grid;
@@ -270,27 +270,10 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
   background: var(--bg);
-  scrollbar-width: thin;
-}
-.notebook-attachments-label {
-  flex: none;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
 }
 .notebook-attachment {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  max-width: 240px;
-  height: 30px;
-  padding: 0 4px 0 10px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--sidebar);
-  color: var(--text);
-  font-size: 13px;
+  border-radius: var(--radius-control);
 }
 .notebook-attachment > button:first-child {
   display: inline-flex;
@@ -318,33 +301,13 @@
   height: 24px;
 }
 .notebook-source-chip {
-  position: absolute;
-  z-index: 6;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 60%;
-  margin-top: 4px;
-  padding: 2px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--accent-strong);
-  font-size: 11.5px;
-  line-height: 1.5;
+  font-size: var(--text-sm);
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: auto;
   box-shadow: 0 1px 2px #0001;
-}
-.notebook-insert-mode {
-  display: grid;
-  gap: 8px;
-  margin: 0 0 14px;
-  padding: 0;
-  border: 0;
 }
 .notebook-insert-mode > label {
   display: flex;
@@ -352,7 +315,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .notebook-insert-mode > label:has(input:checked) {
@@ -368,7 +331,7 @@
 }
 .notebook-insert-mode small {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-md);
   line-height: 1.45;
 }
 .notebook-source-chip:hover {

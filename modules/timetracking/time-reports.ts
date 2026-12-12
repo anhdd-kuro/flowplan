@@ -399,7 +399,7 @@ export async function timeReportCsv(user: Identity, input: unknown, variant: "cs
     ct("Datum", "Date"),
     ct("Person", "Person"),
     ct("Datenbank", "Database"),
-    ct("Eintrag", "Record"),
+    ct("Eintrag", "Record||database noun"),
     ct("Projekt", "Project"),
     ct("Notiz", "Note"),
     ct("Beginn", "Start"),

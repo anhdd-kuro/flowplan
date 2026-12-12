@@ -1,15 +1,26 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
-// The sidebar's less used places (Vorlagen, Medien, Papierkorb,
-// Einstellungen …, modules/app-shell/ui/sidebar-tools.tsx): a row of symbols, on
-// phones behind "Mehr", the last entry of the drawer's list, as a list in a
-// sheet (#185, #629). Opens one by its name the way the layout offers it; on phones the
-// drawer is open already.
+// Settings stays in the footer. The other tools open above it, or in a sheet on phones.
+export async function showSidebarTools(page: Page) {
+  const toggle = page.locator("aside.sidebar .sidebar-tools-toggle");
+  const popup = page.locator(".sidebar-tools-popup");
+  // A click before hydration leaves the trigger collapsed.
+  await expect(async () => {
+    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+    await expect(popup).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
+  return popup;
+}
+
 export async function openSidebarTool(page: Page, name: string, { tap = false } = {}) {
   const press = async (target: ReturnType<Page["locator"]>) => (tap ? target.tap() : target.click());
   const more = page.locator("aside.sidebar .sidebar-more");
   if (await more.isVisible()) {
     await press(more);
     await press(page.getByRole("dialog", { name: "Mehr" }).getByRole("button", { name, exact: true }));
-  } else await press(page.locator("aside.sidebar .sidebar-tools").getByRole("button", { name, exact: true }));
+  } else {
+    const pinned = page.locator("aside.sidebar .sidebar-tools").getByRole("button", { name, exact: true });
+    if (await pinned.isVisible()) await press(pinned);
+    else await press((await showSidebarTools(page)).getByRole("button", { name, exact: true }));
+  }
 }

@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 async function fixture(page: Page, suffix: string) {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -53,7 +54,7 @@ async function fixture(page: Page, suffix: string) {
     );
   return { source, host, command, read, ids, origin };
 }
-test("linked databases insert, filter independently, edit source records, add views and persist on mobile", async ({
+fixedToolbarTest("linked databases insert, filter independently, edit source records, add views and persist on mobile", async ({
   page,
 }, info) => {
   const errors: string[] = [];

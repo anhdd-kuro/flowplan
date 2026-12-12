@@ -24,23 +24,23 @@ const edited: Field = { id: "edited", name: "Edited", type: "updated_at", format
 
 test("created and edited time show in the viewer's zone like a date with time", () => {
   // 17:39 UTC is 12:39 in New York (EST, UTC−5) – the browser's zone.
-  assert.equal(formatTimestamp("2026-11-05 17:39:02", created), "5. Nov. 2026, 12:39 (UTC-05:00)");
+  assert.equal(formatTimestamp("2026-11-05 17:39:02", created), "2026-11-05 12:39");
   assert.equal(formatTimestamp("2026-11-05 17:39:02", created), formatFieldDate("2026-11-05T17:39:02Z", {}));
-  // The field's date and time format apply as for date properties.
-  assert.equal(formatTimestamp("2026-11-05 17:39:02", edited), "2026-11-05, 12:39 PM (UTC-05:00)");
+  // Legacy field preferences do not change the displayed date and clock.
+  assert.equal(formatTimestamp("2026-11-05 17:39:02", edited), "2026-11-05 12:39");
   // Across midnight the local day changes.
-  assert.equal(formatTimestamp("2026-11-06 02:00:00", edited), "2026-11-05, 9:00 PM (UTC-05:00)");
+  assert.equal(formatTimestamp("2026-11-06 02:00:00", edited), "2026-11-05 21:00");
   // Summer time.
-  assert.equal(formatTimestamp("2026-07-01 12:00:00", edited), "2026-07-01, 8:00 AM (UTC-04:00)");
-  assert.equal(formatTimestamp("2026-11-05 17:39:02", created, "Europe/Berlin"), "5. Nov. 2026, 18:39 (UTC+01:00)");
+  assert.equal(formatTimestamp("2026-07-01 12:00:00", edited), "2026-07-01 08:00");
+  assert.equal(formatTimestamp("2026-11-05 17:39:02", created, "Europe/Berlin"), "2026-11-05 18:39");
   assert.equal(formatTimestamp("", created), "");
   assert.equal(formatTimestamp(undefined, created), "");
   // Plain text for previews and published pages (which pass their zone).
-  assert.equal(displayText(created, "2026-11-05 17:39:02"), "5. Nov. 2026, 12:39 (UTC-05:00)");
-  assert.equal(displayText(created, "2026-11-05 17:39:02", "UTC"), "5. Nov. 2026, 17:39 (UTC+00:00)");
+  assert.equal(displayText(created, "2026-11-05 17:39:02"), "2026-11-05 12:39");
+  assert.equal(displayText(created, "2026-11-05 17:39:02", "UTC"), "2026-11-05 17:39");
   // Copying cells.
   const ctx = { yes: "Ja", no: "Nein", untitled: "Ohne Titel", unavailable: "Nicht verfügbar", zone: "America/New_York" };
-  assert.equal(clipboardCell(edited, "2026-11-05 17:39:02", ctx), "2026-11-05, 12:39 PM (UTC-05:00)");
+  assert.equal(clipboardCell(edited, "2026-11-05 17:39:02", ctx), "2026-11-05 12:39");
 });
 
 async function user(name: string): Promise<Identity> {

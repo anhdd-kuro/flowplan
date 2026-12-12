@@ -127,7 +127,8 @@ export function derivePalette(accent: string, mode: Mode, background: Background
   const base = hexToOklch(accent);
   const chroma = base.c;
   const blueLight = oklchToHex(mode === "light" ? { l: 0.945, c: Math.min(chroma, 0.12) * 0.25, h: base.h } : { l: 0.3, c: Math.min(chroma, 0.2) * 0.4, h: base.h });
-  const onAccent = mode === "light" ? "#ffffff" : surfaces.sidebar;
+  const onAccent = mode === "light" ? "#ffffff"
+    : luminance(surfaces.bg) < luminance(surfaces.sidebar) ? surfaces.bg : surfaces.sidebar;
   const backgrounds = [surfaces.bg, surfaces.surface, surfaces.sidebar, blueLight];
   const ok = (hex: string) => contrast(hex, onAccent) >= MIN_CONTRAST && backgrounds.every((b) => contrast(hex, b) >= MIN_CONTRAST);
   let blue: string, l: number, adjusted: boolean;

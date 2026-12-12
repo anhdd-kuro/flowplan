@@ -12,51 +12,18 @@
   animation: menu-in var(--motion-fast) var(--ease-standard) both;
 }
 .expand-viewer-panel {
-  display: flex;
   flex: 1;
   flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: var(--shadow);
-}
-.expand-viewer-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 12px;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--border);
 }
 .expand-viewer-title {
   flex: 1 1 160px;
-  min-width: 0;
-  overflow: hidden;
-  font-size: 14px;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.expand-viewer-group {
-  display: flex;
-  align-items: center;
-  gap: 2px;
 }
 .expand-viewer-button {
-  display: inline-grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--secondary);
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: none;
+  font-size: var(--text-sm);
 }
 .expand-viewer-button:hover:not(:disabled) {
   background: var(--hover);
@@ -72,35 +39,20 @@
 .expand-viewer-zoom {
   min-width: 52px;
   color: var(--secondary);
-  font-size: 13px;
+  font-size: var(--text-md);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 .expand-viewer-stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--surface);
   cursor: grab;
-  touch-action: none;
-  user-select: none;
 }
 .expand-viewer-stage:active {
   cursor: grabbing;
 }
 .expand-viewer-content {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--expand-w, auto);
-  max-width: none;
-  height: var(--expand-h, auto);
-  max-height: none;
   transform: translate(var(--expand-x, 0px), var(--expand-y, 0px));
   transform-origin: 0 0;
   visibility: hidden;
-  border-radius: 0;
 }
 .expand-viewer-content[data-placed] {
   visibility: visible;
@@ -162,7 +114,7 @@ span.expand-frame[data-align="right"] {
   width: 32px;
   height: 32px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--secondary);
   font-size: 16px;

@@ -51,7 +51,7 @@ export function IconChoice({
   ];
   return (
     <div className="icon-choice">
-      <div className="icon-tabs" role="tablist" aria-label={label || t("Art des Symbols", "Kind of icon")}>
+      <div className="icon-tabs flex gap-fixed-6 mb-fixed-12" role="tablist" aria-label={label || t("Art des Symbols", "Kind of icon")}>
         {tabs.map(([id, name]) => (
           <button
             key={id}

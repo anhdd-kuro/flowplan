@@ -7,6 +7,7 @@
 // change are skipped and counted). Opened from a space's "…" menu
 // ("Inhaltspflege …", "Archiv"), the space settings and Settings →
 // Arbeitsbereich. Loaded only when opened (modules/app-shell/ui/workspace-app.tsx).
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, ArrowCounterClockwise, CalendarCheck, CalendarX, ClockCounterClockwise, SealCheck, UserCircle } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -202,8 +203,8 @@ export default function ContentManager({
   // The actions for the chosen pages: a bar at the dialog's foot while
   // something is chosen.
   const actions = selected.size > 0 && (
-    <div className="content-manager-bulk" role="toolbar" aria-label={t("Aktionen für die Auswahl", "Actions for the selection")}>
-      <span className="content-manager-chosen">{t(`${selected.size} ausgewählt`, `${selected.size} selected`)}</span>
+    <div className="content-manager-bulk [display:grid] grid-cols-[minmax(0,_1fr)_auto] items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] pt-fixed-12 [font-size:var(--text-md)]" role="toolbar" aria-label={t("Aktionen für die Auswahl", "Actions for the selection")}>
+      <span className="content-manager-chosen [font-weight:600]">{t(`${selected.size} ausgewählt`, `${selected.size} selected`)}</span>
       {filter === "archived" ? (
         <button type="button" className="button compact" disabled={!selected.size || busy} onClick={() => void bulk("unarchive")}>
           <ArrowCounterClockwise size={14} aria-hidden /> {t("Wiederherstellen", "Restore")}
@@ -213,8 +214,8 @@ export default function ContentManager({
           <button type="button" className="button compact" disabled={!selected.size || busy} onClick={() => void bulk("archive")}>
             <Archive size={14} aria-hidden /> {t("Archivieren", "Archive")}
           </button>
-          <div className="content-manager-sets">
-            <span className="content-manager-set">
+          <div className="content-manager-sets flex flex-wrap col-span-full gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-16)]">
+            <span className="content-manager-set inline-flex items-center gap-fixed-6 min-w-[0]">
               <Select aria-label={t("Besitzer", "Owner")} value={ownerId} disabled={busy} onChange={(e) => setOwnerId(e.target.value)}>
                 <option value="">{t("Besitzer wählen …", "Choose owner …")}</option>
                 {candidates.map((m) => (
@@ -227,8 +228,8 @@ export default function ContentManager({
                 <UserCircle size={14} aria-hidden /> {t("Besitzer festlegen", "Set owner")}
               </button>
             </span>
-            <span className="content-manager-set">
-              <input type="date" aria-label={t("Prüfdatum", "Review date")} value={reviewAt} disabled={busy} onChange={(e) => setReviewAt(e.target.value)} />
+            <span className="content-manager-set inline-flex items-center gap-fixed-6 min-w-[0]">
+              <DatePart type="date" aria-label={t("Prüfdatum", "Review date")} value={reviewAt} disabled={busy} onChange={(e) => setReviewAt(e.target.value)} />
               <button type="button" className="button compact" disabled={!selected.size || !reviewAt || busy} onClick={() => void bulk("review", { reviewAt })}>
                 <CalendarCheck size={14} aria-hidden /> {t("Prüfdatum festlegen", "Set review date")}
               </button>
@@ -255,12 +256,12 @@ export default function ContentManager({
         </SettingsGroup>
       )}
       {status && (
-        <p className="content-manager-status" role="status">
+        <p className="content-manager-status m-[0] p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] rounded-[var(--radius-control)] [background:var(--hover)] [font-size:var(--text-sm-plus)]" role="status">
           {status}
         </p>
       )}
       {error && (
-        <p className="lifecycle-error" role="alert">
+        <p className="lifecycle-error text-danger wrap-anywhere" role="alert">
           {error}
         </p>
       )}
@@ -274,9 +275,9 @@ export default function ContentManager({
         {!error && !loading && !items.length && <p className="muted content-manager-empty">{empty}</p>}
         {loading && !items.length && <p className="muted content-manager-empty">{t("Wird geladen …", "Loading …")}</p>}
         {items.length > 0 && (
-          <ul className="content-manager-list">
+          <ul className="content-manager-list [display:grid] m-[0] p-[0] [list-style:none]">
             {items.map((item) => (
-              <li key={item.id} className="content-manager-item">
+              <li key={item.id} className="content-manager-item flex items-center gap-fixed-12 min-w-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)]">
                 {editable.length > 0 && (
                   <input
                     type="checkbox"
@@ -286,15 +287,15 @@ export default function ContentManager({
                     onChange={() => toggle(item.id)}
                   />
                 )}
-                <div className="content-manager-main">
-                  <button type="button" className="content-manager-title" onClick={() => onOpen(item.id)}>
+                <div className="content-manager-main [display:grid] flex-[1_1_auto] justify-items-start gap-fixed-2 min-w-[0]">
+                  <button type="button" className="content-manager-title inline-flex items-center justify-start [justify-self:start] gap-fixed-8 min-w-[0] max-w-full p-[0] text-left" onClick={() => onOpen(item.id)}>
                     <PageIcon name={item.icon} size={16} />
                     <span>{item.title || t("Ohne Titel", "Untitled")}</span>
                   </button>
-                  <span className="content-manager-meta muted">{meta(item)}</span>
+                  <span className="content-manager-meta wrap-anywhere text-left muted">{meta(item)}</span>
                 </div>
                 {item.verifiedAt && item.reviewAt && filter !== "overdue" && (
-                  <span className="content-manager-verified" title={t("Vom Besitzer geprüft", "Verified by the owner")}>
+                  <span className="content-manager-verified flex-[none] text-ok" title={t("Vom Besitzer geprüft", "Verified by the owner")}>
                     <SealCheck size={14} weight="fill" aria-hidden />
                     <span className="sr-only">{t("Geprüft", "Verified")}</span>
                   </span>

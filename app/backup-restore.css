@@ -12,16 +12,11 @@
   gap: 4px;
 }
 .sftp-grid {
-  display: grid;
   /* Wide enough for "Privater Schlüssel" / "Palavra-passe" (#593). */
   grid-template-columns: minmax(0, 1fr) 170px;
-  gap: 8px 12px;
-  max-width: 480px;
 }
 .sftp-key {
-  font-family: var(--font-mono);
   font-size: var(--text-sm);
-  resize: vertical;
 }
 .sftp-form code,
 .sftp-hostkey code {
@@ -69,12 +64,6 @@
   gap: 6px;
   font-size: var(--text-md);
 }
-.sftp-progress-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 8px;
-}
 .sftp-progress-head span,
 .sftp-progress small {
   color: var(--muted);
@@ -88,7 +77,6 @@
 }
 .sftp-space-bar {
   width: 140px;
-  max-width: 100%;
 }
 .sftp-bar > span {
   width: var(--sftp-progress, 2%);

@@ -446,8 +446,8 @@ export default function EncryptedEditor({
   const chain = () => editor!.chain().focus();
   return (
     <div className="e2ee-document">
-      <div className="e2ee-toolbar" role="toolbar" aria-label={t("Formatierung", "Formatting")}>
-        <span className="e2ee-badge" title={t("Ende-zu-Ende-verschlüsselt: Der Server sieht nur Chiffretext.", "End-to-end encrypted: the server only sees ciphertext.")}>
+      <div className="e2ee-toolbar [position:sticky] top-[0] z-2 flex flex-wrap items-center gap-fixed-4 mb-fixed-12 p-[theme(--spacing-fixed-6)_0] [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [background:var(--bg)]" role="toolbar" aria-label={t("Formatierung", "Formatting")}>
+        <span className="e2ee-badge mr-fixed-8 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-8)] rounded-[var(--radius-control)]" title={t("Ende-zu-Ende-verschlüsselt: Der Server sieht nur Chiffretext.", "End-to-end encrypted: the server only sees ciphertext.")}>
           <LockKey size={14} weight="fill" />
           {t("Ende-zu-Ende-verschlüsselt", "End-to-end encrypted")}
         </span>
@@ -482,7 +482,7 @@ export default function EncryptedEditor({
             />
           </>
         )}
-        <span className="e2ee-toolbar-end">
+        <span className="e2ee-toolbar-end flex flex-wrap gap-fixed-8">
           <button
             type="button"
             className="text-button"

@@ -85,7 +85,7 @@ export function DirectoryGroupInput({ taken, onAdd }: { taken: Set<string>; onAd
         "The name of a SCIM, LDAP or SSO group, exactly as for the SSO mappings – applies without a workspace, also to accounts with e-mail and password that the directory lists as members.",
       )}
     >
-      <span className="group-picker-name">
+      <span className="group-picker-name inline-flex flex-wrap items-center gap-fixed-6">
         <input
           id={id}
           className="control-md"

@@ -1,4 +1,5 @@
 "use client";
+import { cn } from "@/modules/ui/cn";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { IDEMPOTENCY_CODES, IDEMPOTENCY_HEADER, idempotencyKeyOf } from "@/modules/platform/idempotency-key";
 import {
@@ -90,6 +91,8 @@ const icons = {
 // The emoji of a page in the sidebar's rows (the tree, Favoriten): as large
 // to the eye as the 17–18 px line icons beside it (#619).
 export const SIDEBAR_EMOJI = 14;
+// Shared with --sidebar-list-icon-size for inline emoji and uploaded images.
+export const SIDEBAR_LIST_ICON = 20;
 export function PageIcon({
   name,
   size = 18,
@@ -355,7 +358,7 @@ export function Modal({
               {title}
               {/* The full text as a tooltip: dialogs may cut a long one short (#1036). */}
               {subtitle && (
-                <span className="modal-subtitle" title={subtitle}>
+                <span className="modal-subtitle [font-size:var(--text-md)] [font-weight:400] text-muted-foreground" title={subtitle}>
                   {subtitle}
                 </span>
               )}
@@ -514,9 +517,9 @@ export function showNotice(text: string) {
 function DialogNotice({ text, onDismiss, ref }: { text: string; onDismiss: () => void; ref?: Ref<HTMLDivElement> }) {
   const t = useT();
   return (
-    <div className="error-alert dialog-notice" role="status" ref={ref}>
+    <div className="error-alert items-start gap-fixed-10 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)] [line-height:1.4] dialog-notice" role="status" ref={ref}>
       <Info size={18} weight="fill" aria-hidden="true" />
-      <div className="error-alert-text">
+      <div className="error-alert-text flex gap-fixed-2 min-w-[0]">
         <span>{text}</span>
       </div>
       <button type="button" className="icon-button" aria-label={t("Meldung schließen", "Dismiss message")} onClick={onDismiss}>
@@ -538,9 +541,9 @@ export function ErrorAlert({
 }) {
   const t = useT();
   return (
-    <div className={`error-alert ${className}`} role="alert" ref={ref} data-kind={error.kind}>
+    <div className={`error-alert ${cn("items-start gap-fixed-10 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] text-md leading-[1.4]", className)}`} role="alert" ref={ref} data-kind={error.kind}>
       <WarningCircle size={18} weight="fill" aria-hidden="true" />
-      <div className="error-alert-text">
+      <div className="error-alert-text flex gap-fixed-2 min-w-[0]">
         <strong>{error.title}</strong>
         {error.detail && <span>{error.detail}</span>}
       </div>
@@ -576,11 +579,17 @@ export function PageSkeleton({
   kind = "document",
   label,
   compact = false,
+  knownTitle,
+  inlineIcon = false,
+  cover = false,
   view,
 }: {
   kind?: "document" | "database";
   label?: string;
   compact?: boolean;
+  knownTitle?: string;
+  inlineIcon?: boolean;
+  cover?: boolean;
   view?: ViewShape;
 }) {
   const t = useT();
@@ -590,38 +599,46 @@ export function PageSkeleton({
       role="status"
       aria-live="polite"
     >
-      <span className="page-skeleton-label">
-        <span className="page-skeleton-dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        {label ?? t("Seite wird geöffnet …", "Opening page …")}
-      </span>
+      <span className="sr-only">{label ?? t("Seite wird geöffnet …", "Opening page …")}</span>
       <div aria-hidden="true" className="page-skeleton-body">
         {!compact && (
           <>
-            <span className="sk sk-icon" />
-            <span className="sk sk-title" />
+            {cover && <span className="sk page-cover" />}
+            <div className={`sk-heading${inlineIcon ? " inline-icon" : ""}${cover ? " has-cover" : ""}`}>
+              <span className="sk sk-icon" />
+              <span className="sk-title-slot [display:grid] flex-[1] min-w-[0] [font-weight:700] [line-height:1.2] [letter-spacing:-0.025em] wrap-anywhere" data-known-title={knownTitle}>
+                <span className="sk sk-title min-h-[1.2em] [mask-image:repeating-linear-gradient(to_bottom,_transparent,_transparent_0.16em,_black_0.16em,_black_1.04em,_transparent_1.04em,_transparent_1.2em)]" />
+              </span>
+            </div>
+            <div className="sk-meta">
+              <span className="sk" />
+              <span className="sk" />
+            </div>
           </>
         )}
         {kind === "database" ? (
           <>
-            <span className="sk sk-tabs" />
+            <div className="sk-tabs items-center">
+              <span className="sk" />
+              <span className="sk" />
+              <span className="sk" />
+              <span className="sk sk-tools" />
+            </div>
             <ViewShapeBody type={view} />
           </>
         ) : (
-          [92, 100, 84, 96, 60, 0, 88, 72].map((w, i) =>
-            w ? (
-              <span
-                key={i}
-                className="sk sk-line"
-                style={{ width: `${w}%` }}
-              />
-            ) : (
-              <span key={i} className="sk-gap" />
-            ),
-          )
+          <div className="sk-document [display:grid] gap-fixed-12">
+            {!compact && (
+              <div className="sk-editor-toolbar items-center gap-fixed-12 h-fixed-64 mb-fixed-12 [border-block:theme(--spacing-fixed-1)_solid_var(--border)]">
+                <span className="sk" />
+                <span className="sk" />
+                <span className="sk" />
+              </div>
+            )}
+            {[92, 100, 84, 96, 60, 0, 88, 72].map((w, i) =>
+              w ? <span key={i} className="sk sk-line" style={{ width: `${w}%` }} /> : <span key={i} className="sk-gap h-fixed-8" />,
+            )}
+          </div>
         )}
       </div>
     </div>

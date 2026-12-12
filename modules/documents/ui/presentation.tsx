@@ -66,9 +66,9 @@ export function FittedSlide({ html, animate }: { html: string; animate: boolean 
     return () => observer.disconnect();
   }, [html]);
   return (
-    <div className="presentation-stage" ref={stage}>
+    <div className="presentation-stage absolute overflow-hidden" ref={stage}>
       <div
-        className={`presentation-slide${animate ? " animate" : ""}`}
+        className={`presentation-slide absolute top-[50%] left-[50%] w-fixed-960 [transform-origin:center_center]${animate ? " animate" : ""}`}
         ref={slide}
         style={{ transform: `translate(-50%, -50%) scale(${scale})` }}
       >
@@ -214,11 +214,11 @@ export function Presentation({ html, title, onClose }: { html: string; title: st
       tabIndex={-1}
       onPointerMove={() => idle && setIdle(false)}
     >
-      <div className="presentation-progress" aria-hidden="true">
+      <div className="presentation-progress flex-[none] h-fixed-4 [background:var(--border)]" aria-hidden="true">
         <span style={{ width: `${((index + 1) / count) * 100}%` }} />
       </div>
       <div
-        className="presentation-body"
+        className="presentation-body relative flex-[1] min-h-[0]"
         onClick={(e) => {
           if (interactive(e.target) || window.getSelection()?.toString()) return;
           const rect = e.currentTarget.getBoundingClientRect();
@@ -232,13 +232,13 @@ export function Presentation({ html, title, onClose }: { html: string; title: st
         <button type="button" className="icon-button" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t("Vorherige Folie", "Previous slide")}>
           <ArrowLeft size={18} />
         </button>
-        <span className="presentation-counter" aria-live="polite">
+        <span className="presentation-counter min-w-[11ch] p-[0_theme(--spacing-fixed-6)] [font-size:var(--text-md)] [font-variant-numeric:tabular-nums] text-center text-secondary-text" aria-live="polite">
           {t(`Folie ${index + 1} von ${count}`, `Slide ${index + 1} of ${count}`)}
         </span>
         <button type="button" className="icon-button" onClick={() => go(index + 1)} disabled={index === count - 1} aria-label={t("Nächste Folie", "Next slide")}>
           <ArrowRight size={18} />
         </button>
-        <span className="presentation-separator" aria-hidden="true" />
+        <span className="presentation-separator w-fixed-1 h-fixed-18 m-[0_theme(--spacing-fixed-4)] [background:var(--border)]" aria-hidden="true" />
         <button type="button" className={`icon-button${presenter ? " active" : ""}`} onClick={openPresenter} title={t("Referentenansicht", "Presenter view")} aria-label={t("Referentenansicht", "Presenter view")}>
           <Notepad size={18} />
         </button>
@@ -259,7 +259,7 @@ export function Presentation({ html, title, onClose }: { html: string; title: st
         <div className="presentation-print" ref={printRoot} aria-hidden="true">
           <style>{"@page { size: landscape; margin: 14mm; }"}</style>
           {deck.slides.map((s, i) => (
-            <section className="presentation-print-slide" key={i}>
+            <section className="presentation-print-slide flex flex-col justify-center min-h-[175mm] break-inside-avoid" key={i}>
               <ReadOnlyDocument html={s.html} className="presentation-document" />
             </section>
           ))}

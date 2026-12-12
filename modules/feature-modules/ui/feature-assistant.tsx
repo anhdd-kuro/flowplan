@@ -443,8 +443,8 @@ function Progress({ a }: { a: FeatureAssistantState }) {
   const t = useT();
   const total = a.questions.length;
   return (
-    <div className="assistant-progress">
-      <ol className="assistant-dots" aria-label={t("Fortschritt", "Progress")}>
+    <div className="assistant-progress flex items-center gap-fixed-12">
+      <ol className="assistant-dots flex gap-fixed-6 m-[0] p-[0] [list-style:none]" aria-label={t("Fortschritt", "Progress")}>
         {a.questions.map((q, i) => (
           <li key={q.id} aria-current={i === a.index ? "step" : undefined} data-done={(a.answers[q.id]?.length ?? 0) > 0 || undefined}>
             <span className="sr-only">
@@ -457,7 +457,7 @@ function Progress({ a }: { a: FeatureAssistantState }) {
           <span className="sr-only">{t("Vorschlag", "Proposal")}</span>
         </li>
       </ol>
-      <span className="assistant-count" aria-hidden>
+      <span className="assistant-count text-secondary-text [font-size:var(--text-sm-plus)]" aria-hidden>
         {a.inProposal ? t("Vorschlag", "Proposal") : t(`Frage ${a.index + 1} von ${total}`, `Question ${a.index + 1} of ${total}`)}
       </span>
     </div>
@@ -483,19 +483,19 @@ function QuestionTiles({ a, q, focus }: { a: FeatureAssistantState; q: Question;
           {t(q.label.de, q.label.en)}
         </h3>
       </legend>
-      <p id={hint} className="assistant-hint">
+      <p id={hint} className="assistant-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {q.multiple ? t("Mehrere Antworten möglich – oder keine.", "Choose several – or none.") : t("Eine Antwort – oder keine.", "One answer – or none.")}
       </p>
-      <div className="assistant-tiles" data-count={q.answers.length}>
+      <div className="assistant-tiles [display:grid] gap-fixed-10" data-count={q.answers.length}>
         {q.answers.map((answer) => {
           const on = chosen.includes(answer.id);
           const Glyph = ANSWER_ICONS[`${q.id}.${answer.id}`] ?? Circle;
           return (
-            <label key={answer.id} className="assistant-tile" data-checked={on || undefined}>
+            <label key={answer.id} className="assistant-tile relative gap-fixed-10" data-checked={on || undefined}>
               <input type={q.multiple ? "checkbox" : "radio"} name={name} value={answer.id} checked={on} onChange={() => a.toggleAnswer(q, answer.id)} />
               <Glyph size={26} weight={on ? "fill" : "duotone"} aria-hidden />
               <span>{t(answer.label.de, answer.label.en)}</span>
-              <span className="assistant-tile-check" aria-hidden>
+              <span className="assistant-tile-check flex" aria-hidden>
                 {on ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
               </span>
             </label>
@@ -512,12 +512,12 @@ function AiFreeText({ a }: { a: FeatureAssistantState }) {
   const note = useId();
   const title = useId();
   return (
-    <aside className="assistant-ai" aria-labelledby={title}>
+    <aside className="assistant-ai p-fixed-14 [background:var(--surface)]" aria-labelledby={title}>
       <h3 id={title}>
         <Sparkle size={16} weight="duotone" aria-hidden /> {t("Mit eigenen Worten", "In your own words")}
       </h3>
       <label htmlFor={field}>
-        {a.mode === "instance" ? t("Beschreib kurz, wofür eure Instanz da ist", "Describe briefly what your instance is for") : t("Beschreib kurz, wofür du Flowplan nutzt", "Describe briefly what you use Flowplan for")}
+        {a.mode === "instance" ? t("Beschreib kurz, wofür eure Instanz da ist", "Describe briefly what your instance is for") : t("Beschreib kurz, wofür du K-Note nutzt", "Describe briefly what you use K-Note for")}
       </label>
       <textarea
         id={field}
@@ -528,7 +528,7 @@ function AiFreeText({ a }: { a: FeatureAssistantState }) {
         placeholder={a.mode === "instance" ? t("z. B. Verein mit 40 Mitgliedern, Termine und Protokolle", "e.g. a club with 40 members, dates and minutes") : t("z. B. Studium: Vorlesungen mitschreiben und für Prüfungen lernen", "e.g. university: taking lecture notes and studying for exams")}
         onChange={(e) => a.setAiText(e.target.value)}
       />
-      <p id={note} className="assistant-hint">
+      <p id={note} className="assistant-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t("Die KI schlägt nur vor – du entscheidest mit den Schaltern. Deine Antworten auf die Fragen zählen mit.", "The AI only proposes – you decide with the switches. Your answers to the questions count as well.")}
       </p>
       <button type="button" className="button" disabled={a.aiBusy || a.aiText.trim().length < 3} onClick={() => void a.askAi()}>
@@ -561,15 +561,15 @@ function TargetChoice({ a }: { a: FeatureAssistantState }) {
   return (
     <fieldset className="assistant-target">
       <legend>{t("Wie übernehmen?", "How to apply?")}</legend>
-      <div className="assistant-tiles" data-count={2}>
+      <div className="assistant-tiles [display:grid] gap-fixed-10" data-count={2}>
         {options.map(([value, label, text]) => (
-          <label key={value} className="assistant-tile wide" data-checked={a.target === value || undefined}>
+          <label key={value} className="assistant-tile relative gap-fixed-10 wide" data-checked={a.target === value || undefined}>
             <input type="radio" name={name} value={value} checked={a.target === value} onChange={() => a.setTarget(value)} />
             <span>
               <strong>{label}</strong>
               <small>{text}</small>
             </span>
-            <span className="assistant-tile-check" aria-hidden>
+            <span className="assistant-tile-check flex" aria-hidden>
               {a.target === value ? <CheckCircle size={20} weight="fill" /> : <Circle size={20} />}
             </span>
           </label>
@@ -604,9 +604,9 @@ function Checklist({ a }: { a: FeatureAssistantState }) {
   const title = useId();
   if (!a.checklist.length) return null;
   return (
-    <fieldset className="assistant-checklist" aria-describedby={title}>
+    <fieldset className="assistant-checklist [background:var(--surface)]" aria-describedby={title}>
       <legend>{t("Schutz-Einstellungen", "Protective settings")}</legend>
-      <p id={title} className="assistant-hint">
+      <p id={title} className="assistant-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {a.proposed?.link
           ? t("Der Link schlägt diese Einstellungen vor. Nur was du anhakst, wird geändert.", "The link proposes these settings. Only what you tick is changed.")
           : t("Deine Antworten schlagen diese Einstellungen vor. Nur was du anhakst, wird geändert.", "Your answers propose these settings. Only what you tick is changed.")}
@@ -663,13 +663,13 @@ function ProposalView({ a }: { a: FeatureAssistantState }) {
         ? t(`${view.count} von ${TOTAL_BLOCKS} Funktionen auf dieser Instanz`, `${view.count} of ${TOTAL_BLOCKS} features on this instance`)
         : t(`${view.count} von ${TOTAL_BLOCKS} Funktionen für neue Konten`, `${view.count} of ${TOTAL_BLOCKS} features for new accounts`);
   return (
-    <div className="assistant-proposal">
-      <div className="assistant-summary-row">
-        <p className="assistant-summary" role="status" aria-live="polite" aria-atomic="true">
+    <div className="assistant-proposal [display:grid] gap-fixed-14">
+      <div className="assistant-summary-row flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-14)]">
+        <p className="assistant-summary m-[0] [font-size:var(--text-lg)]" role="status" aria-live="polite" aria-atomic="true">
           <strong>{summary}</strong>
         </p>
         {proposed?.ai && (
-          <span className="feature-card-ai">
+          <span className="feature-card-ai inline-flex items-center gap-fixed-4 mr-fixed-6 p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:color-mix(in_srgb,_var(--blue)_14%,_transparent)] text-primary [font-size:var(--text-sm)] [font-weight:600] whitespace-nowrap">
             <Sparkle size={13} aria-hidden /> {t("Mit Vorschlag der KI", "With the AI’s suggestion")}
           </span>
         )}
@@ -729,8 +729,8 @@ function ProposalExport({ a }: { a: FeatureAssistantState }) {
     );
   };
   return (
-    <div className="assistant-export">
-      <div className="assistant-export-buttons">
+    <div className="assistant-export [display:grid] gap-fixed-6 pt-fixed-12 [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
+      <div className="assistant-export-buttons flex flex-wrap gap-fixed-8">
         <button type="button" className="button compact" onClick={() => void copy()}>
           <LinkSimple size={15} aria-hidden /> {t("Als Link kopieren", "Copy as link")}
         </button>
@@ -738,7 +738,7 @@ function ProposalExport({ a }: { a: FeatureAssistantState }) {
           <DownloadSimple size={15} aria-hidden /> {t("Als Einstellungsdatei herunterladen", "Download as settings file")}
         </button>
       </div>
-      <p className="assistant-hint">
+      <p className="assistant-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45]">
         {t(
           "Zum Weitergeben: Link und Datei enthalten nur diesen Vorschlag, keine Geheimnisse. Geändert wird damit erst etwas, wenn eine Admin-Person ihn prüft und übernimmt.",
           "To pass on: the link and the file hold only this proposal, no secrets. Nothing changes until an administrator checks and applies it.",
@@ -749,10 +749,10 @@ function ProposalExport({ a }: { a: FeatureAssistantState }) {
           <label className="sr-only" htmlFor={field}>
             {t("Einrichtungslink", "Setup link")}
           </label>
-          <input id={field} ref={input} className="assistant-export-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+          <input id={field} ref={input} className="assistant-export-link w-full [font-family:var(--font-mono)]" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
         </>
       )}
-      <p className="assistant-hint assistant-export-status" role="status" aria-live="polite">
+      <p className="assistant-hint text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.45] assistant-export-status" role="status" aria-live="polite">
         {status}
       </p>
     </div>
@@ -782,7 +782,7 @@ export function setupSourceText(t: T, source: SetupConfig["source"]): string | n
     case "mcp":
       return t("Quelle: ein KI-Assistent über MCP", "Source: an AI assistant through MCP");
     case "app":
-      return t("Quelle: der Funktionsassistent einer Flowplan-Instanz", "Source: the feature assistant of a Flowplan instance");
+      return t("Quelle: der Funktionsassistent einer K-Note-Instanz", "Source: the feature assistant of a K-Note instance");
     default:
       return null;
   }
@@ -791,7 +791,7 @@ export function SetupLinkBanner({ config, notes }: { config: SetupConfig; notes:
   const t = useT();
   const source = setupSourceText(t, config.source);
   return (
-    <div className="setup-link-banner" role="note">
+    <div className="setup-link-banner [display:grid] grid-cols-[auto_minmax(0,_1fr)] gap-fixed-10 m-[0_0_theme(--spacing-fixed-14)] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [background:color-mix(in_srgb,_var(--warn)_10%,_var(--bg))] [line-height:1.45]" role="note">
       <LinkSimple size={18} aria-hidden />
       <div>
         <p>
@@ -800,7 +800,7 @@ export function SetupLinkBanner({ config, notes }: { config: SetupConfig; notes:
         {source && <p>{source}</p>}
         <p>{t("Geändert wird erst mit „Übernehmen“, Schutz-Einstellungen nur, wenn du sie anhakst.", "Nothing changes until “Apply”, protective settings only when you tick them.")}</p>
         {notes.length > 0 && (
-          <ul className="setup-link-notes">
+          <ul className="setup-link-notes m-[theme(--spacing-fixed-6)_0_0] pl-fixed-18 text-secondary-text [font-size:var(--text-sm-plus)]">
             {notes.slice(0, 8).map((note, i) => (
               <li key={i}>{setupNoteText(t, note)}</li>
             ))}
@@ -825,7 +825,7 @@ export function FeatureAssistantView({ a }: { a: FeatureAssistantState }) {
       {a.inProposal ? (
         <ProposalView a={a} />
       ) : (
-        <div className="assistant-layout" data-ai={a.ai || undefined}>
+        <div className="assistant-layout [display:grid] gap-fixed-16" data-ai={a.ai || undefined}>
           <QuestionTiles key={q.id} a={a} q={q} focus={shown.current} />
           {a.ai && <AiFreeText a={a} />}
         </div>
@@ -887,7 +887,7 @@ export function FeatureAssistantDialog({ mode, mutate, ai, workspaceId, onClose,
       {preset ? (
         <SetupLinkBanner config={preset.config} notes={preset.notes} />
       ) : (
-      <p className="assistant-intro">
+      <p className="assistant-intro m-[0_0_theme(--spacing-fixed-14)] text-secondary-text [line-height:1.5]">
         {mode === "instance"
           ? t(
               "Ein paar Fragen, dann ein Vorschlag, welche Funktionen diese Instanz anbietet – mit dem Grund für jede. Du passt ihn mit den Schaltern an; geändert wird erst mit „Übernehmen“.",

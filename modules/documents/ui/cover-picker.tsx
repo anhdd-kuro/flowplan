@@ -260,7 +260,7 @@ export function CoverPicker({
       }}
     >
       <div
-        className="cover-preview"
+        className="cover-preview h-fixed-180 rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [display:grid] place-items-center mb-fixed-16"
         style={{ backgroundColor: cover.startsWith("#") ? cover : undefined }}
       >
         {chosenCredit && <CoverCreditLine credit={chosenCredit} t={t} />}
@@ -280,7 +280,7 @@ export function CoverPicker({
       </div>
       {/* Crop and turn the picture (#804); the file stays as it is. */}
       {image && (
-        <div className="cover-view-tools" role="group" aria-label={t("Bild bearbeiten", "Edit image")}>
+        <div className="cover-view-tools flex flex-wrap items-center gap-fixed-6 m-[calc(-1_*_theme(--spacing-fixed-8))_0_theme(--spacing-fixed-14)]" role="group" aria-label={t("Bild bearbeiten", "Edit image")}>
           <button type="button" className="button" disabled={busy} onClick={() => setCropping(true)}>
             <Crop size={16} aria-hidden />
             {t("Zuschneiden", "Crop")}
@@ -323,7 +323,7 @@ export function CoverPicker({
           }}
         />
       )}
-      <div className="cover-tabs" role="tablist" aria-label={t("Quelle des Covers", "Cover source")}>
+      <div className="cover-tabs inline-flex gap-fixed-2 w-[max-content] max-w-full m-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-4)] p-fixed-3 rounded-[theme(--spacing-fixed-9)] [background:var(--hover)]" role="tablist" aria-label={t("Quelle des Covers", "Cover source")}>
         {(
           [
             ["own", t("Farben & eigene Bilder", "Colours & own images")],
@@ -386,7 +386,7 @@ export function CoverPicker({
         ) : (
         <>
         <h4 className="cover-group-title">{t("Farbe", "Colour")}</h4>
-        <div className="cover-colors">
+        <div className="cover-colors [display:grid] grid-cols-[repeat(3,_1fr)] gap-fixed-10 mb-fixed-20">
           {[
             "#dce7f5",
             "#cdded8",
@@ -408,7 +408,7 @@ export function CoverPicker({
         {/* The file field as one of Flowplan's buttons: the input stays
             focusable but hidden, its label is the button. */}
         <h4 className="cover-group-title">{t("Eigenes Bild", "Own image")}</h4>
-        <div className="file-pick">
+        <div className="file-pick flex flex-wrap items-center gap-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)]">
           <input
             id={uploadId}
             type="file"
@@ -433,15 +433,15 @@ export function CoverPicker({
           </button>
         </div>
         {/* The chosen file, or before one is chosen what may be uploaded. */}
-        <p id={`${uploadId}-name`} className="file-pick-name muted">
+        <p id={`${uploadId}-name`} className="file-pick-name min-w-[0] wrap-anywhere muted">
           {fileName || t("PNG, JPEG, GIF, WebP oder AVIF · maximal 10 MB", "PNG, JPEG, GIF, WebP or AVIF · at most 10 MB")}
         </p>
         {/* The page's images as a list of pictures to pick (pressed: the
             chosen one); unused ones carry a mark and "Entfernen". */}
         {existing.length > 0 && (
-          <fieldset className="cover-images">
+          <fieldset className="cover-images [border:0] p-[0] min-w-[0]">
             <legend className="cover-group-title">{t("Vorhandenes Bild", "Existing image")}</legend>
-            <ul className="cover-image-list" ref={list} tabIndex={-1} aria-label={t("Vorhandene Bilder", "Existing images")}>
+            <ul className="cover-image-list [list-style:none] m-[0] p-fixed-4 [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-128),_1fr))] gap-[theme(--spacing-fixed-12)_theme(--spacing-fixed-10)] overscroll-contain" ref={list} tabIndex={-1} aria-label={t("Vorhandene Bilder", "Existing images")}>
               {existing.map((item) => {
                 const selected = image && coverSrc === item.url;
                 const state = usage.get(item.id);
@@ -452,7 +452,7 @@ export function CoverPicker({
                   <li key={item.id} className="cover-image">
                     <button
                       type="button"
-                      className="cover-image-pick"
+                      className="cover-image-pick flex-col items-stretch gap-fixed-5 p-[0] min-w-[0] text-left"
                       aria-pressed={selected}
                       aria-describedby={unused ? hint : undefined}
                       onClick={() => {
@@ -461,13 +461,13 @@ export function CoverPicker({
                       }}
                     >
                       <img src={item.url} alt="" loading="lazy" />
-                      <span className="cover-image-name" title={item.name}>
+                      <span className="cover-image-name overflow-hidden text-ellipsis whitespace-nowrap [font-size:var(--text-md)] [font-weight:400]" title={item.name}>
                         {item.name}
                       </span>
                     </button>
                     {unused && (
-                      <span className="cover-image-meta">
-                        <span id={hint} className="cover-image-unused">
+                      <span className="cover-image-meta flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-6)]">
+                        <span id={hint} className="cover-image-unused p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:var(--surface)] text-secondary-text [font-size:var(--text-sidebar)] [font-weight:400]">
                           {t("Nicht verwendet", "Not used")}
                         </span>
                         {state.canDelete && (
@@ -491,7 +491,7 @@ export function CoverPicker({
           </fieldset>
         )}
         {notice && (
-          <p className="cover-image-notice" role="status">
+          <p className="cover-image-notice m-[calc(-1_*_theme(--spacing-fixed-8))_0_theme(--spacing-fixed-16)] text-secondary-text [font-size:var(--text-sidebar)]" role="status">
             {notice}
           </p>
         )}
@@ -508,7 +508,7 @@ export function CoverPicker({
               value={position}
               onChange={(event) => setPosition(Number(event.target.value))}
             />
-            <span className="cover-position-labels">
+            <span className="cover-position-labels flex justify-between">
               <small>{t("Oben", "Top")}</small>
               <small>{t("Unten", "Bottom")}</small>
             </span>
@@ -516,7 +516,7 @@ export function CoverPicker({
         )}
       </fieldset>
       {error && (
-        <p role="alert" className="form-error">
+        <p role="alert" className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere">
           {error}
         </p>
       )}

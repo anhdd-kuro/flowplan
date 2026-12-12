@@ -395,7 +395,7 @@ export function RecordViews({
           <button
             type="button"
             aria-pressed={active === v.id}
-            className="chip-button inline-flex items-center gap-1.25 py-1 px-2.5 border border-border rounded-full text-sm-plus aria-pressed:border-primary aria-pressed:[background:var(--blue-light)] aria-pressed:text-accent-strong tasks-touch:min-h-10"
+            className="chip-button inline-flex items-center gap-1.25 py-1 px-2.5 border border-border rounded-control text-sm-plus aria-pressed:border-primary aria-pressed:[background:var(--blue-light)] aria-pressed:text-accent-strong tasks-touch:min-h-10"
             onClick={() => onPick(active === v.id ? null : v)}
           >
             <BookmarkSimple aria-hidden /> {v.name}

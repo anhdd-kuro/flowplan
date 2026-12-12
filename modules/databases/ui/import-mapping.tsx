@@ -89,7 +89,7 @@ export default function ImportMapping({
     const count = (n: number) => n.toLocaleString(LOCALE_TAG);
     return (
       <Modal sheet open onClose={cancel} title={t("Import läuft", "Importing")}>
-        <div className="import-progress">
+        <div className="import-progress [display:grid] gap-fixed-8">
           <progress max={progress.total || 1} value={progress.done} aria-label={t("Fortschritt des Imports", "Import progress")} />
           <p role="status">
             {t(`${count(progress.done)} von ${count(progress.total)} Datensätzen`, `${count(progress.done)} of ${count(progress.total)} records`)}
@@ -136,10 +136,10 @@ export default function ImportMapping({
             "Choose for each column of the file which property it goes into. Columns without a matching property can become a new one.",
           )}
         </p>
-        <ul className="import-mapping-list">
+        <ul className="import-mapping-list [display:grid] gap-fixed-8 max-h-[min(50vh,_theme(--spacing-fixed-420))] m-[0_0_theme(--spacing-fixed-12)] p-[0] overflow-y-auto [list-style:none]">
           {mappings.map((m, i) => (
-            <li key={`${i}-${m.column}`} className="import-mapping-row" data-target={m.target.kind}>
-              <span className="import-mapping-column">
+            <li key={`${i}-${m.column}`} className="import-mapping-row [display:grid] items-center" data-target={m.target.kind}>
+              <span className="import-mapping-column [display:grid] min-w-[0]">
                 <strong>{m.column}</strong>
                 {m.sample && <small className="muted">{m.sample}</small>}
               </span>

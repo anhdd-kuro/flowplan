@@ -96,7 +96,7 @@ function tileActions(small: boolean, shown: boolean): string {
   );
 }
 const TILE_ACTION = cn(
-  "inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-[0.375rem] border-0 border-none bg-call-action p-0 text-white",
+  "inline-flex h-6.5 w-6.5 cursor-pointer items-center justify-center rounded-control border-0 border-none bg-call-action p-0 text-white",
   "not-aria-pressed:hover-any:bg-call-action-hover aria-pressed:[background:var(--accent-strong)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
 );
 // A person's tile: its frame's shape, the ring only while the person speaks.
@@ -394,7 +394,7 @@ function PersonTile({ person, me, remote, view, speaking = false, quality }: { p
   return (
     <div className={cn(TILE, camera && "has-video", me && OWN_TILE, speaking && "border-ok shadow-call-speaking")} data-devices={devices}>
       {camera && videoAllowed(view.mode) ? <Video stream={camera} mirrored={own} /> : <Avatar name={person.name} userId={person.id} />}
-      <span className={cn("absolute bottom-1.5 left-1.5 flex max-w-[calc(100%-0.75rem)] items-center gap-1 overflow-hidden rounded-[0.375rem] px-1.75 py-0.5 text-xs leading-4.5 whitespace-nowrap [.call-frame.small_&]:text-2xs [&>span[title]]:flex-none", camera ? "bg-call-shade text-white" : "bg-call-name-veil")} title={name}>
+      <span className={cn("absolute bottom-1.5 left-1.5 flex max-w-[calc(100%-0.75rem)] items-center gap-1 overflow-hidden rounded-control px-1.75 py-0.5 text-xs leading-4.5 whitespace-nowrap [.call-frame.small_&]:text-2xs [&>span[title]]:flex-none", camera ? "bg-call-shade text-white" : "bg-call-name-veil")} title={name}>
         {person.speaker && !mic && (
           <span className={badge("muted")} title={t("Stummgeschaltet", "Muted")}>
             <MicrophoneSlash size={12} weight="bold" aria-label={t("Stummgeschaltet", "Muted")} />

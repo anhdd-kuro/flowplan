@@ -22,6 +22,7 @@
 //
 // Without the app's labels (older app versions) only the end of an activity
 // is pushed – it disappears at once, so its texts do not matter.
+import { displayTime } from "@/modules/shared/display-date";
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { changes, orm } from "@/modules/platform/orm";
 import { mobileLiveActivitiesTable } from "@/modules/notifications/db-schema/mobile-live-activities";
@@ -49,7 +50,7 @@ export type TimerViewProps = { title: string; database: string; start: number; l
 
 // What the app's clock() shows (src/activities.ts), in the phone's time zone.
 const clock = (ms: number, labels: LiveLabels) =>
-  new Intl.DateTimeFormat(labels.locale, { hour: "2-digit", minute: "2-digit", timeZone: labels.timeZone }).format(new Date(ms));
+  displayTime(ms, labels.timeZone);
 
 // Texts for an end without the app's labels (shown for no time at all).
 const NO_LABELS: LiveLabels = { locale: "en", timeZone: "UTC", focus: { focus: "Flowplan", break: "Flowplan", until: "{time}", stop: "End" }, timer: { label: "Flowplan" } };

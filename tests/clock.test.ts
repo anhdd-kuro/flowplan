@@ -1,8 +1,4 @@
-// "Uhrzeit" (#986, modules/shared/clock-pref.ts, modules/ui/clock.ts, modules/appearance/user-clock.ts):
-// times of day in 24 or 12 hours per person – automatic (the device's
-// setting the iPhone, iPad and Android app reports, else the language's),
-// 24 or 12 hours in every language. "Completed this day" in the journal
-// showed "09:05 PM" in English (US) on a phone set to 24 hours.
+// Absolute dates and times use one display format, retaining stored preferences for legacy clients.
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -51,79 +47,38 @@ test("stored values: automatic unless 24 or 12", () => {
   for (const value of [null, undefined, "", "auto", 24, "h23", {}]) assert.equal(pref.clockPrefOf(value), "auto", String(value));
 });
 
-test("the clock that applies: the choice wins, automatic follows the device, else the language", () => {
-  for (const device of [true, false, null, undefined]) {
-    assert.equal(pref.clockHours("24", device), 24);
-    assert.equal(pref.clockHours("12", device), 12);
+test("24-hour display ignores legacy choices, device settings and locale", () => {
+  for (const choice of pref.CLOCK_PREFS) {
+    clock.setClockPrefLocal(choice);
+    for (const device of [true, false, null, undefined]) {
+      inApp(device);
+      assert.equal(clock.deviceHours24(), device ?? null);
+      assert.equal(pref.clockHours(choice, device), 24);
+      assert.equal(clock.currentClockHours(), 24);
+      for (const tag of [de, en, us, "ja-JP"]) {
+        assert.equal(clock.formatTimeOfDay(evening, tag), "21:05");
+        assert.equal(clock.formatTimeOfDay(morning, tag), "09:05");
+        assert.equal(clock.formatTimeOfDay(new Date(2026, 11, 7, 0, 5), tag), "00:05");
+        assert.equal(clock.formatDateTime(evening, tag), "2026-12-07 21:05");
+        noMeridiem(new Date(evening).toLocaleString(tag, clock.clockOptions({ dateStyle: "medium", timeStyle: "short" })));
+      }
+    }
   }
-  assert.equal(pref.clockHours("auto", true), 24);
-  assert.equal(pref.clockHours("auto", false), 12);
-  assert.equal(pref.clockHours("auto", null), null);
-  assert.equal(pref.clockHours("auto"), null);
-});
-
-test("automatic without an app: the language's clock", () => {
-  assert.equal(clock.formatTimeOfDay(evening, de), "21:05");
-  assert.equal(clock.formatTimeOfDay(evening, en), "21:05");
-  assert.match(clock.formatTimeOfDay(evening, us), /^0?9:05\sPM$/);
-});
-
-test("24 hours in German and English", () => {
-  clock.setClockPrefLocal("24");
-  for (const tag of [de, en, us]) assert.equal(clock.formatTimeOfDay(evening, tag), "21:05", tag);
-  assert.equal(clock.formatTimeOfDay(morning, us), "09:05");
-  assert.equal(clock.formatTimeOfDay(new Date(2026, 11, 7, 0, 5), us), "00:05", "midnight is 00, never 24");
-  noMeridiem(new Date(evening).toLocaleString(us, clock.clockOptions({ dateStyle: "medium", timeStyle: "short" })));
-});
-
-test("12 hours in German and English, without a leading zero", () => {
-  clock.setClockPrefLocal("12");
-  assert.match(clock.formatTimeOfDay(evening, us), /^9:05\sPM$/);
-  assert.match(clock.formatTimeOfDay(evening, en), /^9:05\spm$/i);
-  assert.match(clock.formatTimeOfDay(evening, de), /^9:05\sPM$/i);
-  assert.doesNotMatch(clock.formatTimeOfDay(evening, de), /21/);
-  assert.match(new Date(evening).toLocaleString(de, clock.clockOptions({ dateStyle: "medium", timeStyle: "short" })), /9:05\sPM/i);
-});
-
-test("automatic in the app follows the device's setting – also against the language", () => {
-  inApp(true);
-  assert.equal(clock.deviceHours24(), true);
-  assert.equal(clock.formatTimeOfDay(evening, us), "21:05", "the report of #986: English (US) on a phone set to 24 hours");
-  inApp(false);
-  assert.match(clock.formatTimeOfDay(evening, de), /^9:05\sPM$/i);
-  assert.match(clock.formatTimeOfDay(evening, en), /^9:05\spm$/i);
-  // An older app says nothing: the language's clock.
-  g.window = { FlowplanApp: { platform: "android", version: "1.2.9" } };
-  assert.equal(clock.deviceHours24(), null);
-  assert.match(clock.formatTimeOfDay(evening, us), /PM/);
-  assert.equal(clock.formatTimeOfDay(evening, de), "21:05");
   inApp("yes");
   assert.equal(clock.deviceHours24(), null, "only a boolean counts");
-  // The desktop app may report it the same way.
-  g.window = { FlowplanDesktop: { hours24: true } };
+  g.window = { FlowplanDesktop: { hours24: false } };
+  assert.equal(clock.deviceHours24(), false);
   assert.equal(clock.formatTimeOfDay(evening, us), "21:05");
-});
-
-test("an explicit choice wins over the device", () => {
-  inApp(false);
-  clock.setClockPrefLocal("24");
-  assert.equal(clock.formatTimeOfDay(evening, us), "21:05");
-  inApp(true);
-  clock.setClockPrefLocal("12");
-  assert.match(clock.formatTimeOfDay(evening, de), /^9:05\sPM$/i);
 });
 
 test("dates alone stay as they are; only options with a time get the hour cycle", () => {
   const date = { day: "numeric", month: "short" } as const;
   assert.deepEqual(pref.withClock(date, 24), date);
   assert.deepEqual(pref.withClock({ hour: "2-digit", minute: "2-digit", hour12: true }, 24), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  assert.deepEqual(pref.withClock({ timeStyle: "short" }, 12), { timeStyle: "short", hourCycle: "h12" });
-  assert.deepEqual(pref.withClock({ hour: "2-digit" }, 12), { hour: "numeric", hourCycle: "h12" });
-  assert.deepEqual(pref.withClock({ hour: "2-digit" }, null), { hour: "2-digit" });
-  // A full date and time with no options given (as toLocaleString shows it).
-  clock.setClockPrefLocal("24");
-  noMeridiem(clock.formatDateTime(evening, us));
-  assert.match(clock.formatDateTime(evening, us), /21:05:00/);
+  assert.deepEqual(pref.withClock({ timeStyle: "short" }, 12), { timeStyle: "short", hourCycle: "h23" });
+  assert.deepEqual(pref.withClock({ hour: "2-digit" }, 12), { hour: "2-digit", hourCycle: "h23" });
+  assert.deepEqual(pref.withClock({ hour: "2-digit" }, null), { hour: "2-digit", hourCycle: "h23" });
+  assert.equal(clock.formatDateTime(evening, us, { second: "2-digit" }), "2026-12-07 21:05:00");
 });
 
 test("the browser's copy: primed once from the first bootstrap, then set by bootstraps and the settings", () => {
@@ -135,13 +90,13 @@ test("the browser's copy: primed once from the first bootstrap, then set by boot
   assert.equal(clock.clockPref(), "auto", "a bootstrap without the field means automatic");
 });
 
-test("date chips in the text follow the reader's clock (#983)", () => {
+test("date chips use 24 hours even in legacy profiles (#983)", () => {
   const value = { date: "2026-12-07", time: "21:05", zone: "UTC" };
   const base = { tag: us, zone: "UTC", today: "2026-12-07" };
-  assert.match(formatDateChip(value, base).label, /9:05\sPM/);
+  assert.match(formatDateChip(value, base).label, /21:05/);
   assert.match(formatDateChip(value, { ...base, hours: 24 }).label, /21:05/);
   noMeridiem(formatDateChip(value, { ...base, hours: 24 }).title);
-  assert.match(formatDateChip(value, { ...base, tag: de, hours: 12 }).label, /9:05\sPM/i);
+  assert.match(formatDateChip(value, { ...base, tag: de, hours: 12 }).label, /21:05/i);
 });
 
 test("the command is documented for the API and the SDKs", () => {
@@ -154,7 +109,7 @@ test("the journal's completed list and the other times of day use the helper", (
   assert.match(completed, /formatTimeOfDay\(item\.at, LOCALE_TAG\)/);
   assert.doesNotMatch(completed, /hour: "2-digit"/);
   for (const file of ["modules/tasks/ui/my-tasks-add.tsx", "modules/chat/ui/chat-message.tsx", "modules/scheduling/ui/meeting-format.ts", "modules/meetings/ui/meeting-pickers.tsx", "modules/ui/ui/format.ts", "modules/document-model/date-chip-show.ts"])
-    assert.match(read(file), /clockOptions|formatTimeOfDay|currentClockHours/, file);
+    assert.match(read(file), /clockOptions|formatTimeOfDay|currentClockHours|displayTime|displayDateTime/, file);
 });
 
 test("each person saves their choice; it comes with the bootstrap on every device and is validated", async () => {

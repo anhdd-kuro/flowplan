@@ -119,7 +119,7 @@ export const RECORD_OUTPUT: OutputField[] = [
 ];
 // i18n-table: 1 – [German, English] pairs
 const OUTPUT_LABELS: Record<string, [string, string]> = {
-  record: ["Eintrag", "Record"],
+  record: ["Eintrag", "Record||database noun"],
   first: ["Erster", "First"],
   page: ["Seite", "Page"],
   actor: ["Ausgelöst von", "Triggered by"],

@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 
-test("number and date properties show chosen currency, date and time formats", async ({
+test.use({ timezoneId: "UTC" });
+
+test("number properties show chosen currency and dates keep ISO and 24-hour display", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -33,7 +35,7 @@ test("number and date properties show chosen currency, date and time formats", a
     fields: [
       { id: "title", name: "Name", type: "text" },
       { id: "amount", name: "Betrag", type: "number" },
-      { id: "due", name: "Fällig", type: "date" },
+      { id: "due", name: "Fällig", type: "date", format: "eu", timeFormat: "12" },
     ],
     views: [
       {
@@ -89,11 +91,12 @@ test("number and date properties show chosen currency, date and time formats", a
   await expect(bar).toHaveAttribute("aria-valuetext", /1\.235\s€/);
   await expect(bar).toHaveAttribute("aria-valuemax", "2000");
   dialog = await edit("Fällig");
-  await dialog.getByLabel("Datumsformat").selectOption("iso");
-  await dialog.getByLabel("Zeitformat").selectOption("12");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Datumsformat")).toHaveCount(0);
+  await expect(dialog.getByLabel("Zeitformat")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
   await expect(table.locator(".date-cell")).toContainText(
-    /2026-09-04, \d{1,2}:05 (AM|PM)/,
+    "2026-09-04 14:05",
   );
   await page.screenshot({
     path: `test-results/field-formats-verification/${testInfo.project.name}-table.png`,

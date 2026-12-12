@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // A new block between existing ones (#261): the "+" beside the handle of
@@ -198,7 +199,7 @@ test("a click between a table and an image, ↓ to the gap and typing, ↵ at th
   expect(errors).toEqual([]);
 });
 
-test("the toolbar's “+” adds a block below; an empty paragraph it fills (#261)", async ({ page }, info) => {
+fixedToolbarTest("the toolbar's “+” adds a block below; an empty paragraph it fills (#261)", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "The fixed toolbar with a mouse.");
   const host = await fixture(page, `Leiste ${Date.now()}`, "<p>Erster Absatz</p><p>Zweiter Absatz</p>");
   await page.goto(`/#page=${host.id}`);
@@ -210,16 +211,18 @@ test("the toolbar's “+” adds a block below; an empty paragraph it fills (#26
   await editor.getByText("Erster Absatz").click();
   await plus.click();
   await option(/^Überschrift 1/).click();
+  await expect(editor).toBeFocused();
   await page.keyboard.type("Neue Überschrift");
   // The paragraph stays a paragraph; the heading is below it.
   await expect.poll(() => outline(page)).toEqual(["p:Erster Absatz", "h1:Neue Überschrift", "p:Zweiter Absatz"]);
 
   // In an empty paragraph: that one becomes the block.
   await editor.getByText("Zweiter Absatz").click();
-  await page.keyboard.press("End");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
   await page.keyboard.press("Enter");
   await plus.click();
   await option(/^Zitat/).click();
+  await expect(editor).toBeFocused();
   await page.keyboard.type("Zitiert");
   await expect.poll(() => outline(page)).toEqual(["p:Erster Absatz", "h1:Neue Überschrift", "p:Zweiter Absatz", "blockquote:Zitiert"]);
 });

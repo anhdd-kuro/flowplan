@@ -66,10 +66,10 @@ export function JournalCompleted({ pageId, journalId }: { pageId: string; journa
     <section className="journal-completed" aria-label={t("An diesem Tag erledigt", "Completed this day")}>
       {/* The filter sits beside the heading, not in it: the heading's name
           stays the title and the count (#743). */}
-      <div className="journal-completed-head">
+      <div className="journal-completed-head flex items-center gap-fixed-6 m-[0_0_theme(--spacing-fixed-8)]">
         <h3>
           <CheckCircle size={15} weight="fill" aria-hidden="true" /> {t("An diesem Tag erledigt", "Completed this day")}
-          <span className="journal-completed-count">{list.items.length + list.more}</span>
+          <span className="journal-completed-count [font-variant-numeric:tabular-nums] [font-weight:500]">{list.items.length + list.more}</span>
         </h3>
         <span className="segmented journal-completed-filter" role="radiogroup" aria-label={t("Erledigtes", "Completed items")}>
           <label data-active={!list.mine}>
@@ -107,12 +107,12 @@ export function JournalCompleted({ pageId, journalId }: { pageId: string; journa
           ))}
         </ul>
       ) : (
-        <p className="journal-completed-empty">
+        <p className="journal-completed-empty m-[0] text-muted-foreground">
           {t("Nichts davon hast du erledigt oder ist dir zugewiesen.", "None of it was done by you or is assigned to you.")}
         </p>
       )}
       {list.more > 0 && (
-        <p className="journal-completed-more">
+        <p className="journal-completed-more m-[theme(--spacing-fixed-6)_0_0] text-muted-foreground">
           {t(`und ${list.more} weitere`, `and ${list.more} more`)}
         </p>
       )}

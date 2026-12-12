@@ -37,7 +37,7 @@ export default function SubspaceCreate({
           {t("Name", "Name")}
           <input autoFocus required maxLength={500} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <fieldset className="subspace-access-choice">
+        <fieldset className="subspace-access-choice flex flex-col gap-fixed-8 m-[theme(--spacing-fixed-12)_0] p-[0] [border:0]">
           <legend>{t("Wer hat Zugriff?", "Who has access?")}</legend>
           <label className={`subspace-access-option${!own ? " chosen" : ""}`}>
             <input type="radio" name="subspace-access" checked={!own} onChange={() => setOwn(false)} />

@@ -158,6 +158,9 @@ test("a page opened again shows its kept copy at once, then the fresh one", asyn
   });
   await page.goto("/#home");
   await expect(page.locator(`.page-nav[data-page-id="${a}"]`)).toBeAttached({ timeout: 20_000 });
+  // The server already shows the shell. Wait for the home route to hydrate
+  // so the browser has installed the navigation and network listeners.
+  await expect(page.locator(".route-pending")).toHaveCount(0, { timeout: 20_000 });
   // First visit (also loads the editor's code): the placeholder in the shape of a page.
   const first = timeToText(page, a, `Alter Stand ${stamp}`);
   await expect(page.locator(".page-skeleton")).toBeVisible();

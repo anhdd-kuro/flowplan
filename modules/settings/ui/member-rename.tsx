@@ -43,7 +43,7 @@ export function RenameSheet({ name, onClose, save }: { name: string; onClose: ()
   return (
     <Modal open sheet className="ws-sheet" title={t(`Namen von ${name} ändern`, `Change ${name}'s name`)} onClose={() => !busy && onClose()}>
       <form
-        className="ws-form"
+        className="ws-form [display:grid] gap-fixed-14"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!next || next === name) return;
@@ -59,11 +59,11 @@ export function RenameSheet({ name, onClose, save }: { name: string; onClose: ()
           }
         }}
       >
-        <div className="ws-field">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="member-rename">{t("Anzeigename", "Display name")}</label>
           <input id="member-rename" required maxLength={NAME_MAX} autoComplete="off" autoFocus value={value} onChange={(e) => setValue(e.target.value)} disabled={busy} />
         </div>
-        <p className="ws-note">
+        <p className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">
           {t(
             "Der Name gilt im ganzen Konto, also in allen Arbeitsbereichen der Person. Sie bekommt eine Benachrichtigung und kann ihn jederzeit selbst wieder ändern.",
             "The name applies to the whole account, so in all of the person's workspaces. They get a notification and can change it back themselves at any time.",

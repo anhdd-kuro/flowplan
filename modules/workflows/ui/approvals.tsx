@@ -3,12 +3,11 @@
 // asked, of whom, and the decision – the approvers decide here with a
 // comment (also on a phone; the notification opens this page). The first
 // decision wins; a cancelled run says "no longer needed".
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useId, useState } from "react";
 import { Check, X } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { type Approval, useStableT, type T } from "./model";
 import { cn } from "@/modules/ui/cn";
 import { FIELD, FIELD_LABEL } from "./styles";
@@ -69,7 +68,6 @@ function ApprovalCard({ approval: a, onDecided, onOpenRun, onError }: { approval
   const id = useId();
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
-  const time = new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   const decide = async (decision: "approved" | "rejected") => {
     setBusy(true);
     try {
@@ -87,8 +85,8 @@ function ApprovalCard({ approval: a, onDecided, onOpenRun, onError }: { approval
       <header className="flex flex-wrap items-center gap-2.5 text-sm-plus">
         <StatusBadge tone={a.decision === "approved" ? "ok" : a.decision === "rejected" || a.decision === "timeout" ? "error" : a.decision ? "off" : "info"}>{decisionText(a, t)}</StatusBadge>
         <span className="muted">
-          {time.format(new Date(a.createdAt))}
-          {a.expiresAt && !a.decision ? t(` · Frist bis ${time.format(new Date(a.expiresAt))}`, ` · deadline ${time.format(new Date(a.expiresAt))}`) : ""}
+          {displayDateTime(a.createdAt)}
+          {a.expiresAt && !a.decision ? t(` · Frist bis ${displayDateTime(a.expiresAt)}`, ` · deadline ${displayDateTime(a.expiresAt)}`) : ""}
         </span>
       </header>
       <p id={`${id}-msg`} className="m-0 text-lg whitespace-pre-wrap wrap-anywhere">
@@ -98,7 +96,7 @@ function ApprovalCard({ approval: a, onDecided, onOpenRun, onError }: { approval
         {t("Freigebende: ", "Approvers: ")}
         {a.approvers.map((p) => p.name).join(", ")}
         {a.decidedBy ? t(` · entschieden von ${a.decidedBy.name}`, ` · decided by ${a.decidedBy.name}`) : ""}
-        {a.decidedAt ? ` · ${time.format(new Date(a.decidedAt))}` : ""}
+        {a.decidedAt ? ` · ${displayDateTime(a.decidedAt)}` : ""}
       </p>
       {a.comment && <blockquote className="m-0 border-s-3 border-s-border px-2.5 py-1.5 text-muted-foreground">{a.comment}</blockquote>}
       {a.canDecide && (

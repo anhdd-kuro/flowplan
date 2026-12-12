@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 import { DEFAULT_DIAGRAM } from "../../modules/document-model/mermaid-source";
 async function fixture(page: Page, title: string, kind = "document") {
@@ -26,7 +27,7 @@ async function fixture(page: Page, title: string, kind = "document") {
     read: async () => (await page.request.get(`/api/pages/${host.id}`)).json(),
   };
 }
-test("Mermaid diagrams validate, render several types, edit, undo, persist and respect locks", async ({
+fixedToolbarTest("Mermaid diagrams validate, render several types, edit, undo, persist and respect locks", async ({
   page,
 }, info) => {
   const f = await fixture(

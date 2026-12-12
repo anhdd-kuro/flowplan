@@ -27,7 +27,7 @@ export function Hint({ text }: { text: string }) {
     <>
       <button
         type="button"
-        className="sh-hint"
+        className="sh-hint inline-flex items-center justify-center w-fixed-22 h-fixed-22 p-[0]"
         aria-label={t("Erklärung", "Explanation")}
         aria-describedby={id}
         aria-expanded={open}
@@ -40,7 +40,7 @@ export function Hint({ text }: { text: string }) {
       >
         <Info aria-hidden />
       </button>
-      <span role="tooltip" id={id} className="sh-tip" hidden={!open}>
+      <span role="tooltip" id={id} className="sh-tip absolute z-30 top-[calc(100%_+_theme(--spacing-fixed-4))] [inset-inline-start:0] w-[min(theme(--spacing-fixed-320),_100%)] p-[theme(--spacing-fixed-9)_theme(--spacing-fixed-11)] rounded-[theme(--spacing-fixed-8)] [background:var(--text)] text-background [font-size:var(--text-sm)] [font-weight:450] [line-height:1.45] text-start whitespace-normal [box-shadow:var(--shadow)] pointer-events-none" hidden={!open}>
         {text}
       </span>
     </>

@@ -224,7 +224,7 @@ function ImportDialog({ board, panel, onClose }: { board: BoardApi; panel: Extra
           />
         </div>
         <textarea
-          className="w-full min-h-55 resize-y p-2.5 rounded-[0.5rem] border border-border bg-surface text-foreground [font-family:var(--font-mono)] text-sm-plus max-phone:text-[1rem] [tab-size:2] box-border focus:border-ring focus:outline-2 focus:outline-primary focus:-outline-offset-1 leading-normal"
+          className="w-full min-h-55 resize-y p-2.5 rounded-control border border-border bg-surface text-foreground [font-family:var(--font-mono)] text-sm-plus max-phone:text-[1rem] [tab-size:2] box-border focus:border-ring focus:outline-2 focus:outline-primary focus:-outline-offset-1 leading-normal"
           aria-label={t("Diagrammtext", "Diagram text")}
           spellCheck={false}
           placeholder={"flowchart TD\n  A[Start] --> B{?}\n  B -->|Ja| C[OK]"}

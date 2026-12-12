@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // The draw.io Flowplan ships (#454): the real draw.io from /drawio/<version>/
@@ -33,7 +34,7 @@ async function addShapeAndSave(page: Page) {
 // Shapes of the stored diagram (its XML, escaped in the page's HTML).
 const shapes = (html: string) => (html.match(/vertex=(?:"|&quot;)1/g) || []).length;
 
-test("the shipped draw.io edits a diagram on Flowplan's origin, also offline", async ({ page, context }, info) => {
+fixedToolbarTest("the shipped draw.io edits a diagram on Flowplan's origin, also offline", async ({ page, context }, info) => {
   test.setTimeout(240_000);
   const f = await fixture(page, `draw.io offline ${info.project.name} ${Date.now()}`);
   test.skip(!f.drawio?.bundled, "This build has no shipped draw.io (scripts/drawio-fetch.mjs).");

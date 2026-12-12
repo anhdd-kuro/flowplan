@@ -15,8 +15,8 @@ type Schemas = Record<string, Json>;
 export async function generateMetadata() {
   const t = await serverT();
   return {
-    title: t("API-Dokumentation · Flowplan", "API documentation · Flowplan"),
-    description: t("Die HTTP-API dieser Flowplan-Instanz: Endpunkte, Parameter und Antworten.", "The HTTP API of this Flowplan instance: endpoints, parameters and answers."),
+    title: t("API-Dokumentation · K-Note", "API documentation · K-Note"),
+    description: t("Die HTTP-API dieser K-Note-Instanz: Endpunkte, Parameter und Antworten.", "The HTTP API of this K-Note instance: endpoints, parameters and answers."),
     robots: { index: false, follow: false },
   };
 }
@@ -118,8 +118,8 @@ export default async function ApiDocs() {
   if (!apiDocsAllowed(user))
     return (
       <main className="public-page api-docs">
-        <a href="/" className="public-brand">
-          flowplan
+        <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+          K-Note
         </a>
         <h1>{t("API-Dokumentation", "API documentation")}</h1>
         <p>{t("Melde dich an, um die API-Dokumentation dieser Instanz zu lesen.", "Sign in to read the API documentation of this instance.")}</p>
@@ -146,8 +146,8 @@ export default async function ApiDocs() {
   return (
     <main className="public-page api-docs">
       <style>{css}</style>
-      <a href="/" className="public-brand">
-        flowplan <span className="muted">/ API</span>
+      <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+        K-Note <span className="muted">/ API</span>
       </a>
       <h1>{String(info.title)}</h1>
       <p className="muted">
@@ -257,15 +257,15 @@ export default async function ApiDocs() {
 }
 
 const css = `
-.api-docs { max-width: 60rem; }
+.api-docs { max-width: 60rem; overflow-wrap: anywhere; }
 .api-docs code { font-size: 0.92em; }
 .api-nav { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 1.5rem 0; }
 .api-op, .api-schema { padding: 1rem 0; border-top: 1px solid var(--border, #ddd); }
 .api-op h3, .api-schema h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
 .api-op h4 { margin: 1rem 0 0.3rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #666); }
-.api-method { display: inline-block; min-width: 3.6em; padding: 0.1em 0.5em; border-radius: var(--radius, 6px); font-size: 0.75rem; font-weight: 600; text-align: center; background: var(--hover, #eee); }
+.api-method { display: inline-block; min-width: 3.6em; padding: 0.1em 0.5em; border-radius: var(--radius-control, 7px); font-size: 0.75rem; font-weight: 600; text-align: center; background: var(--hover, #eee); }
 .api-method.post { background: var(--blue-light, #e4ecf7); color: var(--blue, #2a5aa0); }
-.api-badge { margin-left: 0.5rem; padding: 0.1em 0.5em; border: 1px solid var(--border, #ddd); border-radius: 999px; font-size: 0.72rem; font-weight: 500; color: var(--muted, #666); }
+.api-badge { margin-left: 0.5rem; padding: 0.1em 0.5em; border: 1px solid var(--border, #ddd); border-radius: var(--radius-control, 7px); font-size: 0.72rem; font-weight: 500; color: var(--muted, #666); }
 .api-params { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
 .api-params td { padding: 0.25rem 0.6rem 0.25rem 0; vertical-align: top; border-bottom: 1px solid var(--border, #eee); }
 .api-props, .api-variants, .api-responses { margin: 0.2rem 0 0.2rem 0; padding-left: 1.2rem; font-size: 0.92rem; }

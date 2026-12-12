@@ -3,11 +3,8 @@ import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-// Text sizes on a phone in the hand (#639): the type scale of app/globals.css
-// (--text-xs … --text-lg) moves up there, so nothing to read in the
-// navigation drawer, the inbox and the settings is below 14 px, and the
-// drawer's rows are 16 px like the sheets' rows and the fields. Windows with
-// a mouse keep the desktop sizes.
+// The web sidebar uses its 14px role at every width. Menu rows and fields
+// remain 16px; secondary content keeps its smaller roles.
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const MIN = 14;
@@ -81,22 +78,21 @@ test("on a phone nothing to read is below 14 px and the drawer's rows are 16 px"
 
   await page.goto("/#home");
   await expect(page.locator(".home-grid")).toBeVisible();
+  await expect(page.locator(".route-pending")).toHaveCount(0, { timeout: 20_000 });
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
   await expect(page.locator(".nav-open .sidebar")).toBeVisible();
   await page.waitForTimeout(300);
   found.push(...report("sidebar", await smallText(page, ".sidebar")));
-  // The primary rows as large as the sheets' rows; the workspace's name
-  // above its subtitle, both readable.
-  for (const selector of [".sidebar .main-nav > button", ".sidebar .add-space", ".sidebar .page-nav-title"]) expect(await fontSize(page, selector), selector).toBe("16px");
-  expect(await fontSize(page, ".sidebar .workspace-switch > span:nth-child(2)")).toBe("15px");
-  expect(await fontSize(page, ".sidebar .workspace-switch small")).toBe("14px");
+  // Navigation labels keep the sidebar role; menu rows and fields retain 16px.
+  for (const selector of [".sidebar .main-nav > button", ".sidebar .add-space", ".sidebar .page-nav-title", ".sidebar .workspace-switch > span:nth-child(2)"]) expect(await fontSize(page, selector), selector).toBe("14px");
+  await expect(page.locator(".sidebar-account .workspace-switch small")).toHaveCount(0);
   expect(await fontSize(page, ".sidebar .nav-section-title")).toBe("14px");
 
   await page.goto("/#inbox");
   await expect(page.locator(".inbox .notification-item").first()).toBeVisible();
   found.push(...report("inbox", await smallText(page, ".inbox")));
   // The line, its detail and the time keep their order.
-  expect(await fontSize(page, ".inbox .inbox-line")).toBe("15px");
+  expect(await fontSize(page, ".inbox .inbox-line")).toBe("16px");
   expect(await fontSize(page, ".inbox .inbox-detail")).toBe("14px");
 
   await page.goto("/#settings");
@@ -118,20 +114,21 @@ test("windows with a mouse keep the desktop sizes", async ({ page }, info) => {
   await page.request.post("/api/command", { headers: { origin }, data: { action: "profile.onboarded" } });
   await page.goto("/#home");
   await expect(page.locator(".sidebar .main-nav > button").first()).toBeVisible();
-  expect(await fontSize(page, ".sidebar .main-nav > button")).toBe("13px");
-  expect(await fontSize(page, ".sidebar .workspace-switch > span:nth-child(2)")).toBe("13px");
-  expect(await fontSize(page, ".sidebar .workspace-switch small")).toBe("11px");
-  expect(await fontSize(page, ".sidebar .nav-section-title")).toBe("11px");
+  await expect(page.locator(".route-pending")).toHaveCount(0, { timeout: 20_000 });
+  expect(await fontSize(page, ".sidebar .main-nav > button")).toBe("14px");
+  expect(await fontSize(page, ".sidebar .workspace-switch > span:nth-child(2)")).toBe("14px");
+  expect(await fontSize(page, ".sidebar .nav-section-title")).toBe("14px");
 
   await page.goto("/#settings/account");
   await expect(page.locator(".settings-detail .setting-group").first()).toBeVisible({ timeout: 30_000 });
-  expect(await fontSize(page, ".setting-text > small")).toBe("12.5px");
-  expect(await fontSize(page, ".setting-group > header p")).toBe("13px");
+  expect(await fontSize(page, ".setting-text > small")).toBe("14px");
+  expect(await fontSize(page, ".setting-group > header p")).toBe("14px");
 
   // A narrow window with a mouse is not a phone in the hand either.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#home");
+  await expect(page.locator(".home-grid")).toBeVisible();
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
   await expect(page.locator(".nav-open .sidebar")).toBeVisible();
-  expect(await fontSize(page, ".sidebar .workspace-switch small")).toBe("11px");
+  expect(await fontSize(page, ".sidebar .workspace-switch > span:nth-child(2)")).toBe("14px");
 });

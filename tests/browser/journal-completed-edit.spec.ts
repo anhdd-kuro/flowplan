@@ -11,7 +11,7 @@ const localDay = () => {
 };
 async function open(page: Page, id: string) {
   await page.goto(`/#page=${id}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
 }
 
@@ -46,8 +46,10 @@ test("a done task reworded in the editor stays under “An diesem Tag erledigt�
     );
   await expect.poll(completed, { timeout: 15_000 }).toContain(`Angebot ${stamp}`);
   // Reworded – more characters, as in the report.
-  await editor.locator(`p:text-is("Angebot ${stamp}")`).click();
-  await page.keyboard.press("End");
+  const paragraph = editor.locator(`p:text-is("Angebot ${stamp}")`);
+  await paragraph.click();
+  // End can scroll the page or stop at a line break on narrow screens.
+  await paragraph.evaluate((el) => window.getSelection()!.collapse(el, el.childNodes.length));
   await page.keyboard.type(" und nachfassen");
   await expect.poll(completed, { timeout: 15_000 }).toContain(`Angebot ${stamp} und nachfassen`);
   expect(await completed()).not.toContain(`Angebot ${stamp}`);

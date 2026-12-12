@@ -190,7 +190,7 @@ export function FindInPage({ open, onClose, focusKey }: { open: boolean; onClose
           }
         }}
       />
-      <span className="find-count" aria-live="polite">
+      <span className="find-count min-w-fixed-54 p-[0_theme(--spacing-fixed-4)] text-muted-foreground [font-size:var(--text-sm)] [font-variant-numeric:tabular-nums] text-right whitespace-nowrap" aria-live="polite">
         {count}
       </span>
       <button type="button" className="icon-button" disabled={ranges.length < 2} aria-label={t("Vorheriger Treffer", "Previous match")} title={t("Vorheriger Treffer (⇧ Enter)", "Previous match (⇧ Enter)")} onClick={() => step(-1)}>

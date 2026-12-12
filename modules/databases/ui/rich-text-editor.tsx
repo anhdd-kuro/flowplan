@@ -680,7 +680,7 @@ export default function RichTextEditor({
   );
 
   return (
-    <div className="rich-text-field" ref={wrap}>
+    <div className="rich-text-field relative min-w-[0] w-full" ref={wrap}>
       <EditorContent editor={editor} />
       {editor && !disabled && (bar || link !== null) && (
         <div
@@ -713,7 +713,7 @@ export default function RichTextEditor({
               ))}
               <button
                 type="button"
-                className="rich-text-swatch rich-text-swatch-none"
+                className="rich-text-swatch rich-text-swatch-none [text-decoration:line-through]"
                 aria-label={t("Farbe entfernen", "Remove colour")}
                 title={t("Farbe entfernen", "Remove colour")}
                 onMouseDown={(e) => e.preventDefault()}
@@ -779,7 +779,7 @@ export default function RichTextEditor({
                 {t("Übernehmen", "Apply")}
               </button>
               {linkError && (
-                <span className="rich-text-link-error" role="alert">
+                <span className="rich-text-link-error basis-full text-[#bd4e56] [font-size:var(--text-sm)]" role="alert">
                   {t("Nur http-, https- und mailto-Links.", "Only http, https and mailto links.")}
                 </span>
               )}
@@ -788,7 +788,7 @@ export default function RichTextEditor({
         </div>
       )}
       {editor && mention && (
-        <div className="rich-text-mentions" role="listbox" id={listId} aria-label={t("Mitglieder", "Members")}>
+        <div className="rich-text-mentions absolute z-30 left-[0] top-[calc(100%_+_theme(--spacing-fixed-4))] [display:grid] gap-fixed-2 min-w-fixed-220 max-w-[min(theme(--spacing-fixed-360),_100%)] max-h-fixed-240 overflow-y-auto p-fixed-5 [background:var(--bg)] [box-shadow:var(--shadow)]" role="listbox" id={listId} aria-label={t("Mitglieder", "Members")}>
           {shownPeople.map((person, i) => (
             <button
               type="button"

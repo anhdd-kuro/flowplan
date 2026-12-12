@@ -4,11 +4,11 @@
 // closed it or followed its link, a form with a live preview and two
 // ready-made starts (the apps, the community), and pause, show again and
 // delete for banners that already went out.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useEffect, useRef, useState } from "react";
 import { Megaphone } from "@phosphor-icons/react";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { AdminBanner, Banner } from "@/modules/admin/instance-banners";
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmAsk, confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
@@ -34,7 +34,7 @@ const EMPTY: Draft = { title: "", message: "", linkUrl: "", linkLabel: "", tone:
 // "2026-10-22T14:30" for datetime-local fields, in local time.
 const localInput = (ms: number | null) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : "");
 const fromInput = (value: string) => (value ? new Date(value).getTime() : null);
-const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+const when = (ms: number) => displayDateTime(ms);
 
 export function BannersSection() {
   const t = useT();
@@ -66,7 +66,7 @@ export function BannersSection() {
         ...EMPTY,
         tone: "promo",
         surface: "browser",
-        title: t("Flowplan als App", "Flowplan as an app"),
+        title: t("K-Note als App", "K-Note as an app"),
         message: t("Für iPhone, iPad, Android und den Computer – mit Widgets, Mitteilungen und Schnellerfassung.", "For iPhone, iPad, Android and your computer – with widgets, notifications and quick capture."),
         linkUrl: "https://flowplan.org/download",
         linkLabel: t("Apps ansehen", "See the apps"),
@@ -78,7 +78,7 @@ export function BannersSection() {
         ...EMPTY,
         tone: "promo",
         title: t("Komm in die Community", "Join the community"),
-        message: t("Fragen, Ideen und Neuigkeiten rund um Flowplan auf unserem Discord-Server.", "Questions, ideas and news about Flowplan on our Discord server."),
+        message: t("Fragen, Ideen und Neuigkeiten rund um K-Note auf unserem Discord-Server.", "Questions, ideas and news about K-Note on our Discord server."),
         linkUrl: "https://discord.gg/bCEdB6MPrR",
         linkLabel: t("Zum Discord", "Open Discord"),
       },
@@ -120,8 +120,8 @@ export function BannersSection() {
       id="banners"
       title={t("Banner zum Wegklicken", "Banners to click away")}
       description={t(
-        "Jede Person sieht den Banner beim nächsten Öffnen von Flowplan, bis sie ihn schließt oder dem Link folgt – danach nie wieder, auf keinem Gerät. Gut für Neuigkeiten wie die Apps oder eine Community.",
-        "Everyone sees the banner the next time they open Flowplan until they close it or follow its link – then never again, on no device. Good for news like the apps or a community.",
+        "Jede Person sieht den Banner beim nächsten Öffnen von K-Note, bis sie ihn schließt oder dem Link folgt – danach nie wieder, auf keinem Gerät. Gut für Neuigkeiten wie die Apps oder eine Community.",
+        "Everyone sees the banner the next time they open K-Note until they close it or follow its link – then never again, on no device. Good for news like the apps or a community.",
       )}
       actions={
         !draft && (
@@ -132,7 +132,7 @@ export function BannersSection() {
       }
     >
       {error && (
-        <p className="admin-banner-error" role="alert">
+        <p className="admin-banner-error m-[0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-20)] text-signal" role="alert">
           {error}
         </p>
       )}
@@ -189,10 +189,10 @@ export function BannersSection() {
             </Select>
           </SettingRow>
           <SettingRow id="banner-start" label={t("Ab", "From")} description={t("Optional, in deiner Zeitzone. Leer = sofort.", "Optional, in your time zone. Empty = right away.")}>
-            <input id="banner-start" className="control-md" type="datetime-local" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
+            <DatePart id="banner-start" className="control-md" type="datetime-local" value={draft.start} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
           </SettingRow>
           <SettingRow id="banner-end" label={t("Bis", "Until")} description={t("Optional. Leer = bis du ihn beendest.", "Optional. Empty = until you end it.")}>
-            <input id="banner-end" className="control-md" type="datetime-local" min={draft.start || undefined} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
+            <DatePart id="banner-end" className="control-md" type="datetime-local" min={draft.start || undefined} value={draft.end} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
           </SettingRow>
           <div className="setting-row wide admin-banner-preview">
             <span className="muted small">{t("Vorschau", "Preview")}</span>
@@ -215,7 +215,7 @@ export function BannersSection() {
               ]}
             />
           </div>
-          <div className="setting-row admin-form-actions">
+          <div className="setting-row admin-form-actions flex-wrap justify-end">
             <SaveState status={status} />
             <button type="button" className="button" onClick={() => setDraft(null)}>
               {t("Abbrechen", "Cancel")}
@@ -232,11 +232,11 @@ export function BannersSection() {
           </EmptyState>
         </div>
       ) : (
-        <ul className="admin-banner-list">
+        <ul className="admin-banner-list [display:grid] m-[0] p-[0] [list-style:none]">
           {banners.map((b) => (
             <li key={b.id}>
-              <div className="admin-banner-head">
-                <span className="admin-banner-text">
+              <div className="admin-banner-head flex items-start justify-between gap-fixed-12">
+                <span className="admin-banner-text min-w-[0] wrap-anywhere">
                   {b.title && <strong>{b.title}</strong>} {b.message}
                 </span>
                 {stateBadge(b)}
@@ -249,7 +249,7 @@ export function BannersSection() {
                 {b.startsAt && ` · ${t("ab", "from")} ${when(b.startsAt)}`}
                 {b.endsAt && ` · ${t("bis", "until")} ${when(b.endsAt)}`}
               </small>
-              <div className="admin-banner-actions">
+              <div className="admin-banner-actions flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)] mt-fixed-2">
                 <button
                   type="button"
                   className="text-button"
@@ -291,7 +291,7 @@ export function BannersSection() {
                     className="text-button"
                     title={t("Auch wer ihn schon geschlossen hat, sieht ihn wieder.", "Also those who closed it see it again.")}
                     onClick={async () => {
-                      if (await confirmAsk(t(`Allen wieder anzeigen? ${b.closed} Personen haben ihn geschlossen; sie sehen ihn beim nächsten Öffnen wieder.`, `Show to everyone again? ${b.closed} people closed it; they see it again the next time they open Flowplan.`), t("Wieder anzeigen", "Show again")))
+                      if (await confirmAsk(t(`Allen wieder anzeigen? ${b.closed} Personen haben ihn geschlossen; sie sehen ihn beim nächsten Öffnen wieder.`, `Show to everyone again? ${b.closed} people closed it; they see it again the next time they open K-Note.`), t("Wieder anzeigen", "Show again")))
                         void act({ action: "banners.reset", id: b.id });
                     }}
                   >

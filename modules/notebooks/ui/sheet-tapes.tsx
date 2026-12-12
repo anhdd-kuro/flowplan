@@ -89,7 +89,7 @@ export function SheetTapes({
   return (
     <div
       ref={root}
-      className={`notebook-tapes ink-ui${taping ? " is-taping" : ""}`}
+      className={`notebook-tapes absolute inset-[0] ink-ui${taping ? " is-taping" : ""}`}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
@@ -101,7 +101,7 @@ export function SheetTapes({
         const open = revealed.has(tape.id);
         const label = open ? t(`Klebeband ${i + 1} verdecken`, `Cover tape ${i + 1}`) : t(`Klebeband ${i + 1} aufdecken`, `Reveal tape ${i + 1}`);
         return (
-          <span key={tape.id} className={`notebook-tape-slot${selected === tape.id && taping ? " is-selected" : ""}`} ref={(el) => place(el, tape, size)}>
+          <span key={tape.id} className={`notebook-tape-slot absolute left-[var(--tape-x)] top-[var(--tape-y)] w-[var(--tape-w)] h-[var(--tape-h)]${selected === tape.id && taping ? " is-selected" : ""}`} ref={(el) => place(el, tape, size)}>
             <button
               type="button"
               className={`notebook-tape tape-${tape.color || "blue"}${open ? " is-revealed" : ""}${takes ? " is-active" : ""}`}
@@ -119,14 +119,14 @@ export function SheetTapes({
               }}
             />
             {taping && selected === tape.id && (
-              <button type="button" className="notebook-tape-remove" aria-label={t(`Klebeband ${i + 1} abziehen`, `Peel off tape ${i + 1}`)} title={t("Abziehen (Entf)", "Peel off (Delete)")} onClick={() => remove(tape.id)}>
+              <button type="button" className="notebook-tape-remove absolute -top-fixed-11 -right-fixed-11 flex items-center justify-center w-fixed-22 h-fixed-22 pointer-events-auto" aria-label={t(`Klebeband ${i + 1} abziehen`, `Peel off tape ${i + 1}`)} title={t("Abziehen (Entf)", "Peel off (Delete)")} onClick={() => remove(tape.id)}>
                 <X size={13} weight="bold" />
               </button>
             )}
           </span>
         );
       })}
-      {draft?.box && <span className={`notebook-tape-slot is-draft`} ref={(el) => place(el, draft.box!, size)}><span className={`notebook-tape tape-${color}`} /></span>}
+      {draft?.box && <span className={`notebook-tape-slot absolute left-[var(--tape-x)] top-[var(--tape-y)] w-[var(--tape-w)] h-[var(--tape-h)] is-draft`} ref={(el) => place(el, draft.box!, size)}><span className={`notebook-tape tape-${color}`} /></span>}
     </div>
   );
 }

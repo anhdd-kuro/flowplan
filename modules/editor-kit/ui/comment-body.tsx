@@ -180,7 +180,7 @@ export function CommentFiles({
     onRemove && (
       <button
         type="button"
-        className="icon-button comment-file-remove"
+        className="icon-button comment-file-remove [line-height:1]"
         aria-label={t(`Anhang entfernen: ${name}`, `Remove attachment: ${name}`)}
         title={t("Entfernen", "Remove")}
         onClick={() => onRemove(index)}
@@ -189,25 +189,25 @@ export function CommentFiles({
       </button>
     );
   return (
-    <div className="comment-files" role="list" aria-label={t(`${files.length} Anhänge`, `${files.length} attachments`)}>
+    <div className="comment-files flex flex-wrap gap-fixed-8 m-[theme(--spacing-fixed-6)_0]" role="list" aria-label={t(`${files.length} Anhänge`, `${files.length} attachments`)}>
       {files.map((file, index) => {
         const kind = attachmentKind(file);
         const size = file.size ? fileSizeText(file.size) : "";
         if (file.missing)
           return (
-            <span className="comment-file missing" role="listitem" key={file.src}>
+            <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0] missing" role="listitem" key={file.src}>
               <FileIcon size={16} aria-hidden="true" />
-              <span className="comment-file-name">{file.name}</span>
+              <span className="comment-file-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap max-w-fixed-220">{file.name}</span>
               <small>{t("Nicht mehr verfügbar", "No longer available")}</small>
               {remove(index, file.name)}
             </span>
           );
         if (kind === "image")
           return (
-            <span className="comment-file comment-file-image" role="listitem" key={file.src}>
+            <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0] comment-file-image" role="listitem" key={file.src}>
               <button
                 type="button"
-                className="comment-file-thumb"
+                className="comment-file-thumb [display:grid] gap-fixed-4 p-[0] overflow-hidden"
                 aria-label={t(`Bild öffnen: ${file.name}`, `Open image: ${file.name}`)}
                 title={file.name}
                 onClick={() => setViewer({ src: file.src, alt: file.name })}
@@ -220,35 +220,35 @@ export function CommentFiles({
           );
         if (kind === "video")
           return (
-            <span className="comment-file comment-file-video" role="listitem" key={file.src}>
+            <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0] comment-file-video" role="listitem" key={file.src}>
               <video src={file.src} controls preload="metadata" aria-label={file.name} />
               {remove(index, file.name)}
             </span>
           );
         if (kind === "pdf")
           return (
-            <span className="comment-file comment-file-pdf" role="listitem" key={file.src}>
+            <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0] comment-file-pdf" role="listitem" key={file.src}>
               <button
                 type="button"
-                className="comment-file-thumb"
+                className="comment-file-thumb [display:grid] gap-fixed-4 p-[0] overflow-hidden"
                 aria-label={t(`PDF öffnen: ${file.name}`, `Open PDF: ${file.name}`)}
                 title={file.name}
                 onClick={() => openPdf(file.src, file.name)}
               >
                 <PdfThumbnail src={file.src} width={120} />
-                <span className="comment-file-caption">
+                <span className="comment-file-caption flex items-center gap-fixed-4 p-[0_theme(--spacing-fixed-6)_theme(--spacing-fixed-6)] [font-size:var(--text-sm)] max-w-fixed-120">
                   <FilePdf size={14} aria-hidden="true" />
-                  <span className="comment-file-name">{file.name}</span>
+                  <span className="comment-file-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap max-w-fixed-220">{file.name}</span>
                 </span>
               </button>
               {remove(index, file.name)}
             </span>
           );
         return (
-          <span className="comment-file" role="listitem" key={file.src}>
-            <a className="comment-file-chip" href={file.src} download={file.name} title={t(`${file.name} herunterladen`, `Download ${file.name}`)}>
+          <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0]" role="listitem" key={file.src}>
+            <a className="comment-file-chip inline-flex items-center gap-fixed-6 max-w-full p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)]" href={file.src} download={file.name} title={t(`${file.name} herunterladen`, `Download ${file.name}`)}>
               <Paperclip size={16} aria-hidden="true" />
-              <span className="comment-file-name">{file.name}</span>
+              <span className="comment-file-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap max-w-fixed-220">{file.name}</span>
               {size && <small>{size}</small>}
               <DownloadSimple size={14} aria-hidden="true" />
             </a>
@@ -257,9 +257,9 @@ export function CommentFiles({
         );
       })}
       {pending.map((name, index) => (
-        <span className="comment-file uploading" role="listitem" key={`pending-${index}`}>
+        <span className="comment-file relative inline-flex items-center gap-fixed-6 max-w-full min-w-[0] uploading" role="listitem" key={`pending-${index}`}>
           <Paperclip size={16} aria-hidden="true" />
-          <span className="comment-file-name">{name}</span>
+          <span className="comment-file-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap max-w-fixed-220">{name}</span>
           <small>{t("Wird hochgeladen …", "Uploading …")}</small>
         </span>
       ))}
@@ -278,9 +278,9 @@ export function CommentPreviews({
 }) {
   const t = useT();
   return (
-    <div className="comment-link-cards">
+    <div className="comment-link-cards [display:grid] gap-fixed-6 m-[theme(--spacing-fixed-6)_0]">
       {previews.map((p) => (
-        <span className="comment-link-card" key={p.url}>
+        <span className="comment-link-card relative max-w-fixed-420" key={p.url}>
           <a href={p.url} target="_blank" rel="noopener noreferrer">
             {p.image && (
               /* eslint-disable-next-line @next/next/no-img-element */
@@ -295,7 +295,7 @@ export function CommentPreviews({
           {onRemove && (
             <button
               type="button"
-              className="icon-button comment-file-remove"
+              className="icon-button comment-file-remove [line-height:1]"
               aria-label={t(`Linkvorschau entfernen: ${p.title || p.url}`, `Remove link preview: ${p.title || p.url}`)}
               title={t("Vorschau entfernen", "Remove preview")}
               onClick={() => onRemove(p.url)}

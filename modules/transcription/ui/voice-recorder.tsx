@@ -1,7 +1,7 @@
 "use client";
 // Records a voice note in the browser (MediaRecorder); the recording is
 // uploaded as audio and, if the server has Whisper, turned into text.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -115,7 +115,7 @@ export function VoiceRecorder({
       stopAll();
       const base = type.split(";")[0];
       const ext = base.includes("mp4") ? "m4a" : base.includes("ogg") ? "ogg" : "webm";
-      const stamp = new Date().toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })).replace(/[/:, ]+/g, "-");
+      const stamp = displayDateTime(Date.now()).replace(/[ :]/g, "-");
       setFile(new File(chunks, t(`Sprachnotiz-${stamp}.${ext}`, `Voice-note-${stamp}.${ext}`), { type: base }));
       setState("done");
     };
@@ -135,11 +135,11 @@ export function VoiceRecorder({
       <div className="voice-recorder">
         {state === "recording" ? (
           <>
-            <span className="voice-live" aria-hidden="true" />
-            <strong className="voice-time" aria-live="polite">{formatTimestamp(seconds)}</strong>
+            <span className="voice-live rounded-[50%] [background:#d92d20]" aria-hidden="true" />
+            <strong className="voice-time [font-size:var(--text-display-34)] [font-weight:650] [font-variant-numeric:tabular-nums]" aria-live="polite">{formatTimestamp(seconds)}</strong>
             <small>{t("Höchstens", "At most")}{" "}{Math.floor(maxSeconds / 60)} {t("Minuten", "minutes")}</small>
             {quota && transcription && quota.leftSeconds !== null && quota.leftSeconds < maxSeconds && seconds >= quota.leftSeconds && (
-              <small className="voice-quota warn" role="status">{t("Länger als deine übrigen Transkriptionsminuten – die Aufnahme wird nur als Audio eingefügt werden können.", "Longer than your remaining transcription minutes – the recording can only be inserted as audio.")}</small>
+              <small className="voice-quota text-center warn" role="status">{t("Länger als deine übrigen Transkriptionsminuten – die Aufnahme wird nur als Audio eingefügt werden können.", "Longer than your remaining transcription minutes – the recording can only be inserted as audio.")}</small>
             )}
             <button type="button" className="button primary voice-button" onClick={() => recorder.current?.stop()}>
               <Stop size={18} weight="fill" /> {t("Aufnahme beenden", "Stop recording")}
@@ -150,14 +150,14 @@ export function VoiceRecorder({
             {url && <audio controls src={url} aria-label={t("Aufnahme anhören", "Listen to the recording")} />}
             <small>{formatTimestamp(seconds)} · {(file.size / 1024 / 1024).toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })} MB</small>
             {transcription ? (
-              <label className="voice-option">
+              <label className="voice-option flex-row items-center gap-fixed-8 m-[0] [font-weight:400]">
                 <input type="checkbox" checked={toText && !usedUp} disabled={usedUp} onChange={(e) => setToText(e.target.checked)} />
                 {t("Gesprochenes als Text einfügen", "Insert the spoken words as text")}
               </label>
             ) : null}
-            {usedUp && <small className="voice-quota warn" role="status">{t("Deine Transkriptionsminuten für diesen Monat sind aufgebraucht.", "Your transcription minutes for this month are used up.")}</small>}
+            {usedUp && <small className="voice-quota text-center warn" role="status">{t("Deine Transkriptionsminuten für diesen Monat sind aufgebraucht.", "Your transcription minutes for this month are used up.")}</small>}
             {transcription && summarize !== "hidden" && (
-              <label className="voice-option" title={summarize === "blocked" ? summarizeHint : undefined}>
+              <label className="voice-option flex-row items-center gap-fixed-8 m-[0] [font-weight:400]" title={summarize === "blocked" ? summarizeHint : undefined}>
                 <input
                   type="checkbox"
                   checked={summary && toText && summarize === "ok"}
@@ -169,7 +169,7 @@ export function VoiceRecorder({
               </label>
             )}
             {transcription && actions !== "hidden" && (
-              <label className="voice-option" title={actions === "blocked" ? summarizeHint : undefined}>
+              <label className="voice-option flex-row items-center gap-fixed-8 m-[0] [font-weight:400]" title={actions === "blocked" ? summarizeHint : undefined}>
                 <input
                   type="checkbox"
                   checked={tasks && toText && actions === "ok"}
@@ -200,7 +200,7 @@ export function VoiceRecorder({
               <Microphone size={34} />
             </button>
             <small>{t("Tippen, um die Aufnahme zu starten", "Tap to start recording")}</small>
-            {leftText && <small className={`voice-quota${usedUp ? " warn" : ""}`}>{leftText}</small>}
+            {leftText && <small className={`voice-quota text-center${usedUp ? " warn" : ""}`}>{leftText}</small>}
           </>
         )}
         {error && <p className="error" role="alert">{error}</p>}

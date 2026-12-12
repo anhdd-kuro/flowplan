@@ -125,7 +125,7 @@ export function PageHeader({
   const shownTitle = applied?.pageId === page.id ? applied.title : page.title;
   const chip = titles && !!aiTitle?.hasContent && !suggest && !dismissed && !page.journal_date && looksLikeFileName(shownTitle);
   return (
-    <div className={`document-header${iconPlace === "inline" ? " icon-inline" : ""}`}>
+    <div className={`document-header relative grid-cols-[auto_minmax(0,_1fr)]${iconPlace === "inline" ? " icon-inline" : ""}`}>
       <button className="large-page-icon" title={t("Seiten-Icon ändern", "Change page icon")} onClick={() => onIcon?.()}>
         <PageIcon name={shownPageIcon(page.icon, page.kind)} size={iconPixels[page.icon_size || ""]} />
       </button>
@@ -149,13 +149,13 @@ export function PageHeader({
       {chip && (
         // Nothing goes to the AI until the chip is tapped.
         <div className="title-hint">
-          <button type="button" className="title-hint-chip" onClick={() => setSuggest(true)}>
+          <button type="button" className="title-hint-chip inline-flex items-center gap-fixed-5 min-h-fixed-28 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-10)]" onClick={() => setSuggest(true)}>
             <Sparkle size={13} weight="fill" aria-hidden />
             {t("Besseren Titel vorschlagen?", "Suggest a better title?")}
           </button>
           <button
             type="button"
-            className="title-hint-close"
+            className="title-hint-close inline-grid place-items-center w-fixed-28 h-fixed-28 p-[0]"
             aria-label={t("Hinweis ausblenden", "Hide this hint")}
             title={t("Hinweis ausblenden", "Hide this hint")}
             onClick={() => {
@@ -180,7 +180,7 @@ export function PageHeader({
         />
       )}
       {page.locked === 1 && (
-        <div className="locked-notice">
+        <div className="locked-notice gap-fixed-5 items-center text-muted-foreground">
           <Lock size={14} />
           {t("Diese Seite ist gesperrt.", "This page is locked.")}
         </div>
@@ -188,7 +188,7 @@ export function PageHeader({
       {/* Hidden for this person or switched off in this workspace (#836). */}
       {!kindOff && <HiddenFeatureHint module={page.journal_date ? "journal" : PAGE_KIND_MODULE[page.kind]} />}
       {kindOff && (
-        <div className="locked-notice" role="note">
+        <div className="locked-notice gap-fixed-5 items-center text-muted-foreground" role="note">
           <Lock size={14} />
           {t("Auf dieser Instanz ausgeschaltet – die Seite bleibt erhalten und lässt sich nur lesen.", "Switched off on this instance – the page is kept and can only be read.")}
         </div>
@@ -223,11 +223,11 @@ export function CompactPageTitle({
         ? t("Diese Seite ist gesperrt.", "This page is locked.")
         : "";
   return (
-    <div className="compact-page-head">
+    <div className="compact-page-head flex items-center gap-fixed-4 min-w-[0]">
       {title ?? (
         <input
           key={`${page.id}-${page.title}`}
-          className="compact-page-title"
+          className="compact-page-title min-w-[0] max-w-full h-fixed-34 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] -ml-fixed-6 [font-weight:650] [letter-spacing:-0.01em] text-ellipsis field-sizing-content"
           aria-label={t("Seitentitel", "Page title")}
           defaultValue={page.title}
           title={page.title}
@@ -251,7 +251,7 @@ export function CompactPageTitle({
         />
       )}
       {note && (
-        <span className="compact-page-note" role="note" title={note} aria-label={note}>
+        <span className="compact-page-note inline-flex flex-[none] text-muted-foreground" role="note" title={note} aria-label={note}>
           <Lock size={13} aria-hidden />
         </span>
       )}

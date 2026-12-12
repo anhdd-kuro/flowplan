@@ -58,8 +58,8 @@ export function NotificationSoundSettings({ save }: { save: (body: Record<string
         wide
         label={t("Ton bei neuen Benachrichtigungen", "Sound for new notifications")}
         description={t(
-          "Ein kurzer, leiser Ton, solange Flowplan offen ist – im Browser und im Fenster der Desktop-App. Nur ein Tab spielt ihn, nie für das, was du selbst ausgelöst hast. Der Browser erlaubt ihn erst, nachdem du einmal in Flowplan geklickt oder getippt hast. Gilt auf allen Geräten.",
-          "A short, quiet sound while Flowplan is open – in the browser and in the desktop app's window. Only one tab plays it, never for what you set off yourself. The browser allows it only after you clicked or typed in Flowplan once. Applies on all devices.",
+          "Ein kurzer, leiser Ton, solange K-Note offen ist – im Browser und im Fenster der Desktop-App. Nur ein Tab spielt ihn, nie für das, was du selbst ausgelöst hast. Der Browser erlaubt ihn erst, nachdem du einmal in K-Note geklickt oder getippt hast. Gilt auf allen Geräten.",
+          "A short, quiet sound while K-Note is open – in the browser and in the desktop app's window. Only one tab plays it, never for what you set off yourself. The browser allows it only after you clicked or typed in K-Note once. Applies on all devices.",
         )}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

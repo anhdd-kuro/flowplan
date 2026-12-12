@@ -259,12 +259,13 @@ async function handleGET(
     if (action === "desktop") {
       const params = new URL(req.url).searchParams,
         challenge = params.get("challenge"),
+        knote = params.get("scheme") === "knote",
         locale = await requestLocale(),
         say = translate(locale);
       if (!isDesktopChallenge(challenge))
         return desktopPage(locale, {
           title: say("Link ungültig", "Invalid link"),
-          text: say("Starte die Anmeldung noch einmal in der Flowplan-App.", "Start signing in again from the Flowplan app."),
+          text: say("Starte die Anmeldung noch einmal in der K-Note-App.", "Start signing in again from the K-Note app."),
         });
       // The sheet of the app reached the instance (#109: tells a sign-in the
       // app never opened from one that failed later).
@@ -274,17 +275,17 @@ async function handleGET(
       if (!user || user.demo || user.apiScope) {
         // "Mit SSO anmelden" in the app goes straight to the provider.
         if (params.get("via") === "sso" && await config().then(() => true, () => false))
-          return NextResponse.redirect(new URL(`/api/auth/login?returnTo=${encodeURIComponent(desktopReturnPath(challenge))}`, appUrl()));
-        return NextResponse.redirect(new URL(`/?desktop=${challenge}`, appUrl()));
+          return NextResponse.redirect(new URL(`/api/auth/login?returnTo=${encodeURIComponent(desktopReturnPath(challenge, knote))}`, appUrl()));
+        return NextResponse.redirect(new URL(`/?desktop=${challenge}${knote ? "&scheme=knote" : ""}`, appUrl()));
       }
       // Signed in: one click confirms – nothing is handed over unasked.
       return desktopPage(locale, {
-        title: say("Bei der Flowplan-App anmelden", "Sign in to the Flowplan app"),
+        title: say("Bei der K-Note-App anmelden", "Sign in to the K-Note app"),
         text: say(
-          `Du bist als ${user.name} (${user.email}) angemeldet. Die Flowplan-App wird mit diesem Konto verbunden.`,
-          `You are signed in as ${user.name} (${user.email}). The Flowplan app will use this account.`,
+          `Du bist als ${user.name} (${user.email}) angemeldet. Die K-Note-App wird mit diesem Konto verbunden.`,
+          `You are signed in as ${user.name} (${user.email}). The K-Note app will use this account.`,
         ),
-        body: `<form method="post" action="/api/auth/desktop"><input type="hidden" name="challenge" value="${escapeHtml(challenge)}"><button class="button">${say("In der App anmelden", "Sign in to the app")}</button></form><small>${say("Nicht gestartet? Dann schließe dieses Fenster einfach.", "Didn't start this? Just close this window.")}</small>`,
+        body: `<form method="post" action="/api/auth/desktop${knote ? "?scheme=knote" : ""}"><input type="hidden" name="challenge" value="${escapeHtml(challenge)}"><button class="button">${say("In der App anmelden", "Sign in to the app")}</button></form><small>${say("Nicht gestartet? Dann schließe dieses Fenster einfach.", "Didn't start this? Just close this window.")}</small>`,
       });
     }
     // Link from the confirmation e-mail.
@@ -418,10 +419,10 @@ async function handlePOST(
       const response = desktopPage(locale, {
         title: say("Die Seite wurde nicht vollständig geladen", "The page did not load completely"),
         text: say(
-          "Für dieses Formular braucht Flowplan JavaScript, und das ist nicht angekommen. Lade die Seite neu und versuche es noch einmal. Passiert das wieder, prüfe, ob JavaScript erlaubt ist und ob die Adresse der Instanz (APP_URL) zu der passt, unter der du sie aufrufst – http oder https.",
-          "Flowplan needs JavaScript for this form, and it did not arrive. Reload the page and try again. If it happens again, check that JavaScript is allowed and that the instance's address (APP_URL) matches the one you open it with – http or https.",
+          "Für dieses Formular braucht K-Note JavaScript, und das ist nicht angekommen. Lade die Seite neu und versuche es noch einmal. Passiert das wieder, prüfe, ob JavaScript erlaubt ist und ob die Adresse der Instanz (APP_URL) zu der passt, unter der du sie aufrufst – http oder https.",
+          "K-Note needs JavaScript for this form, and it did not arrive. Reload the page and try again. If it happens again, check that JavaScript is allowed and that the instance's address (APP_URL) matches the one you open it with – http or https.",
         ),
-        body: `<a class="button" href="/">${escapeHtml(say("Zurück zu Flowplan", "Back to Flowplan"))}</a>`,
+        body: `<a class="button" href="/">${escapeHtml(say("Zurück zu K-Note", "Back to K-Note"))}</a>`,
       });
       return new Response(response.body, { status: 400, headers: response.headers });
     }
@@ -489,19 +490,21 @@ async function handlePOST(
       if (!user || user.demo || user.apiScope || user.twoFactorSetup || !isDesktopChallenge(challenge))
         return desktopPage(locale, {
           title: say("Anmeldung abgelaufen", "Sign-in expired"),
-          text: say("Starte die Anmeldung noch einmal in der Flowplan-App.", "Start signing in again from the Flowplan app."),
+          text: say("Starte die Anmeldung noch einmal in der K-Note-App.", "Start signing in again from the K-Note app."),
         });
       const code = await createDesktopCode(user.id, user.groups, challenge, await sessionStartedAt((await cookies()).get(cookieName)?.value));
-      const link = `flowplan://sign-in?${new URLSearchParams({ server: new URL(appUrl()).origin, challenge, code })}`;
+      // The new desktop client opts in. Old and mobile clients keep their registered scheme.
+      const scheme = new URL(req.url).searchParams.get("scheme") === "knote" ? "knote" : "flowplan";
+      const link = `${scheme}://sign-in?${new URLSearchParams({ server: new URL(appUrl()).origin, challenge, code })}`;
       return desktopPage(locale, {
         title: say("Zurück zur App", "Back to the app"),
         text: say(
-          "Die Flowplan-App übernimmt die Anmeldung. Falls dein Browser fragt, erlaube das Öffnen der App.",
-          "The Flowplan app takes over the sign-in. If your browser asks, allow it to open the app.",
+          "Die K-Note-App übernimmt die Anmeldung. Falls dein Browser fragt, erlaube das Öffnen der App.",
+          "The K-Note app takes over the sign-in. If your browser asks, allow it to open the app.",
         ),
         // The code is also shown as text: on Linux without a flowplan://
         // handler (bare AppImage) the app offers a field to paste it into.
-        body: `<a class="button" href="${escapeHtml(link)}">${say("Flowplan-App öffnen", "Open the Flowplan app")}</a><small>${say("Danach kannst du dieses Fenster schließen. Der Link gilt eine Minute.", "You can close this window afterwards. The link is valid for one minute.")}</small><p class="code-hint"><small>${say("Öffnet sich die App nicht, kopiere diesen Code in das Feld „Code einfügen“ der App:", "If the app does not open, copy this code into the app's “Paste code” field:")}</small></p><div class="code-row"><code id="code">${escapeHtml(code)}</code><button type="button" class="copy" data-copy="code" data-label="${say("Kopieren", "Copy")}" data-done="${say("Kopiert", "Copied")}">${say("Kopieren", "Copy")}</button></div>`,
+        body: `<a class="button" href="${escapeHtml(link)}">${say("K-Note-App öffnen", "Open the K-Note app")}</a><small>${say("Danach kannst du dieses Fenster schließen. Der Link gilt eine Minute.", "You can close this window afterwards. The link is valid for one minute.")}</small><p class="code-hint"><small>${say("Öffnet sich die App nicht, kopiere diesen Code in das Feld „Code einfügen“ der App:", "If the app does not open, copy this code into the app's “Paste code” field:")}</small></p><div class="code-row"><code id="code">${escapeHtml(code)}</code><button type="button" class="copy" data-copy="code" data-label="${say("Kopieren", "Copy")}" data-done="${say("Kopiert", "Copied")}">${say("Kopieren", "Copy")}</button></div>`,
         refresh: link,
         copyScript: true,
       });

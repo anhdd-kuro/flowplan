@@ -82,11 +82,11 @@ export default function WorkspacesSection() {
         {t("Ein eigenes Kontingent gilt statt des Standards; leer = Standard, 0 = unbegrenzt.", "An own quota applies instead of the default; empty = default, 0 = unlimited.")}
       </AdminStatus>
       <section className="admin-list-card" aria-labelledby="admin-workspaces-title">
-        <header className="admin-users-head">
+        <header className="admin-users-head flex flex-wrap items-center justify-between gap-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)]">
           <h2 id="admin-workspaces-title">
             {t("Arbeitsbereiche", "Workspaces")} <span className="muted">· {rows.length}</span>
           </h2>
-          <span className="admin-search">
+          <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
             <MagnifyingGlass size={16} aria-hidden />
             <input
               type="search"
@@ -117,9 +117,9 @@ export default function WorkspacesSection() {
               header: t("Besitzer", "Owner"),
               render: (w) =>
                 w.owners.length ? (
-                  <span className="admin-owners">
+                  <span className="admin-owners [display:grid] gap-fixed-4">
                     {w.owners.map((o) => (
-                      <span key={o.id} className="admin-owner" title={o.email ? `${o.name} · ${o.email}` : o.name}>
+                      <span key={o.id} className="admin-owner [display:grid] min-w-[0]" title={o.email ? `${o.name} · ${o.email}` : o.name}>
                         <span>{o.name}</span>
                         {o.email && <span className="muted">{o.email}</span>}
                       </span>
@@ -143,7 +143,7 @@ export default function WorkspacesSection() {
                 w.days ? (
                   <span title={t(`${w.pages} Seiten · ${w.days} Journaltage`, `${w.pages} pages · ${w.days} journal days`)}>
                     {w.pages}
-                    <small className="muted admin-day-count">{t(`${w.days} Journaltage`, `${w.days} journal days`)}</small>
+                    <small className="muted admin-day-count block whitespace-nowrap">{t(`${w.days} Journaltage`, `${w.days} journal days`)}</small>
                   </span>
                 ) : (
                   w.pages
@@ -153,14 +153,14 @@ export default function WorkspacesSection() {
               key: "usage",
               header: t("Belegung", "Usage"),
               render: (w) => (
-                <span className={`admin-usage${w.share >= NEARLY_FULL ? " full" : ""}`}>
+                <span className={`admin-usage [display:grid] gap-fixed-4 [font-variant-numeric:tabular-nums]${w.share >= NEARLY_FULL ? " full" : ""}`}>
                   <span>
                     {mb(w.bytes)}
                     {w.effective ? ` / ${w.effective} MB` : ""}
                   </span>
                   {w.effective > 0 && (
                     <span
-                      className="admin-usage-bar"
+                      className="admin-usage-bar block rounded-[theme(--spacing-fixed-999)] [background:var(--hover)] overflow-hidden"
                       role="meter"
                       aria-label={t(`Belegung ${w.name}`, `Usage ${w.name}`)}
                       aria-valuemin={0}
@@ -208,7 +208,7 @@ function Quota({ row, fallback }: { row: Row; fallback: number }) {
   const { mutate, load } = useAdminData();
   const [status, run] = useSaveState();
   return (
-    <span className="admin-quota">
+    <span className="admin-quota inline-flex items-center justify-end gap-fixed-8">
       <SaveState status={status} />
       <NumberInput
         label={t(`Kontingent ${row.name}`, `Quota ${row.name}`)}

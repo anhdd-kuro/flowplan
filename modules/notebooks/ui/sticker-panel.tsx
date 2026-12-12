@@ -3,7 +3,7 @@
 // pictures in public/stickers), stamps with today's date or the time (ink:
 // text in a frame), and the person's own collection in this workspace –
 // pictures and lasso selections saved as stickers (modules/notebooks/notebook-library.ts).
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDate, displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { Calendar, Clock, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -94,7 +94,7 @@ export function StickerPanel({
     const sheet = current();
     const at = insert.visibleCentre(sheet) || { x: 72, y: 72 };
     const now = new Date();
-    const text = kind === "date" ? now.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" }) : now.toLocaleString(undefined, clockOptions({ dateStyle: "short", timeStyle: "short" }));
+    const text = kind === "date" ? displayDate(now) : displayDateTime(now);
     const items = stampItems(text, { x: at.x - text.length * 4.5, y: at.y - 8 }, editor.style.color === "#1f1f1f" ? "#e03131" : editor.style.color);
     editor.change(sheet, (list) => [...list, ...items]);
     editor.setTool("lasso");
@@ -151,9 +151,9 @@ export function StickerPanel({
 
   return (
     <Modal open={open} onClose={onClose} title={t("Sticker", "Stickers")} className="notebook-sticker-dialog" sheet>
-      <div className="notebook-sticker-tabs" role="tablist" aria-label={t("Sticker", "Stickers")}>
+      <div className="notebook-sticker-tabs flex gap-fixed-4 p-fixed-3 rounded-[theme(--spacing-fixed-10)] [background:var(--hover)]" role="tablist" aria-label={t("Sticker", "Stickers")}>
         <button type="button" role="tab" aria-selected={tab === "builtin"} className={tab === "builtin" ? "active" : ""} onClick={() => setTab("builtin")}>
-          {t("Flowplan", "Flowplan")}
+          {t("K-Note", "K-Note")}
         </button>
         <button type="button" role="tab" aria-selected={tab === "own"} className={tab === "own" ? "active" : ""} onClick={() => setTab("own")}>
           {t("Meine Sticker", "My stickers")}
@@ -161,14 +161,14 @@ export function StickerPanel({
       </div>
       {tab === "builtin" ? (
         <>
-          <div className="notebook-library-grid is-stickers" role="list">
+          <div className="notebook-library-grid [display:grid] gap-fixed-10 mt-fixed-10 is-stickers" role="list">
             {STICKERS.map((sticker) => (
-              <button key={sticker.id} type="button" role="listitem" className="notebook-library-tile" title={name(sticker.id)} aria-label={name(sticker.id)} onClick={() => builtin(sticker.id)}>
+              <button key={sticker.id} type="button" role="listitem" className="notebook-library-tile [display:grid] justify-items-center content-center gap-fixed-6 min-h-fixed-72 p-fixed-8 [line-height:1.2]" title={name(sticker.id)} aria-label={name(sticker.id)} onClick={() => builtin(sticker.id)}>
                 <img src={`/stickers/${sticker.id}.svg`} alt="" width={56} height={56} />
               </button>
             ))}
           </div>
-          <div className="notebook-sticker-stamps">
+          <div className="notebook-sticker-stamps flex flex-wrap gap-fixed-8 mt-fixed-14">
             <button type="button" className="button" onClick={() => stamp("date")}>
               <Calendar size={16} /> {t("Datumsstempel", "Date stamp")}
             </button>
@@ -189,15 +189,15 @@ export function StickerPanel({
             {t("Auswahl als Sticker speichern", "Save selection as sticker")}
           </button>
           {own && !own.length && <p className="notebook-library-empty">{t("Noch keine eigenen Sticker.", "No stickers of your own yet.")}</p>}
-          <div className="notebook-library-grid is-stickers">
+          <div className="notebook-library-grid [display:grid] gap-fixed-10 mt-fixed-10 is-stickers">
             {own?.map((sticker) => (
-              <div key={sticker.id} className="notebook-library-item">
-                <button type="button" className="notebook-library-tile" title={sticker.name} aria-label={sticker.name} onClick={() => void ownSticker(sticker)}>
+              <div key={sticker.id} className="notebook-library-item [display:grid] gap-fixed-4 min-w-[0]">
+                <button type="button" className="notebook-library-tile [display:grid] justify-items-center content-center gap-fixed-6 min-h-fixed-72 p-fixed-8 [line-height:1.2]" title={sticker.name} aria-label={sticker.name} onClick={() => void ownSticker(sticker)}>
                   {sticker.url ? (
                     <img src={sticker.url} alt="" />
                   ) : (
                     <span
-                      className="notebook-library-ink"
+                      className="notebook-library-ink block w-fixed-56 h-fixed-56"
                       dangerouslySetInnerHTML={{ __html: inkSvg(sticker.items || [], { width: Math.max(1, sticker.width), height: Math.max(1, sticker.height) }) }}
                     />
                   )}
@@ -205,7 +205,7 @@ export function StickerPanel({
                 {renaming?.id === sticker.id ? (
                   <input
                     autoFocus
-                    className="input notebook-library-name"
+                    className="input notebook-library-name overflow-hidden text-center text-ellipsis whitespace-nowrap"
                     aria-label={t("Name des Stickers", "Sticker name")}
                     value={renaming.name}
                     maxLength={120}
@@ -220,9 +220,9 @@ export function StickerPanel({
                     onBlur={() => void rename()}
                   />
                 ) : (
-                  <span className="notebook-library-name">{sticker.name}</span>
+                  <span className="notebook-library-name overflow-hidden text-center text-ellipsis whitespace-nowrap">{sticker.name}</span>
                 )}
-                <span className="notebook-library-actions">
+                <span className="notebook-library-actions flex justify-center">
                   <button type="button" className="icon-button" aria-label={t(`${sticker.name} umbenennen`, `Rename ${sticker.name}`)} onClick={() => setRenaming({ id: sticker.id, name: sticker.name })}>
                     <PencilSimple size={14} />
                   </button>

@@ -168,8 +168,8 @@ export async function requestEmailChange(userId: string, input: unknown, locale:
       title: t("Diese Adresse hat schon ein Konto", "This address already has an account"),
       lines: [
         t(
-          `${user.name} wollte die E-Mail-Adresse eines Flowplan-Kontos auf diese Adresse ändern. Sie gehört schon zu einem anderen Konto – deshalb ändert sich nichts.`,
-          `${user.name} tried to change the e-mail address of a Flowplan account to this address. It already belongs to another account – so nothing changes.`,
+          `${user.name} wollte die E-Mail-Adresse eines K-Note-Kontos auf diese Adresse ändern. Sie gehört schon zu einem anderen Konto – deshalb ändert sich nichts.`,
+          `${user.name} tried to change the e-mail address of a K-Note account to this address. It already belongs to another account – so nothing changes.`,
         ),
         t("Sollen die beiden Konten eins werden, kann die Administration sie zusammenführen. Warst du das nicht, kannst du diese E-Mail ignorieren.", "If the two accounts should become one, the administrators can merge them. If this wasn't you, you can ignore this e-mail."),
       ],
@@ -183,8 +183,8 @@ export async function requestEmailChange(userId: string, input: unknown, locale:
       title: t("Bitte bestätige deine neue E-Mail-Adresse", "Please confirm your new e-mail address"),
       lines: [
         t(
-          `Hallo ${user.name}, mit diesem Link wird ${email} die neue Adresse deines Flowplan-Kontos. Du meldest dich danach mit ihr an. Der Link gilt 24 Stunden und nur einmal.`,
-          `Hello ${user.name}, this link makes ${email} the new address of your Flowplan account. You then sign in with it. The link is valid for 24 hours and works once.`,
+          `Hallo ${user.name}, mit diesem Link wird ${email} die neue Adresse deines K-Note-Kontos. Du meldest dich danach mit ihr an. Der Link gilt 24 Stunden und nur einmal.`,
+          `Hello ${user.name}, this link makes ${email} the new address of your K-Note account. You then sign in with it. The link is valid for 24 hours and works once.`,
         ),
         t("Hast du das nicht angefordert, kannst du diese E-Mail ignorieren – dann ändert sich nichts.", "If you did not ask for this, you can ignore this e-mail – then nothing changes."),
       ],
@@ -199,8 +199,8 @@ export async function requestEmailChange(userId: string, input: unknown, locale:
     title: tr("Deine E-Mail-Adresse wird geändert", "Your e-mail address is being changed"),
     lines: [
       tr(
-        `Für dein Flowplan-Konto wurde eine neue E-Mail-Adresse angegeben: ${email}. Sobald sie bestätigt ist, meldest du dich mit ihr an; an diese Adresse kommen dann keine E-Mails von Flowplan mehr.`,
-        `A new e-mail address was entered for your Flowplan account: ${email}. Once it is confirmed, you sign in with it; this address then gets no more e-mails from Flowplan.`,
+        `Für dein K-Note-Konto wurde eine neue E-Mail-Adresse angegeben: ${email}. Sobald sie bestätigt ist, meldest du dich mit ihr an; an diese Adresse kommen dann keine E-Mails von K-Note mehr.`,
+        `A new e-mail address was entered for your K-Note account: ${email}. Once it is confirmed, you sign in with it; this address then gets no more e-mails from K-Note.`,
       ),
       tr(
         "Warst du das nicht? Dann brich die Änderung mit diesem Link ab und ändere dein Passwort.",

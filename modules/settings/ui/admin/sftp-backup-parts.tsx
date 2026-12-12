@@ -86,7 +86,7 @@ export function RunProgress({ run, uploads }: { run: SftpProgressState; uploads:
         : "";
   return (
     <div className="setting-row wide sftp-progress">
-      <div className="sftp-progress-head">
+      <div className="sftp-progress-head flex flex-wrap justify-between gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)]">
         <strong>{run.trigger === "scheduled" ? t("Geplante Sicherung läuft", "Scheduled backup running") : t("Sicherung läuft", "Backup running")}</strong>
         <span aria-hidden="true">{phase}</span>
         <span className="sr-only" aria-live="polite">
@@ -95,7 +95,7 @@ export function RunProgress({ run, uploads }: { run: SftpProgressState; uploads:
       </div>
       <span
         ref={bar}
-        className={`admin-usage-bar sftp-bar${share === null ? " indeterminate" : ""}`}
+        className={`admin-usage-bar block rounded-[theme(--spacing-fixed-999)] [background:var(--hover)] overflow-hidden sftp-bar${share === null ? " indeterminate" : ""}`}
         role="progressbar"
         aria-label={t("Fortschritt der SFTP-Sicherung", "Progress of the SFTP backup")}
         aria-valuemin={0}
@@ -123,7 +123,7 @@ export function SpaceText({ space }: { space: SftpSpaceState | null }) {
     space.total !== null && space.free !== null
       ? t(`${bytes(space.free)} frei von ${bytes(space.total)}`, `${bytes(space.free)} free of ${bytes(space.total)}`)
       : t("Der Server nennt keinen freien Platz", "The server does not report free space"),
-    t(`Flowplan-Sicherungen: ${bytes(space.folder)}`, `Flowplan backups: ${bytes(space.folder)}`),
+    t(`K-Note-Sicherungen: ${bytes(space.folder)}`, `K-Note backups: ${bytes(space.folder)}`),
     t(`gelesen ${ago(space.at, t)}`, `read ${ago(space.at, t)}`),
     space.error ? t(`zuletzt nicht lesbar: ${space.error}`, `last read failed: ${space.error}`) : "",
   ];

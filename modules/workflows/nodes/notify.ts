@@ -284,7 +284,7 @@ export const notifyChat: NodeImpl = async (ctx) => {
     title,
     text,
     url: recordUrl(page?.id || ctx.run.pageId),
-    actor: ctx.runner?.name || "Flowplan",
+    actor: ctx.runner?.name || "K-Note",
     runId: ctx.run.id,
   });
   if (!id) throw new StepError("Der Chat-Webhook gibt es nicht oder er ist nicht für Workflows freigegeben.", "validation");

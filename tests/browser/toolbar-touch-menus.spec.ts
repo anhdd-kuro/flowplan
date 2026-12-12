@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 // #784: on a phone the formatting toolbar scrolls sideways. A swipe that
@@ -99,7 +100,7 @@ test("a swipe that starts on a menu button scrolls the toolbar, a tap opens the 
   }
 });
 
-test("a mouse and the keys open the toolbar menus as before (#784)", async ({ page }, info) => {
+fixedToolbarTest("a mouse and the keys open the toolbar menus as before (#784)", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Mouse and keyboard.");
   test.setTimeout(120_000);
   const { command, doc, paragraph } = await openDocument(page);

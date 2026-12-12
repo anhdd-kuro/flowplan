@@ -83,7 +83,7 @@ export function SheetPicker({
           }}
         >
           {sheets.length > 1 && (
-            <fieldset className="sheet-import-sheets">
+            <fieldset className="sheet-import-sheets [display:grid] gap-fixed-6 m-[0_0_theme(--spacing-fixed-12)] p-[0] [border:0]">
               <legend>{t("Welches Tabellenblatt?", "Which sheet?")}</legend>
               {sheets.map((name, i) => (
                 <label key={i} className="checkbox-label">

@@ -31,9 +31,9 @@ export function OptionColorList({
   const field = { type: "select" as const, optionColors: colors };
   return (
     <div className="option-colors" role="group" aria-labelledby="option-colors-label">
-      <div className="option-colors-head">
+      <div className="option-colors-head flex flex-wrap items-center justify-between gap-fixed-8 [font-size:var(--text-md)]">
         <span id="option-colors-label">{t("Farben der Optionen", "Option colours")}</span>
-        <span className="option-colors-actions">
+        <span className="option-colors-actions inline-flex gap-fixed-12">
           {undo && (
             <button
               type="button"
@@ -61,7 +61,7 @@ export function OptionColorList({
           </button>
         </span>
       </div>
-      <ul className="option-colors-list">
+      <ul className="option-colors-list flex flex-wrap gap-fixed-6 m-[0] p-[0] [list-style:none] max-h-fixed-168 overflow-auto">
         {options.map((option) => {
           const current = colors?.[option];
           return (
@@ -70,7 +70,7 @@ export function OptionColorList({
                 <Dropdown.Trigger asChild disabled={disabled}>
                   <button
                     type="button"
-                    className="option-color-button"
+                    className="option-color-button inline-flex items-center gap-fixed-4 max-w-full p-[0]"
                     aria-label={`${t(`Farbe von ${option}`, `Colour of ${option}`)}: ${current ? colorLabel(current, t) : t("Standard", "Default")}`}
                   >
                     <span className={choiceChipClass(field, option)}>{option}</span>

@@ -64,7 +64,7 @@ function FileButton({ label, busyLabel, busy, disabled, accept, multiple, inputL
 }
 
 function Stack({ children }: { children: ReactNode }) {
-  return <div className="ws-stack">{children}</div>;
+  return <div className="ws-stack [display:grid] gap-fixed-6">{children}</div>;
 }
 
 export default function DataSection() {
@@ -102,8 +102,8 @@ export default function DataSection() {
           anchor="import-tools"
           label={t("Importieren", "Import")}
           description={`${t(
-            "Notion, Obsidian, AFFiNE, Confluence, Evernote, Google Docs, Word, GoodNotes, PDF, Markdown, CSV und Excel, Jira und Trello, Anki, BookStack und mehr: Ein Assistent führt dich durch Quelle, Datei oder Verbindung, Vorschau, Ziel und Optionen. Zieh eine Datei hinein – Flowplan erkennt, woher sie kommt.",
-            "Notion, Obsidian, AFFiNE, Confluence, Evernote, Google Docs, Word, GoodNotes, PDF, Markdown, CSV and Excel, Jira and Trello, Anki, BookStack and more: an assistant takes you through source, file or connection, preview, target and options. Drop a file into it – Flowplan recognises where it comes from.",
+            "Notion, Obsidian, AFFiNE, Confluence, Evernote, Google Docs, Word, GoodNotes, PDF, Markdown, CSV und Excel, Jira und Trello, Anki, BookStack und mehr: Ein Assistent führt dich durch Quelle, Datei oder Verbindung, Vorschau, Ziel und Optionen. Zieh eine Datei hinein – K-Note erkennt, woher sie kommt.",
+            "Notion, Obsidian, AFFiNE, Confluence, Evernote, Google Docs, Word, GoodNotes, PDF, Markdown, CSV and Excel, Jira and Trello, Anki, BookStack and more: an assistant takes you through source, file or connection, preview, target and options. Drop a file into it – K-Note recognises where it comes from.",
           )} ${importLimitLine(t, importLimit)}`.trim()}
         >
           <button type="button" className="button primary" disabled={!canWrite} onClick={() => setWizard(true)}>
@@ -117,7 +117,7 @@ export default function DataSection() {
             label={t("Vorlage aus dem Marketplace", "Template from the marketplace")}
             description={t("Eine heruntergeladene .flowplan-template-Datei: Vorlage, Workflow, Whiteboard-Vorlage, Erscheinungsbild oder automatische Links. Vor dem Import siehst du, was entsteht.", "A downloaded .flowplan-template file: template, workflow, whiteboard template, appearance or automatic links. Before the import you see what will be created.")}
           >
-            <div className="ws-buttons">
+            <div className="ws-buttons flex flex-wrap gap-fixed-8">
               <TemplateFileButton config={boot.instance.marketplace} />
               <MarketplaceLink config={boot.instance.marketplace} className="button compact">
                 <Storefront aria-hidden /> {t("Marketplace öffnen", "Open the marketplace")}
@@ -231,14 +231,14 @@ export default function DataSection() {
 
       <SettingGroup id="backups" title={t("Sicherungen", "Backups")} description={t("Ein Archiv dieses Arbeitsbereichs zurückholen. Die Sicherung der ganzen Instanz ist Sache der Administration.", "Bring back an archive of this workspace. Backing up the whole instance is up to the administration.")}>
         <SettingRow
-          label={t("Flowplan-Archiv wiederherstellen", "Restore a Flowplan archive")}
+          label={t("K-Note-Archiv wiederherstellen", "Restore a K-Note archive")}
           description={t(
             "ZIP-Archive (aus „Arbeitsbereich als ZIP“) werden als Kopien in neuen privaten Bereichen wiederhergestellt. Alte Freigaben und Anmeldedaten werden nicht aktiviert. Maximal 2 GB ZIP / 4 GB entpackt. JSON-Dateien bleiben als älteres Importformat verfügbar.",
             "ZIP archives (from “Workspace as ZIP”) are restored as copies in new private spaces. Old shares and sign-in data are not activated. At most 2 GB ZIP / 4 GB unpacked. JSON files remain available as an older import format.",
           )}
         >
           <Stack>
-            <span className="ws-buttons">
+            <span className="ws-buttons flex flex-wrap gap-fixed-8">
               <FileButton
                 label={t("ZIP-Archiv auswählen", "Choose ZIP archive")}
                 busyLabel={t("Archiv wird verarbeitet …", "Processing archive …")}

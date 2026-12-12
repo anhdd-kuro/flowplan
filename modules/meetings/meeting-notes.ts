@@ -36,6 +36,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { visibleFields } from "@/modules/record-access/visible-fields";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
+import { displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 import { validZone } from "@/modules/shared/date-values";
 import { task, tasks } from "@/modules/shared/catalog-html";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -116,21 +117,17 @@ async function people(workspaceId: string, attendees: Attendee[], userIds: strin
 // The date (and times) of the appointment as people read them.
 function whenText(start: string, end: string, timed: boolean, date: string, zone: string) {
   const tag = localeTag(contentLocale());
-  const day = new Intl.DateTimeFormat(tag, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
+  const day = displayWeekdayDate(new Date(`${date}T12:00:00Z`), tag, "long", "UTC");
   if (!timed) return day;
   try {
-    const time = (value: string) =>
-      new Intl.DateTimeFormat(tag, { hour: "2-digit", minute: "2-digit", timeZone: zone }).format(new Date(Temporal.Instant.from(value).epochMilliseconds));
-    return `${day}, ${time(start)}${end ? `–${time(end)}` : ""}`;
+    const time = (value: string) => displayTime(Temporal.Instant.from(value).epochMilliseconds, zone);
+    return `${day} ${time(start)}${end ? `–${time(end)}` : ""}`;
   } catch {
     return day;
   }
 }
 const untitled = () => ct("Besprechung", "Meeting");
-const noteTitle = (title: string, date: string) =>
-  `${title || untitled()} – ${new Intl.DateTimeFormat(localeTag(contentLocale()), { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}`;
+const noteTitle = (title: string, date: string) => `${title || untitled()} – ${date}`;
 
 // The note's content, in the sections of the "Besprechungsnotiz" template.
 function meetingNoteHtml(o: { when: string; attendees: Person[]; link?: { href: string; label: string } }) {

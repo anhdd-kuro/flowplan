@@ -98,7 +98,7 @@ export function ListTitleResizer({
   };
   return (
     <span
-      className={`list-title-resizer${drag ? " dragging" : ""}`}
+      className={`list-title-resizer absolute top-[0] bottom-[0] left-[var(--list-title-edge)] z-2 touch-none${drag ? " dragging" : ""}`}
       role="separator"
       aria-orientation="vertical"
       aria-label={t("Breite des Titels", "Title width")}

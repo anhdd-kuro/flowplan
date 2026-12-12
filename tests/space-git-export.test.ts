@@ -5,6 +5,7 @@ import { cpSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
+import { hasGitHttpBackend } from "./helpers/git-http-backend";
 import { randomBytes } from "node:crypto";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-space-git-"));
@@ -149,11 +150,10 @@ test("the token is stored sealed for this space and never shown again", async ()
 });
 
 // A Git server for the test, in a process of its own (needs git's
-// http-backend, which comes with git on Linux).
-const backend = "/usr/lib/git-core/git-http-backend";
+// http-backend).
 const repos = mkdtempSync(join(tmpdir(), "flowplan-space-git-remote-"));
 let port = 0;
-if (existsSync(backend)) {
+if (hasGitHttpBackend) {
   execFileSync("git", ["init", "--bare", "-q", "-b", "main", join(repos, "space.git")]);
   execFileSync("git", ["config", "--file", join(repos, "space.git", "config"), "http.receivepack", "true"]);
   const gitServer = spawn(process.execPath, [join(import.meta.dirname, "helpers", "git-http-server.mjs"), repos, "secret-token"]);
@@ -171,7 +171,7 @@ const local = () => {
   process.env.SPACE_GIT_ALLOWED_HOSTS = "127.0.0.1";
 };
 
-test("one commit per run, only when something changed, with what the owner may read", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("one commit per run, only when something changed, with what the owner may read", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   local();
   await save(ben, projects, { url: `http://127.0.0.1:${port}/space.git`, username: "flowplan", token: "secret-token", history: true });
   const first = await runSpaceGitExport(ben, projects);
@@ -215,7 +215,7 @@ test("one commit per run, only when something changed, with what the owner may r
   assert.doesNotMatch(readFileSync(join(copyOf(projects), ".git", "config"), "utf8"), /secret-token/);
 });
 
-test("files of the repository that are not part of the export stay", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("files of the repository that are not part of the export stay", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   local();
   const dir = clone();
   writeFileSync(join(dir, "LICENSE"), "CC0\n");
@@ -229,7 +229,7 @@ test("files of the repository that are not part of the export stay", { skip: !ex
   assert.ok(existsSync(join(clone(), "LICENSE")));
 });
 
-test("an attachment above 10 MB is synced, not refused like a foreign import", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("an attachment above 10 MB is synced, not refused like a foreign import", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   process.env.SPACE_GIT_EXPORT = "true";
   local();
   execFileSync("git", ["init", "--bare", "-q", "-b", "main", join(repos, "big.git")]);
@@ -257,7 +257,7 @@ test("an attachment above 10 MB is synced, not refused like a foreign import", {
   }
 });
 
-test("a repository saved while a run was in progress starts from a fresh copy", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("a repository saved while a run was in progress starts from a fresh copy", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   local();
   execFileSync("git", ["init", "--bare", "-q", "-b", "main", join(repos, "other.git")]);
   execFileSync("git", ["config", "--file", join(repos, "other.git", "config"), "http.receivepack", "true"]);
@@ -285,7 +285,7 @@ test("a repository saved while a run was in progress starts from a fresh copy", 
   assert.ok(back.available && back.last?.error === null, String(back.available && back.last?.error));
 });
 
-test("the scheduler runs spaces whose interval has passed", { skip: !existsSync(backend) && "git http-backend missing" }, async () => {
+test("the scheduler runs spaces whose interval has passed", { skip: !hasGitHttpBackend && "git http-backend missing" }, async () => {
   local();
   const last = (await one<{ last_run: string }>("SELECT last_run FROM space_git_exports WHERE space_id=?", projects))!;
   const at = JSON.parse(last.last_run).at as number;
@@ -313,6 +313,7 @@ const gone = async (spaceId: string) => {
 };
 
 test("turning it off removes the token and the working copy", async () => {
+  if (!hasGitHttpBackend) await configured(ben, projects);
   assert.ok(existsSync(copyOf(projects)));
   await as(ben)({ action: "space.gitExport", spaceId: projects, enabled: false });
   await gone(projects);

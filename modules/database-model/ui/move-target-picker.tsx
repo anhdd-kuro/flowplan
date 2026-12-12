@@ -118,7 +118,7 @@ export function MoveTargetPicker({
     searching
       ? markMatches(text, words).map((piece, i) =>
           piece.hit ? (
-            <mark key={i} className="move-target-hit">
+            <mark key={i} className="move-target-hit p-[0] rounded-[theme(--spacing-fixed-2)] [background:var(--mark-bg)] text-[var(--mark-fg)]">
               {piece.text}
             </mark>
           ) : (
@@ -140,7 +140,7 @@ export function MoveTargetPicker({
         data-section={section}
         data-level={section === "tree" ? Math.min(o.level, LEVELS) : undefined}
         data-kind={o.kind}
-        className={`move-target-option${i === active ? " active" : ""}`}
+        className={`move-target-option items-center gap-fixed-8 [user-select:none]${i === active ? " active" : ""}`}
         // The focus stays in the search field.
         onMouseDown={(e) => e.preventDefault()}
         onMouseMove={() => i !== active && !o.disabled && setActive(i)}
@@ -151,7 +151,7 @@ export function MoveTargetPicker({
         }}
       >
         <Icon className="move-target-icon" size={16} aria-hidden="true" />
-        <span className="move-target-text">
+        <span className="move-target-text [display:grid] flex-[1] min-w-[0]">
           <span className="move-target-label">
             {marked(o.label)}
             {o.kind === "space" && <span className="move-target-hint"> · {t("Oberste Ebene", "Top level")}</span>}
@@ -165,7 +165,7 @@ export function MoveTargetPicker({
   const name = label ?? t("Ziel suchen", "Search destination");
   return (
     <div className="move-target-picker">
-      <div className="move-target-search">
+      <div className="move-target-search flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--surface)] text-muted-foreground">
         <MagnifyingGlass size={16} aria-hidden="true" />
         <input
           ref={inputRef}
@@ -186,7 +186,7 @@ export function MoveTargetPicker({
           onKeyDown={onKeyDown}
         />
       </div>
-      <div className="move-target-list" role="listbox" id={`${id}-list`} aria-label={t("Ziele", "Destinations")} ref={list}>
+      <div className="move-target-list relative [display:grid] [align-content:start] gap-fixed-1 overflow-y-auto overscroll-contain p-fixed-4 [background:var(--surface)]" role="listbox" id={`${id}-list`} aria-label={t("Ziele", "Destinations")} ref={list}>
         {searching ? (
           <>
             {rows.map(option)}
@@ -204,8 +204,8 @@ export function MoveTargetPicker({
         ) : (
           <>
             {recent.length > 0 && (
-              <div role="group" aria-labelledby={`${id}-recent`} className="move-target-group">
-                <div className="move-target-heading" id={`${id}-recent`} role="presentation">
+              <div role="group" aria-labelledby={`${id}-recent`} className="move-target-group [display:grid] gap-fixed-1">
+                <div className="move-target-heading flex items-center gap-fixed-6 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_theme(--spacing-fixed-2)] [font-size:var(--text-sm)] [font-weight:600] text-muted-foreground" id={`${id}-recent`} role="presentation">
                   <ClockCounterClockwise size={14} aria-hidden="true" />
                   {t("Zuletzt benutzt", "Recently used")}
                 </div>
@@ -214,11 +214,11 @@ export function MoveTargetPicker({
             )}
             <div
               role="group"
-              className="move-target-group"
+              className="move-target-group [display:grid] gap-fixed-1"
               {...(recent.length > 0 ? { "aria-labelledby": `${id}-all` } : { "aria-label": t("Alle Ziele", "All destinations") })}
             >
               {recent.length > 0 && (
-                <div className="move-target-heading" id={`${id}-all`} role="presentation">
+                <div className="move-target-heading flex items-center gap-fixed-6 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-8)_theme(--spacing-fixed-2)] [font-size:var(--text-sm)] [font-weight:600] text-muted-foreground" id={`${id}-all`} role="presentation">
                   {t("Alle Ziele", "All destinations")}
                 </div>
               )}

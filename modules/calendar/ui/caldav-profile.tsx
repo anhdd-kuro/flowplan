@@ -93,7 +93,7 @@ export function CalDavProfile({ onError }: { onError: (message: string) => void 
         </div>
       ) : (
         <div className="setting-row wide">
-          <div className="setting-control display-grid justify-items-start gap-3">
+          <div className="setting-control min-w-0 display-grid justify-items-start gap-3">
             <fieldset className="m-0 display-grid w-full gap-2 border-0 p-0">
               <legend className="sr-only">{t("Kalender", "Calendars")}</legend>
               {calendars.map((c) => (
@@ -118,7 +118,7 @@ export function CalDavProfile({ onError }: { onError: (message: string) => void 
             {link && (
               <div className="flex flex-wrap items-center gap-4" role="status">
                 {qr && (
-                  <svg className="totp-qr" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")} viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges">
+                  <svg className="totp-qr w-fixed-200 h-fixed-200 max-w-full" role="img" aria-label={t("QR-Code für das Profil", "QR code for the profile")} viewBox={`-4 -4 ${qr.size + 8} ${qr.size + 8}`} shapeRendering="crispEdges">
                     <rect x={-4} y={-4} width={qr.size + 8} height={qr.size + 8} className="fill-white" />
                     <path d={qr.path} className="fill-black" />
                   </svg>

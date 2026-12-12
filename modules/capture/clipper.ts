@@ -536,8 +536,8 @@ export async function saveClip(user: Identity, raw: unknown) {
     const shortenedNote = picked.truncated
       ? `<p><em>${escaped(
           ct(
-            "Gekürzt: Flowplan speichert höchstens 500.000 Zeichen einer Seite. Den vollständigen Text findest du unter dem Link oben.",
-            "Shortened: Flowplan keeps at most 500,000 characters of a page. The full text is at the link above.",
+            "Gekürzt: K-Note speichert höchstens 500.000 Zeichen einer Seite. Den vollständigen Text findest du unter dem Link oben.",
+            "Shortened: K-Note keeps at most 500,000 characters of a page. The full text is at the link above.",
           ),
         )}</em></p>`
       : "";

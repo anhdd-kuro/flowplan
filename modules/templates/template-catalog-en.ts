@@ -194,7 +194,7 @@ export const templateCatalogEn: Record<TemplateKey, CatalogTemplate> = {
     category: "knowledge",
     icon: "🗂️",
     kind: "database",
-    description: "Cards with a front and a back that Flowplan quizzes you on with spaced repetition – everyone with their own learning state.",
+    description: "Cards with a front and a back that K-Note quizzes you on with spaced repetition – everyone with their own learning state.",
     fields: [
       { id: "title", name: "Front", type: "text" },
       { id: "back", name: "Back", type: "text" },
@@ -224,7 +224,7 @@ export const templateCatalogEn: Record<TemplateKey, CatalogTemplate> = {
     category: "personal",
     icon: "🔤",
     kind: "database",
-    description: "Words with a translation, an example sentence and a lesson – Flowplan asks them both ways, you type the answer.",
+    description: "Words with a translation, an example sentence and a lesson – K-Note asks them both ways, you type the answer.",
     fields: [
       { id: "title", name: "Word", type: "text" },
       { id: "translation", name: "Translation", type: "text" },
@@ -249,11 +249,11 @@ export const templateCatalogEn: Record<TemplateKey, CatalogTemplate> = {
     ],
   },
   shortcuts: {
-    name: "Flowplan keyboard shortcuts",
+    name: "K-Note keyboard shortcuts",
     category: "knowledge",
     icon: "⌨️",
     kind: "database",
-    description: "Flashcards of Flowplan's keyboard shortcuts: “What does ⌘ K do?” and the other way round, with the keys for the Mac and for Windows and Linux.",
+    description: "Flashcards of K-Note's keyboard shortcuts: “What does ⌘ K do?” and the other way round, with the keys for the Mac and for Windows and Linux.",
     fields: [
       { id: "title", name: "Action", type: "text" },
       { id: "mac", name: "macOS", type: "text" },

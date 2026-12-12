@@ -113,7 +113,7 @@ export default function FormQuestions({
                   role="radio"
                   aria-checked={values[f.id] === n}
                   aria-label={`${f.name}: ${n}`}
-                  className={cn("h-9 min-w-9 rounded-[0.375rem] border border-border [background:var(--bg)]", values[f.id] === n && "border-primary [background:var(--blue)] text-primary-foreground")}
+                  className={cn("h-9 min-w-9 rounded-control border border-border [background:var(--bg)]", values[f.id] === n && "border-primary [background:var(--blue)] text-primary-foreground")}
                   disabled={disabled}
                   onClick={() => onChange(f.id, values[f.id] === n ? null : n)}
                 >
@@ -186,7 +186,7 @@ export function FormFiles({
   const [chosen, setChosen] = useState("");
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <div className="files-input" role="group" aria-label={name}>
+    <div className="files-input display-grid gap-fixed-8 min-w-0" role="group" aria-label={name}>
       {files.length > 0 && (
         <ul>
           {files.map((file, i) => (

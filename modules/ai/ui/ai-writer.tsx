@@ -49,7 +49,7 @@ const WRITER =
 const CONTEXT = "display-grid grid-cols-[auto_1fr] items-center gap-x-2 px-1 py-0 text-md";
 const CONTEXT_NOTE = "col-start-2 text-sm text-muted-foreground";
 const ACTION =
-  "display-grid w-full [justify-content:start] justify-items-start rounded-[0.5rem] px-2.25 py-1.5 text-left [transition:background-color_0.15s_var(--ease-out,ease)] [&:hover]:bg-hover focus-visible:bg-hover motion-reduce:[transition:none]";
+  "display-grid w-full [justify-content:start] justify-items-start rounded-control px-2.25 py-1.5 text-left [transition:background-color_0.15s_var(--ease-out,ease)] [&:hover]:bg-hover focus-visible:bg-hover motion-reduce:[transition:none]";
 const ACTION_NAME = "text-md font-[550]";
 const ACTION_HINT = "truncate text-xs-plus text-muted-foreground";
 const SUB = "display-grid [align-content:start] gap-1";
@@ -523,7 +523,7 @@ export function AiWriter({
               ))}
             </p>
           )}
-          <div className="ai-writer-buttons">
+          <div className="ai-writer-buttons flex flex-wrap gap-fixed-6">
             {phase === "running" ? (
               <button type="button" className="button compact" onClick={() => controller.current?.abort()}>
                 <Stop size={14} weight="fill" /> {t("Stopp", "Stop")}

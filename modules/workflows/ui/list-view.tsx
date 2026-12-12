@@ -77,7 +77,7 @@ export function ListView({
               type="button"
               data-node={node.id}
               className={cn(
-                "wf-list-node flex w-full items-center gap-2.5 rounded-[0.5625rem] border border-border [background:var(--bg)] px-3 py-2.25 text-start [&:hover]:[background:var(--hover)]",
+                "wf-list-node flex w-full items-center gap-2.5 rounded-control border border-border [background:var(--bg)] px-3 py-2.25 text-start [&:hover]:[background:var(--hover)]",
                 // selected: the global .selected rule (app/globals.css) colours the text.
                 node.id === selected && "selected border-primary shadow-wf-ring [&:hover]:[background:var(--bg)]",
                 st?.status === "succeeded" && "border-wf-ok",

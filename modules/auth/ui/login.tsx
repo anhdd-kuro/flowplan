@@ -3,11 +3,7 @@
 // far as the instance offers them. Also creating an account (the first
 // account sets the instance up) and asking for a password reset link.
 //
-// Signing in shows the fastest way first (modules/auth/sign-in-ways.ts): one large
-// button for the way last used on this device, the other ways below it,
-// "Mit E-Mail und Passwort" opens the form in place – on phones at the
-// bottom, in reach of the thumb.
-import { BrandMark } from "@/modules/ui/ui/brand-mark";
+// Configured providers come first, followed by the password form when available.
 import { formReturnPath, loginReturnPath } from "@/modules/ui/page-location";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, ArrowSquareOut, EnvelopeSimple, Fingerprint, ShieldCheck, SpinnerGap } from "@phosphor-icons/react";
@@ -149,7 +145,8 @@ export default function Login({
   // The desktop and mobile apps sign in with passkeys and SSO in the system
   // browser (modules/auth/desktop-sign-in.ts): in the app these buttons hand over to
   // it, in the browser ?desktop= carries the app's request through the sign-in.
-  const [desktopApp, setDesktopApp] = useState(false);
+  const [appKind, setAppKind] = useState<string>();
+  const desktopApp = !!appKind;
   // Except passkeys in the Windows desktop app (#165): Windows Hello opens
   // over the app, so the page's own button signs in; when that fails or is
   // cancelled, "Im Browser anmelden" hands over to the browser after all.
@@ -176,19 +173,14 @@ export default function Login({
   // The app's sign-in being handed over (#109): its button shows a spinner.
   const [handingOff, setHandingOff] = useState<"" | "sso" | "passkey" | "browser">("");
   // Known in the page only (storage, passkeys, the app): until then the
-  // ways stay invisible, so the large button does not change under a finger.
+  // ways stay invisible so controls do not move under a finger.
   const [ready, setReady] = useState(false);
   const [lastWay, setLastWay] = useState<SignInWay | null>(null);
-  // "Mit E-Mail und Passwort": the form opened in place.
-  const [formOpen, setFormOpen] = useState(false);
   const usedWay = useRef<SignInWay | null>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const focusEmail = useRef(false);
   const lastHint = useId();
   const passwordId = useId();
-  // One line: "Stay signed in" on the left, "Forgot password?" on the right.
   const rememberBox = rememberAvailable && (!desktopApp || (passwordForm && !appKey)) && (
-    <label className="login-remember" title={t("Nur auf eigenen Geräten. Die Anmeldung bleibt bestehen, solange du Flowplan nutzt.", "Only on your own devices. You stay signed in while you use Flowplan.")}>
+    <label className="login-remember" title={t("Nur auf eigenen Geräten. Die Anmeldung bleibt bestehen, solange du K-Note nutzt.", "Only on your own devices. You stay signed in while you use K-Note.")}>
       <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
       {t("Angemeldet bleiben", "Stay signed in")}
     </label>
@@ -205,11 +197,13 @@ export default function Login({
     } catch {}
   }, []);
   useEffect(() => {
-    const request = new URLSearchParams(location.search).get("desktop") || "";
-    const desktopReturn = /^[A-Za-z0-9_-]{43}$/.test(request) ? `/api/auth/desktop?challenge=${request}` : "";
+    const params = new URLSearchParams(location.search);
+    const request = params.get("desktop") || "";
+    const desktopReturn = /^[A-Za-z0-9_-]{43}$/.test(request) ? `/api/auth/desktop?challenge=${request}${params.get("scheme") === "knote" ? "&scheme=knote" : ""}` : "";
     setDesktopRequest(desktopReturn);
-    setDesktopApp(/Flowplan(Desktop|Mobile)\//.test(navigator.userAgent));
-    setAppKey(/Flowplan(Desktop|Mobile)\//.test(navigator.userAgent) && !!appDeviceKey());
+    const app = /Flowplan(Desktop|Mobile)\//.exec(navigator.userAgent)?.[1];
+    setAppKind(app);
+    setAppKey(!!app && !!appDeviceKey());
     const update = () => {
       // Through an invitation link for several people, SSO comes back to it.
       const join = new URLSearchParams(location.search).get("join");
@@ -237,19 +231,13 @@ export default function Login({
     return () => window.removeEventListener("hashchange", update);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // The form opened with "Mit E-Mail und Passwort": the cursor in the address.
-  useEffect(() => {
-    if (formOpen && focusEmail.current) {
-      focusEmail.current = false;
-      emailRef.current?.focus();
-    }
-  }, [formOpen]);
   // Signed in: back to where the visitor wanted to go. A new account keeps
   // the invitation link it came with: signed in, the page takes the
   // invitation over (app/page.tsx), as the address is not confirmed yet.
   const done = (registered = false) => {
     // The way that signed in comes first next time on this device.
     if (usedWay.current) writeLastSignIn(usedWay.current);
+    if (location.pathname === "/share-target") return location.reload();
     if (desktopRequest) return void location.assign(desktopRequest);
     const form = formReturnPath(new URLSearchParams(location.search).get("form"));
     if (form) return void location.assign(form);
@@ -383,8 +371,8 @@ export default function Login({
         failure.reason === "failed"
           ? `${t("Die App konnte die Anmeldung nicht öffnen", "The app could not open the sign-in")} (${failure.error || failure.stage}).`
           : t(
-              "Die App hat die Anmeldung nicht geöffnet. Aktualisiere die Flowplan-App und versuche es noch einmal. Passiert es wieder, melde es bitte – das Protokoll der Instanz enthält die Einzelheiten.",
-              "The app did not open the sign-in. Update the Flowplan app and try again. If it happens again, please report it – the instance's log has the details.",
+              "Die App hat die Anmeldung nicht geöffnet. Aktualisiere die K-Note-App und versuche es noch einmal. Passiert es wieder, melde es bitte – das Protokoll der Instanz enthält die Einzelheiten.",
+              "The app did not open the sign-in. Update the K-Note app and try again. If it happens again, please report it – the instance's log has the details.",
             ),
       );
     });
@@ -395,7 +383,7 @@ export default function Login({
     setMessage("");
     setNotice("");
   };
-  // The ways this instance and this browser offer, the fastest first.
+  // The ways this instance and this browser offer.
   const passkeyButton = localLogin && passkeys && (!desktopApp || passkeyInApp);
   // On the Mac: the hand-off first, the window's Touch ID as the second way.
   const passkeyTouchId = passkeyButton && passkeyKeychain;
@@ -404,39 +392,29 @@ export default function Login({
     lastWay,
   );
   const signingIn = mode === "signin" && !restoring;
-  // Signing in (or up) is under way, until the page reloads into the
-  // workspace: the mark flows (#851). Not for sending a reset link or a
-  // confirmation mail again.
+  // Announce sign-in and account creation until the workspace loads.
   const entering = busy === "password" || busy === "passkey" || busy === "totp" || busy === "demo" || busy === "register";
-  // The form shows by itself when e-mail and password are the main way.
-  const formShown = !signingIn || choice.main === "password" || formOpen;
-  const openForm = () => {
-    focusEmail.current = true;
-    setFormOpen(true);
-  };
+  const providers = choice.main && choice.main !== "password" ? [choice.main, ...choice.secondary] : choice.secondary;
   const title = restoring
     ? [t("Aus einer Sicherung", "Restore from"), t("wiederherstellen.", "a backup.")]
     : mode === "register"
       ? firstAccount
-        ? [t("Willkommen bei", "Welcome to"), t("deinem Flowplan.", "your Flowplan.")]
+        ? [t("Willkommen bei", "Welcome to"), t("deinem K-Note.", "your K-Note.")]
         : [t("Konto", "Create your"), t("erstellen.", "account.")]
       : mode === "confirm" || mode === "totp"
         ? [t("Fast", "Almost"), t("geschafft.", "there.")]
         : mode === "forgot"
           ? [t("Passwort", "Forgot your"), t("vergessen?", "password?")]
           : [t("Willkommen zurück.", "Welcome back.")];
-  // "Zuletzt verwendet": under the large button, read with it.
   const lastUsed = (way: SignInWay) => choice.lastUsed && choice.main === way;
   const describedBy = (way: SignInWay) => (lastUsed(way) ? lastHint : undefined);
   const lastUsedHint = (way: SignInWay) =>
     lastUsed(way) && (
-      <p id={lastHint} className="login-last-used">
+      <p id={lastHint} className="login-last-used m-[calc(-1_*_theme(--spacing-fixed-4))_0_theme(--spacing-fixed-2)] text-center [font-size:var(--text-fixed-sm)] text-muted-foreground">
         {t("Zuletzt verwendet", "Last used||sign-in way")}
       </p>
     );
-  // Only the main way is the filled button – unless the form is open,
-  // whose "Anmelden" then is.
-  const wayClass = (way: SignInWay) => `button wide login-way${choice.main === way && !formOpen ? " primary" : ""}`;
+  const wayClass = (way: SignInWay) => `button wide login-way${!passwordForm && choice.main === way ? " primary" : ""}`;
   const ssoWay = configured && (
     <>
       <a
@@ -480,6 +458,7 @@ export default function Login({
       {handingOff === "passkey" ? <SpinnerGap size={14} className="spin" /> : <ArrowSquareOut size={14} />}
     </a>
   );
+  const keychainDescription = t("Öffnet deinen Browser – für Passkeys aus dem Schlüsselbund", "Opens your browser – for passkeys from the Keychain");
   const passkeyWay = localLogin && (
     <>
       {passkeyHandOff && (
@@ -489,7 +468,7 @@ export default function Login({
           onClick={handOff("passkey")}
           aria-busy={handingOff === "passkey" || undefined}
           aria-describedby={[describedBy("passkey"), desktopMac ? keychainNote : undefined].filter(Boolean).join(" ") || undefined}
-          title={t("Öffnet die Anmeldung im Browser", "Opens the sign-in in your browser")}
+          title={desktopMac ? keychainDescription : t("Öffnet die Anmeldung im Browser", "Opens the sign-in in your browser")}
         >
           {handingOff === "passkey" ? <SpinnerGap size={19} className="spin" /> : <Fingerprint size={19} />}
           {t("Mit Passkey anmelden", "Sign in with a passkey")}
@@ -497,8 +476,8 @@ export default function Login({
         </a>
       )}
       {passkeyHandOff && desktopMac && (
-        <p id={keychainNote} className="login-way-note" data-keychain-note="">
-          {t("Öffnet deinen Browser – für Passkeys aus dem Schlüsselbund", "Opens your browser – for passkeys from the Keychain")}
+        <p id={keychainNote} className="sr-only" data-keychain-note="">
+          {keychainDescription}
         </p>
       )}
       {passkeyButton && !passkeyTouchId && (
@@ -525,34 +504,40 @@ export default function Login({
       )}
     </>
   );
-  const way = (which: SignInWay | null) => (which === "proxy" ? proxyWay : which === "sso" ? ssoWay : which === "passkey" ? passkeyWay : null);
+  const way = (which: SignInWay) => (which === "proxy" ? proxyWay : which === "sso" ? ssoWay : which === "passkey" ? passkeyWay : null);
   // In the app, password managers offer nothing: iOS AutoFill only matches
   // the app's own domains, never a self-hosted instance (flowplan-app#5).
   // The system browser's sign-in sheet shows this page with password and
   // code, where they fill in both.
+  const browserAction = (
+    <a
+      href="/api/auth/desktop"
+      onClick={handOff("browser")}
+      aria-busy={handingOff === "browser" || undefined}
+      title={t(
+        "Öffnet die Anmeldung im Browser – dort füllt dein Passwort-Manager Passwort und Code aus",
+        "Opens the sign-in in your browser, where your password manager fills in the password and code",
+      )}
+    >
+      {t("Im Browser anmelden", "Sign in in the browser")}
+      {handingOff === "browser" ? <SpinnerGap size={14} className="spin" /> : <ArrowSquareOut size={14} />}
+    </a>
+  );
   const browserLink = (
     <p className="login-browser">
       {t("Passwort-Manager füllt nichts aus?", "Password manager not filling in?")}{" "}
-      <a
-        href="/api/auth/desktop"
-        onClick={handOff("browser")}
-        aria-busy={handingOff === "browser" || undefined}
-        title={t(
-          "Öffnet die Anmeldung im Browser – dort füllt dein Passwort-Manager Passwort und Code aus",
-          "Opens the sign-in in your browser, where your password manager fills in the password and code",
-        )}
-      >
-        {t("Im Browser anmelden", "Sign in in the browser")}
-        {handingOff === "browser" ? <SpinnerGap size={14} className="spin" /> : <ArrowSquareOut size={14} />}
-      </a>
+      {browserAction}
     </p>
   );
-  // E-mail and password (also signing up and the reset link). While closed
-  // the form stays in the page – password managers that look for it when the
-  // page loads find it – but hidden and inert; opened, it is the same form.
   const passwordFormBlock = passwordForm && mode !== "confirm" && mode !== "totp" && !restoring && (
-    <div className="login-password" data-collapsed={formShown ? undefined : ""} inert={!formShown}>
-      <form method="post" action="/api/auth/no-script" className="login-form" onSubmit={submit}>
+    <div className="login-password [display:grid] gap-fixed-12">
+      <form
+        method="post"
+        action="/api/auth/no-script"
+        className="login-form"
+        aria-label={signingIn && !ldap ? t("Mit E-Mail und Passwort", "With e-mail and password") : undefined}
+        onSubmit={submit}
+      >
         {mode === "register" && (
           <label>
             {t("Name", "Name")}
@@ -564,7 +549,6 @@ export default function Login({
           {/* An invitation link: the new account is created for the
               address it is for (the invitation is taken over with it). */}
           <input
-            ref={emailRef}
             key={mode === "register" && invitedEmail ? "invited" : "email"}
             name="email"
             type={ldap && mode === "signin" ? "text" : "email"}
@@ -577,10 +561,11 @@ export default function Login({
           {mode === "register" && invitedEmail && <small>{t("Die Einladung gilt für diese Adresse.", "The invitation is for this address.")}</small>}
         </label>
         {mode !== "forgot" && (
-          <div className="login-field">
+          <div className="login-field [display:grid] gap-fixed-5">
             {/* "Vergessen?" next to the label, outside it: not part of the field's name. */}
-            <div className="login-label-row">
+            <div className="login-label-row flex items-baseline justify-between">
               <label htmlFor={passwordId}>{t("Passwort", "Password")}</label>
+              {mode === "signin" && appKind === "Desktop" && <span className="login-browser">{browserAction}</span>}
               {mode === "signin" && mail && localLogin && (
                 <button
                   type="button"
@@ -603,36 +588,25 @@ export default function Login({
             {mode === "register" && <small>{t("Mindestens 10 Zeichen.", "At least 10 characters.")}</small>}
           </div>
         )}
+        {signingIn && rememberBox && <div className="login-options flex items-center [font-size:var(--text-fixed-md)]">{rememberBox}</div>}
         <button className="button primary wide" disabled={!!busy} aria-describedby={signingIn ? describedBy("password") : undefined}>
           {busy && busy !== "passkey" && busy !== "demo" ? <SpinnerGap className="spin" /> : null}
           {mode === "register" ? t("Konto erstellen", "Create account") : mode === "forgot" ? t("Link senden", "Send link") : t("Anmelden", "Sign in")}
         </button>
         {signingIn && lastUsedHint("password")}
       </form>
-      {mode === "signin" && desktopApp && browserLink}
+      {mode === "signin" && appKind === "Mobile" && browserLink}
     </div>
   );
   return (
-    <AuthLayout instanceName={instanceName} signedOut busy={entering}>
-      <div className="login-column" data-mode={restoring ? "restore" : mode}>
+    <AuthLayout login signedOut>
+      <div className="login-column flex w-full" data-mode={restoring ? "restore" : mode}>
         <header className="login-head">
-          <span className="login-head-mark">
-            <BrandMark size={72} animation={entering ? "flow" : undefined} />
-          </span>
-          {/* What the flowing mark shows, for screen readers (#851). */}
           <p className="sr-only" role="status" aria-live="polite">
             {entering ? (busy === "register" ? t("Konto wird erstellt …", "Creating account …") : t("Anmeldung läuft …", "Signing in …")) : ""}
           </p>
-          <h1>
-            {title[0]}
-            {title[1] && (
-              <>
-                <br />
-                {title[1]}
-              </>
-            )}
-          </h1>
-          {instanceName && <p className="login-instance">{instanceName}</p>}
+          <h1 className="auth-login-heading">{title.join(" ")}</h1>
+          {(instanceName || !firstAccount) && <p className="login-instance auth-login-subheading">{instanceName || "K-Note"}</p>}
           {restoring ? null : mode === "register" && firstAccount ? (
             <p>
               {t(
@@ -650,7 +624,7 @@ export default function Login({
             </p>
           ) : null}
         </header>
-        <div className="login-body">
+        <div className="login-body [display:grid] gap-fixed-10 pt-fixed-28">
           {message && (
             <div role="alert" className="error">
               {message}
@@ -665,12 +639,12 @@ export default function Login({
             </div>
           )}
           {desktopRequest && !notice && (
-            <div role="status" className="login-notice">
-              {t("Melde dich an, um die Flowplan-App mit deinem Konto zu verbinden.", "Sign in to connect the Flowplan app to your account.")}
+            <div role="status" className="login-notice p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-9)] [background:var(--blue-light)] text-foreground [font-size:var(--text-fixed-md)] text-left">
+              {t("Melde dich an, um die K-Note-App mit deinem Konto zu verbinden.", "Sign in to connect the K-Note app to your account.")}
             </div>
           )}
           {notice && (
-            <div role="status" className="login-notice">
+            <div role="status" className="login-notice p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-9)] [background:var(--blue-light)] text-foreground [font-size:var(--text-fixed-md)] text-left">
               {notice}
               {request && (
                 <button
@@ -692,7 +666,7 @@ export default function Login({
             </div>
           )}
           {joinWorkspace && !notice && (
-            <div role="status" className="login-notice" data-join-notice>
+            <div role="status" className="login-notice p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-9)] [background:var(--blue-light)] text-foreground [font-size:var(--text-fixed-md)] text-left" data-join-notice>
               {signupOpen
                 ? t(`Du bist zu „${joinWorkspace}“ eingeladen. Melde dich an oder registriere dich, um beizutreten.`, `You are invited to “${joinWorkspace}”. Sign in or sign up to join.`)
                 : t(`Du bist zu „${joinWorkspace}“ eingeladen. Melde dich an, um beizutreten.`, `You are invited to “${joinWorkspace}”. Sign in to join.`)}
@@ -709,7 +683,7 @@ export default function Login({
             </Suspense>
           )}
           {mode === "confirm" && (
-            <div className="login-confirm">
+            <div className="login-confirm [display:grid] justify-items-center gap-fixed-12 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-18)] text-center">
               <EnvelopeSimple size={30} aria-hidden />
               <p>
                 {t("Wir haben einen Bestätigungslink an", "We sent a confirmation link to")} <strong>{pendingEmail}</strong>{" "}
@@ -756,7 +730,7 @@ export default function Login({
                 {busy === "totp" ? <SpinnerGap className="spin" /> : null}
                 {t("Bestätigen", "Confirm")}
               </button>
-              <div className="login-options">
+              <div className="login-options flex items-center [font-size:var(--text-fixed-md)]">
                 <button type="button" className="text-button" onClick={() => setRecovery(!recovery)}>
                   {recovery ? t("Code aus der App verwenden", "Use a code from the app") : t("Wiederherstellungscode verwenden", "Use a recovery code")}
                 </button>
@@ -768,34 +742,22 @@ export default function Login({
           )}
           {passwordForm && mode === "totp" && desktopApp && browserLink}
           {signingIn ? (
-            // Signing in: the main way, the others below, then the form.
-            <div className="login-ways" data-pending={ready ? undefined : ""}>
-              {choice.main === "password" ? passwordFormBlock : way(choice.main)}
-              {choice.secondary.map((other) => (
-                <div key={other} className="login-way-group">
-                  {way(other)}
+            <div className="login-ways relative [display:grid]" data-pending={ready ? undefined : ""}>
+              {providers.map((provider) => (
+                <div key={provider} className="login-way-group [display:grid] gap-fixed-10">
+                  {way(provider)}
                 </div>
               ))}
-              {choice.passwordLink && (
-                <>
-                  {!formShown && (
-                    <button type="button" className="text-button login-password-link" onClick={openForm}>
-                      <EnvelopeSimple size={18} aria-hidden />
-                      {t("Mit E-Mail und Passwort", "With e-mail and password")}
-                    </button>
-                  )}
-                  {passwordFormBlock}
-                </>
-              )}
+              {passwordFormBlock}
               {proxyOnly && !proxyName && !configured && (
                 <div className="callout">
                   {t(
-                    "Melde dich über das Portal an, über das du Flowplan erreichst – danach bist du hier automatisch angemeldet.",
-                    "Sign in through the portal you reach Flowplan from – you are then signed in here automatically.",
+                    "Melde dich über das Portal an, über das du K-Note erreichst – danach bist du hier automatisch angemeldet.",
+                    "Sign in through the portal you reach K-Note from – you are then signed in here automatically.",
                   )}
                 </div>
               )}
-              {!configured && !passwordForm && !proxyName && !proxyOnly && (
+              {!configured && !passwordForm && !proxyName && !proxyOnly && !demo && (
                 <div className="callout">
                   {t(
                     "Die Anmeldung wird über deinen OIDC-Anbieter eingerichtet. Wie das geht, steht in der Dokumentation unter „Anmeldung mit OIDC“.",
@@ -805,12 +767,12 @@ export default function Login({
                 </div>
               )}
               {demo && (
-                <button className="button wide login-way" onClick={devWorkspace} disabled={!!busy}>
+                <button className={choice.main ? "button wide login-way login-demo" : "button primary wide login-way"} onClick={devWorkspace} disabled={!!busy}>
                   {busy === "demo" ? <SpinnerGap className="spin" /> : <ArrowRight />}
                   {t("Lokalen Arbeitsbereich öffnen", "Open local workspace")}
                 </button>
               )}
-              {rememberBox && <div className="login-options">{rememberBox}</div>}
+              {!passwordForm && rememberBox && <div className="login-options flex items-center [font-size:var(--text-fixed-md)]">{rememberBox}</div>}
             </div>
           ) : (
             passwordFormBlock
@@ -818,7 +780,7 @@ export default function Login({
         </div>
         {/* One quiet line: creating an account, another server (in the app). */}
         {signingIn ? (
-          <p className="login-more">
+          <p className="login-more flex-wrap justify-center gap-[0_theme(--spacing-fixed-10)] m-[theme(--spacing-fixed-18)_0_0] [font-size:var(--text-fixed-base)] text-muted-foreground">
             {localLogin && signupOpen && (
               <button type="button" className="text-button" onClick={() => switchTo("register")}>
                 {t("Konto erstellen", "Create account")}

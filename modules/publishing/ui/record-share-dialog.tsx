@@ -106,13 +106,13 @@ export function RecordShareDialog({
   const locked = !!shares?.private;
   return (
     <Modal open={open} sheet onClose={onClose} title={t("Eintrag teilen", "Share record")} className="share-dialog record-share-dialog">
-      <div className="sh-root" data-published={!!publication || undefined}>
-        <p className="sh-summary">
-          <span className="sh-summary-item sh-record-title">{title}</span>
-          <span className="sh-summary-item">
+      <div className="sh-root flex flex-col [font-size:var(--text-md-plus)]" data-published={!!publication || undefined}>
+        <p className="sh-summary flex flex-wrap items-center gap-[theme(--spacing-fixed-2)_0] m-[0_0_theme(--spacing-fixed-16)] [font-size:var(--text-md)] text-muted-foreground">
+          <span className="sh-summary-item inline-flex items-center gap-fixed-5 sh-record-title min-w-[0] max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{title}</span>
+          <span className="sh-summary-item inline-flex items-center gap-fixed-5">
             {shares?.links.length === 1 ? t("1 Link", "1 link") : t(`${shares?.links.length ?? 0} Links`, `${shares?.links.length ?? 0} links`)}
           </span>
-          <span className={`sh-summary-item${publication ? " sh-pub-on" : ""}`}>
+          <span className={`sh-summary-item inline-flex items-center gap-fixed-5${publication ? " sh-pub-on" : ""}`}>
             {publication && <i className="sh-live" aria-hidden />}
             {publication ? t("veröffentlicht", "published") : t("nicht veröffentlicht", "not published")}
           </span>
@@ -145,7 +145,7 @@ export function RecordShareDialog({
             >
               {x.icon}
               {x.label}
-              {x.count != null && <span className="sh-count">{x.count}</span>}
+              {x.count != null && <span className="sh-count min-w-fixed-18 p-[0_theme(--spacing-fixed-5)] rounded-[var(--radius-control)] [font-size:var(--text-xs)] leading-fixed-17 text-center [font-variant-numeric:tabular-nums]">{x.count}</span>}
               {x.dot && <i className="sh-tab-dot" title={t("veröffentlicht", "published")} />}
             </button>
           ))}
@@ -156,11 +156,11 @@ export function RecordShareDialog({
         </section>
 
         <section {...panel("web")}>
-          <div className="sh-publish">
-            <span className="sh-publish-icon" aria-hidden>
+          <div className="sh-publish flex items-center gap-fixed-12 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)]">
+            <span className="sh-publish-icon inline-flex text-primary" aria-hidden>
               <Globe />
             </span>
-            <span className="sh-who">
+            <span className="sh-who flex min-w-[0]">
               <strong id={`${id}-publish`}>{t("Im Web veröffentlichen", "Publish on the web")}</strong>
               <small id={`${id}-publish-note`}>
                 {t("Jeder mit dem Link kann diesen Eintrag lesen – nur ihn, ohne die Datenbank.", "Anyone with the link can read this record – only it, without the database.")}
@@ -181,8 +181,8 @@ export function RecordShareDialog({
           </div>
           {!publication && !locked && <PublicSharingNote status={sharing} />}
           {publication && (
-          <div className="sh-opt sh-record-children">
-            <span className="sh-opt-label">
+          <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0] sh-record-children">
+            <span className="sh-opt-label min-w-[0]">
               <span id={`${id}-children`}>{t("Unterseiten einbeziehen", "Include sub-pages")}</span>
               <Hint
                 text={
@@ -211,7 +211,7 @@ export function RecordShareDialog({
           )}
           {publication && (
             <>
-              <div className="sh-url">
+              <div className="sh-url flex gap-fixed-6 items-center">
                 <input readOnly aria-label={t("Öffentlicher Link", "Public link")} value={publicUrl} onFocus={(e) => e.target.select()} />
                 <button type="button" className="button compact" onClick={() => void copy(publicUrl)}>
                   {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
@@ -221,7 +221,7 @@ export function RecordShareDialog({
                   <ArrowSquareOut aria-hidden />
                 </a>
               </div>
-              <div className="sh-opts">
+              <div className="sh-opts mt-fixed-10">
                 {(
                   [
                     ["password", t("Passwort", "Password"), publication.password ? t("Festgelegt", "Set||state") : t("Ohne", "None||password")],
@@ -229,13 +229,13 @@ export function RecordShareDialog({
                   ] as const
                 ).map(([key, label, value]) => (
                   <div className="sh-opt-block" key={key}>
-                    <div className="sh-opt">
-                      <span className="sh-opt-label" id={`${id}-${key}`}>
+                    <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                      <span className="sh-opt-label min-w-[0]" id={`${id}-${key}`}>
                         {label}
                       </span>
                       <button
                         type="button"
-                        className="sh-value"
+                        className="sh-value inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-end wrap-anywhere"
                         aria-expanded={protection === key}
                         aria-controls={`${id}-${key}-panel`}
                         aria-describedby={`${id}-${key}`}
@@ -263,7 +263,7 @@ export function RecordShareDialog({
                   </div>
                 ))}
               </div>
-              <p className="sh-note sh-web-note">
+              <p className="sh-note sh-web-note flex flex-wrap items-center gap-[0_theme(--spacing-fixed-4)]">
                 {t("Kommentare bleiben privat; Suchmaschinen bleiben draußen.", "Comments stay private; search engines stay out.")}
                 <Hint text={t("Der Inhalt des Eintrags, die gewählten Eigenschaften und darin verlinkte Uploads sind öffentlich.", "The record's content, the chosen properties and uploads linked in them are public.")} />
               </p>
@@ -272,7 +272,7 @@ export function RecordShareDialog({
         </section>
 
         <section {...panel("fields")}>
-          <div className="sh-label-row">
+          <div className="sh-label-row relative flex items-center gap-fixed-4 mb-fixed-8 [font-size:var(--text-md)] [font-weight:600] text-secondary-text">
             <span id={`${id}-fields`}>{t("Was Besucher sehen", "What visitors see")}</span>
             <Hint
               text={t(
@@ -282,7 +282,7 @@ export function RecordShareDialog({
             />
           </div>
           {shares && (
-            <ul className="sh-list sh-field-list" aria-labelledby={`${id}-fields`}>
+            <ul className="sh-list [list-style:none] p-[0] sh-field-list" aria-labelledby={`${id}-fields`}>
               <li className="sh-field">
                 <label>
                   <input type="checkbox" checked disabled />
@@ -316,7 +316,7 @@ export function RecordShareDialog({
           )}
         </section>
 
-        <div className="sh-footer">
+        <div className="sh-footer [position:sticky] z-5 flex justify-between gap-fixed-8 [background:var(--bg)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
           <button type="button" className="button compact primary" onClick={onClose}>
             {t("Fertig", "Done")}
           </button>

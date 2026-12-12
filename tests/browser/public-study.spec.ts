@@ -53,7 +53,7 @@ test("a published deck: browse, practise in the browser only, delete the progres
 
   // A signed-in member is offered the deck in Flowplan.
   await page.goto(`/share/${token}`);
-  await expect(page.getByRole("link", { name: "In Flowplan lernen" })).toHaveAttribute("href", new RegExp(`^/#page=${pageId}&view=[\\w-]+&study=1$`));
+  await expect(page.getByRole("link", { name: "In K-Note lernen" })).toHaveAttribute("href", new RegExp(`^/#page=${pageId}&view=[\\w-]+&study=1$`));
   // With the script the cards turn with their button, not <details>.
   await expect(page.locator(".public-flashcard-turn").first()).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator(".public-flashcard-reveal")).toHaveCount(0);
@@ -66,7 +66,7 @@ test("a published deck: browse, practise in the browser only, delete the progres
   const cards = visitor.locator(".public-flashcard");
   // A card, two clozes, a typed one and two masks; the private record not.
   await expect(cards).toHaveCount(6);
-  await expect(visitor.getByRole("link", { name: "In Flowplan lernen" })).toHaveCount(0);
+  await expect(visitor.getByRole("link", { name: "In K-Note lernen" })).toHaveCount(0);
   await expect(visitor.locator("body")).not.toContainText("Nur für mich");
   await expect(visitor.locator(".public-flashcard .occlusion-card img").first()).toHaveAttribute("src", new RegExp(`^/api/share/${token}/files/`));
   // A click turns a card over.
@@ -84,7 +84,7 @@ test("a published deck: browse, practise in the browser only, delete the progres
   });
   await visitor.getByRole("button", { name: "Üben" }).click();
   const focus = visitor.getByRole("dialog", { name: /^Lernen: / });
-  await expect(focus.locator(".public-study-note")).toContainText("Dein Fortschritt bleibt nur in diesem Browser. Flowplan speichert nichts davon.");
+  await expect(focus.locator(".public-study-note")).toContainText("Dein Fortschritt bleibt nur in diesem Browser. K-Note speichert nichts davon.");
   if (shots) await visitor.screenshot({ path: `${shots}/fc7-practice-${info.project.name}-light.png` });
   await focus.getByRole("button", { name: "Verstanden" }).click();
   await expect(focus.locator(".public-study-note")).toHaveCount(0);
@@ -168,7 +168,7 @@ test("a share link with a password: the cards only after it, practice included",
 const contextFor = (browser: Browser, info: TestInfo, extra: Parameters<Browser["newContext"]>[0] = {}) =>
   browser.newContext({ ...(info.project.use.viewport ? { viewport: info.project.use.viewport } : {}), isMobile: info.project.name === "mobile", hasTouch: info.project.name === "mobile", locale: "de-DE", ...extra });
 
-test("\"In Flowplan lernen\" starts the session of the view with the person's own state", async ({ page }, info) => {
+test("\"In K-Note lernen\" starts the session of the view with the person's own state", async ({ page }, info) => {
   const title = `Lernlink ${info.project.name} ${Date.now()}`;
   const { command, pageId } = await deck(page, title);
   await command({ action: "page.publish", pageId, enabled: true });
@@ -176,7 +176,7 @@ test("\"In Flowplan lernen\" starts the session of the view with the person's ow
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(`/share/${token}`);
-  await page.getByRole("link", { name: "In Flowplan lernen" }).click();
+  await page.getByRole("link", { name: "In K-Note lernen" }).click();
   const focus = page.getByRole("dialog", { name: `Lernen: ${title}` });
   await expect(focus.locator(".study-card")).toBeVisible();
   // The view leaves the address: a reload does not start again.
@@ -203,12 +203,12 @@ test("\"In Flowplan lernen\" starts the session of the view with the person's ow
   expect(errors).toEqual([]);
 });
 
-test("\"In Flowplan lernen\" needs read access: no link and no session for a member outside the deck's space", async ({ page, browser }, info) => {
+test("\"In K-Note lernen\" needs read access: no link and no session for a member outside the deck's space", async ({ page, browser }, info) => {
   const { command, pageId, boot } = await deck(page, `Privat ${info.project.name} ${Date.now()}`, "private");
   await command({ action: "page.publish", pageId, enabled: true });
   const token = (await (await page.request.get(`/api/pages/${pageId}`)).json()).page.public_token as string;
   await page.goto(`/share/${token}`);
-  const href = (await page.getByRole("link", { name: "In Flowplan lernen" }).getAttribute("href"))!;
+  const href = (await page.getByRole("link", { name: "In K-Note lernen" }).getAttribute("href"))!;
   // Another member of the workspace, outside the private space.
   const db = new DatabaseSync(join(process.env.FLOWPLAN_DATA_DIR!, "flowplan.sqlite"));
   db.exec("PRAGMA busy_timeout=5000;");
@@ -224,7 +224,7 @@ test("\"In Flowplan lernen\" needs read access: no link and no session for a mem
     const visitor = await context.newPage();
     await visitor.goto(`${origin}/share/${token}`);
     await expect(visitor.locator(".public-flashcard")).toHaveCount(6);
-    await expect(visitor.getByRole("link", { name: "In Flowplan lernen" })).toHaveCount(0);
+    await expect(visitor.getByRole("link", { name: "In K-Note lernen" })).toHaveCount(0);
     // The link itself: the page does not open, no session starts.
     const opened = visitor.waitForResponse((r) => new URL(r.url()).pathname === `/api/pages/${pageId}`);
     await visitor.goto(`${origin}/?workspace=${boot.workspace.id}${href.slice(1)}`);

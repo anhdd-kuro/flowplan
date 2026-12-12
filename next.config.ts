@@ -167,6 +167,10 @@ const config: NextConfig = {
   // even where an exclude below matches it).
   outputFileTracingIncludes: {
     "/*": [
+      // Slack imports and the emoji picker resolve these external JSON files
+      // at runtime. A checkout can mask missing files in the standalone app.
+      "./node_modules/emojibase-data/en/{data,shortcodes/iamcal,shortcodes/github}.json",
+      "./node_modules/emojibase-data/de/{data,messages,shortcodes/cldr}.json",
       "./node_modules/pdfjs-dist/legacy/build/{pdf,pdf.worker}.mjs",
       // Its worker thread (modules/files/pdf-text.ts), plain JavaScript run as it is.
       "./modules/platform/workers/*.mjs",

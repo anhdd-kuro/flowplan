@@ -26,6 +26,7 @@
 }
 .move-form small {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 .move-form .move-confirm {
   display: flex;
@@ -39,10 +40,7 @@
 }
 .move-inline {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
-  margin-top: 4px;
 }
 .move-step-up .move-inline input {
   flex: 1 1 200px;
@@ -60,29 +58,11 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
-.move-facts {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 12px;
-  margin: 0;
-  font-size: var(--text-md);
-}
 .move-facts dt {
   color: var(--muted);
 }
 .move-facts dd {
   margin: 0;
-}
-.move-progress {
-  display: grid;
-  gap: 6px;
-  font-size: var(--text-md);
-}
-.move-progress-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px;
 }
 .move-progress-head span,
 .move-progress small {
@@ -92,26 +72,10 @@
   width: 100%;
   height: 8px;
 }
-.move-summary {
-  margin: 0 0 8px;
-  font-size: var(--text-md);
-  font-weight: 600;
-}
-.move-checks {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .move-check {
-  display: flex;
-  align-items: flex-start;
   gap: 10px;
-  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: var(--text-md);
 }
 .move-check .status-badge {
   flex: none;

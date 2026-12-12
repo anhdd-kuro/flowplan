@@ -296,7 +296,7 @@ export function LinkPreview({
     };
     return (
       <div className="link-preview contact-preview" role="dialog" aria-label={c.name} style={{ top, left }} onMouseLeave={close}>
-        <div className="contact-preview-head">
+        <div className="contact-preview-head flex items-center gap-fixed-10">
           <ContactAvatar name={c.name} photo={c.photo} size={40} />
           <span>
             <strong>{c.name || t("Ohne Titel", "Untitled")}</strong>
@@ -307,7 +307,7 @@ export function LinkPreview({
         {(c.phone || c.mobile) && <a href={`tel:${(c.phone || c.mobile).replace(/[^\d+]/g, "")}`}>{c.phone || c.mobile}</a>}
         {c.missing && <small className="ldap-marker missing">{t("Nicht mehr im Verzeichnis", "No longer in directory")}</small>}
         <a
-          className="contact-preview-open"
+          className="contact-preview-open mt-fixed-2 [font-weight:600]"
           href={`/${pageLocationHash({ pageId: c.pageId, rowId: c.rowId })}`}
           onClick={(event) => {
             event.preventDefault();

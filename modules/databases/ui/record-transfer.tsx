@@ -71,7 +71,7 @@ export function RecordMenu({
       "separator",
       { icon: <Trash />, label: many ? t(`${count} löschen`, `Delete ${count}`) : t("Löschen", "Delete"), run: onDelete, danger: true },
     );
-  return <ContextMenu x={x} y={y} label={t("Eintrag", "Record")} items={items} onClose={onClose} />;
+  return <ContextMenu x={x} y={y} label={t("Eintrag", "Record||database noun")} items={items} onClose={onClose} />;
 }
 
 // Choosing the database to copy or move records into.
@@ -167,7 +167,7 @@ export function TransferDialog({
               <label key={x.id} className="transfer-target" data-active={target === x.id}>
                 <input type="radio" name="transfer-target" aria-description={x.space || undefined} checked={target === x.id} onChange={() => setTarget(x.id)} />
                 <PageIcon name={icons.get(x.id) || ""} size={16} />
-                <span className="transfer-target-name">
+                <span className="transfer-target-name [display:grid] min-w-[0]">
                   <span>{x.label}</span>
                   {x.space && <small aria-hidden="true">{x.space}</small>}
                 </span>

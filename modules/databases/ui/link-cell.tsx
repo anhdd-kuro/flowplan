@@ -41,13 +41,13 @@ export function LinkFileIcon({ href, text, link = true }: { href: string; text?:
   const label = text?.trim() || href;
   if (!link)
     return (
-      <span className="cell-link-icon" data-kind={kind} role="img" aria-label={label} title={label}>
+      <span className="cell-link-icon inline-flex items-center justify-center shrink-0 align-middle" data-kind={kind} role="img" aria-label={label} title={label}>
         <Glyph size={16} aria-hidden="true" />
       </span>
     );
   return (
     <a
-      className="cell-link-icon"
+      className="cell-link-icon inline-flex items-center justify-center shrink-0 align-middle"
       data-kind={kind}
       href={href}
       title={label}
@@ -123,7 +123,7 @@ export function LinkCellDisplay({
       {onEdit && (
         <button
           type="button"
-          className="link-cell-edit"
+          className="link-cell-edit shrink-0 justify-center"
           aria-label={t(`${name} bearbeiten`, `Edit ${name}`)}
           title={t("Bearbeiten", "Edit")}
           onClick={(e) => {
@@ -220,7 +220,7 @@ export function LinkInput({
   if (!showInput)
     return (
       <span
-        className={`link-field${disabled ? " disabled" : ""}`}
+        className={`link-field min-h-fixed-30${disabled ? " disabled" : ""}`}
         onClick={(e: MouseEvent) => {
           // The empty part of the field edits; the link itself opens.
           if (disabled || (e.target as HTMLElement).closest("a, button")) return;
@@ -233,7 +233,7 @@ export function LinkInput({
           <button
             ref={pencil}
             type="button"
-            className="link-cell-edit"
+            className="link-cell-edit shrink-0 justify-center"
             aria-label={t(`${name} bearbeiten`, `Edit ${name}`)}
             title={t("Bearbeiten", "Edit")}
             onClick={() => {

@@ -1,6 +1,6 @@
 "use client";
 // Settings → Darstellung & Sprache: language (profile, all devices), "Uhrzeit"
-// (#986, modules/ui/clock.ts: automatic, 24 or 12 hours; profile, all devices),
+// (YYYY-MM-DD HH:mm),
 // light or dark (this device), the workspace's look, Flowplan's own (#196) or
 // the person's own accent and background (#796; profile, all devices), the page icon above or next to the title (#214,
 // profile, all devices), the arrow after links to the web (#217, profile,
@@ -75,10 +75,6 @@ import type { Bootstrap } from "@/modules/shared/types";
 import type { LookChoice, PersonalLook } from "@/modules/appearance/workspace-theme";
 import { pendingPatch, type PendingPatch } from "@/modules/shared/pending-patch";
 import { AccentPicker, BackgroundPicker, SWATCHES } from "./look-pickers";
-import { clockPref, formatTimeOfDay, setClockPrefLocal } from "@/modules/ui/clock";
-import { useClockPref, useClockVersion } from "@/modules/ui/use-clock";
-import type { ClockPref } from "@/modules/shared/clock-pref";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 
 export default function AppearanceSection() {
   const t = useT();
@@ -240,23 +236,6 @@ export default function AppearanceSection() {
       }
     });
   };
-  // "Uhrzeit" (#986, modules/ui/clock.ts), with an example in the clock it gives.
-  const clock = useClockPref();
-  useClockVersion();
-  const [clockStatus, runClock] = useSaveState();
-  const chooseClock = (value: ClockPref) => {
-    const before = clockPref();
-    setClockPrefLocal(value);
-    void runClock(async () => {
-      try {
-        await mutate({ action: "profile.clock", clock: value });
-      } catch (e) {
-        setClockPrefLocal(before);
-        throw e;
-      }
-    });
-  };
-  const clockExample = formatTimeOfDay(new Date(2026, 0, 1, 21, 5), LOCALE_TAG);
   const canvas = useWhiteboardCanvas();
   const [canvasStatus, runCanvas] = useSaveState();
   const chooseCanvas = (value: WhiteboardCanvasPref) => {
@@ -344,8 +323,8 @@ export default function AppearanceSection() {
                 anchor="start-screen"
                 label={t("Beim Öffnen auf dem Handy", "When opening on a phone")}
                 description={t(
-                  "Schnellerfassung: Öffnest du Flowplan auf dem Handy (App, installierte Web-App oder Browser), erscheint zuerst das Erfassen – Titel antippen ist nicht nötig, die Tastatur ist da. Nach dem Sichern geht es mit „Noch eins“ weiter oder mit „Zur App“ in den Arbeitsbereich. Links, Mitteilungen und Teilen öffnen weiter ihr Ziel; Tablets und Computer zeigen immer die Startseite. Gilt auf allen Geräten.",
-                  "Quick capture: when you open Flowplan on a phone (app, installed web app or browser), capturing comes first – no need to tap the title, the keyboard is up. After saving, “One more” goes on, “To the app” opens the workspace. Links, notifications and sharing still open their target; tablets and computers always show the home page. Applies on all devices.",
+                  "Schnellerfassung: Öffnest du K-Note auf dem Handy (App, installierte Web-App oder Browser), erscheint zuerst das Erfassen – Titel antippen ist nicht nötig, die Tastatur ist da. Nach dem Sichern geht es mit „Noch eins“ weiter oder mit „Zur App“ in den Arbeitsbereich. Links, Mitteilungen und Teilen öffnen weiter ihr Ziel; Tablets und Computer zeigen immer die Startseite. Gilt auf allen Geräten.",
+                  "Quick capture: when you open K-Note on a phone (app, installed web app or browser), capturing comes first – no need to tap the title, the keyboard is up. After saving, “One more” goes on, “To the app” opens the workspace. Links, notifications and sharing still open their target; tablets and computers always show the home page. Applies on all devices.",
                 )}
               >
                 <SaveState status={startStatus} />
@@ -551,8 +530,8 @@ export default function AppearanceSection() {
                 anchor="drawio-theme"
                 label={t("draw.io-Design", "draw.io theme")}
                 description={t(
-                  "Hell oder dunkel beim Bearbeiten von draw.io-Diagrammen; Automatisch folgt Flowplan. Nur auf diesem Gerät.",
-                  "Light or dark when editing draw.io diagrams; Automatic follows Flowplan. On this device only.",
+                  "Hell oder dunkel beim Bearbeiten von draw.io-Diagrammen; Automatisch folgt K-Note. Nur auf diesem Gerät.",
+                  "Light or dark when editing draw.io diagrams; Automatic follows K-Note. On this device only.",
                 )}
               >
                 <div className="segmented" role="radiogroup" aria-label={t("draw.io-Design", "draw.io theme")}>
@@ -603,7 +582,7 @@ export default function AppearanceSection() {
                   {t("Tastenkürzel anzeigen", "Show keyboard shortcuts")}
                 </button>
               </SettingRow>
-              <SettingRow anchor="introduction" label={t("Einführung ansehen", "Show introduction")} description={t("Die kurze Tour durch Flowplan und die ersten Einstellungen, wie nach dem Anlegen des Kontos.", "The short tour of Flowplan and the first settings, as after creating your account.")}>
+              <SettingRow anchor="introduction" label={t("Einführung ansehen", "Show introduction")} description={t("Die kurze Tour durch K-Note und die ersten Einstellungen, wie nach dem Anlegen des Kontos.", "The short tour of K-Note and the first settings, as after creating your account.")}>
                 <button type="button" className="button" onClick={() => window.dispatchEvent(new Event("flowplan:onboarding"))}>
                   {t("Einführung starten", "Start introduction")}
                 </button>
@@ -612,8 +591,8 @@ export default function AppearanceSection() {
                 anchor="update-notes"
                 label={t("Neuigkeiten nach Updates", "What’s new after updates")}
                 description={t(
-                  "Nach einem Update von Flowplan einmal zeigen, was sich geändert hat. Nur Breaking Changes: nur wenn sich etwas so ändert, dass du dich darauf einstellen musst. Gilt auf allen Geräten.",
-                  "After Flowplan was updated, show once what changed. Only breaking changes: only when something changes in a way you need to adapt to. Applies on all devices.",
+                  "Nach einem Update von K-Note einmal zeigen, was sich geändert hat. Nur Breaking Changes: nur wenn sich etwas so ändert, dass du dich darauf einstellen musst. Gilt auf allen Geräten.",
+                  "After K-Note was updated, show once what changed. Only breaking changes: only when something changes in a way you need to adapt to. Applies on all devices.",
                 )}
               >
                 <SaveState status={notesStatus} />
@@ -669,29 +648,8 @@ export default function AppearanceSection() {
                   ))}
                 </Select>
               </SettingRow>
-              <SettingRow
-                anchor="clock"
-                label={t("Uhrzeit", "Time format")}
-                description={t(
-                  "Automatisch folgt in der App für iPhone, iPad und Android der 24-Stunden-Einstellung des Geräts, sonst der Sprache. Datumseigenschaften in Datenbanken behalten ihr eigenes Format. Gilt auf allen Geräten.",
-                  "Automatic follows the device's 24-hour setting in the iPhone, iPad and Android app, otherwise the language. Date properties in databases keep their own format. Applies on all devices.",
-                )}
-              >
-                <SaveState status={clockStatus} />
-                <small className="muted clock-example" aria-live="polite">{clockExample}</small>
-                <div className="segmented" role="radiogroup" aria-label={t("Uhrzeit", "Time format")}>
-                  {(
-                    [
-                      ["auto", t("Automatisch", "Automatic")],
-                      ["24", t("24 Stunden", "24 hours")],
-                      ["12", t("12 Stunden", "12 hours")],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label key={value} data-active={clock === value}>
-                      <input type="radio" name="clock" checked={clock === value} onChange={() => chooseClock(value)} /> {label}
-                    </label>
-                  ))}
-                </div>
+              <SettingRow anchor="clock" label={t("Uhrzeit", "Time format")}>
+                <span className="muted clock-example">YYYY-MM-DD HH:mm</span>
               </SettingRow>
               <SettingRow
                 anchor="color-theme"
@@ -763,8 +721,8 @@ export default function AppearanceSection() {
                 anchor="font"
                 label={t("Schriftart", "Font")}
                 description={t(
-                  "Die Schrift von Menüs, Texten und Seiten, auch in Einträgen und Kommentaren. Große Überschriften, Code und Seiten in Serif oder Mono behalten ihre Schrift. Standard: die Schrift des Arbeitsbereichs oder Flowplans eigene. Seiten, die du teilst oder veröffentlichst, sehen andere ebenso. Gilt auf allen Geräten.",
-                  "The typeface of menus, text and pages, also in records and comments. Large headings, code and pages set in serif or mono keep theirs. Default: the workspace's typeface or Flowplan's own. Pages you share or publish look the same to others. Applies on all devices.",
+                  "Die Schrift von Menüs, Texten und Seiten, auch in Einträgen und Kommentaren. Große Überschriften, Code und Seiten in Serif oder Mono behalten ihre Schrift. Standard: die Schrift des Arbeitsbereichs oder K-Notes eigene. Seiten, die du teilst oder veröffentlichst, sehen andere ebenso. Gilt auf allen Geräten.",
+                  "The typeface of menus, text and pages, also in records and comments. Large headings, code and pages set in serif or mono keep theirs. Default: the workspace's typeface or K-Note's own. Pages you share or publish look the same to others. Applies on all devices.",
                 )}
               >
                 <SaveState status={fontStatus} />
@@ -1021,8 +979,8 @@ function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: Retur
         anchor="workspace-look"
         label={label}
         description={t(
-          "Die Darstellung, die Eigentümer für ihren Arbeitsbereich gewählt haben, Flowplans eigene oder deine eigene Akzentfarbe mit Hintergrund – nur für dich, in allen Arbeitsbereichen und auf allen Geräten.",
-          "The look owners chose for their workspace, Flowplan's own, or your own accent colour and background – just for you, in every workspace and on all devices.",
+          "Die Darstellung, die Eigentümer für ihren Arbeitsbereich gewählt haben, K-Notes eigene oder deine eigene Akzentfarbe mit Hintergrund – nur für dich, in allen Arbeitsbereichen und auf allen Geräten.",
+          "The look owners chose for their workspace, K-Note's own, or your own accent colour and background – just for you, in every workspace and on all devices.",
         )}
       >
         <SaveState status={status} />
@@ -1030,7 +988,7 @@ function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: Retur
           {(
             [
               ["workspace", t("Arbeitsbereich", "Workspace")],
-              ["flowplan", t("Flowplan", "Flowplan")],
+              ["flowplan", t("K-Note", "K-Note")],
               ["own", t("Eigene", "Your own")],
             ] as const
           ).map(([value, text]) => (
@@ -1049,7 +1007,7 @@ function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: Retur
           )}
           wide
         >
-          <div className="personal-look">
+          <div className="personal-look [display:grid] gap-fixed-16">
             <AccentPicker value={own.accent} background={own.background} onChange={(accent) => accent && saveOwn({ accent }, 400)} />
             <BackgroundPicker value={own.background} onChange={(background) => saveOwn({ background })} />
           </div>

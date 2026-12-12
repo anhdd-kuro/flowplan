@@ -55,11 +55,11 @@ import { PROPOSAL_LOADING, THINKING } from "./ai-parts";
 // windows, the bottom sheet on phones) keeps the old CSS, as the app shell's
 // rules place it.
 // A small round button of the header and under an answer (copy, suggest, actions).
-const HEAD_BUTTON = "icon-button h-7 w-7 p-0 rounded-[0.4375rem] text-muted-foreground hover:text-foreground max-phone:h-10 max-phone:w-10";
-const TOOL_BUTTON = "icon-button h-7 w-7 p-0 rounded-[0.4375rem] text-muted-foreground enabled:hover:text-foreground";
+const HEAD_BUTTON = "icon-button h-7 w-7 p-0 rounded-control text-muted-foreground hover:text-foreground max-phone:h-10 max-phone:w-10";
+const TOOL_BUTTON = "icon-button h-7 w-7 p-0 rounded-control text-muted-foreground enabled:hover:text-foreground";
 // A quiet pill of the composer's bottom row: where to look, the model.
 const PILL =
-  "gap-1 h-7 py-0 px-2 border-0 border-none border-current rounded-full bg-transparent bg-position-[0_0] text-secondary-text text-sm-plus font-medium whitespace-nowrap hover:bg-hover hover:text-foreground";
+  "gap-1 h-7 py-0 px-2 border-0 border-none border-current rounded-control bg-transparent bg-position-[0_0] text-secondary-text text-sm-plus font-medium whitespace-nowrap hover:bg-hover hover:text-foreground";
 const PILL_FOCUS = "focus-visible:[outline:none] focus-visible:shadow-focus-ring";
 // The round send (stop) button of the composer.
 const SEND =
@@ -527,7 +527,7 @@ export function AskPanel({
           {!!messages.length && (
             <button
               type="button"
-              className="flex-none gap-1 h-7 mr-0.5 py-0 pr-2.5 pl-2 border border-border rounded-full text-secondary-text text-sm-plus font-medium enabled:hover:text-foreground"
+              className="flex-none gap-1 h-7 mr-0.5 py-0 pr-2.5 pl-2 border border-border rounded-control text-secondary-text text-sm-plus font-medium enabled:hover:text-foreground"
               aria-label={t("Neues Gespräch", "New conversation")}
               title={t("Neues Gespräch", "New conversation")}
               disabled={busy}
@@ -583,15 +583,15 @@ export function AskPanel({
               <p className="mt-1.5 mx-0 mb-0 text-secondary-text text-lg leading-[1.45]">{t("Was möchtest du wissen?", "What would you like to know?")}</p>
               <p className="mt-3 mx-0 mb-0 text-muted-foreground text-md leading-[1.55] max-phone:hidden">
                 {t(
-                  "Frag nach Inhalten deiner Seiten und Datenbanken – oder wie etwas in Flowplan geht. Antworten nennen ihre Quellen.",
-                  "Ask about the content of your pages and databases – or how something works in Flowplan. Answers name their sources.",
+                  "Frag nach Inhalten deiner Seiten und Datenbanken – oder wie etwas in K-Note geht. Antworten nennen ihre Quellen.",
+                  "Ask about the content of your pages and databases – or how something works in K-Note. Answers name their sources.",
                 )}
               </p>
               {!!suggestions.length && (
                 <ul className="display-grid gap-2 mt-6 mx-0 mb-0 p-0 list-none max-phone:mt-5" aria-label={t("Vorschläge", "Suggestions")}>
                   {suggestions.map((s) => (
                     <li key={`${s.kind}:${"pageId" in s ? s.pageId : ""}`}>
-                      <button type="button" className="group justify-start gap-3 w-full min-h-11 py-2 pr-3 pl-2 border border-border rounded-[0.75rem] [background:var(--bg)] text-foreground text-md-plus leading-[1.35] text-left [transition:border-color_var(--motion-fast,0.15s)_ease,background-color_var(--motion-fast,0.15s)_ease] enabled:hover:border-blue-edge-30 enabled:hover:bg-blue-tint-4 disabled:hover:bg-hover" disabled={busy} onClick={() => sendSuggestion(s)}>
+                      <button type="button" className="group justify-start gap-3 w-full min-h-11 py-2 pr-3 pl-2 border border-border rounded-control [background:var(--bg)] text-foreground text-md-plus leading-[1.35] text-left [transition:border-color_var(--motion-fast,0.15s)_ease,background-color_var(--motion-fast,0.15s)_ease] enabled:hover:border-blue-edge-30 enabled:hover:bg-blue-tint-4 disabled:hover:bg-hover" disabled={busy} onClick={() => sendSuggestion(s)}>
                         <span className="inline-flex flex-none items-center justify-center w-7 h-7 rounded-[0.5rem] bg-surface text-muted-foreground [transition:color_var(--motion-fast,0.15s)_ease] group-enabled:group-hover:text-primary" aria-hidden="true">
                           {s.kind === "summarize" ? <ListBullets size={15} /> : s.kind === "due" ? <CalendarCheck size={15} /> : s.kind === "recent" ? <FileText size={15} /> : <Lifebuoy size={15} />}
                         </span>
@@ -725,7 +725,7 @@ export function AskPanel({
               <button
                 type="button"
                 className={cn(
-                  "group inline-flex self-start items-center gap-1.25 max-w-full h-6 -ml-1 py-0 px-2 border rounded-[0.4375rem] text-sm font-medium cursor-pointer",
+                  "group inline-flex self-start items-center gap-1.25 max-w-full h-6 -ml-1 py-0 px-2 border rounded-control text-sm font-medium cursor-pointer",
                   withPage
                     ? "border-solid border-blue-clear-20 bg-ask-chip-on text-accent-strong enabled:hover:bg-blue-tint-13"
                     : "border-dashed border-border bg-transparent text-muted-foreground hover:bg-hover enabled:hover:text-foreground",
@@ -784,14 +784,14 @@ export function AskPanel({
                     </option>
                   ))}
                   <option value="all">{t("Alle meine Arbeitsbereiche", "All my workspaces")}</option>
-                  <option value="help">{t("Nur Flowplan-Hilfe", "Only the Flowplan help")}</option>
+                  <option value="help">{t("Nur K-Note-Hilfe", "Only the K-Note help")}</option>
                 </Select>
               </span>
               {aiUsable(ai, "actions") && (
                 <button
                   type="button"
                   className={cn(
-                    "inline-flex flex-none items-center gap-1 h-7 py-0 px-2 border-0 border-none rounded-full text-sm-plus font-medium whitespace-nowrap cursor-pointer",
+                    "inline-flex flex-none items-center gap-1 h-7 py-0 px-2 border-0 border-none rounded-control text-sm-plus font-medium whitespace-nowrap cursor-pointer",
                     PILL_FOCUS,
                     onlyAnswer ? "bg-blue-tint-10 text-accent-strong enabled:hover:bg-hover" : "bg-transparent text-secondary-text hover:bg-hover",
                   )}
@@ -866,7 +866,7 @@ export function AskPanel({
         </form>
         <Disclosure
           className="ai-ask-note relative flex flex-none justify-center mt-2 in-[.ask-keyboard]:max-phone:hidden"
-          buttonClassName="gap-1.25 max-w-full py-0.5 px-1.5 rounded-[0.375rem] bg-position-[0_0] text-muted-foreground text-xs-plus hover:bg-transparent hover:text-secondary-text"
+          buttonClassName="gap-1.25 max-w-full py-0.5 px-1.5 rounded-control bg-position-[0_0] text-muted-foreground text-xs-plus hover:bg-transparent hover:text-secondary-text"
           label={
             <>
               <Info size={13} aria-hidden="true" className="flex-none" />
@@ -895,7 +895,7 @@ export function AskPanel({
       {shown && sheet && minimised && (
         <button
           type="button"
-          className="ask-panel-pill hidden max-phone:position-fixed max-phone:left-[calc(0.875rem_+_var(--safe-left))] max-phone:bottom-[calc(var(--tab-bar-space,0rem)_+_3.75rem)] max-phone:z-40 max-phone:inline-flex max-phone:items-center max-phone:gap-2 max-phone:min-h-11 max-phone:py-0 max-phone:px-4 max-phone:border max-phone:border-border max-phone:rounded-full max-phone:bg-background max-phone:text-foreground max-phone:shadow-raised max-phone:text-base max-phone:font-semibold max-phone:animate-ask-pill-in motion-reduce:animate-none"
+          className="ask-panel-pill hidden max-phone:position-fixed max-phone:left-[calc(0.875rem_+_var(--safe-left))] max-phone:bottom-[calc(var(--tab-bar-space,0rem)_+_3.75rem)] max-phone:z-40 max-phone:inline-flex max-phone:items-center max-phone:gap-2 max-phone:min-h-11 max-phone:py-0 max-phone:px-4 max-phone:border max-phone:border-border max-phone:rounded-control max-phone:bg-background max-phone:text-foreground max-phone:shadow-raised max-phone:text-base max-phone:font-semibold max-phone:animate-ask-pill-in motion-reduce:animate-none"
           onClick={() => setMinimised(false)} aria-label={busy ? t("„KI fragen“ öffnen – die Antwort läuft", "Open “Ask AI” – the answer is coming in") : t("„KI fragen“ öffnen", "Open “Ask AI”")}>
           <Sparkle size={16} aria-hidden="true" className={cn("max-phone:text-accent-strong", busy && "max-phone:animate-ask-pill-pulse motion-reduce:animate-none")} />
           <span>{busy ? t("KI antwortet …", "AI is answering …") : last?.role === "assistant" && !last.error ? t("Antwort da", "Answer ready") : t("KI fragen", "Ask AI")}</span>
@@ -980,11 +980,11 @@ function SourceList({ text, sources, workspaceId, onOpen }: { text: string; sour
             <button
               type="button"
               className={cn(
-                "ai-source-chip group justify-start gap-2 w-full min-h-10 py-1.5 pr-2.5 pl-2 border border-border rounded-md [background:var(--bg)] text-md leading-[1.3] text-left hover:bg-surface",
+                "ai-source-chip group justify-start gap-2 w-full min-h-10 py-1.5 pr-2.5 pl-2 border border-border rounded-control [background:var(--bg)] text-md leading-[1.3] text-left hover:bg-surface",
                 s.kind === "help" && "help",
               )}
-              onClick={() => onOpen(s)} title={s.pageTitle ? t(`Eintrag in ${s.pageTitle}`, `Record in ${s.pageTitle}`) : s.kind === "help" ? t("In der Flowplan-Hilfe öffnen", "Open in the Flowplan help") : undefined}>
-              <span className="ai-cite-number inline-flex items-center justify-center min-w-4.5 h-4.5 rounded-full bg-blue-light text-accent-strong text-xs font-semibold">{s.n}</span>
+              onClick={() => onOpen(s)} title={s.pageTitle ? t(`Eintrag in ${s.pageTitle}`, `Record in ${s.pageTitle}`) : s.kind === "help" ? t("In der K-Note-Hilfe öffnen", "Open in the K-Note help") : undefined}>
+              <span className="ai-cite-number inline-flex items-center justify-center min-w-4.5 h-4.5 rounded-control bg-blue-light text-accent-strong text-xs font-semibold">{s.n}</span>
               <span className="inline-flex flex-none text-muted-foreground" aria-hidden="true">
                 {s.kind === "help" ? <Lifebuoy size={14} /> : <PageIcon name={s.kind === "row" ? "file" : s.kind === "database" ? "table" : "file"} size={14} />}
               </span>
@@ -994,7 +994,7 @@ function SourceList({ text, sources, workspaceId, onOpen }: { text: string; sour
                   <span className="flex gap-1.5 min-w-0 overflow-hidden whitespace-nowrap">
                     {s.pageTitle && <small className={SOURCE_SMALL}>{s.pageTitle}</small>}
                     {s.workspaceName && s.workspaceId !== workspaceId && <small className={cn(SOURCE_SMALL, "flex-none")}>{s.workspaceName}</small>}
-                    {s.kind === "help" && <small className={cn(SOURCE_SMALL, "flex-none")}>{t("Flowplan-Hilfe", "Flowplan help")}</small>}
+                    {s.kind === "help" && <small className={cn(SOURCE_SMALL, "flex-none")}>{t("K-Note-Hilfe", "K-Note help")}</small>}
                     {s.kind === "page" && <small className={cn(SOURCE_SMALL, "flex-none")}>{t("Diese Seite", "This page")}</small>}
                   </span>
                 )}
@@ -1007,7 +1007,7 @@ function SourceList({ text, sources, workspaceId, onOpen }: { text: string; sour
       {hidden.length > 0 && (
         <button
           type="button"
-          className="ai-ask-sources-toggle inline-flex items-center gap-1.5 mt-1.5 py-0.75 px-2.25 rounded-full text-muted-foreground text-sm-plus [&:hover]:bg-hover [&:hover]:text-foreground focus-visible:bg-hover focus-visible:text-foreground"
+          className="ai-ask-sources-toggle inline-flex items-center gap-1.5 mt-1.5 py-0.75 px-2.25 rounded-control text-muted-foreground text-sm-plus [&:hover]:bg-hover [&:hover]:text-foreground focus-visible:bg-hover focus-visible:text-foreground"
           aria-expanded={expanded} aria-controls={listId} onClick={() => setExpanded((v) => !v)}>
           {expanded
             ? t("Weniger Quellen", "Fewer sources")
@@ -1033,7 +1033,7 @@ function AnswerText({ text, sources, onOpen, streaming }: { text: string; source
         <button
           key={`${key}:${j}`}
           type="button"
-          className="ai-cite inline-flex min-w-4.5 h-4.5 py-0 px-1.25 mx-px my-0 rounded-full [background:var(--blue-light)] text-accent-strong text-xs font-semibold align-[0.125rem] leading-none [&:hover]:bg-primary [&:hover]:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground"
+          className="ai-cite inline-flex min-w-4.5 h-4.5 py-0 px-1.25 mx-px my-0 rounded-control [background:var(--blue-light)] text-accent-strong text-xs font-semibold align-[0.125rem] leading-none [&:hover]:bg-primary [&:hover]:text-primary-foreground focus-visible:bg-primary focus-visible:text-primary-foreground"
           title={source.title} aria-label={t(`Quelle ${piece.cite}: ${source.title}`, `Source ${piece.cite}: ${source.title}`)} onClick={() => onOpen(source)}>
           {piece.cite}
         </button>

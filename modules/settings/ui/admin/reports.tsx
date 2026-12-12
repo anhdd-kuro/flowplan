@@ -125,8 +125,8 @@ function ReportList() {
         "What visitors reported through “Report content” under published and shared pages and public forms. Open ones first – the oldest on top.",
       )}
     >
-      <div className="content-report-body">
-      <div className="content-report-filters">
+      <div className="content-report-body p-[0_theme(--spacing-fixed-22)_theme(--spacing-fixed-20)]">
+      <div className="content-report-filters flex flex-wrap gap-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [align-items:end] mb-fixed-16">
         <label>
           {t("Status", "Status")}
           <select value={filter.status} onChange={(e) => setFilter({ ...filter, status: e.target.value as Filter["status"] })}>
@@ -146,9 +146,9 @@ function ReportList() {
             ))}
           </select>
         </label>
-        <label className="content-report-search">
+        <label className="content-report-search flex-[1_1_theme(--spacing-fixed-240)]">
           {t("Suchen", "Search")}
-          <span className="content-report-search-field">
+          <span className="content-report-search-field relative block">
             <MagnifyingGlass size={14} aria-hidden />
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Nummer, Titel, Adresse, Text", "Number, title, address, text")} aria-label={t("Meldungen durchsuchen", "Search reports")} />
           </span>
@@ -162,16 +162,16 @@ function ReportList() {
         </EmptyState>
       ) : (
         <>
-          <ul className="content-report-list" aria-label={t("Meldungen", "Reports")}>
+          <ul className="content-report-list [display:grid] gap-fixed-8 m-[0_0_theme(--spacing-fixed-10)] p-[0] [list-style:none]" aria-label={t("Meldungen", "Reports")}>
             {items.map((i) => (
               <li key={i.id} className={i.status === "open" ? "open" : "closed"}>
                 <a href={`#settings/instance/reports/report/${i.id}`}>
-                  <span className="content-report-line">
+                  <span className="content-report-line flex flex-wrap items-center gap-fixed-8">
                     {stateBadge(i, t)}
                     <strong>{reasonText(i.reason, t)}</strong>
                     <span className="muted">{i.reference}</span>
                   </span>
-                  <span className="content-report-title">{i.title || t("Ohne Titel", "Untitled")}</span>
+                  <span className="content-report-title wrap-anywhere">{i.title || t("Ohne Titel", "Untitled")}</span>
                   <small className="muted">
                     {[targetText(i.target, t), dateTime(i.createdAt), i.status === "open" && !i.active ? t("nicht mehr öffentlich", "no longer public") : ""].filter(Boolean).join(" · ")}
                   </small>
@@ -255,13 +255,13 @@ function ReportPage({ id }: { id: string }) {
     document.getElementById("report-title")?.focus({ preventScroll: false });
   }, [id, d?.id]);
   const back = (
-    <a className="security-back" href="#settings/instance/reports/list">
+    <a className="security-back inline-flex items-center gap-fixed-6 [justify-self:start] [text-decoration:none]" href="#settings/instance/reports/list">
       <ArrowLeft size={16} aria-hidden /> {t("Alle Meldungen", "All reports")}
     </a>
   );
   if (error)
     return (
-      <div className="content-report-page">
+      <div className="content-report-page [display:grid] gap-fixed-18">
         {back}
         <EmptyState icon={<WarningCircle size={20} />} title={t("Meldung nicht verfügbar", "Report not available")}>
           {serverMessage(error)}
@@ -270,7 +270,7 @@ function ReportPage({ id }: { id: string }) {
     );
   if (!d)
     return (
-      <div className="content-report-page" aria-busy="true">
+      <div className="content-report-page [display:grid] gap-fixed-18" aria-busy="true">
         {back}
         <AdminLoading />
       </div>
@@ -311,7 +311,7 @@ function ReportPage({ id }: { id: string }) {
   const person = (p: { name: string; email: string; disabled: boolean } | null) =>
     p ? `${p.name}${p.email ? ` <${p.email}>` : ""}${p.disabled ? ` · ${t("gesperrt", "suspended")}` : ""}` : "–";
   return (
-    <div className={`content-report-page ${d.status}`} aria-busy={busy}>
+    <div className={`content-report-page [display:grid] gap-fixed-18 ${d.status}`} aria-busy={busy}>
       {back}
       <header className="content-report-head">
         {stateBadge(d, t)}
@@ -322,7 +322,7 @@ function ReportPage({ id }: { id: string }) {
           {d.reference} · {t(`gemeldet ${dateTime(d.createdAt)}`, `reported ${dateTime(d.createdAt)}`)}
         </p>
       </header>
-      <dl className="content-report-facts">
+      <dl className="content-report-facts [display:grid] m-[0]">
         <dt>{t("Gemeldete Adresse", "Reported address")}</dt>
         <dd>
           {d.active ? (
@@ -389,7 +389,7 @@ function ReportPage({ id }: { id: string }) {
             </small>
             <textarea value={note} maxLength={2000} rows={3} onChange={(e) => setNote(e.target.value)} />
           </label>
-          <div className="content-report-actions">
+          <div className="content-report-actions flex flex-wrap gap-fixed-8 m-[theme(--spacing-fixed-6)_0_theme(--spacing-fixed-10)]">
             <button type="button" className="button danger" disabled={busy || !d.active} onClick={() => void decide("restricted")}>
               {restrictLabel(d.target, t)}
             </button>

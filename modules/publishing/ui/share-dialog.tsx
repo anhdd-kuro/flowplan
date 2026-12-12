@@ -98,6 +98,7 @@ export function ShareDialog({
     [status, setStatus] = useState(""),
     [protection, setProtection] = useState<"password" | "expiry" | null>(null);
   const tabs = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   // Who may share publicly (#819): asked once per opening.
   const sharing = usePublicSharing(open);
   const mayShare = !sharing || sharing.allowed;
@@ -174,25 +175,38 @@ export function ShareDialog({
     tabIndex: 0,
   });
   return (
-    <Modal open={open} sheet onClose={onClose} title={t("Seite teilen", "Share page")} className="share-dialog">
+    <Modal
+      open={open}
+      sheet
+      onClose={onClose}
+      onOpenAutoFocus={() => { opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null; }}
+      onCloseAutoFocus={() => {
+        const from = opener.current;
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body && from?.isConnected) from.focus();
+        });
+      }}
+      title={t("Seite teilen", "Share page")}
+      className="share-dialog"
+    >
       {page && (
-        <div className="sh-root" data-published={published || undefined}>
-          <p className="sh-summary">
+        <div className="sh-root flex flex-col [font-size:var(--text-md-plus)]" data-published={published || undefined}>
+          <p className="sh-summary flex flex-wrap items-center gap-[theme(--spacing-fixed-2)_0] m-[0_0_theme(--spacing-fixed-16)] [font-size:var(--text-md)] text-muted-foreground">
             {space && (
-              <span className="sh-summary-item">
+              <span className="sh-summary-item inline-flex items-center gap-fixed-5">
                 <FolderSimple aria-hidden />
                 {t(`Bereich ${space.name}`, `Space ${space.name}`)}
               </span>
             )}
             {people !== null && (
-              <span className="sh-summary-item">{people === 1 ? t("1 Person", "1 person") : t(`${people} Personen`, `${people} people`)}</span>
+              <span className="sh-summary-item inline-flex items-center gap-fixed-5">{people === 1 ? t("1 Person", "1 person") : t(`${people} Personen`, `${people} people`)}</span>
             )}
             {links && (
-              <span className="sh-summary-item">
+              <span className="sh-summary-item inline-flex items-center gap-fixed-5">
                 {shareLinks?.length === 1 ? t("1 Link", "1 link") : t(`${shareLinks?.length ?? 0} Links`, `${shareLinks?.length ?? 0} links`)}
               </span>
             )}
-            <span className={`sh-summary-item${published ? " sh-pub-on" : ""}`}>
+            <span className={`sh-summary-item inline-flex items-center gap-fixed-5${published ? " sh-pub-on" : ""}`}>
               {published && <i className="sh-live" aria-hidden />}
               {published ? t("veröffentlicht", "published") : t("nicht veröffentlicht", "not published")}
             </span>
@@ -214,7 +228,7 @@ export function ShareDialog({
               >
                 {x.icon}
                 {x.label}
-                {x.count != null && <span className="sh-count">{x.count}</span>}
+                {x.count != null && <span className="sh-count min-w-fixed-18 p-[0_theme(--spacing-fixed-5)] rounded-[var(--radius-control)] [font-size:var(--text-xs)] leading-fixed-17 text-center [font-variant-numeric:tabular-nums]">{x.count}</span>}
                 {x.dot && <i className="sh-tab-dot" title={t("veröffentlicht", "published")} />}
               </button>
             ))}
@@ -232,7 +246,7 @@ export function ShareDialog({
               onError={onError}
             />
             {space && (
-              <p className="sh-inherit">
+              <p className="sh-inherit flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-8)] m-[theme(--spacing-fixed-12)_0_0] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] [font-size:var(--text-md)] text-secondary-text">
                 <Users aria-hidden />
                 <span>
                   {space.visibility === "private" || spaceMembers === null
@@ -242,7 +256,7 @@ export function ShareDialog({
                       : t(`Dazu alle ${spaceMembers} Mitglieder des Bereichs ${space.name}`, `Plus all ${spaceMembers} members of the space ${space.name}`)}
                 </span>
                 {onManageSpace && (
-                  <button type="button" className="sh-link-button" onClick={onManageSpace}>
+                  <button type="button" className="sh-link-button p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)] [font-weight:500]" onClick={onManageSpace}>
                     {t("Bereich verwalten", "Manage space")}
                   </button>
                 )}
@@ -258,11 +272,11 @@ export function ShareDialog({
           )}
 
           <section {...panel("web")}>
-            <div className="sh-publish">
-              <span className="sh-publish-icon" aria-hidden>
+            <div className="sh-publish flex items-center gap-fixed-12 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)]">
+              <span className="sh-publish-icon inline-flex text-primary" aria-hidden>
                 <Globe />
               </span>
-              <span className="sh-who">
+              <span className="sh-who flex min-w-[0]">
                 <strong id={`${id}-publish`}>{t("Im Web veröffentlichen", "Publish on the web")}</strong>
                 <small id={`${id}-publish-note`}>{t("Jeder mit dem Link kann den Inhalt dieser Seite lesen.", "Anyone with the link can read this page's content.")}</small>
               </span>
@@ -280,7 +294,7 @@ export function ShareDialog({
               </button>
             </div>
             {!editable && blockedBy && (
-              <p className="sh-publish-reason" role="note">
+              <p className="sh-publish-reason m-[theme(--spacing-fixed-8)_theme(--spacing-fixed-2)_0] text-secondary-text [font-size:var(--text-md)] [line-height:1.45]" role="note">
                 {blockedBy === "locked"
                   ? t("Die Seite ist gesperrt – entsperre sie im Seitenmenü, um sie zu veröffentlichen.", "The page is locked – unlock it in the page menu to publish it.")
                   : blockedBy === "module"
@@ -292,7 +306,7 @@ export function ShareDialog({
             {!published && editable && <PublicSharingNote status={sharing} />}
             {published && (
               <>
-                <div className="sh-url">
+                <div className="sh-url flex gap-fixed-6 items-center">
                   <input readOnly aria-label={t("Öffentlicher Link", "Public link")} value={publicUrl} onFocus={(e) => e.target.select()} />
                   <button type="button" className="button compact" onClick={() => void copy("public", publicUrl)}>
                     {copied === "public" ? <Check aria-hidden /> : <Copy aria-hidden />}
@@ -302,10 +316,10 @@ export function ShareDialog({
                     <ArrowSquareOut aria-hidden />
                   </a>
                 </div>
-                <div className="sh-opts">
+                <div className="sh-opts mt-fixed-10">
                   <div className="sh-opt-block">
-                    <div className="sh-opt">
-                      <span className="sh-opt-label">
+                    <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                      <span className="sh-opt-label min-w-[0]">
                         <span id={`${id}-children`}>{t("Aktuell vorhandene Unterseiten mit veröffentlichen", "Also publish the current sub-pages")}</span>
                         <Hint text={t("Später angelegte Unterseiten kommen erst dazu, wenn du die Auswahl ergänzt.", "Sub-pages created later only join once you add them to the selection.")} />
                       </span>
@@ -321,8 +335,8 @@ export function ShareDialog({
                         <span />
                       </button>
                     </div>
-                    <div className="sh-opt">
-                      <span className="sh-opt-label">
+                    <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                      <span className="sh-opt-label min-w-[0]">
                         <span id={`${id}-auto-children`}>{t("Neue Unterseiten automatisch veröffentlichen", "Publish new sub-pages automatically")}</span>
                         <Hint
                           text={t(
@@ -351,8 +365,8 @@ export function ShareDialog({
                       </div>
                     )}
                   </div>
-                  <div className="sh-opt">
-                    <span className="sh-opt-label">
+                  <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                    <span className="sh-opt-label min-w-[0]">
                       <span id={`${id}-copy`}>{t("Besucher dürfen eine Kopie in ihren Arbeitsbereich übernehmen", "Visitors may copy it into their workspace")}</span>
                       {publication?.password && <Hint text={t("Mit Passwort kann die Veröffentlichung nicht kopiert werden.", "With a password the publication cannot be copied.")} />}
                     </span>
@@ -368,8 +382,8 @@ export function ShareDialog({
                       <span />
                     </button>
                   </div>
-                  <div className="sh-opt">
-                    <span className="sh-opt-label">
+                  <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                    <span className="sh-opt-label min-w-[0]">
                       <span id={`${id}-link-icon`}>{t("Pfeil ↗ hinter Links zeigen", "Show ↗ arrow after links")}</span>
                       <Hint text={t("Gilt für Links ins Web auf der veröffentlichten Seite. Voreingestellt wie in deinen Einstellungen unter Darstellung.", "Applies to links to the web on the published page. Preset from your appearance settings.")} />
                     </span>
@@ -393,14 +407,14 @@ export function ShareDialog({
                     ] as const
                   ).map(([key, label, value]) => (
                     <div className="sh-opt-block" key={key}>
-                      <div className="sh-opt">
-                        <span className="sh-opt-label" id={`${id}-${key}`}>
+                      <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+                        <span className="sh-opt-label min-w-[0]" id={`${id}-${key}`}>
                           {label}
                         </span>
                         {editable ? (
                           <button
                             type="button"
-                            className="sh-value"
+                            className="sh-value inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-end wrap-anywhere"
                             aria-expanded={protection === key}
                             aria-controls={`${id}-${key}-panel`}
                             aria-describedby={`${id}-${key}`}
@@ -410,7 +424,7 @@ export function ShareDialog({
                             <CaretRight className="sh-caret" aria-hidden />
                           </button>
                         ) : (
-                          <span className="sh-value">{value}</span>
+                          <span className="sh-value inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-end wrap-anywhere">{value}</span>
                         )}
                       </div>
                       {editable && (
@@ -434,7 +448,7 @@ export function ShareDialog({
                   ))}
                   <PublicationDomain pageId={page.id} title={page.title} pages={count} editable={editable} password={!!publication?.password} onError={onError} />
                 </div>
-                <p className="sh-note sh-web-note">
+                <p className="sh-note sh-web-note flex flex-wrap items-center gap-[0_theme(--spacing-fixed-4)]">
                   {count === 1 ? t("1 Seite veröffentlicht.", "1 page published.") : t(`${count} Seiten veröffentlicht.`, `${count} pages published.`)}{" "}
                   {t("Kommentare und Mitgliederangaben bleiben privat.", "Comments and member details stay private.")}
                   <Hint text={t("Dokumente, Datensatzinhalte und darin verlinkte Uploads sind öffentlich.", "Documents, record contents and uploads linked in them are public.")} />
@@ -443,7 +457,7 @@ export function ShareDialog({
             )}
           </section>
 
-          <div className="sh-footer">
+          <div className="sh-footer [position:sticky] z-5 flex justify-between gap-fixed-8 [background:var(--bg)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]">
             <button
               type="button"
               className="button compact"
@@ -485,8 +499,8 @@ function PublicationLook({
   const fonts = (category: "sans" | "serif") => PERSONAL_FONTS.filter((f) => f !== SYSTEM_FONT && bundledFont(f)?.category === category);
   return (
     <div className="sh-opt-block sh-look">
-      <div className="sh-opt">
-        <span className="sh-opt-label">
+      <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+        <span className="sh-opt-label min-w-[0]">
           <span id={`${id}-icon`}>{t("Seitensymbol", "Page icon")}</span>
           <Hint text={t("Seitensymbol, Schrift und erledigte Aufgaben sind voreingestellt wie in deinen Einstellungen unter Darstellung und gelten nur für diese Veröffentlichung.", "Page icon, font and done tasks are preset from your appearance settings and apply to this publication only.")} />
         </span>
@@ -510,8 +524,8 @@ function PublicationLook({
           ))}
         </div>
       </div>
-      <div className="sh-opt">
-        <span className="sh-opt-label" id={`${id}-font`}>
+      <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+        <span className="sh-opt-label min-w-[0]" id={`${id}-font`}>
           {t("Schriftart", "Font")}
         </span>
         <Select
@@ -539,8 +553,8 @@ function PublicationLook({
           ))}
         </Select>
       </div>
-      <div className="sh-opt">
-        <span className="sh-opt-label" id={`${id}-strike`}>
+      <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+        <span className="sh-opt-label min-w-[0]" id={`${id}-strike`}>
           {t("Erledigte Aufgaben durchstreichen", "Strike through done tasks")}
         </span>
         <button

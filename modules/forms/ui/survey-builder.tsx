@@ -1,4 +1,5 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, Rows, Trash, Article } from "@phosphor-icons/react";
@@ -30,7 +31,7 @@ const SETTINGS = cn(
   LABELS,
 );
 // A button under the outline: add a question, a text block, a page break.
-const ADD = "flex items-center justify-start gap-2 rounded-[0.5rem] px-2.5 py-2 text-md font-semibold text-secondary-text";
+const ADD = "flex items-center justify-start gap-2 rounded-control px-2.5 py-2 text-md font-semibold text-secondary-text";
 const ADD_HOVER = "[&:hover]:bg-surface [&:hover]:text-foreground";
 // The line over a page break, a text block or a question in the editor.
 const EYEBROW = "m-0 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground";
@@ -288,7 +289,7 @@ export function SurveyBuilder({
               ["results", t(`Ergebnisse (${rows.length})`, `Results (${rows.length})`)],
             ] as const
           ).map(([key, label]) => (
-            <button key={key} role="tab" aria-selected={tab === key} className={cn("border-b-2 px-3 py-2.25 font-semibold whitespace-nowrap", tab === key ? "border-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(key)}>
+            <button key={key} role="tab" aria-selected={tab === key} className={cn("rounded-control border-b-2 px-3 py-2.25 font-semibold whitespace-nowrap hover-any:bg-hover", tab === key ? "border-primary text-foreground" : "border-b-transparent text-secondary-text")} onClick={() => setTab(key)}>
               {label}
             </button>
           ))}
@@ -339,7 +340,7 @@ export function SurveyBuilder({
                         setPicker(false);
                       }}
                     >
-                      {number !== null ? <span className={cn("display-grid h-5.5 w-5.5 flex-none place-items-center rounded-[0.375rem] text-xs-plus font-semibold tabular-nums", chosen ? "bg-primary text-primary-foreground" : "bg-surface text-secondary-text")}>{number}</span> : <Icon aria-hidden className="w-5.5 flex-none text-muted-foreground" />}
+                      {number !== null ? <span className={cn("display-grid h-5.5 w-5.5 flex-none place-items-center rounded-control text-xs-plus font-semibold tabular-nums", chosen ? "bg-primary text-primary-foreground" : "bg-surface text-secondary-text")}>{number}</span> : <Icon aria-hidden className="w-5.5 flex-none text-muted-foreground" />}
                       <span className="line-clamp-2 min-w-0 flex-1 wrap-anywhere">{page !== null ? `${t(`Seite ${page}`, `Page ${page}`)}${i.title ? ` · ${i.title}` : ""}` : label || <em className="text-muted-foreground">{t("Ohne Text", "No text")}</em>}</span>
                       {i.kind === "question" && i.required && (
                         <span className={cn(REQUIRED, "text-signal")} title={t("Pflichtfrage", "Required")}>
@@ -546,7 +547,7 @@ export function SurveyBuilder({
             </label>
             <label>
               {t("Schließt am (optional)", "Closes on (optional)")}
-              <input
+              <DatePart
                 type="datetime-local"
                 value={survey.closesAt ? toLocal(survey.closesAt) : ""}
                 onChange={(e) => (setSurvey({ ...survey, closesAt: e.target.value ? new Date(e.target.value).toISOString() : undefined }), setDirty(true))}
@@ -588,7 +589,7 @@ export function SurveyBuilder({
             {t("Anonym: ohne Anmeldung und ohne Namen", "Anonymous: without signing in and without names")}
           </label>
           {share.enabled && link ? (
-            <div className="copy-field">
+            <div className="copy-field flex gap-fixed-6">
               <input readOnly value={link} aria-label={t("Link zur Umfrage", "Survey link")} onFocus={(e) => e.currentTarget.select()} />
               <button
                 type="button"

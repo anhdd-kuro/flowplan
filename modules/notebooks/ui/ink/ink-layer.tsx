@@ -1129,7 +1129,7 @@ export function InkLayer({
             strokeLinejoin="round"
           />
         )}
-        {laser.length > 0 && <circle className="ink-laser-dot" cx={laser[laser.length - 1].x} cy={laser[laser.length - 1].y} r={tolerance(6)} />}
+        {laser.length > 0 && <circle className="ink-laser-dot fill-[#ff3b3b]" cx={laser[laser.length - 1].x} cy={laser[laser.length - 1].y} r={tolerance(6)} />}
         {showSelection && (
           <g className="ink-selection">
             <rect
@@ -1163,7 +1163,7 @@ export function InkLayer({
       {shapeItem && editor && (
         <ShapeEditor key={shapeItem.id} page={page} size={size} scale={scale} item={shapeItem} items={items} editor={editor} unit={unit} onHide={setHiddenId} />
       )}
-      <div ref={readout} className="ink-measure" hidden />
+      <div ref={readout} className="ink-measure absolute z-2 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:#1d1c23e6] text-[#fff] whitespace-nowrap pointer-events-none" hidden />
       {showSelection && !preview && editor && selected && (
         <InkSelectionBar
           editor={editor}
@@ -1196,7 +1196,7 @@ export function InkLayer({
       {typing && (
         <div
           ref={textFrame}
-          className="ink-ui ink-text-frame"
+          className="ink-ui ink-text-frame absolute"
           style={{
             left: percent(typing.x, size.width),
             top: percent(typing.y, size.height),
@@ -1206,7 +1206,7 @@ export function InkLayer({
         <textarea
           ref={textField}
           autoFocus
-          className="ink-text-input"
+          className="ink-text-input relative block min-w-fixed-120 min-h-[0] m-[0] p-[0_theme(--spacing-fixed-2)] [font-family:Helvetica,_Arial,_sans-serif] [line-height:1.25] [resize:none] overflow-hidden field-sizing-content [user-select:text]"
           aria-label={t("Text auf der Seite", "Text on the page")}
           rows={Math.max(1, typing.text.split("\n").length)}
           style={{
@@ -1254,7 +1254,7 @@ export function InkLayer({
           {/* Move and resize (#856): drag, or focus and use the arrow keys. */}
           <button
             type="button"
-            className="ink-text-handle ink-text-move"
+            className="ink-text-handle absolute place-items-center touch-none ink-text-move"
             aria-label={t("Textfeld verschieben (Pfeiltasten)", "Move text box (arrow keys)")}
             title={t("Verschieben", "Move")}
             onPointerDown={(e) => startTextDrag("move", e)}
@@ -1268,7 +1268,7 @@ export function InkLayer({
           </button>
           <button
             type="button"
-            className="ink-text-handle ink-text-size"
+            className="ink-text-handle absolute place-items-center touch-none ink-text-size"
             aria-label={t("Textgröße ändern (Pfeiltasten)", "Resize text (arrow keys)")}
             title={t("Größe ändern", "Resize")}
             onPointerDown={(e) => startTextDrag("size", e)}

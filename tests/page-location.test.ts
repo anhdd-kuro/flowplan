@@ -114,8 +114,11 @@ test("login return targets preserve exact internal discussions without open redi
   // The desktop app's sign-in through the browser.
   const desktop = `/api/auth/desktop?challenge=${"a".repeat(43)}`;
   assert.equal(loginReturnPath(desktop), desktop);
+  assert.equal(loginReturnPath(`${desktop}&scheme=knote`), `${desktop}&scheme=knote`);
   for (const input of [
     `${desktop}&via=sso`,
+    `${desktop}&scheme=other`,
+    `${desktop}&scheme=knote&via=sso`,
     `/api/auth/desktop?challenge=${"a".repeat(42)}`,
     `//evil.test/api/auth/desktop?challenge=${"a".repeat(43)}`,
     null,

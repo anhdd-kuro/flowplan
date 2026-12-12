@@ -50,7 +50,7 @@ const PERSON = cn("flex min-h-9 min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1
 const PERSON_NAME = cn("min-w-0 flex-[1_1_7.5rem] truncate");
 const PEOPLE = cn("m-0 display-grid list-none gap-0.5 px-4 pt-1 pb-3 [.sd-block_&]:p-0");
 const BADGE = cn(
-  "no-select flex-none rounded-full bg-hover px-2 py-px text-sm text-secondary-text data-[role=organizer]:bg-blue-light data-[role=organizer]:text-primary data-[response=accepted]:bg-chip-green-bg data-[response=accepted]:text-chip-green-fg data-[state=incall]:bg-chip-green-bg data-[state=incall]:text-chip-green-fg data-[response=declined]:bg-chip-red-bg data-[response=declined]:text-chip-red-fg data-[response=tentative]:bg-chip-yellow-bg data-[response=tentative]:text-chip-yellow-fg",
+  "no-select flex-none rounded-control bg-hover px-2 py-px text-sm text-secondary-text data-[role=organizer]:bg-blue-light data-[role=organizer]:text-primary data-[response=accepted]:bg-chip-green-bg data-[response=accepted]:text-chip-green-fg data-[state=incall]:bg-chip-green-bg data-[state=incall]:text-chip-green-fg data-[response=declined]:bg-chip-red-bg data-[response=declined]:text-chip-red-fg data-[response=tentative]:bg-chip-yellow-bg data-[response=tentative]:text-chip-yellow-fg",
 );
 
 // "Heute", "Morgen" or the weekday and date of a start.
@@ -105,11 +105,11 @@ export default function MeetingScreen({ ctx, selected, databases, navigate, open
     return (
       <li
         key={`${i.id}-${i.start}`}
-        className="flex items-center gap-2 rounded-[0.5rem] hover-any:bg-hover data-[selected=true]:bg-hover data-[selected=true]:shadow-meeting-current"
+        className="flex items-center gap-2 rounded-control hover-any:bg-hover data-[selected=true]:bg-hover data-[selected=true]:shadow-meeting-current"
         data-selected={selected === i.id ? "true" : "false"} data-live={live ? "true" : "false"}>
         <button
           type="button"
-          className="meetings-item-open flex min-w-0 flex-1 cursor-pointer items-center justify-start gap-3.5 rounded-[0.5rem] [border:0] [background:none] px-2.5 py-2.25 text-left text-inherit font-inherit hover:[background:var(--hover)]"
+          className="meetings-item-open flex min-w-0 flex-1 cursor-pointer items-center justify-start gap-3.5 rounded-control [border:0] [background:none] px-2.5 py-2.25 text-left text-inherit font-inherit hover:[background:var(--hover)]"
           aria-current={selected === i.id ? "true" : undefined} onClick={() => navigate(meetingHash(i.id))}>
           <span className="flex w-18 flex-none flex-col items-start font-semibold whitespace-nowrap tabular-nums">
             {i.status === "poll" ? (
@@ -159,7 +159,7 @@ export default function MeetingScreen({ ctx, selected, databases, navigate, open
         )}
       </header>
       {items !== null && !any && !selected ? (
-        <div className="empty-state meetings-empty mx-auto mt-6 mb-0 max-w-130 px-5 py-12 meetings-narrow:px-1 meetings-narrow:py-8">
+        <div className="empty-state text-center items-center meetings-empty mx-auto mt-6 mb-0 max-w-130 px-5 py-12 meetings-narrow:px-1 meetings-narrow:py-8">
           <CalendarCheck size={38} aria-hidden />
           <h3 className="text-[1.125rem]">{t("Noch keine Meetings geplant", "No meetings planned yet")}</h3>
           <p className="leading-[1.5]">
@@ -221,7 +221,7 @@ export default function MeetingScreen({ ctx, selected, databases, navigate, open
           )}
         </div>
       )}
-      {items === null && <p className="loading-content">{t("Lädt …", "Loading …")}</p>}
+      {items === null && <p className="loading-content p-fixed-50 text-muted-foreground text-md">{t("Lädt …", "Loading …")}</p>}
       {creating && (
         <MeetingWizard
           ctx={ctx}
@@ -311,7 +311,7 @@ function MeetingDetailView({
       return null;
     }
   };
-  if (error) return <p className="loading-content">{error}</p>;
+  if (error) return <p className="loading-content p-fixed-50 text-muted-foreground text-md">{error}</p>;
   if (!m) return <p className="muted">{t("Lädt …", "Loading …")}</p>;
   const when = m.next ?? m.startsAt;
   // The server checks the switches of the meeting's own workspace (and the
@@ -346,7 +346,7 @@ function MeetingDetailView({
       >
         <div className="display-grid min-w-0 flex-[1_1_17.5rem] gap-1.5">
           <span
-            className="[justify-self:start] rounded-full bg-hover px-2.5 py-0.5 text-sm font-semibold text-secondary-text data-[status=poll]:bg-warn-soft data-[status=poll]:text-warn data-[status=running]:bg-ok-soft data-[status=running]:text-ok"
+            className="[justify-self:start] rounded-control bg-hover px-2.5 py-0.5 text-sm font-semibold text-secondary-text data-[status=poll]:bg-warn-soft data-[status=poll]:text-warn data-[status=running]:bg-ok-soft data-[status=running]:text-ok"
             data-status={status}
           >
             {status === "poll" ? t("Termin wird abgestimmt", "Time is being voted on") : status === "running" ? t("Läuft gerade", "Running now") : t("Geplant", "Planned")}

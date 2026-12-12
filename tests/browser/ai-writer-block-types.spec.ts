@@ -16,6 +16,9 @@ keepInstanceAi();
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 test.setTimeout(120_000);
 
+// Shift+Home reaches the start of the document on macOS. Select only this line.
+const selectToLineStart = process.platform === "darwin" ? "Shift+Meta+ArrowLeft" : "Shift+Home";
+
 type Mock = { base: string; prompts: string[]; close: () => Promise<void> };
 async function startMock(answer: string): Promise<Mock> {
   const mock: Mock = { base: "", prompts: [], close: async () => {} };
@@ -87,9 +90,9 @@ async function setup(page: Page, ai: Record<string, unknown>) {
   await page.keyboard.type("Brot");
   await expect(editor.locator("ul:not([data-type]) > li")).toHaveCount(2);
   // From the end of "Brot" back to the start of "Milch".
-  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press(selectToLineStart);
   await page.keyboard.press("Shift+ArrowUp");
-  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press(selectToLineStart);
   await page.keyboard.press("Control+j");
   const writer = page.getByRole("dialog", { name: "KI-Schreibassistent" });
   await expect(writer).toBeVisible();
@@ -159,9 +162,9 @@ test("Umwandeln in → Aufgaben, then → Nummerierte Liste: locally, no AI requ
   // Back: select the tasks again, as a numbered list.
   await editor.locator('ul[data-type="taskList"] > li').nth(1).locator("p").click();
   await page.keyboard.press("End");
-  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press(selectToLineStart);
   await page.keyboard.press("Shift+ArrowUp");
-  await page.keyboard.press("Shift+Home");
+  await page.keyboard.press(selectToLineStart);
   await page.keyboard.press("Control+j");
   await writer.getByRole("menuitem", { name: /Umwandeln in/ }).click();
   await writer.getByRole("group", { name: "Umwandeln in" }).getByRole("button", { name: "Nummerierte Liste" }).click();

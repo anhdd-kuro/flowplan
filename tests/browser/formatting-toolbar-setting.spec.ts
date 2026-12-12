@@ -12,11 +12,17 @@ async function selectWord(page: Page, paragraph: Locator, word: string) {
       range.setStart(node, i);
       range.setEnd(node, i + word.length);
       const r = range.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      return { left: r.left + 1, right: r.right - 1, y: r.top + r.height / 2 };
     }
     throw new Error(`no ${word}`);
   }, word);
-  await page.mouse.dblclick(at.x, at.y);
+  // Repeated double-clicks at the same position become a paragraph
+  // selection in ProseMirror. Drag across the exact word instead.
+  await page.mouse.move(at.left, at.y);
+  await page.mouse.down();
+  await page.mouse.move(at.right, at.y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => document.getSelection()?.toString())).toBe(word);
 }
 
 async function setup(page: Page, title: string) {
@@ -43,10 +49,12 @@ test("hiding the formatting toolbar: no toolbar, the text menu offers every form
   test.setTimeout(120_000);
   const { command, host } = await setup(page, "Leiste ausblenden");
   try {
-    // The setting, chosen in the settings.
+    // Explicitly pin first so the setting is exercised with either default.
+    await command({ action: "profile.formattingToolbar", formattingToolbar: "show" });
     await page.goto(`/#settings/appearance/formatting-toolbar`);
     const row = page.getByRole("radiogroup", { name: "Formatierungsleiste" });
     await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(row.getByRole("radio", { name: "Anzeigen" })).toBeChecked();
     await row.getByText("Ausblenden").click();
     await expect.poll(async () => (await (await page.request.get("/api/bootstrap")).json()).formattingToolbar).toBe("hide");
 
@@ -64,10 +72,13 @@ test("hiding the formatting toolbar: no toolbar, the text menu offers every form
     await expect(menu).toBeVisible();
     const format = menu.getByRole("group", { name: "Formatieren" });
     await expect(format.getByRole("button", { name: "Umwandeln in: Text" })).toBeVisible();
-    for (const name of ["Fett", "Kursiv", "Unterstrichen", "Durchgestrichen", "Code", "Markieren", "Text- und Hintergrundfarbe", "Link", "Inline-Formel", "Formatierung entfernen", "Weitere Formatierungen"])
+    for (const name of ["Fett", "Kursiv", "Unterstrichen", "Durchgestrichen", "Code", "Markieren", "Text- und Hintergrundfarbe", "Link", "Weitere Formatierungen"])
       await expect(format.getByLabel(name, { exact: true }), name).toHaveCount(1);
     for (const name of ["Kommentieren", "Fußnote", "Kopieren"]) await expect(menu.getByRole("menuitem", { name })).toBeVisible();
-    await page.screenshot({ path: `test-results/formatting-toolbar-hidden-${info.project.name}.png` });
+    const box = (await menu.boundingBox())!;
+    expect(box.height, "a single compact row").toBeLessThanOrEqual(44);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
     // Underline, then a colour from the menu's colour list.
     await format.getByLabel("Unterstrichen", { exact: true }).click();
@@ -78,7 +89,9 @@ test("hiding the formatting toolbar: no toolbar, the text menu offers every form
     // Clearing takes both off again.
     await selectWord(page, first, "Wort");
     await expect(menu).toBeVisible();
-    await menu.getByLabel("Formatierung entfernen", { exact: true }).click();
+    await format.getByLabel("Weitere Formatierungen", { exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Inline-Formel", exact: true })).toBeVisible();
+    await page.getByRole("menuitem", { name: "Formatierung entfernen", exact: true }).click();
     await expect(first.locator("u")).toHaveCount(0);
     await expect(first.locator("span[style*='color']")).toHaveCount(0);
 
@@ -106,7 +119,7 @@ test("hiding the formatting toolbar: no toolbar, the text menu offers every form
     await expect(format.getByLabel("Unterstrichen", { exact: true })).toHaveCount(0);
     await expect(format.getByRole("button", { name: /Umwandeln in/ })).toHaveCount(0);
   } finally {
-    await command({ action: "profile.formattingToolbar", formattingToolbar: "show" });
+    await command({ action: "profile.formattingToolbar", formattingToolbar: "hide" });
   }
 });
 
@@ -122,6 +135,6 @@ test("hidden, a phone keeps the formatting row on the keyboard", async ({ page }
     await expect(editor).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("toolbar", { name: "Textformatierung" })).toHaveCount(1);
   } finally {
-    await command({ action: "profile.formattingToolbar", formattingToolbar: "show" });
+    await command({ action: "profile.formattingToolbar", formattingToolbar: "hide" });
   }
 });

@@ -63,12 +63,12 @@ function SpaceAccess({ space: s }: { space: Space }) {
       </SettingRow>
       {groups.map((g) => (
         <div className="setting-row ws-sub" key={g.id}>
-          <div className="setting-text">
+          <div className="setting-text [display:grid] min-w-[0]">
             <label htmlFor={`grant-${s.id}-${g.id}`}>
               <Users size={15} aria-hidden /> {g.name}
             </label>
           </div>
-          <div className="setting-control">
+          <div className="setting-control min-w-[0]">
             <Select
               id={`grant-${s.id}-${g.id}`}
               className={CONTROL.md}
@@ -83,7 +83,7 @@ function SpaceAccess({ space: s }: { space: Space }) {
         </div>
       ))}
       {status.state !== "idle" && (
-        <div className="ws-space-state">
+        <div className="ws-space-state flex">
           <SaveState status={status} />
         </div>
       )}
@@ -133,19 +133,19 @@ export default function GroupsSection() {
           </div>
         )}
         {!!groups.length && (
-          <ul className="ws-list" aria-label={t("Gruppen", "Groups")}>
+          <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Gruppen", "Groups")}>
             {groups.map((g) => {
               const members = membersOf(g.id);
               return (
-                <li className="ws-item ws-item-inline" key={g.id}>
-                  <span className="ws-item-icon" aria-hidden>
+                <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-item-inline" key={g.id}>
+                  <span className="ws-item-icon [display:grid] place-items-center rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" aria-hidden>
                     <Users size={18} />
                   </span>
-                  <div className="ws-item-text">
+                  <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
                     <strong>{g.name}</strong>
                     <small>{members.length ? `${members.length === 1 ? t("1 Mitglied", "1 member") : t(`${members.length} Mitglieder`, `${members.length} members`)} · ${members.slice(0, 3).map((m) => m.name).join(", ")}${members.length > 3 ? " …" : ""}` : t("Noch keine Mitglieder", "No members yet")}</small>
                   </div>
-                  <div className="ws-item-controls">
+                  <div className="ws-item-controls min-w-[0]">
                     <button className="button" aria-label={t(`Mitglieder von ${g.name} verwalten`, `Manage members of ${g.name}`)} onClick={() => setGroupId(g.id)}>
                       {t("Verwalten", "Manage")}
                     </button>
@@ -215,7 +215,7 @@ export default function GroupsSection() {
             <input type="search" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("Mitglieder suchen", "Search members")} placeholder={t("Mitglieder suchen …", "Search members …")} />
           </label>
         )}
-        <ul className="ws-checklist" aria-label={t("Mitglieder der Gruppe", "Members of the group")}>
+        <ul className="ws-checklist [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Mitglieder der Gruppe", "Members of the group")}>
           {shown.map((m) => (
             <li key={m.id}>
               <label className="ws-check">
@@ -235,7 +235,7 @@ export default function GroupsSection() {
               </label>
             </li>
           ))}
-          {!shown.length && <li className="ws-note">{t("Niemand heißt so.", "Nobody is called that.")}</li>}
+          {!shown.length && <li className="ws-note m-[0] text-secondary-text [font-size:var(--text-md)] [line-height:1.5]">{t("Niemand heißt so.", "Nobody is called that.")}</li>}
         </ul>
         {groupId && boot.user.isAdmin && <AiRulePanel scope="group" target={groupId} name={groups.find((g) => g.id === groupId)?.name || t("Gruppe", "Group")} className="ws-ai-rule" />}
       </Modal>

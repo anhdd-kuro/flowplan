@@ -60,7 +60,7 @@ export function documentConfluence(html: string, context: TextExportContext): st
         case "flowDiagram":
           return codeMacro(String(node.attrs.source || ""), null);
         case "drawioBlock":
-          return placeholder(ct("draw.io-Diagramm (nur in Flowplan)", "draw.io diagram (only in Flowplan)"));
+          return placeholder(ct("draw.io-Diagramm (nur in K-Note)", "draw.io diagram (only in K-Note)"));
         case "image": {
           const src = context.image(exportImageSource(node.attrs)),
             alt = String(node.attrs.alt || ""),

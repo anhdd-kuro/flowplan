@@ -94,13 +94,13 @@ export function SheetLinks({
         const style = { left: pct(link.x, size.width), top: pct(link.y, size.height) };
         if (link.label)
           return (
-            <span key={link.id} className={`notebook-link-chip${editable ? " is-editable" : ""}`} style={style}>
+            <span key={link.id} className={`notebook-link-chip absolute inline-flex items-center gap-fixed-2 pointer-events-auto${editable ? " is-editable" : ""}`} style={style}>
               <a href={href} title={where} onPointerDown={(e) => down(e, stored)} onClick={(e) => follow(e, link.target)} draggable={false}>
                 {"page" in link.target ? <ArrowSquareOut size={14} /> : <LinkSimple size={14} />}
                 {link.label}
               </a>
               {editable && onEdit && (
-                <button type="button" className="notebook-link-edit" aria-label={t(`Link „${link.label}“ bearbeiten`, `Edit link “${link.label}”`)} onClick={() => onEdit(stored)}>
+                <button type="button" className="notebook-link-edit flex items-center justify-center w-fixed-24 h-fixed-24 pointer-events-auto" aria-label={t(`Link „${link.label}“ bearbeiten`, `Edit link “${link.label}”`)} onClick={() => onEdit(stored)}>
                   <PencilSimpleLine size={13} />
                 </button>
               )}
@@ -109,19 +109,19 @@ export function SheetLinks({
         return (
           <span
             key={link.id}
-            className={`notebook-link-area${areas ? " is-active" : ""}${editable ? " is-editable" : ""}`}
+            className={`notebook-link-area absolute [background:color-mix(in_srgb,_var(--blue)_5.098%,_transparent)]${areas ? " is-active" : ""}${editable ? " is-editable" : ""}`}
             style={{ ...style, width: pct(link.w, size.width), height: pct(link.h, size.height) }}
           >
-            {areas && <a href={href} className="notebook-link-hit" aria-label={where} title={where} onPointerDown={(e) => down(e, stored)} onClick={(e) => follow(e, link.target)} draggable={false} />}
-            <a href={href} className="notebook-link-badge" aria-label={where} title={where} onPointerDown={(e) => down(e, stored)} onClick={(e) => follow(e, link.target)} draggable={false}>
+            {areas && <a href={href} className="notebook-link-hit absolute inset-[0] pointer-events-auto touch-none" aria-label={where} title={where} onPointerDown={(e) => down(e, stored)} onClick={(e) => follow(e, link.target)} draggable={false} />}
+            <a href={href} className="notebook-link-badge absolute -top-fixed-10 -left-fixed-10 flex items-center justify-center w-fixed-22 h-fixed-22 pointer-events-auto touch-none" aria-label={where} title={where} onPointerDown={(e) => down(e, stored)} onClick={(e) => follow(e, link.target)} draggable={false}>
               <LinkSimple size={13} />
             </a>
             {editable && onEdit && (
-              <button type="button" className="notebook-link-edit" aria-label={t("Link bearbeiten", "Edit link")} onClick={() => onEdit(stored)}>
+              <button type="button" className="notebook-link-edit flex items-center justify-center w-fixed-24 h-fixed-24 pointer-events-auto" aria-label={t("Link bearbeiten", "Edit link")} onClick={() => onEdit(stored)}>
                 <PencilSimpleLine size={13} />
               </button>
             )}
-            {editable && <span className="notebook-link-resize" aria-hidden="true" onPointerDown={(e) => down(e, stored, true)} />}
+            {editable && <span className="notebook-link-resize absolute -right-fixed-7 -bottom-fixed-7 w-fixed-14 h-fixed-14 [background:#fff] cursor-nwse-resize pointer-events-auto touch-none" aria-hidden="true" onPointerDown={(e) => down(e, stored, true)} />}
           </span>
         );
       })}

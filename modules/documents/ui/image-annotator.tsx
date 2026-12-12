@@ -947,7 +947,7 @@ export function ImageAnnotator({
     const moveRight = outline.left < MOVE_ROOM && right + MOVE_ROOM <= layout.width;
     return (
       <>
-        <div className="annotator-frame" aria-hidden="true" style={within(outline)} />
+        <div className="annotator-frame absolute [box-shadow:0_0_0_theme(--spacing-fixed-1)_rgba(255,_255,_255,_0.7)] pointer-events-none" aria-hidden="true" style={within(outline)} />
         <button
           type="button"
           className="annotator-handle annotator-handle-move"
@@ -1035,7 +1035,7 @@ export function ImageAnnotator({
                 className={width === w ? "active" : ""}
                 onClick={() => pickWidth(w)}
               >
-                <span className="annotator-width" style={{ height: w * 2 + 1 }} />
+                <span className="annotator-width block w-fixed-18 rounded-[theme(--spacing-fixed-4)] [background:currentColor]" style={{ height: w * 2 + 1 }} />
               </button>
             ))}
           </div>
@@ -1066,7 +1066,7 @@ export function ImageAnnotator({
             >
               <MagnifyingGlassMinus size={18} />
             </button>
-            <span className="annotator-zoom-value" role="status" aria-label={t("Zoomstufe", "Zoom level")}>
+            <span className="annotator-zoom-value min-w-fixed-46 text-center [font-size:var(--text-sm)] text-secondary-text [font-variant-numeric:tabular-nums]" role="status" aria-label={t("Zoomstufe", "Zoom level")}>
               {Math.round(view.scale * 100)} %
             </span>
             <button
@@ -1089,7 +1089,7 @@ export function ImageAnnotator({
             </button>
           </div>
         </div>
-        <div ref={stage} className="annotator-stage" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div ref={stage} className="annotator-stage [display:grid] place-items-center p-fixed-8 rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] overflow-auto touch-none overscroll-contain [user-select:none]" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
           {failed ? (
             <p role="alert" className="field-error">
               {t("Das Bild konnte nicht geladen werden.", "The image could not be loaded.")}
@@ -1115,7 +1115,7 @@ export function ImageAnnotator({
                           if (el) markButtons.current.set(i, el);
                           else markButtons.current.delete(i);
                         }}
-                        className="annotator-mark"
+                        className="annotator-mark absolute p-[0] pointer-events-none"
                         aria-label={t(`${kindName(shape)} (Markierung ${i + 1} von ${shapes.length})`, `${kindName(shape)} (marking ${i + 1} of ${shapes.length})`)}
                         aria-pressed={current === i}
                         aria-describedby={keysHint}
@@ -1135,7 +1135,7 @@ export function ImageAnnotator({
               {typing && (
                 <input
                   autoFocus
-                  className="annotator-text"
+                  className="annotator-text absolute min-w-fixed-140 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-6)] [line-height:1.3]"
                   data-light={typingLook.color === "#ffffff" ? "" : undefined}
                   aria-label={t("Text auf dem Bild", "Text on the image")}
                   style={textStyle(typing.at)}

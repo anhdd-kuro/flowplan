@@ -11,12 +11,12 @@ import { z } from "zod";
 // follows the person to every device.
 export const FORMATTING_TOOLBAR_PREFS = ["show", "hide"] as const;
 export type FormattingToolbarPref = (typeof FORMATTING_TOOLBAR_PREFS)[number];
-export const DEFAULT_FORMATTING_TOOLBAR: FormattingToolbarPref = "show";
+export const DEFAULT_FORMATTING_TOOLBAR: FormattingToolbarPref = "hide";
 export const formattingToolbarSchema = z.enum(FORMATTING_TOOLBAR_PREFS);
 
 // What a stored value means: anything unknown is the default.
 export function formattingToolbarOf(value: unknown): FormattingToolbarPref {
-  return value === "hide" ? "hide" : DEFAULT_FORMATTING_TOOLBAR;
+  return value === "show" || value === "hide" ? value : DEFAULT_FORMATTING_TOOLBAR;
 }
 
 // Whether an editor shows its toolbar: hidden by the setting, except on a

@@ -115,6 +115,8 @@ test("a phone's view chips have the view's menu: rename, duplicate, delete the d
   const rename = page.getByRole("dialog", { name: "Ansicht umbenennen" });
   await expect(rename.getByRole("textbox", { name: "Name der Ansicht" })).toHaveValue(table);
   await rename.getByRole("textbox", { name: "Name der Ansicht" }).fill("Offene Aufgaben");
+  // The sheet can still be sliding in from below the viewport when the name is filled.
+  await rename.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => {}))));
   for (const button of await rename.getByRole("button", { name: /^(Abbrechen|Speichern)$/ }).all()) {
     const area = await hitArea(button);
     expect(area.height).toBeGreaterThanOrEqual(44);

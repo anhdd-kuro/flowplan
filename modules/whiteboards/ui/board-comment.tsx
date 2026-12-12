@@ -12,13 +12,12 @@
 //
 // Guests of edit links (no account) write plain text, as before; they
 // share one identity per link, so they edit and delete nothing.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Check, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { CommentBody } from "@/modules/editor-kit/ui/comment-body";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { COMMENT_COLORS, type CommentColor } from "@/modules/document-model/comment-colors";
 import { commentMentions, commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
 import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/document-model/comment-popover-layout";
@@ -90,7 +89,7 @@ function PinColor({ value, onChange }: { value: CommentColor; onChange: (color: 
     red: t("Rot", "Red"),
   };
   return (
-    <span className="comment-color-picker wb-comment-color">
+    <span className="comment-color-picker inline-flex items-center gap-fixed-4 wb-comment-color">
       <button
         type="button"
         className="icon-button comment-color-toggle"
@@ -99,13 +98,13 @@ function PinColor({ value, onChange }: { value: CommentColor; onChange: (color: 
         title={t("Farbe des Kommentars", "Comment colour")}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="comment-color-swatch" data-comment-color={value} aria-hidden />
+        <span className="comment-color-swatch inline-block w-fixed-14 h-fixed-14 [background:var(--comment-swatch,_#f8d664)]" data-comment-color={value} aria-hidden />
       </button>
       {open && (
         <span
           role="radiogroup"
           aria-label={t("Farbe des Kommentars", "Comment colour")}
-          className="comment-color-choices"
+          className="comment-color-choices inline-flex flex-wrap gap-fixed-2"
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.preventDefault();
@@ -122,13 +121,13 @@ function PinColor({ value, onChange }: { value: CommentColor; onChange: (color: 
               aria-checked={color === value}
               aria-label={labels[color]}
               title={labels[color]}
-              className="comment-color-choice"
+              className="comment-color-choice place-items-center w-fixed-26 h-fixed-26"
               onClick={() => {
                 setOpen(false);
                 if (color !== value) onChange(color);
               }}
             >
-              <span className="comment-color-swatch" data-comment-color={color} aria-hidden />
+              <span className="comment-color-swatch inline-block w-fixed-14 h-fixed-14 [background:var(--comment-swatch,_#f8d664)]" data-comment-color={color} aria-hidden />
             </button>
           ))}
         </span>
@@ -297,7 +296,7 @@ export function BoardCommentPopover({
               <span>
                 <strong>{m.name}</strong>
                 <small>
-                  {new Date(m.at).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}
+                  {displayDateTime(new Date(m.at))}
                   {m.edited && !m.deleted ? t(" · bearbeitet", " · edited") : ""}
                 </small>
                 {mine && editing?.id !== m.id && (
@@ -492,17 +491,17 @@ function Preview({
       onMouseDown={(e) => e.preventDefault()}
       onClick={onOpen}
     >
-      <span className="comment-preview-author">
+      <span className="comment-preview-author flex items-center gap-fixed-6 min-w-[0]">
         <Avatar name={first?.name || "?"} small />
         <strong>{first?.name || t("Unbekannt", "Unknown")}</strong>
         {!!item.resolved && (
-          <span className="comment-preview-resolved">
+          <span className="comment-preview-resolved inline-flex items-center gap-fixed-3 ml-auto p-[0_theme(--spacing-fixed-6)] rounded-[var(--radius-control)] [font-size:var(--text-sm)] whitespace-nowrap">
             <Check size={12} /> {t("Erledigt", "Resolved")}
           </span>
         )}
       </span>
-      <span className="comment-preview-text">{first?.deleted ? t("Kommentar gelöscht", "Comment deleted") : first ? shortComment(boardMessageText(first, known)) : ""}</span>
-      <small className="comment-preview-replies">
+      <span className="comment-preview-text [display:-webkit-box] [line-clamp:3]">{first?.deleted ? t("Kommentar gelöscht", "Comment deleted") : first ? shortComment(boardMessageText(first, known)) : ""}</span>
+      <small className="comment-preview-replies text-muted-foreground">
         {replies === 0 ? t("Keine Antworten", "No replies") : replies === 1 ? t("1 Antwort", "1 reply") : t(`${replies} Antworten`, `${replies} replies`)}
       </small>
     </button>

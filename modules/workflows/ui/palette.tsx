@@ -11,7 +11,7 @@ import { cn } from "@/modules/ui/cn";
 
 // The node to add: hovered or chosen by the keys; the chosen one keeps its
 // ring only while the palette has the focus (wf-palette marks it).
-const ITEM = cn("flex cursor-grab items-center gap-2 rounded-[0.4375rem] px-2 py-1.5 text-md-plus select-none [&:hover]:[background:var(--hover)]");
+const ITEM = cn("flex cursor-grab items-center gap-2 rounded-control px-2 py-1.5 text-md-plus select-none [&:hover]:[background:var(--hover)]");
 const ITEM_ACTIVE = cn("[background:var(--hover)] shadow-wf-ring-inset [.wf-palette:not(:focus-within)_&:not(:hover)]:[background:none] [.wf-palette:not(:focus-within)_&:not(:hover)]:shadow-off");
 
 export const DRAG_TYPE = "application/x-flowplan-node";
@@ -57,7 +57,7 @@ export function Palette({ onPick, autoFocus = false, triggers = true, compact = 
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={key}
-        className="mx-2.5 mt-0 mb-2 min-w-0 rounded-[0.4375rem] border border-border bg-background px-2.25 py-1.5 [.modal_&]:mx-0 [.wf-dialog_&]:mx-0"
+        className="mx-2.5 mt-0 mb-2 min-w-0 rounded-control border border-border bg-background px-2.25 py-1.5 [.modal_&]:mx-0 [.wf-dialog_&]:mx-0"
       />
       <div id={list} role="listbox" aria-label={t("Knoten", "Nodes")} className="max-h-[60vh] min-h-0 flex-1 overflow-y-auto px-1.5 pt-0 pb-3 [.wf-dialog_&]:max-h-[50vh] [.wf-side_&]:max-h-none">
         {groups.map((g) => (

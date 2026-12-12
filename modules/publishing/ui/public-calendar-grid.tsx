@@ -112,14 +112,14 @@ export function PublicCalendarGrid({
         style={{ "--calendar-weekdays": weekends ? 7 : 5 } as CSSProperties}
       >
         {labels.map((d) => (
-          <div key={d} className="public-calendar-weekday">
+          <div key={d} className="public-calendar-weekday [font-size:var(--text-sm)] text-secondary-text text-center">
             {d}
           </div>
         ))}
         {days.map((day) => (
           <div
             key={day}
-            className={`public-calendar-day${day.startsWith(month) ? "" : " outside"}${over === day ? " drop" : ""}${day === today ? " calendar-today" : ""}`}
+            className={`public-calendar-day flex flex-col gap-fixed-2${day.startsWith(month) ? "" : " outside"}${over === day ? " drop" : ""}${day === today ? " calendar-today" : ""}`}
             data-day={day}
             aria-current={day === today ? "date" : undefined}
             onDragOver={(e) => {
@@ -139,16 +139,16 @@ export function PublicCalendarGrid({
               if (entry) void move(entry, day);
             }}
           >
-            <span className="public-calendar-date">{Number(day.slice(8))}</span>
+            <span className="public-calendar-date [font-size:var(--text-sm)]">{Number(day.slice(8))}</span>
             {entries
               .filter((e) => e.start <= day && e.end >= day)
               .map((e) => (
                 <span
                   key={`${e.rowId}:${e.start}`}
-                  className="public-calendar-item"
+                  className="public-calendar-item flex items-center gap-fixed-2 min-w-[0]"
                 >
                   <a
-                    className={`public-calendar-entry${e.occurrence ? " occurrence" : ""}`}
+                    className={`public-calendar-entry p-[theme(--spacing-fixed-1)_theme(--spacing-fixed-4)] [text-decoration:none] overflow-hidden text-ellipsis whitespace-nowrap${e.occurrence ? " occurrence" : ""}`}
                     href={e.href}
                     draggable={editable && !e.occurrence && !busy}
                     onDragStart={(event) =>
@@ -160,7 +160,7 @@ export function PublicCalendarGrid({
                   {editable && !e.occurrence && day === e.start && (
                     <button
                       type="button"
-                      className="public-calendar-move"
+                      className="public-calendar-move place-items-center"
                       aria-label={t(`${e.title} verschieben`, `Move ${e.title}`)}
                       title={t("Verschieben", "Move")}
                       disabled={busy}
@@ -176,7 +176,7 @@ export function PublicCalendarGrid({
       </div>
       {moving && (
         <form
-          className="public-calendar-dialog"
+          className="public-calendar-dialog flex flex-wrap [align-items:end] gap-fixed-8 mt-fixed-10 p-fixed-10"
           role="dialog"
           aria-label={t(`${moving.title} verschieben`, `Move ${moving.title}`)}
           onSubmit={(e) => {

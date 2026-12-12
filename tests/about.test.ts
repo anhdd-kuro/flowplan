@@ -1,4 +1,4 @@
-// Settings → Über Flowplan (modules/instance/about.ts): the source link (FLOWPLAN_SOURCE_URL)
+// Settings → Über K-Note (modules/instance/about.ts): the source link (FLOWPLAN_SOURCE_URL)
 // and the search entry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { GITHUB_URL, aboutInfo, releaseChannel, sourceUrl } from "../modules/ins
 import { SETTINGS_SECTIONS, findSection, matchesQuery } from "../modules/settings-kit/settings-sections";
 
 test("the source link: the official repository unless FLOWPLAN_SOURCE_URL names another", () => {
-  assert.equal(sourceUrl({}), "https://github.com/anhdd-kuro/flowplan");
+  assert.equal(sourceUrl({}), "https://github.com/anhdd-kuro/knote");
   assert.equal(aboutInfo({}).customSource, false);
   const custom = aboutInfo({ FLOWPLAN_SOURCE_URL: " https://git.example.org/team/flowplan-fork/ " });
   assert.equal(custom.sourceUrl, "https://git.example.org/team/flowplan-fork");
@@ -27,7 +27,7 @@ test("the release channel of the image", () => {
   assert.equal(aboutInfo({ FLOWPLAN_CHANNEL: "beta" }).channel, "beta");
 });
 
-test("settings search finds Über Flowplan", () => {
+test("settings search finds Über K-Note", () => {
   const about = findSection("settings", "about");
   assert.ok(about, "settings/about exists");
   assert.equal(about.group, "help");

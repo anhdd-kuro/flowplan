@@ -17,7 +17,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   };
   if (!html)
     return new Response(
-      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Flowplan</title></head><body style="font:16px system-ui;margin:40px 24px"><p>Diese Druckansicht ist abgelaufen. In Flowplan erneut „Drucken / PDF“ wählen.</p><p>This print view has expired. Choose “Print / PDF” in Flowplan again.</p></body></html>',
+      '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>K-Note</title></head><body style="font:16px system-ui;margin:40px 24px"><p>Diese Druckansicht ist abgelaufen. In K-Note erneut „Drucken / PDF“ wählen.</p><p>This print view has expired. Choose “Print / PDF” in K-Note again.</p></body></html>',
       { status: 404, headers: { ...base, "Content-Type": "text/html; charset=utf-8", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } },
     );
   const script = `<script>${PRINT_SCRIPT}</script>`;

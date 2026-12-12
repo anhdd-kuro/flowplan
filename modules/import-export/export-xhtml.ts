@@ -232,7 +232,7 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
       case "mermaidBlock":
         return `<pre class="mermaid">${xml(String(node.attrs.source || ""))}</pre>`;
       case "functionPlot":
-        return `<p class="placeholder">${xml(ct("Funktionsgraph (nur in Flowplan)", "Function plot (only in Flowplan)"))}</p>`;
+        return `<p class="placeholder">${xml(ct("Funktionsgraph (nur in K-Note)", "Function plot (only in K-Note)"))}</p>`;
       case "flowDiagram": {
         // A flow diagram (#427) as its picture, like a draw.io diagram.
         const label = ct("Sankey-Diagramm", "Sankey diagram");
@@ -248,11 +248,11 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
         return src ? `<figure class="drawio"><img src="${xml(src)}" alt="${xml(label)}"/></figure>` : `<p class="placeholder">${xml(label)}</p>`;
       }
       case "metricBlock":
-        return `<p class="placeholder">${xml(ct("Kennzahl (nur in Flowplan)", "Metric (only in Flowplan)"))}</p>`;
+        return `<p class="placeholder">${xml(ct("Kennzahl (nur in K-Note)", "Metric (only in K-Note)"))}</p>`;
       case "pageEmbed":
-        return `<p class="placeholder">${xml(ct("Eingebettete Seite (nur in Flowplan)", "Embedded page (only in Flowplan)"))}</p>`;
+        return `<p class="placeholder">${xml(ct("Eingebettete Seite (nur in K-Note)", "Embedded page (only in K-Note)"))}</p>`;
       case "queryBlock":
-        return `<p class="placeholder">${xml(ct("Abfrage (nur in Flowplan)", "Query (only in Flowplan)"))}</p>`;
+        return `<p class="placeholder">${xml(ct("Abfrage (nur in K-Note)", "Query (only in K-Note)"))}</p>`;
       case "tocBlock":
       case "subPages":
       case "recentPages":

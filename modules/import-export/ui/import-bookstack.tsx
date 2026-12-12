@@ -151,14 +151,14 @@ export function ImportBookStack({
       <label>
         <input type="checkbox" checked={books.has(book.id)} onChange={() => toggleBook(book.id)} disabled={busy} />
         <BookOpen aria-hidden />
-        <span className="ws-break">{book.name}</span>
+        <span className="ws-break wrap-anywhere">{book.name}</span>
       </label>
     </li>
   );
   const empty = listing && !listing.shelves.length && !listing.books.length;
   return (
-    <div className="import-notion import-bookstack">
-      <p className="import-sources-hint">
+    <div className="import-notion mt-fixed-10 import-bookstack">
+      <p className="import-sources-hint flex items-start gap-fixed-8 m-[theme(--spacing-fixed-10)_0_0] text-muted-foreground [font-size:var(--text-md)]">
         <span>
           {t(
             "Lege in BookStack unter deinem Profil → „Access & Security“ → „API Tokens“ ein Token an und kopiere Token-ID und Token-Secret; deine Rolle braucht die Berechtigung „Access system API“. Importiert wird, was dein Konto sehen darf: Regale, Bücher, Kapitel und Seiten mit Bildern, Anhängen und Tags (ohne Entwürfe und Versionen). Das Token wird nur für diesen Import verwendet und nicht gespeichert.",
@@ -166,16 +166,16 @@ export function ImportBookStack({
           )}
         </span>
       </p>
-      <p className="import-sources-hint">
+      <p className="import-sources-hint flex items-start gap-fixed-8 m-[theme(--spacing-fixed-10)_0_0] text-muted-foreground [font-size:var(--text-md)]">
         <span>
           {t(
-            "Läuft BookStack in deinem lokalen Netz (etwa http://192.168.…), muss die Administration von Flowplan das mit FLOWPLAN_IMPORT_ALLOW_PRIVATE=true erlauben.",
-            "If BookStack runs in your local network (such as http://192.168.…), the administration of Flowplan has to allow it with FLOWPLAN_IMPORT_ALLOW_PRIVATE=true.",
+            "Läuft BookStack in deinem lokalen Netz (etwa http://192.168.…), muss die Administration von K-Note das mit FLOWPLAN_IMPORT_ALLOW_PRIVATE=true erlauben.",
+            "If BookStack runs in your local network (such as http://192.168.…), the administration of K-Note has to allow it with FLOWPLAN_IMPORT_ALLOW_PRIVATE=true.",
           )}
         </span>
       </p>
-      <div className="ws-form ws-form-inline">
-        <div className="ws-field">
+      <div className="ws-form [display:grid] gap-fixed-14 ws-form-inline [align-items:start]">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="import-bookstack-url">{t("Adresse von BookStack", "BookStack address")}</label>
           <input
             id="import-bookstack-url"
@@ -193,7 +193,7 @@ export function ImportBookStack({
             disabled={disabled}
           />
         </div>
-        <div className="ws-field">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="import-bookstack-id">{t("Token-ID", "Token ID")}</label>
           <input
             id="import-bookstack-id"
@@ -209,7 +209,7 @@ export function ImportBookStack({
             disabled={disabled}
           />
         </div>
-        <div className="ws-field">
+        <div className="ws-field [display:grid] gap-fixed-6 min-w-[0]">
           <label htmlFor="import-bookstack-secret">{t("Token-Secret", "Token secret")}</label>
           <input
             id="import-bookstack-secret"
@@ -232,10 +232,10 @@ export function ImportBookStack({
         </div>
       </div>
       {listing && !preview && !busy && (
-        <div className="import-sources-preview" role="region" aria-label={t("Regale und Bücher aus BookStack", "Shelves and books from BookStack")}>
+        <div className="import-sources-preview mt-fixed-12 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [background:var(--surface)]" role="region" aria-label={t("Regale und Bücher aus BookStack", "Shelves and books from BookStack")}>
           <strong>{t("Was importiert werden soll", "What to import")}</strong>
           {empty ? (
-            <p className="import-sources-warnings">
+            <p className="import-sources-warnings text-muted-foreground [font-size:var(--text-md)]">
               {t("Das Token sieht keine Regale und Bücher. Prüfe die Rechte des Kontos in BookStack.", "The token sees no shelves and books. Check the account's permissions in BookStack.")}
             </p>
           ) : (
@@ -245,7 +245,7 @@ export function ImportBookStack({
                   <label>
                     <input type="checkbox" checked={shelves.has(shelf.id)} onChange={() => toggleShelf(shelf.id)} disabled={busy} />
                     <Books aria-hidden />
-                    <span className="ws-break">{shelf.name}</span>
+                    <span className="ws-break wrap-anywhere">{shelf.name}</span>
                     <small>{t("Regal", "Shelf")}</small>
                   </label>
                   {shelf.books.length > 0 && <ul>{shelf.books.map((book) => bookBox(book, `shelf-${shelf.id}-${book.id}`))}</ul>}
@@ -253,19 +253,19 @@ export function ImportBookStack({
               ))}
               {listing.books.length > 0 && (
                 <li>
-                  <span className="import-bookstack-group">{t("Bücher ohne Regal", "Books without a shelf")}</span>
+                  <span className="import-bookstack-group block p-[theme(--spacing-fixed-6)_0_theme(--spacing-fixed-2)] text-muted-foreground [font-size:var(--text-md)]">{t("Bücher ohne Regal", "Books without a shelf")}</span>
                   <ul>{listing.books.map((book) => bookBox(book, `book-${book.id}`))}</ul>
                 </li>
               )}
             </ul>
           )}
-          <p className="import-sources-warnings">
+          <p className="import-sources-warnings text-muted-foreground [font-size:var(--text-md)]">
             {t(
               "Jedes Regal wird eine Seite mit seinen Büchern darunter, jedes Buch eine Seite mit Kapiteln und Seiten als Unterseiten. Ein Buch in mehreren Regalen kommt einmal unter das erste.",
               "Each shelf becomes a page with its books below it, each book a page with chapters and pages as sub-pages. A book on several shelves comes once, below the first.",
             )}
           </p>
-          <div className="import-sources-actions">
+          <div className="import-sources-actions flex gap-fixed-8 flex-wrap">
             <button type="button" className="button" onClick={() => setListing(null)}>
               {t("Abbrechen", "Cancel")}
             </button>
@@ -276,7 +276,7 @@ export function ImportBookStack({
         </div>
       )}
       {preview && !busy && (
-        <div className="import-sources-preview" role="region" aria-label={t("Vorschau des Imports", "Preview of the import")}>
+        <div className="import-sources-preview mt-fixed-12 p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] [background:var(--surface)]" role="region" aria-label={t("Vorschau des Imports", "Preview of the import")}>
           <strong>{t("Vorschau · BookStack", "Preview · BookStack")}</strong>
           <ul>
             <li>{t(`${preview.shelves} Regale`, `${preview.shelves} shelves`)}</li>
@@ -291,13 +291,13 @@ export function ImportBookStack({
             {preview.tags > 0 && <li>{t(`${preview.tags} Tags`, `${preview.tags} tags`)}</li>}
           </ul>
           {preview.warnings.length > 0 && (
-            <ul className="import-sources-warnings">
+            <ul className="import-sources-warnings text-muted-foreground [font-size:var(--text-md)]">
               {preview.warnings.map((warning) => (
                 <li key={warning}>{warningText(warning)}</li>
               ))}
             </ul>
           )}
-          <div className="import-sources-actions">
+          <div className="import-sources-actions flex gap-fixed-8 flex-wrap">
             <button type="button" className="button" onClick={() => setPreview(null)}>
               {t("Zurück", "Back")}
             </button>

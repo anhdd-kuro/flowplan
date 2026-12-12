@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { fixedToolbarTest } from "./fixed-toolbar";
+import { expect } from "@playwright/test";
 
-test("published pages show linked views of published databases", async ({
+fixedToolbarTest("published pages show linked views of published databases", async ({
   page,
   browser,
 }, testInfo) => {

@@ -4,21 +4,12 @@
    colours with a faint stripe; a revealed strip turns see-through with a
    dashed edge, so the place stays visible. */
 .notebook-tapes {
-  position: absolute;
-  inset: 0;
   pointer-events: none;
 }
 .notebook-tapes.is-taping {
   pointer-events: auto;
   cursor: crosshair;
   touch-action: none;
-}
-.notebook-tape-slot {
-  position: absolute;
-  left: var(--tape-x);
-  top: var(--tape-y);
-  width: var(--tape-w);
-  height: var(--tape-h);
 }
 .notebook-tape {
   --tape-fill: #b8d4f5;
@@ -77,19 +68,10 @@
   pointer-events: none;
 }
 .notebook-tape-remove {
-  position: absolute;
-  top: -11px;
-  right: -11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
   border-radius: 11px;
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 1px 3px #0003;
-  pointer-events: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .notebook-tape {
@@ -98,25 +80,6 @@
 }
 
 /* The tape tool's bar under the notebook's bar. */
-.notebook-tape-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--blue-light);
-  color: var(--text);
-  font-size: 13px;
-}
-.notebook-tape-hint {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-.notebook-tape-colors {
-  display: inline-flex;
-  gap: 6px;
-}
 .notebook-tape-swatch {
   --tape-fill: #b8d4f5;
   width: 24px;

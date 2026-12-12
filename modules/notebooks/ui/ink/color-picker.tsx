@@ -87,7 +87,7 @@ export function ColorPicker({
     <div className="color-picker">
       <div
         ref={area}
-        className="color-picker-area"
+        className="color-picker-area relative rounded-[theme(--spacing-fixed-10)] [background:linear-gradient(to_top,_#000,_#0000),_linear-gradient(to_right,_#fff,_var(--hue))] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_#0002] cursor-crosshair touch-none [user-select:none]"
         role="slider"
         tabIndex={0}
         aria-label={t("Sättigung und Helligkeit", "Saturation and brightness")}
@@ -115,11 +115,11 @@ export function ColorPicker({
           dragging.current = false;
         }}
       >
-        <span className="color-picker-thumb" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hsvToHex(hsv) }} />
+        <span className="color-picker-thumb absolute w-fixed-22 h-fixed-22 m-[calc(-1_*_theme(--spacing-fixed-11))_0_0_calc(-1_*_theme(--spacing-fixed-11))] [box-shadow:0_0_0_theme(--spacing-fixed-1)_#0006,_0_theme(--spacing-fixed-2)_theme(--spacing-fixed-6)_#0005] pointer-events-none" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hsvToHex(hsv) }} />
       </div>
       <input
         type="range"
-        className="color-picker-hue"
+        className="color-picker-hue m-[0] touch-none"
         min={0}
         max={359}
         step={1}
@@ -130,8 +130,8 @@ export function ColorPicker({
         onPointerUp={() => onCommit?.(current.current)}
         onKeyUp={(e) => e.key.startsWith("Arrow") && onCommit?.(current.current)}
       />
-      <div className="color-picker-row">
-        <span className="color-picker-preview" style={{ background: value }} aria-hidden="true" />
+      <div className="color-picker-row flex items-center gap-fixed-10">
+        <span className="color-picker-preview shrink-0 w-fixed-36 h-fixed-36 rounded-[theme(--spacing-fixed-10)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_#0003]" style={{ background: value }} aria-hidden="true" />
         <label className="color-picker-hex">
           <span className="sr-only">{t("Hex", "Hex")}</span>
           <input
@@ -180,9 +180,9 @@ export function ColorPicker({
           </button>
         )}
       </div>
-      {recent.length > 0 && <span className="color-picker-recent-label">{t("Zuletzt verwendet", "Recently used")}</span>}
+      {recent.length > 0 && <span className="color-picker-recent-label [font-weight:600]">{t("Zuletzt verwendet", "Recently used")}</span>}
       {recent.length > 0 && (
-        <div className="color-picker-recent" role="group" aria-label={t("Zuletzt verwendet", "Recently used")}>
+        <div className="color-picker-recent flex flex-wrap gap-fixed-4" role="group" aria-label={t("Zuletzt verwendet", "Recently used")}>
           {recent.map((c) => (
             <button
               key={c}

@@ -85,8 +85,8 @@ The chart lives in the repository (it is not published to a chart
 repository yet). One pod:
 
 ```sh
-git clone https://github.com/anhdd-kuro/flowplan.git
-cd flowplan
+git clone https://github.com/anhdd-kuro/knote.git
+cd knote
 kubectl create namespace flowplan
 kubectl -n flowplan create secret generic flowplan-env \
   --from-literal=FLOWPLAN_ENCRYPTION_KEY="$(openssl rand -base64 32)"

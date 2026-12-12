@@ -1,6 +1,6 @@
+import { displayDate } from "@/modules/shared/display-date";
 import { relativeDateNames } from "@/modules/shared/relative-operators";
 export { relativeDateNames, isRelativeOperator, validTimeZone } from "@/modules/shared/relative-operators";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 const dayMs = 86_400_000;
 const formatters = new Map<string, Intl.DateTimeFormat>();
 function formatter(zone: string) {
@@ -147,12 +147,6 @@ export function relativeWindowLabel(
 ) {
   const window = relativeDateWindow(range, timeZone, days, now);
   if (!window) return "Ungültiger Zeitraum";
-  const label = (day: number) =>
-    new Date(day * dayMs).toLocaleDateString(LOCALE_TAG, {
-      timeZone: "UTC",
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+  const label = (day: number) => displayDate(day * dayMs, "UTC");
   return `${label(window.start)} – ${label(window.end - 1)}`;
 }

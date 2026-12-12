@@ -25,27 +25,27 @@ test("number formats cover currencies, percent, grouping and fixed decimals", ()
   assert.ok(Object.keys(numberFormats).length > 35);
 });
 
-test("date and time formats change only the presentation", () => {
+test("legacy field formats keep the same ISO date and 24-hour presentation", () => {
   const f = (format: string, timeFormat?: "24" | "12") => ({
     format,
     timeFormat,
   });
-  assert.equal(formatFieldDate("2026-09-04", f("")), "4. Sept. 2026");
-  assert.equal(formatFieldDate("2026-09-04", f("long")), "4. September 2026");
-  assert.equal(formatFieldDate("2026-09-04", f("eu")), "04.09.2026");
+  assert.equal(formatFieldDate("2026-09-04", f("")), "2026-09-04");
+  assert.equal(formatFieldDate("2026-09-04", f("long")), "2026-09-04");
+  assert.equal(formatFieldDate("2026-09-04", f("eu")), "2026-09-04");
   assert.equal(formatFieldDate("2026-09-04", f("iso")), "2026-09-04");
-  assert.equal(formatFieldDate("2026-09-04", f("us")), "09/04/2026");
+  assert.equal(formatFieldDate("2026-09-04", f("us")), "2026-09-04");
   assert.equal(
     formatFieldDate("2026-09-04T14:05:00Z", f("eu", "12"), "UTC"),
-    "04.09.2026, 2:05 PM (UTC+00:00)",
+    "2026-09-04 14:05",
   );
   assert.equal(
     formatFieldDate("2026-09-04T00:30:00Z", f("iso", "12"), "UTC"),
-    "2026-09-04, 12:30 AM (UTC+00:00)",
+    "2026-09-04 00:30",
   );
   assert.equal(
     formatDateValue("2026-09-04T14:05:00Z", "Europe/Berlin"),
-    "4. Sept. 2026, 16:05 (UTC+02:00)",
+    "2026-09-04 16:05",
   );
   assert.equal(
     displayText({ type: "number", format: "eur" }, 5).replace(/ /g, " "),

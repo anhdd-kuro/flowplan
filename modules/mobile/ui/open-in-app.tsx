@@ -156,7 +156,7 @@ export function OpenInApp({ paused }: { paused: boolean }) {
         <span className="instance-banner-text">
           {desktop
             ? t("Du nutzt die Desktop-App – diese Seite dort öffnen?", "You use the desktop app – open this page there?")
-            : t("Du nutzt die Flowplan-App – diese Seite dort öffnen?", "You use the Flowplan app – open this page there?")}
+            : t("Du nutzt die K-Note-App – diese Seite dort öffnen?", "You use the K-Note app – open this page there?")}
         </span>
         <button type="button" className="instance-banner-link" onClick={() => choose("open")}>
           {t("In der App öffnen", "Open in the app")}

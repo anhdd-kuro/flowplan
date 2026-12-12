@@ -285,8 +285,8 @@ export const securityPlaybooks: Record<SecurityRule, Playbook> = {
     },
     steps: [
       {
-        de: "Die abgefragten Pfade ansehen: Gezielt auf Flowplan (z. B. /api/admin, /api/pages/:id) ist ernster als ein breiter Scan (wp-login, .env).",
-        en: "Look at the requested paths: aimed at Flowplan (e.g. /api/admin, /api/pages/:id) is more serious than a broad scan (wp-login, .env).",
+        de: "Die abgefragten Pfade ansehen: Gezielt auf K-Note (z. B. /api/admin, /api/pages/:id) ist ernster als ein breiter Scan (wp-login, .env).",
+        en: "Look at the requested paths: aimed at K-Note (e.g. /api/admin, /api/pages/:id) is more serious than a broad scan (wp-login, .env).",
       },
       { de: "Ist es eine eigene Integration (401 mit Token)? Dann dort Token oder Adresse korrigieren.", en: "Is it an own integration (401 with a token)? Then fix the token or address there." },
       { de: "Sonst die Adresse sperren; bei Scannern aus Rechenzentren auch das Netz.", en: "Otherwise block the address; for scanners from data centres the network too.", action: "block" },
@@ -296,8 +296,8 @@ export const securityPlaybooks: Record<SecurityRule, Playbook> = {
   },
   injection_attempts: {
     meaning: {
-      de: "Mehrmals wurden Inhalte abgewiesen, die interne Adressen (SSRF) oder gefährliches Markup enthielten – jemand testet, ob sich Flowplan für Angriffe missbrauchen lässt. Abgewiesen heißt: Es hat nicht funktioniert.",
-      en: "Content with internal addresses (SSRF) or dangerous markup was refused several times – someone is testing whether Flowplan can be misused for attacks. Refused means: it did not work.",
+      de: "Mehrmals wurden Inhalte abgewiesen, die interne Adressen (SSRF) oder gefährliches Markup enthielten – jemand testet, ob sich K-Note für Angriffe missbrauchen lässt. Abgewiesen heißt: Es hat nicht funktioniert.",
+      en: "Content with internal addresses (SSRF) or dangerous markup was refused several times – someone is testing whether K-Note can be misused for attacks. Refused means: it did not work.",
     },
     harmless: {
       de: "Inhalte aus anderen Werkzeugen mit Skripten eingefügt, oder Links auf Dienste im eigenen Netz.",

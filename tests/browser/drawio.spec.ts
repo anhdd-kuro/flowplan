@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // draw.io diagrams (#110): inserted from the slash menu, edited in draw.io's
@@ -53,7 +54,7 @@ async function fixture(page: Page, title: string) {
 // The editor's addresses: the shipped copy's path is on this server.
 const editorPattern = (drawio: { url: string }) => `${new URL(drawio.url, process.env.TEST_BASE_URL || "http://127.0.0.1:3000").href}**`;
 
-test("draw.io diagrams: insert, show the cleaned picture, edit, undo and delete", async ({ page }, info) => {
+fixedToolbarTest("draw.io diagrams: insert, show the cleaned picture, edit, undo and delete", async ({ page }, info) => {
   test.setTimeout(120_000);
   const f = await fixture(page, `draw.io ${info.project.name} ${Date.now()}`);
   test.skip(!f.drawio, "DRAWIO_URL is not usable on this server.");
@@ -156,7 +157,7 @@ async function standIn(page: Page, drawio: { url: string }) {
 
 // Follow-up to #110: the editor's dialog fills the window on request and
 // stays so on this device; phones always show it that way (no toggle).
-test("draw.io editor: maximize and restore, remembered on the device, changes kept", async ({ page }, info) => {
+fixedToolbarTest("draw.io editor: maximize and restore, remembered on the device, changes kept", async ({ page }, info) => {
   test.setTimeout(90_000);
   const f = await fixture(page, `draw.io groß ${info.project.name} ${Date.now()}`);
   test.skip(!f.drawio, "DRAWIO_URL is not usable on this server.");

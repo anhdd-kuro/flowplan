@@ -16,12 +16,12 @@ export function PageBreadcrumb({ segments, room }: { segments: PathSegment[]; ro
   const { shown } = collapsePath(segments, room);
   const icon = (s: PathSegment, size = 16) => <PageIcon name={shownPageIcon(s.icon, s.kind === "record" ? "document" : s.kind)} size={size} />;
   return (
-    <nav className="breadcrumb-path" aria-label={t("Pfad", "Path")}>
+    <nav className="breadcrumb-path min-w-[0] overflow-hidden" aria-label={t("Pfad", "Path")}>
       <ol>
         {shown.map((item, i) => (
           <li key={isMore(item) ? "more" : item.key} className={isMore(item) ? "breadcrumb-more" : item.current ? "breadcrumb-current" : undefined}>
             {i > 0 && (
-              <span className="breadcrumb-sep" aria-hidden="true">
+              <span className="breadcrumb-sep m-[0_theme(--spacing-fixed-10)] shrink-0" aria-hidden="true">
                 /
               </span>
             )}
@@ -48,7 +48,7 @@ export function PageBreadcrumb({ segments, room }: { segments: PathSegment[]; ro
                 </Dropdown.Portal>
               </Dropdown.Root>
             ) : (
-              <a className="breadcrumb-link" href={item.hash} aria-current={item.current ? "page" : undefined}>
+              <a className="breadcrumb-link inline-flex items-center gap-fixed-10 min-w-[0] p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-4)] [text-decoration:none]" href={item.hash} aria-current={item.current ? "page" : undefined}>
                 {icon(item)}
                 <span>{item.title || t("Ohne Titel", "Untitled")}</span>
               </a>

@@ -157,7 +157,7 @@ export default function TasksToDatabase({
               <label key={d.id} className="transfer-target" data-active={target === d.id}>
                 <input type="radio" name="tasks-target" aria-description={d.space || undefined} checked={target === d.id} onChange={() => setTarget(d.id)} />
                 <PageIcon name={icons.get(d.id) || ""} size={16} />
-                <span className="transfer-target-name">
+                <span className="transfer-target-name display-grid min-w-0">
                   <span>{d.label}</span>
                   {d.space && <small aria-hidden="true">{d.space}</small>}
                 </span>

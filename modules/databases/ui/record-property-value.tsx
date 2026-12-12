@@ -129,7 +129,7 @@ export function RecordPropertyValue({
       <button
         ref={button}
         type="button"
-        className={`record-value${links && !empty ? " record-value-pencil" : ""}`}
+        className={`record-value box-border m-[0] [line-height:1.5]${links && !empty ? " record-value-pencil" : ""}`}
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}

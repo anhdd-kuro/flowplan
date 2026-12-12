@@ -109,7 +109,7 @@ export default function ProtectedLockScreen({ info, onUnlocked }: { info: Protec
       <form
         method="post"
         action="/api/auth/no-script"
-        className="journal-lock protected-lock"
+        className="journal-lock [display:grid] justify-items-center gap-fixed-10 m-[theme(--spacing-fixed-48)_auto] p-fixed-28 text-center [background:var(--surface)] protected-lock"
         onSubmit={(e) => {
           e.preventDefault();
           void run("password", async () => await api("/api/command", { action: "protection.unlock", spaceId: info.spaceId, password }));

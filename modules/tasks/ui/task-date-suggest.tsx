@@ -185,7 +185,7 @@ function TaskDateChip({ controller, suggestion, container }: { controller: TaskD
     <button
       ref={box}
       type="button"
-      className="task-date-suggest position-fixed z-400 inline-flex items-center gap-1.5 max-w-[min(22.5rem,calc(100vw-1rem))] py-1 pr-1.5 pl-2.5 [border:0] rounded-full [background:var(--bg)] text-foreground shadow-date-suggest text-md font-[550] whitespace-nowrap cursor-pointer origin-top-left animate-menu-in hover-any:[background:var(--hover)]"
+      className="task-date-suggest position-fixed z-400 inline-flex items-center gap-1.5 max-w-[min(22.5rem,calc(100vw-1rem))] py-1 pr-1.5 pl-2.5 [border:0] rounded-control [background:var(--bg)] text-foreground shadow-date-suggest text-md font-[550] whitespace-nowrap cursor-pointer origin-top-left animate-menu-in hover-any:[background:var(--hover)]"
       data-no-edge-swipe=""
       // Clicks and taps keep the caret (and the keyboard) in the text.
       onMouseDown={(event) => event.preventDefault()}

@@ -10,7 +10,7 @@ import { buildInfo } from "@/modules/platform/build-info";
 
 // No server-only imports: the settings page and the sign-in page use the
 // addresses below as well.
-export const GITHUB_URL = "https://github.com/anhdd-kuro/flowplan";
+export const GITHUB_URL = "https://github.com/anhdd-kuro/knote";
 
 export const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 export const DISCORD_URL = "https://discord.gg/bCEdB6MPrR";

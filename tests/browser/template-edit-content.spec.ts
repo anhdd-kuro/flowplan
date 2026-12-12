@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openSidebarTool } from "./sidebar-tools";
 
 // #461: the content of a saved page template is edited in a draft page
 // ("Inhalt bearbeiten", saved with "Vorlage speichern" or discarded) or
@@ -8,7 +9,7 @@ import { test, expect, type Page } from "@playwright/test";
 async function openGallery(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Vorlagen" });
   await expect(async () => {
-    if (!(await dialog.isVisible())) await page.locator(".sidebar-tools").getByRole("button", { name: "Vorlagen" }).click({ timeout: 2_000 });
+    if (!(await dialog.isVisible())) await openSidebarTool(page, "Vorlagen");
     await expect(dialog).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 30_000 });
   await dialog.getByRole("button", { name: "Eigene Vorlagen", exact: true }).click();

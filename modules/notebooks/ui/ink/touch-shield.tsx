@@ -211,10 +211,10 @@ export function InkTouchShield({ block: blockRef, onDone }: { block: RefObject<H
       <div className="ink-shield-panel is-right" />
       <div className="ink-shield-panel is-bottom" />
       <div className="ink-shield-pill">
-        {hint && <span className="ink-shield-hint">{t("Berührungen außerhalb der Zeichnung werden ignoriert", "Touches outside the drawing are ignored")}</span>}
+        {hint && <span className="ink-shield-hint p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] rounded-[var(--radius-control)] [background:var(--bg)] text-secondary-text [box-shadow:0_theme(--spacing-fixed-2)_theme(--spacing-fixed-8)_#0002] min-w-[0] [font-size:var(--text-md)] whitespace-nowrap overflow-hidden text-ellipsis">{t("Berührungen außerhalb der Zeichnung werden ignoriert", "Touches outside the drawing are ignored")}</span>}
         <button
           type="button"
-          className="ink-shield-done"
+          className="ink-shield-done items-center h-fixed-40 [font-weight:600] pointer-events-auto touch-manipulation [user-select:none]"
           tabIndex={-1}
           onPointerDown={(e) => {
             press.current = { at: e.timeStamp, palm: e.pointerType === "touch" && Math.max(e.width, e.height) > PALM };

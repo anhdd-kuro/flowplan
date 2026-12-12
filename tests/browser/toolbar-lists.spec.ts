@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Locator, type Page } from "@playwright/test";
 
 // #785: lists and indentation in the formatting toolbar – on a phone the
@@ -29,7 +30,7 @@ async function openDocument(page: Page, html: string) {
   return { command, doc, editor };
 }
 
-test("one list button with a menu, indent and outdent next to it (#785)", async ({ page }, info) => {
+fixedToolbarTest("one list button with a menu, indent and outdent next to it (#785)", async ({ page }, info) => {
   test.setTimeout(120_000);
   const touch = info.project.name === "mobile";
   const press = (target: Locator) => (touch ? target.tap() : target.click());

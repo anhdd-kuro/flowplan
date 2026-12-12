@@ -143,7 +143,7 @@ function SettingsScreen(props: UserSettingsProps) {
     // app/settings-screen.css with the rules that read it.
     <div
       ref={root}
-      className={`utility-content settings-shell settings-page sv${found?.area === "admin" ? " admin-page" : ""}`}
+      className={`utility-content settings-shell scroll-mt-fixed-80 settings-page sv${found?.area === "admin" ? " admin-page" : ""}`}
       data-area={found?.area ?? "settings"}
     >
       <div className="display-grid grid-cols-[16.5rem_minmax(0,1fr)] gap-x-8 [align-items:start] [grid-template-areas:'side_main'] main-narrow:flex main-narrow:flex-col" data-home={onHome ? "true" : "false"}>

@@ -134,14 +134,14 @@ export function PublicStudy({
           <button type="button" className="button compact aria-pressed:[border-color:var(--accent-strong,var(--blue))] aria-pressed:[color:var(--accent-strong,var(--blue))]" aria-pressed={!practice}>
             <Cards aria-hidden size={16} /> {t("Durchblättern", "Browse")}
           </button>
-          <button type="button" className="button compact primary" aria-pressed={practice} disabled={!total} onClick={() => setPractice(true)}>
+          <button type="button" className="button compact primary" aria-pressed={practice} disabled={!live || !total} onClick={() => setPractice(true)}>
             <GraduationCap aria-hidden size={16} /> {t("Üben", "Practise")}
           </button>
         </div>
         <span className="muted mr-auto">{total === 1 ? t("1 Karte", "1 card") : t(`${total} Karten`, `${total} cards`)}</span>
         {memberHref && (
           <a className="button compact" href={memberHref}>
-            {t("In Flowplan lernen", "Study in Flowplan")}
+            {t("In K-Note lernen", "Study in K-Note")}
           </a>
         )}
         {stored && (
@@ -173,7 +173,7 @@ export function PublicStudy({
         <p className="muted">{t("Dieser Stapel hat noch keine Karten.", "This deck has no cards yet.")}</p>
       )}
       {(pages.previous || pages.next) && (
-        <nav className="public-month justify-between mt-4.5" aria-label={t("Weitere Karten", "More cards")}>
+        <nav className="public-month flex items-center gap-fixed-12 justify-between mt-4.5" aria-label={t("Weitere Karten", "More cards")}>
           {pages.previous ? <a href={pages.previous}>← {t("Vorherige Karten", "Previous cards")}</a> : <span />}
           <span className="muted">{t(`Karten ${first}–${first + cards.length - 1} von ${total}`, `Cards ${first}–${first + cards.length - 1} of ${total}`)}</span>
           {pages.next ? <a href={pages.next}>{t("Nächste Karten", "Next cards")} →</a> : <span />}

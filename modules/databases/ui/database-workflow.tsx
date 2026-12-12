@@ -49,7 +49,7 @@ export function DatabaseWorkflow({
   };
   return (
     <form
-      className="workflow-settings"
+      className="workflow-settings [display:grid] gap-fixed-14"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -84,7 +84,7 @@ export function DatabaseWorkflow({
           ))}
         </Select>
         {doneField?.type === "select" && (
-          <div className="check-grid">
+          <div className="check-grid flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-16)]">
             {(doneField.options || []).map((o) => (
               <label className="checkbox-label" key={o}>
                 <input
@@ -160,8 +160,8 @@ export function DatabaseWorkflow({
                 </option>
               ))}
             </Select>
-            <div className="workflow-matrix-wrap">
-              <table className="workflow-matrix">
+            <div className="workflow-matrix-wrap overflow-x-auto">
+              <table className="workflow-matrix border-collapse [font-size:var(--text-md)]">
                 <caption>{t("Von (Zeile) nach (Spalte) erlaubt", "Allowed from (row) to (column)")}</caption>
                 <thead>
                   <tr>
@@ -209,7 +209,7 @@ export function DatabaseWorkflow({
                     </span>
                   </summary>
                   <p className="muted">{t(`Pflicht, um „${o}“ zu setzen:`, `Required to set “${o}”:`)}</p>
-                  <div className="check-grid">
+                  <div className="check-grid flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-16)]">
                     {others.map((f) => (
                       <label className="checkbox-label" key={f.id}>
                         <input

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { orm, prepared } from "@/modules/platform/orm";
 import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
+import { validTimeZone } from "@/modules/shared/relative-operators";
 import { updateNotesLevelSchema } from "@/modules/shared/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
 import { hiddenModulesOf } from "@/modules/instance/feature-modules";
@@ -18,10 +19,19 @@ const storedToolbarLayout = (value: unknown): ToolbarLayout | null => {
   return layout && !isDefaultToolbarLayout(layout) ? layout : null;
 };
 
+// Intl also accepts numeric offsets. Only named zones can follow civil
+// time changes. The schema runs on every settings read, including commands.
+const namedZones = new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]);
+const displayTimeZone = z.string().trim().max(100).refine(
+  (zone) => namedZones.has(zone) || (/^[A-Za-z]/.test(zone) && validTimeZone(zone)),
+  "Ungültige Zeitzone.",
+).nullable().default(null);
+
 // Instance-wide settings admins change in the interface. Environment
 // variables stay the defaults; stored values take precedence.
 export const instanceSettingsSchema = z.object({
   name: z.string().trim().max(60),
+  displayTimeZone,
   announcement: z.string().trim().max(500),
   defaultQuotaMb: z.number().int().min(0).max(10_000_000).nullable(),
   retentionDays: z.number().int().min(0).max(36500).nullable(),
@@ -192,6 +202,8 @@ export async function instanceSettings(): Promise<InstanceSettings> {
       (await storedSettings().execute()).map((row) => [row.key, JSON.parse(row.value)]),
     );
   } catch {}
+  // A zone unavailable in this runtime must never reset unrelated policies.
+  if (!displayTimeZone.safeParse(stored.displayTimeZone).success) stored.displayTimeZone = null;
   const parsed = instanceSettingsSchema.safeParse({ ...defaults, ...stored });
   return parsed.success ? parsed.data : defaults;
 }

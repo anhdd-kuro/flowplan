@@ -68,7 +68,7 @@ export default function GroupEdit({ group, onDeleted }: { group: { id: string; n
         }}
       >
         <label htmlFor={`group-name-${group.id}`}>{t("Name der Gruppe", "Group name")}</label>
-        <div className="group-edit-row">
+        <div className="group-edit-row flex flex-wrap items-center gap-fixed-8">
           <input id={`group-name-${group.id}`} className={CONTROL.md} required maxLength={200} value={name} disabled={busy} onChange={(e) => setName(e.target.value)} />
           <button className="button" disabled={busy || !changed}>
             <PencilSimple aria-hidden />
@@ -98,8 +98,8 @@ export default function GroupEdit({ group, onDeleted }: { group: { id: string; n
         </p>
         {items.length ? (
           <>
-            <p className="group-edit-used">{t("Die Gruppe wird hier verwendet:", "The group is used here:")}</p>
-            <ul className="group-edit-usage" aria-label={t("Verwendung der Gruppe", "Where the group is used")}>
+            <p className="group-edit-used m-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-6)] [font-weight:600]">{t("Die Gruppe wird hier verwendet:", "The group is used here:")}</p>
+            <ul className="group-edit-usage m-[0_0_theme(--spacing-fixed-12)] pl-fixed-20 wrap-anywhere" aria-label={t("Verwendung der Gruppe", "Where the group is used")}>
               {items.map((item) => (
                 <li key={item}>{item}</li>
               ))}

@@ -5,14 +5,13 @@
 // coupling to emergency access (#281) – with its state ("nächste Erinnerung
 // am …", "wird verschickt am …"), "Ich bin da" and a preview of the e-mail
 // that renders it without sending.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import {
   DEADMAN_DEFAULT_PERIOD,
   DEADMAN_MAX_NOTE,
@@ -24,7 +23,7 @@ import {
   type DeadmanWorkspace,
 } from "@/modules/auth/dead-man-kinds";
 
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" })) : "");
+const when = (ms: number | null) => (ms ? displayDateTime(ms) : "");
 type Draft = { enabled: boolean; periodDays: number; note: string; recipients: string; source: DeadmanSource; grantEmergency: boolean };
 const addresses = (text: string) =>
   text
@@ -105,22 +104,22 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
       id="deadman"
       title={t("Nachricht bei Inaktivität", "Inactivity message")}
       description={t(
-        "Nutzt du Flowplan eine gewählte Zeit lang nicht, verschickt Flowplan eine Notiz von dir an Menschen, die du auswählst – etwa damit deine Familie weiß, wie sie an deine Daten kommt. Vorher erinnern wir dich 7, 3 und 1 Tag vorher; jede Nutzung setzt die Frist zurück.",
-        "If you do not use Flowplan for a chosen time, Flowplan sends a note of yours to people you choose – so your family knows how to reach your data, for example. We remind you 7, 3 and 1 day before; any use resets the period.",
+        "Nutzt du K-Note eine gewählte Zeit lang nicht, verschickt K-Note eine Notiz von dir an Menschen, die du auswählst – etwa damit deine Familie weiß, wie sie an deine Daten kommt. Vorher erinnern wir dich 7, 3 und 1 Tag vorher; jede Nutzung setzt die Frist zurück.",
+        "If you do not use K-Note for a chosen time, K-Note sends a note of yours to people you choose – so your family knows how to reach your data, for example. We remind you 7, 3 and 1 day before; any use resets the period.",
       )}
     >
       {/* Not available: said once, by the row below with its reason (#579). */}
       {!data.available && (
         <SettingRow wide label={t("Nicht verfügbar", "Not available")}>
-          <p className="deadman-note">
+          <p className="deadman-note max-w-[62ch] [line-height:1.5]">
             {!data.enabled
               ? t(
                   "Die Administration hat die Nachricht bei Inaktivität für diese Instanz ausgeschaltet. Solange werden keine Erinnerungen und keine Nachrichten verschickt.",
                   "The administration switched the inactivity message off for this instance. Meanwhile no reminders and no messages are sent.",
                 )
               : t(
-                  "Auf dieser Instanz ist kein E-Mail-Versand eingerichtet. Ohne ihn kann Flowplan dich nicht erinnern und keine Nachricht verschicken.",
-                  "This instance has no e-mail delivery set up. Without it Flowplan can neither remind you nor send a message.",
+                  "Auf dieser Instanz ist kein E-Mail-Versand eingerichtet. Ohne ihn kann K-Note dich nicht erinnern und keine Nachricht verschicken.",
+                  "This instance has no e-mail delivery set up. Without it K-Note can neither remind you nor send a message.",
                 )}
           </p>
         </SettingRow>
@@ -133,14 +132,14 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
           "One message per workspace, at most three. Recipients need no account; they only get your note, nothing from the workspace.",
         )}
       >
-        <ul className="emergency-list">
+        <ul className="emergency-list [display:grid] gap-[0] m-[0] p-[0] [list-style:none]">
           {data.workspaces.length === 0 && <li className="emergency-empty">{t("Du bist in keinem Arbeitsbereich Mitglied.", "You are not a member of any workspace.")}</li>}
           {data.workspaces.map((w) => {
             const s = w.switch;
             const open = editing === w.workspaceId && draft;
             return (
-              <li key={w.workspaceId} className="emergency-item deadman-item">
-                <span className="emergency-who">
+              <li key={w.workspaceId} className="emergency-item flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_0] deadman-item">
+                <span className="emergency-who [display:grid] gap-fixed-2 flex-[1_1_theme(--spacing-fixed-240)] min-w-[0]">
                   <strong>{w.name}</strong>
                   {s && s.state !== "off" && (
                     <small>
@@ -165,7 +164,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                   )}
                 </span>
                 {status(w)}
-                <span className="emergency-actions">
+                <span className="emergency-actions flex flex-wrap gap-fixed-6">
                   {s && s.state !== "off" && (
                     <button className="button compact" disabled={busy} onClick={() => void act({ action: "deadman.checkin", workspaceId: w.workspaceId })}>
                       {t("Ich bin da", "I'm here")}
@@ -179,7 +178,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                 </span>
                 {open && (
                   <form
-                    className="deadman-form"
+                    className="deadman-form [display:grid] gap-fixed-12 flex-[1_1_100%] p-[theme(--spacing-fixed-12)_0_theme(--spacing-fixed-4)]"
                     onSubmit={async (e) => {
                       e.preventDefault();
                       if (await act({ action: "deadman.save", ...body(w.workspaceId, draft) })) {
@@ -188,12 +187,12 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                       }
                     }}
                   >
-                    <label className="deadman-field deadman-inline">
+                    <label className="deadman-field min-w-[0] deadman-inline items-start">
                       <Switch checked={draft.enabled} disabled={!data.available && !draft.enabled} onChange={(on) => setDraft({ ...draft, enabled: on })} label={t("Eingeschaltet", "On")} />
                       <span>{t("Eingeschaltet", "On")}</span>
                     </label>
-                    <div className="deadman-row">
-                      <label className="deadman-field">
+                    <div className="deadman-row flex flex-wrap gap-fixed-12">
+                      <label className="deadman-field min-w-[0]">
                         <span>{t("Verschicken nach", "Send after")}</span>
                         <Select className={CONTROL.sm} value={draft.periodDays} onChange={(e) => setDraft({ ...draft, periodDays: Number(e.target.value) })}>
                           {DEADMAN_PERIOD_DAYS.map((d) => (
@@ -203,7 +202,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                           ))}
                         </Select>
                       </label>
-                      <label className="deadman-field">
+                      <label className="deadman-field min-w-[0]">
                         <span>{t("Als Nutzung zählt", "Counts as use")}</span>
                         <Select className={CONTROL.md} value={draft.source} onChange={(e) => setDraft({ ...draft, source: e.target.value as DeadmanSource })}>
                           <option value="account">{t("Jede Nutzung meines Kontos", "Any use of my account")}</option>
@@ -211,7 +210,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                         </Select>
                       </label>
                     </div>
-                    <label className="deadman-field">
+                    <label className="deadman-field min-w-[0]">
                       <span>{t("Notiz", "Note")}</span>
                       <textarea
                         rows={6}
@@ -224,7 +223,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                         {t(`${draft.note.length} von ${DEADMAN_MAX_NOTE} Zeichen. Text oder Markdown, so wie geschrieben verschickt – schreib keine Passwörter hinein.`, `${draft.note.length} of ${DEADMAN_MAX_NOTE} characters. Text or Markdown, sent as written – do not put passwords in it.`)}
                       </small>
                     </label>
-                    <label className="deadman-field">
+                    <label className="deadman-field min-w-[0]">
                       <span>{t("Empfänger", "Recipients")}</span>
                       <textarea rows={3} value={draft.recipients} onChange={(e) => setDraft({ ...draft, recipients: e.target.value })} placeholder="name@example.com" />
                       <small>
@@ -232,7 +231,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                       </small>
                     </label>
                     {data.emergency && (
-                      <label className="deadman-field deadman-inline">
+                      <label className="deadman-field min-w-[0] deadman-inline items-start">
                         <Switch checked={draft.grantEmergency} onChange={(on) => setDraft({ ...draft, grantEmergency: on })} label={t("Notfallzugriff für meine Vertrauenspersonen sofort freigeben", "Grant emergency access to my trusted contacts at once")} />
                         <span>
                           {t("Notfallzugriff für meine Vertrauenspersonen sofort freigeben", "Grant emergency access to my trusted contacts at once")}
@@ -247,7 +246,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
                         </span>
                       </label>
                     )}
-                    <div className="emergency-actions">
+                    <div className="emergency-actions flex flex-wrap gap-fixed-6">
                       <button className="button primary" type="submit" disabled={busy}>
                         {t("Speichern", "Save")}
                       </button>
@@ -308,7 +307,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
       >
         {preview && (
           <div className="deadman-preview">
-            <p className="deadman-note">{t("So sieht die E-Mail aus. Nichts wurde verschickt.", "This is what the e-mail looks like. Nothing was sent.")}</p>
+            <p className="deadman-note max-w-[62ch] [line-height:1.5]">{t("So sieht die E-Mail aus. Nichts wurde verschickt.", "This is what the e-mail looks like. Nothing was sent.")}</p>
             <dl>
               <dt>{t("Von", "From")}</dt>
               <dd>{preview.from}</dd>
@@ -317,7 +316,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
               <dt>{t("Betreff", "Subject")}</dt>
               <dd>{preview.subject}</dd>
             </dl>
-            <pre className="emergency-markdown">{preview.text}</pre>
+            <pre className="emergency-markdown max-h-[60vh] overflow-auto whitespace-pre-wrap [word-break:break-word] [font-family:var(--font-mono,_ui-monospace,_monospace)] [font-size:var(--text-md)]">{preview.text}</pre>
           </div>
         )}
       </Modal>

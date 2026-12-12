@@ -2,6 +2,7 @@
 // The "Links" tab of the share dialog: links with their own permissions –
 // a list with copy and a menu (edit password and end date, revoke), and
 // "Neuer Link" unfolding a compact form.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useId, useState } from "react";
@@ -118,7 +119,7 @@ export function ShareLinks({
   }
   return (
     <div className="share-links">
-      <div className="sh-label-row">
+      <div className="sh-label-row relative flex items-center gap-fixed-4 mb-fixed-8 [font-size:var(--text-md)] [font-weight:600] text-secondary-text">
         <span id={`${formId}-title`}>{t("Links mit eigenen Berechtigungen", "Links with their own permissions")}</span>
         <Hint
           text={
@@ -135,20 +136,20 @@ export function ShareLinks({
         />
       </div>
       {links.length ? (
-        <ul className="sh-list" aria-labelledby={`${formId}-title`}>
+        <ul className="sh-list [list-style:none] p-[0]" aria-labelledby={`${formId}-title`}>
           {links.map((link) => {
             const open = editing === link.token;
             const panel = `${formId}-${link.token}`;
             return (
               <li key={link.token} className="sh-link" data-open={open || undefined}>
-                <div className="sh-row">
-                  <span className="sh-link-icon" aria-hidden>
+                <div className="sh-row flex items-center gap-fixed-11 p-[theme(--spacing-fixed-7)_theme(--spacing-fixed-6)] m-[0_calc(-1_*_theme(--spacing-fixed-6))] rounded-[var(--radius-control)]">
+                  <span className="sh-link-icon inline-flex items-center justify-center w-fixed-32 h-fixed-32 [background:var(--surface)] text-secondary-text" aria-hidden>
                     <LinkIcon />
                   </span>
-                  <span className="sh-who">
+                  <span className="sh-who flex min-w-[0]">
                     <strong>{link.name}</strong>
-                    <span className="sh-badges">
-                      <span className="sh-perm">{labels[link.role]}</span>
+                    <span className="sh-badges flex flex-wrap items-center gap-fixed-5 mt-fixed-3">
+                      <span className="sh-perm me-fixed-2 [font-size:var(--text-sm)] [font-weight:500] text-secondary-text">{labels[link.role]}</span>
                       {rowId && link.includeChildren && <span className="tag">{t("mit Unterseiten", "with sub-pages")}</span>}
                       {!!link.count && link.count > 1 && (
                         <span className="tag">
@@ -189,14 +190,14 @@ export function ShareLinks({
                   </Dropdown.Root>
                 </div>
                 {open && (
-                  <div className="sh-panel-box" id={panel} role="group" aria-label={link.name}>
-                    <div className="sh-box-head">
+                  <div className="sh-panel-box [background:var(--surface)]" id={panel} role="group" aria-label={link.name}>
+                    <div className="sh-box-head flex items-center justify-between gap-fixed-8 mb-fixed-8 [font-size:var(--text-md-plus)]">
                       <strong>{link.name}</strong>
                       <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} onClick={() => setEditing(null)}>
                         <X />
                       </button>
                     </div>
-                    <div className="sh-url">
+                    <div className="sh-url flex gap-fixed-6 items-center">
                       <input aria-label={t(`Link ${link.name}`, `Link ${link.name}`)} readOnly value={linkUrl(link.token)} onFocus={(e) => e.target.select()} />
                     </div>
                     <PasswordEditor
@@ -219,7 +220,7 @@ export function ShareLinks({
         </ul>
       ) : (
         !adding && (
-          <p className="sh-empty">
+          <p className="sh-empty p-fixed-14 text-center">
             {rowId
               ? t("Noch keine Links. Ein Link teilt diesen Eintrag auch mit Menschen ohne Konto.", "No links yet. A link shares this record with people without an account too.")
               : t("Noch keine Links. Ein Link teilt die Seite auch mit Menschen ohne Konto.", "No links yet. A link shares the page with people without an account too.")}
@@ -227,14 +228,14 @@ export function ShareLinks({
         )
       )}
       {adding ? (
-        <form className="sh-panel-box sh-link-form" method="post" action="/api/auth/no-script" onSubmit={create} aria-labelledby={`${formId}-new`}>
-          <div className="sh-box-head">
+        <form className="sh-panel-box [background:var(--surface)] sh-link-form" method="post" action="/api/auth/no-script" onSubmit={create} aria-labelledby={`${formId}-new`}>
+          <div className="sh-box-head flex items-center justify-between gap-fixed-8 mb-fixed-8 [font-size:var(--text-md-plus)]">
             <strong id={`${formId}-new`}>{t("Neuer Link", "New link")}</strong>
             <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} onClick={() => setAdding(false)}>
               <X />
             </button>
           </div>
-          <div className="sh-grid-2">
+          <div className="sh-grid-2 [display:grid]">
             <label>
               {t("Name", "Name")}
               <input
@@ -256,8 +257,8 @@ export function ShareLinks({
               </Select>
             </label>
           </div>
-          <div className="sh-opt">
-            <span className="sh-opt-label">
+          <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+            <span className="sh-opt-label min-w-[0]">
               <span id={`${formId}-children`}>
                 {rowId ? t("Unterseiten einbeziehen", "Include sub-pages") : t("Aktuell vorhandene Unterseiten einschließen", "Include current sub-pages")}
               </span>
@@ -286,7 +287,7 @@ export function ShareLinks({
               <span />
             </button>
           </div>
-          <div className="sh-grid-2">
+          <div className="sh-grid-2 [display:grid]">
             <label>
               {t("Passwort (optional)", "Password (optional)")}
               <input
@@ -302,7 +303,7 @@ export function ShareLinks({
             </label>
             <label>
               {t("Läuft ab am (optional)", "Expires on (optional)")}
-              <input
+              <DatePart
                 type="datetime-local"
                 aria-label={t("Ablaufdatum für den neuen Link", "Expiry date for the new link")}
                 value={expiry}
@@ -310,7 +311,7 @@ export function ShareLinks({
               />
             </label>
           </div>
-          <div className="sh-form-actions">
+          <div className="sh-form-actions flex flex-wrap justify-end gap-fixed-8 mt-fixed-2">
             <button type="button" className="button compact" onClick={() => setAdding(false)}>
               {t("Abbrechen", "Cancel")}
             </button>

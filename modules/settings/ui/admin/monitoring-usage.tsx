@@ -42,7 +42,7 @@ function People({ d }: { d: MonitoringUsageTab }) {
     <Card id="people" title={t("Aktive Personen", "Active people")} description={t(`Je Stunde, letzte 7 Tage · Spitze ${num(peak)} · aus Sitzungen, ohne Adressen`, `Per hour, last 7 days · peak ${num(peak)} · from sessions, without addresses`)}>
       <LineChart
         title={t("Aktive Personen je Stunde", "Active people per hour")}
-        description={t("Angemeldete Personen, die in der Stunde Flowplan benutzt haben.", "Signed-in people who used Flowplan in that hour.")}
+        description={t("Angemeldete Personen, die in der Stunde K-Note benutzt haben.", "Signed-in people who used K-Note in that hour.")}
         x={d.active.map((p) => p.at)}
         series={[{ key: "people", label: t("Personen", "People"), values: d.active.map((p) => p.people) }]}
         formatX={weekday}

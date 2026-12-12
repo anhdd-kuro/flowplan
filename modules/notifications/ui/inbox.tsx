@@ -77,12 +77,12 @@ const categoryIcon: Record<NotificationCategory, Icon> = {
 // by touch (hover-none) the ⋯ menu instead. In a main area of 640px and
 // below (inbox-narrow) the text takes two lines and the action goes below.
 const ITEM =
-  "group relative flex items-center gap-1 border-none rounded-[0.5rem] hover:bg-hover focus-within:bg-hover touch-hover:bg-transparent touch-hover:bg-position-[0_0] inbox-narrow:flex-wrap inbox-narrow:items-start";
+  "group relative flex items-center gap-1 border-none rounded-control hover:bg-hover focus-within:bg-hover touch-hover:bg-transparent touch-hover:bg-position-[0_0] inbox-narrow:flex-wrap inbox-narrow:items-start";
 const ROW =
-  "flex flex-1 min-w-0 items-center gap-2.75 pt-2 pr-2.5 pb-2 pl-1 border-none rounded-[0.5rem] text-left [font-size:inherit] inbox-narrow:items-start inbox-narrow:gap-2.5 inbox-narrow:basis-[calc(100%-2.5rem)]";
+  "flex flex-1 min-w-0 items-center gap-2.75 pt-2 pr-2.5 pb-2 pl-1 border-none rounded-control text-left [font-size:inherit] inbox-narrow:items-start inbox-narrow:flex-wrap inbox-narrow:gap-x-2.5 inbox-narrow:gap-y-0.5 inbox-narrow:basis-[calc(100%-3.25rem)]";
 const DOT = "inbox-dot flex-none size-2 ml-0.5 rounded-[50%] inbox-narrow:mt-3.25";
 const TIME =
-  "flex-none text-muted-foreground text-sm whitespace-nowrap tabular-nums group-hover:hidden hover-hover:group-focus-within:hidden inbox-narrow:text-xs inbox-narrow:pt-0.5";
+  "flex-none text-muted-foreground text-sm whitespace-nowrap tabular-nums group-hover:hidden hover-hover:group-focus-within:hidden inbox-narrow:text-xs inbox-narrow:order-last inbox-narrow:basis-full inbox-narrow:pl-16";
 const TEXT = "flex-1 min-w-0 flex flex-col gap-px";
 const LINE =
   "inbox-line text-md-plus text-secondary-text overflow-hidden text-ellipsis whitespace-nowrap [&_strong]:text-foreground inbox-narrow:whitespace-normal inbox-narrow:line-clamp-2 inbox-narrow:leading-[1.4]";
@@ -95,7 +95,7 @@ const FACE =
   "relative flex-none inline-flex size-8.5 items-center justify-center rounded-[50%] [&_.avatar]:size-8.5 [&_.avatar]:text-[0.75rem]";
 // A micro badge on the face (fixed on phones too, #639): the type, or how many.
 const BADGE =
-  "absolute -right-1.25 -bottom-1.25 min-w-4.25 h-4.25 px-0.75 rounded-[0.5625rem] inline-flex items-center justify-center border-2 border-background text-[0.59375rem] font-bold group-hover-any:border-hover group-focus-within:border-hover";
+  "absolute -right-1.25 -bottom-1.25 min-w-4.25 h-4.25 px-0.75 rounded-control inline-flex items-center justify-center border-2 border-background text-[0.59375rem] font-bold group-hover-any:border-hover group-focus-within:border-hover";
 const TONES: Partial<Record<NotificationCategory, string>> = {
   mention: "text-accent-strong bg-blue-light",
   comment: "text-accent-strong bg-blue-light",
@@ -107,14 +107,14 @@ const PLAIN_TONE = "text-secondary-text bg-surface";
 const CRITICAL_TONE = "text-inbox-red bg-inbox-red-bg";
 const WARN_TONE = "text-inbox-amber bg-inbox-amber-bg";
 const toneOf = (category: NotificationCategory, severity?: string) => (severity === "critical" ? CRITICAL_TONE : TONES[category] || PLAIN_TONE);
-const SEVERITY = "inline-flex items-center mr-1.5 px-1.5 rounded-[0.25rem] text-2xs font-bold tracking-[0.03em] uppercase";
+const SEVERITY = "inline-flex items-center mr-1.5 px-1.5 rounded-control text-2xs font-bold tracking-[0.03em] uppercase";
 const CTA =
-  "flex-none flex gap-1.5 inbox-narrow:order-3 inbox-narrow:basis-full inbox-narrow:-mt-0.5 inbox-narrow:pt-0 inbox-narrow:pr-0 inbox-narrow:pb-2 inbox-narrow:pl-14.75";
+  "flex-none flex gap-1.5 inbox-narrow:order-3 inbox-narrow:basis-full inbox-narrow:-mt-0.5 inbox-narrow:pt-0 inbox-narrow:pr-0 inbox-narrow:pb-2 inbox-narrow:pl-17 pointer-coarse:[&>button]:min-h-11";
 // The filter (All, Unread) and its count (a badge of a fixed size, #639).
 const FILTER =
-  "inline-flex gap-1.5 items-center px-2.75 py-1 rounded-[0.375rem] text-sm-plus text-secondary-text aria-checked:[background:var(--bg)] aria-checked:text-foreground aria-checked:shadow-chip aria-checked:font-medium";
+  "inline-flex gap-1.5 items-center min-h-8 px-2.5 py-1 rounded-control text-base text-secondary-text hover-any:not-aria-checked:bg-hover hover-any:text-foreground aria-checked:bg-surface aria-checked:text-foreground aria-checked:font-semibold pointer-coarse:min-h-11";
 const COUNT =
-  "inbox-count inline-flex min-w-4.5 h-4.5 px-1.25 rounded-[0.5625rem] items-center justify-center text-[0.6875rem] font-semibold bg-hover text-secondary-text";
+  "inbox-count inline-flex min-w-4.5 h-4.5 px-1.25 rounded-control items-center justify-center text-[0.6875rem] font-semibold bg-hover text-secondary-text";
 
 const iconOf = (line: NotificationLine) => (line.subtype && subtypeIcon[line.subtype]) || categoryIcon[line.category] || Bell;
 
@@ -360,7 +360,7 @@ export function Inbox(props: InboxProps) {
         {/* The shared dropdown (as the page's ⋯ menu): arrow keys, Home/End,
             Escape back to ⋯, its own layer above the rows (#697). */}
         <Dropdown.Root open={menu === i.n.id} onOpenChange={(open) => setMenu(open ? i.n.id : null)}>
-          <Dropdown.Trigger className="icon-button inbox-more hidden hover-none:inline-flex hover-none:flex-none hover-none:mr-0.5 inbox-narrow:mt-1" aria-label={t(`Aktionen: ${lineText(i.line)}`, `Actions: ${lineText(i.line)}`)}>
+          <Dropdown.Trigger className="icon-button inbox-more hidden hover-none:inline-flex hover-none:flex-none hover-none:mr-0.5 inbox-narrow:mt-1 pointer-coarse:size-11" aria-label={t(`Aktionen: ${lineText(i.line)}`, `Actions: ${lineText(i.line)}`)}>
             <DotsThree weight="bold" aria-hidden />
           </Dropdown.Trigger>
           <Dropdown.Portal>
@@ -449,7 +449,7 @@ export function Inbox(props: InboxProps) {
             <time className={TIME} dateTime={first.date.toISOString()}>{relativeTime(first.n.created_at, now, props.locale)}</time>
             {isOpen ? <CaretDown className={CARET} aria-hidden /> : <CaretRight className={CARET} aria-hidden />}
           </button>
-          <span className={cn(TOOLS, "group-focus-within:flex hover-none:flex")}>
+          <span className={cn(TOOLS, "group-focus-within:flex hover-none:flex inbox-narrow:pl-17 pointer-coarse:[&>button]:size-11")}>
             {unread > 0 && (
               <button type="button" className="icon-button" aria-label={t("Alle davon als gelesen markieren", "Mark all of these as read")} title={t("Alle davon als gelesen markieren", "Mark all of these as read")} onClick={() => change(list, "read")}>
                 <Checks aria-hidden />
@@ -471,13 +471,10 @@ export function Inbox(props: InboxProps) {
 
   return (
     <div className="inbox inbox-tints max-w-215">
-      <header className="flex items-end justify-between gap-x-4 gap-y-3.5 flex-wrap mb-5.5">
-        <div>
-          <h1 className="m-0 text-[1.75rem] leading-[1.2] inbox-narrow:text-[1.5rem]">{t("Posteingang", "Inbox")}</h1>
-          <p className="mx-0 mt-1 mb-0 text-muted-foreground text-md">{unreadTotal ? t(`${unreadTotal} ungelesen`, `${unreadTotal} unread`) : t("Alles gelesen", "All caught up")}</p>
-        </div>
-        <div className="flex gap-2 items-center flex-wrap">
-          <div className="inline-flex p-0.5 rounded-[0.5rem] bg-surface border border-border" role="radiogroup" aria-label={t("Benachrichtigungen filtern", "Filter notifications")}>
+      <header className="flex items-center justify-between gap-x-4 gap-y-3 flex-wrap mb-5">
+        <h1 className="m-0 text-[1.75rem] leading-[1.2] inbox-narrow:text-[1.5rem]">{t("Posteingang", "Inbox")}</h1>
+        <div className="flex gap-2 items-center flex-wrap inbox-narrow:w-full inbox-narrow:justify-between">
+          <div className="inline-flex gap-0.5" role="radiogroup" aria-label={t("Benachrichtigungen filtern", "Filter notifications")}>
             <button type="button" role="radio" aria-checked={filter === "all"} className={FILTER} onClick={() => setFilter("all")}>
               {t("Alle", "All")}
             </button>
@@ -486,7 +483,7 @@ export function Inbox(props: InboxProps) {
             </button>
           </div>
           {unreadTotal > 0 && (
-            <button type="button" className="button compact" onClick={markAll}>
+            <button type="button" className="button compact border-transparent bg-transparent text-secondary-text hover-any:bg-hover hover-any:text-foreground pointer-coarse:min-h-11" onClick={markAll}>
               <Checks aria-hidden />
               {t("Alle als gelesen markieren", "Mark all as read")}
             </button>
@@ -513,7 +510,7 @@ export function Inbox(props: InboxProps) {
             }
             return (
               <div key={category}>
-                <h3 id={`inbox-${day}-${category}`} className="flex items-center gap-1.5 mx-0 mt-3 mb-0.5 pl-2.5 text-xs font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+                <h3 id={`inbox-${day}-${category}`} className="flex items-center gap-1.5 mx-0 mt-3 mb-0.5 pl-2.5 text-sm font-medium text-muted-foreground">
                   <Glyph size={13} weight="bold" aria-hidden />
                   {categoryLabel(category, t)}
                 </h3>
@@ -529,7 +526,7 @@ export function Inbox(props: InboxProps) {
         <p className="muted mx-2.5 my-4">{t("Keine ungelesenen Benachrichtigungen.", "No unread notifications.")}</p>
       )}
       {!items.length && (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <Bell size={38} />
           <h3>{t("Du bist auf dem Laufenden", "You are all caught up")}</h3>
           <p>{t("Erwähnungen, Kommentare, Aufgaben und Freigaben erscheinen hier.", "Mentions, comments, tasks and shares appear here.")}</p>

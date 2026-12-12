@@ -70,7 +70,7 @@ export function AdminSetup({ onOpenSection }: { onOpenSection: (hash: string) =>
         const hash = settingsHash({ area: "admin", section: item.section, anchor: item.id === "backup" ? "backup" : null });
         return (
           <li key={item.id} data-light={item.light}>
-            <span className="onboarding-light" aria-hidden />
+            <span className="onboarding-light w-fixed-12 h-fixed-12 rounded-[50%]" aria-hidden />
             <span className="onboarding-setup-text">
               <strong>
                 {title[item.id]} <span className="sr-only">{`(${lightLabel[item.light]})`}</span>

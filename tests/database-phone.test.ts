@@ -13,7 +13,7 @@ import {
   filterSentence,
   minuteChoices,
   quickDates,
-  twelveHours,
+  hourLabel,
   withDay,
   withTime,
   filterChips,
@@ -224,13 +224,11 @@ test("the date sheet: quick choices, days across months, the time kept", () => {
   assert.equal(withTime("", "2026-01-01", 9, 30), "2026-01-01T09:30");
 });
 
-test("the date sheet reads the property's clock, then the person's, then the language's", () => {
-  assert.equal(twelveHours("24", 12, true), false);
-  assert.equal(twelveHours("12", 24, false), true);
-  assert.equal(twelveHours(undefined, 12, false), true);
-  assert.equal(twelveHours(undefined, 24, true), false);
-  assert.equal(twelveHours(undefined, null, true), true);
-  assert.equal(twelveHours(undefined, null, false), false);
+test("the date sheet uses two-digit hours and keeps off-grid minutes", () => {
+  assert.equal(hourLabel(0), "00");
+  assert.equal(hourLabel(9), "09");
+  assert.equal(hourLabel(12), "12");
+  assert.equal(hourLabel(23), "23");
   assert.deepEqual(minuteChoices(), [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]);
   assert.deepEqual(minuteChoices(7).slice(0, 4), [0, 5, 7, 10]);
   assert.equal(minuteChoices(15).length, 12);

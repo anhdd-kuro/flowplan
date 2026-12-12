@@ -20,7 +20,7 @@ async function documentWithText(page: Page, textMenu: "always" | "computer" | "n
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   await expect(editor).toBeVisible();
   // A new account's welcome tour.
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   if (await welcome.isVisible()) {
     await page.keyboard.press("Escape");
     await expect(welcome).toBeHidden();
@@ -144,7 +144,7 @@ test("on a computer the mouse selection shows the menu by default; with Never on
   // Shift + arrow keys select too. (Escape in a block selects the block since
   // #237, so the caret goes back into the text first.)
   await page.mouse.click(word.x, word.y);
-  await page.keyboard.press("End");
+  await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "End");
   await page.keyboard.press("Shift+ArrowLeft");
   await page.keyboard.press("Shift+ArrowLeft");
   await expect(menu).toBeVisible();

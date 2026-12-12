@@ -68,7 +68,7 @@ export function BoardWipSettings({
       <legend>{t("WIP-Limits", "WIP limits")}</legend>
       <p className="muted">{t("Höchstzahl je Spalte; leer heißt ohne Limit.", "Maximum per column; empty means no limit.")}</p>
       {columns.map((c) => (
-        <div className="board-wip-row" key={c.key}>
+        <div className="board-wip-row [display:grid] grid-cols-[minmax(0,_1fr)_theme(--spacing-fixed-72)_auto] items-center gap-fixed-8" key={c.key}>
           <span>{c.label}</span>
           <input
             type="number"

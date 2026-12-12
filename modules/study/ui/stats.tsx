@@ -6,6 +6,7 @@
 // person's own numbers only (modules/study/study-stats.ts; "reif"/mature: stability
 // of 21 days or more, said in plain words). Every chart has its
 // table; colours are levels of one token, never meaning on their own.
+import { displayDate, displayWeekdayDate } from "@/modules/shared/display-date";
 import { useEffect, useState } from "react";
 import { Fire } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -76,7 +77,7 @@ function Heatmap({ stats }: { stats: StudyStatsData }) {
   const level = (n: number) => (!n ? 0 : n <= steps[0] ? 1 : n <= steps[1] ? 2 : n <= steps[2] ? 3 : 4);
   const weekday = (utc(stats.day).getUTCDay() + 6) % 7;
   const start = shift(stats.day, -(52 * 7 + weekday));
-  const long = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const long = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "short", "UTC");
   const cells = Array.from({ length: 52 * 7 + weekday + 1 }, (_, i) => shift(start, i));
   const months = new Map<string, number>();
   for (const d of stats.heatmap) months.set(d.day.slice(0, 7), (months.get(d.day.slice(0, 7)) || 0) + d.reviews);
@@ -84,14 +85,14 @@ function Heatmap({ stats }: { stats: StudyStatsData }) {
   return (
     <section aria-labelledby="study-heatmap-title">
       <h4 id="study-heatmap-title" className={BLOCK_TITLE}>{t("Wertungen pro Tag", "Ratings per day")}</h4>
-      <div className="journal-heatmap study-heatmap study-phone:[&>:nth-child(-n+182)]:hidden" role="img" aria-label={t(`Wertungen der letzten 365 Tage, an ${stats.heatmap.length} Tagen gelernt`, `Ratings of the last 365 days, studied on ${stats.heatmap.length} days`)}>
+      <div className="journal-heatmap col-span-full display-grid grid-flow-col grid-rows-week auto-cols-fr gap-fixed-3 pt-fixed-2 px-0 pb-fixed-4 study-heatmap study-phone:[&>:nth-child(-n+182)]:hidden" role="img" aria-label={t(`Wertungen der letzten 365 Tage, an ${stats.heatmap.length} Tagen gelernt`, `Ratings of the last 365 days, studied on ${stats.heatmap.length} days`)}>
         {cells.map((day) => {
           const d = byDay.get(day);
           return (
             <span
               key={day}
               className={day > stats.day ? "future" : HEAT[level(d?.reviews || 0)]}
-              title={`${long.format(utc(day))} · ${t(`${formatNumber(d?.reviews || 0)} Wertungen`, `${formatNumber(d?.reviews || 0)} ratings`)}`}
+              title={`${long(utc(day))} · ${t(`${formatNumber(d?.reviews || 0)} Wertungen`, `${formatNumber(d?.reviews || 0)} ratings`)}`}
             />
           );
         })}
@@ -108,7 +109,7 @@ function Heatmap({ stats }: { stats: StudyStatsData }) {
 function StudyStats({ stats }: { stats: StudyStatsData }) {
   const t = useT();
   const short = new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "numeric", timeZone: "UTC" });
-  const long = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+  const long = (date: Date) => displayWeekdayDate(date, LOCALE_TAG, "long", "UTC");
   const month = stats.retention.find((r) => r.days === 30);
   const monthReviews = month?.reviews || 0;
   const fewReviews = monthReviews < RETENTION_MIN_REVIEWS;
@@ -178,7 +179,7 @@ function StudyStats({ stats }: { stats: StudyStatsData }) {
           title={t("Fällige Karten pro Tag", "Cards due per day")}
           description={stats.overdue ? t(`Heute mit ${stats.overdue} überfälligen`, `Today including ${stats.overdue} overdue`) : t("Pro Lerntag", "Per study day")}
           labels={stats.forecast.map((f) => short.format(utc(f.day)))}
-          tips={stats.forecast.map((f) => long.format(utc(f.day)))}
+          tips={stats.forecast.map((f) => long(utc(f.day)))}
           series={[{ key: "due", label: t("Fällig", "Due"), values: stats.forecast.map((f) => f.due), color: 0 }]}
           formatY={(n) => formatNumber(n)}
           height={130}
@@ -186,7 +187,7 @@ function StudyStats({ stats }: { stats: StudyStatsData }) {
         <ChartTable
           caption={t("Fällige Karten pro Tag", "Cards due per day")}
           head={[t("Tag", "Day"), t("Fällig", "Due")]}
-          rows={stats.forecast.map((f) => [long.format(utc(f.day)), formatNumber(f.due)])}
+          rows={stats.forecast.map((f) => [long(utc(f.day)), formatNumber(f.due)])}
         />
       </section>
       <div className="display-grid grid-cols-2 gap-5 study-phone:grid-cols-[1fr]">
@@ -237,7 +238,7 @@ function StudyStats({ stats }: { stats: StudyStatsData }) {
 // Which FSRS parameters the deck uses for the person (§23).
 function ModelLine({ model }: { model: StudyModel }) {
   const t = useT();
-  const day = model.at ? new Intl.DateTimeFormat(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }).format(new Date(model.at)) : "";
+  const day = model.at ? displayDate(model.at) : "";
   const reviews = formatNumber(model.reviews ?? 0);
   return (
     <p className="muted study-stats-model mx-0 mt-3 mb-0">

@@ -135,7 +135,7 @@ test("weekly digest: followed pages, overdue tasks, AI summary only when opted i
   assert.ok(!chat.prompt.includes("SPERRINHALT"), "pages closed to the AI are not summarised");
   const mail = (await one<{ recipient: string; subject: string; text: string; html: string }>("SELECT recipient,subject,text,html FROM mail_queue ORDER BY next_at DESC LIMIT 1"))!;
   assert.equal(mail.recipient, "ben@example.test");
-  assert.equal(mail.subject, "Deine Woche in Flowplan");
+  assert.equal(mail.subject, "Deine Woche in K-Note");
   assert.match(mail.text, /Zusammenfassung \(KI\)\n- Der Bericht zeigt ein Plus\./);
   assert.match(mail.text, /Quartalsbericht Team/);
   assert.match(mail.text, /Überfällige Aufgaben\n• Zahlen prüfen/);
@@ -167,6 +167,6 @@ test("the AI summary is asked in the recipient's language: Japanese, German, and
 
 test("the digest mail in English", async () => {
   const mail = await weeklyDigestMail("Ben", { changed: [], open: [{ text: "Call", due: null, pageId: p1, title: "T" }], overdue: [] }, null, "en");
-  assert.equal(mail.subject, "Your week in Flowplan");
+  assert.equal(mail.subject, "Your week in K-Note");
   assert.match(mail.text, /Open tasks\n• Call/);
 });

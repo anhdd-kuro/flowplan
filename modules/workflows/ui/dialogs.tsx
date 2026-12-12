@@ -33,7 +33,7 @@ function IssueList({ issues, labels, onPick }: { issues: Issue[]; labels: Map<st
             <span className="sr-only">{i.level === "error" ? t("Fehler: ", "Error: ") : t("Warnung: ", "Warning: ")}</span>
             {i.nodeId && labels.get(i.nodeId) ? (
               onPick ? (
-                <button type="button" className="link-button" onClick={() => onPick(i.nodeId!)}>
+                <button type="button" className="link-button underline" onClick={() => onPick(i.nodeId!)}>
                   {labels.get(i.nodeId)}
                 </button>
               ) : (
@@ -356,7 +356,7 @@ export function TestDialog({
             {source === "record" && (
               <div className={FIELD}>
                 <label className={FIELD_LABEL} htmlFor={ids.target}>
-                  {t("Eintrag", "Record")}
+                  {t("Eintrag", "Record||database noun")}
                 </label>
                 <Select id={ids.target} value={target} onChange={(e) => setTarget(e.target.value)}>
                   <option value="">{t("Eintrag wählen …", "Choose a record …")}</option>

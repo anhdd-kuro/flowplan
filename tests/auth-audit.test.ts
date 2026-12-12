@@ -19,10 +19,24 @@ await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `http
 
 test("the desktop hand-off refuses API-token identities (source guard)", () => {
   const route = readFileSync(join(import.meta.dirname, "../app/api/auth/[action]/handler.ts"), "utf8");
-  const post = route.slice(route.indexOf('if (action === "desktop") {'));
-  assert.match(post.slice(0, 900), /user\.apiScope/, "POST desktop must refuse API tokens");
-  const get = route.slice(route.indexOf("App sign-in: the browser opened the hand-off"));
-  assert.match(get.slice(0, 400), /user\.apiScope/, "GET desktop must treat API tokens as not signed in");
+  function beforeAction(method: "GET" | "POST", action: string) {
+    const handler = route.split(`async function handle${method}(`)[1]?.split(/^}/m)[0];
+    const branch = handler?.match(/^([ \t]*)if \(action === "desktop"\) \{([\s\S]*?)^\1\}/m)?.[2];
+    assert.ok(branch, `${method} desktop branch missing`);
+    const start = branch.indexOf(action);
+    assert.ok(start >= 0, `${method} desktop action missing`);
+    return branch.slice(0, start);
+  }
+  assert.match(
+    beforeAction("GET", '<form method="post" action="/api/auth/desktop'),
+    /if \(!user \|\| user\.demo \|\| user\.apiScope\) \{[\s\S]*?return NextResponse\.redirect/,
+    "GET desktop must redirect API tokens before showing the confirmation form",
+  );
+  assert.match(
+    beforeAction("POST", "createDesktopCode("),
+    /if \(!user \|\| user\.demo \|\| user\.apiScope \|\| [^;{}]+\)\s*return desktopPage\(/,
+    "POST desktop must refuse API tokens before issuing a code",
+  );
 });
 
 test("a hand-off carries the browser session's sign-in time into the app session", async () => {

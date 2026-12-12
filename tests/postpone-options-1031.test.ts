@@ -232,8 +232,8 @@ test("the target at the right of a choice", () => {
   assert.equal(p.formatPostponeTarget({ day: today, time: "18:00" }, today, "en-GB", h24), "18:00");
   assert.equal(p.formatPostponeTarget({ day: "2026-12-11", time: "09:00" }, today, "en-GB", h24), "Fri, 09:00");
   assert.equal(p.formatPostponeTarget({ day: "2026-12-11", time: null }, today, "en-GB", h24), "Fri");
-  assert.equal(p.formatPostponeTarget({ day: "2026-12-17", time: null }, today, "en-GB", h24), "Thu 17 Dec");
-  assert.match(p.formatPostponeTarget({ day: "2026-12-11", time: "18:00" }, today, "en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }), /^Fri, 6:00\sPM$/);
+  assert.equal(p.formatPostponeTarget({ day: "2026-12-17", time: null }, today, "en-GB", h24), "2026-12-17 (Thu)");
+  assert.match(p.formatPostponeTarget({ day: "2026-12-11", time: "18:00" }, today, "en-US", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }), /^Fri, 18:00$/);
   assert.match(p.formatPostponeTarget({ day: "2026-12-11", time: "09:00" }, today, "de-DE", h24), /^Fr\.?, 09:00$/);
 });
 

@@ -6,7 +6,7 @@
 // (modules/editor-kit/task-due-picker.ts). The people a task is given to (#998,
 // modules/document-model/task-assignee.ts) show as avatars before the date; clicking one opens
 // its menu (modules/editor-kit/task-assignee-menu.ts).
-import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
+import { tr } from "@/modules/i18n/locale-tag";
 import { dueLabel, dueState } from "@/modules/document-model/task-due";
 import { parseTaskRepeat, taskRepeatText } from "@/modules/document-model/task-repeat";
 import { parseTaskAssignees } from "@/modules/document-model/task-assignee";
@@ -67,7 +67,7 @@ function chip(view: EditorView, pos: number, node: PMNode, editable: boolean) {
     icon.setAttribute("aria-label", repeat);
     el.append(icon);
   }
-  const day = due ? new Date(`${due}T00:00:00Z`).toLocaleDateString(LOCALE_TAG, { timeZone: "UTC" }) : "";
+  const day = due || "";
   const title = [due ? tr(`Fällig am ${day}`, `Due on ${day}`) : "", repeat].filter(Boolean).join(" · ");
   el.title = editable ? tr(`${title} – klicken zum Ändern`, `${title} – click to change`) : title;
   if (editable && el instanceof HTMLButtonElement) {

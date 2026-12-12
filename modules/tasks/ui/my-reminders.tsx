@@ -4,7 +4,7 @@
 // page, change the time or note (modules/notifications/ui/page-reminder.tsx) or delete
 // one. Only shown when there are some. One whose task is done (#1025) is
 // muted and its time struck through: it waits and does not go out.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayTime, displayWeekdayDate } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState } from "react";
 import { BellRinging, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -15,8 +15,10 @@ import { pausedText } from "./task-bell";
 import type { PageReminder } from "@/modules/notifications/page-reminders";
 import { TASK_PAGE } from "./task-classes";
 
-const when = (at: string, tag: string) =>
-  new Date(at).toLocaleString(tag, clockOptions({ weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+function when(at: string, tag: string) {
+  const date = new Date(at);
+  return `${displayWeekdayDate(date, tag, "short")} ${displayTime(date)}`;
+}
 
 // The person's open reminders – of one workspace, or of all (`null`) –
 // loaded again whenever one is set or changed anywhere.

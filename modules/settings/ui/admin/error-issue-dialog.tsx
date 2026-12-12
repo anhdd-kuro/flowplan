@@ -80,7 +80,7 @@ export function MarkReportedDialog({ onClose, onSave }: { onClose: () => void; o
   return (
     <Modal sheet open onClose={() => !busy && onClose()} title={t("Als gemeldet markieren", "Mark as reported")}>
       <form
-        className="ws-form"
+        className="ws-form display-grid gap-fixed-14"
         onSubmit={async (e) => {
           e.preventDefault();
           setBusy(true);
@@ -106,9 +106,9 @@ export function MarkReportedDialog({ onClose, onSave }: { onClose: () => void; o
             {failed}
           </p>
         )}
-        <div className="ws-field">
+        <div className="ws-field display-grid gap-fixed-6 min-w-0">
           <label htmlFor="error-issue-url">{t("Adresse des Issues (optional)", "Address of the issue (optional)")}</label>
-          <input id="error-issue-url" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/anhdd-kuro/flowplan/issues/…" maxLength={300} disabled={busy} />
+          <input id="error-issue-url" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/anhdd-kuro/knote/issues/…" maxLength={300} disabled={busy} />
         </div>
         <div className="modal-actions ws-form-actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>

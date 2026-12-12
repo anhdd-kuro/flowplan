@@ -71,7 +71,7 @@ export function RowAccess({
     <div className="row-access">
       {(
         <div
-          className="row-access-panel"
+          className="row-access-panel [display:grid] gap-fixed-8 max-w-fixed-560 p-fixed-12"
           role="group"
           aria-label={t("Eintragsrechte", "Record permissions")}
         >
@@ -98,7 +98,7 @@ export function RowAccess({
                 {t("Freigaben gehen nie über die Rechte an der Datenbank hinaus.", "Shares never go beyond the permissions on the database.")}
               </p>
               {grants.map((g) => (
-                <div className="row-access-grant" key={key(g)}>
+                <div className="row-access-grant flex flex-wrap items-center gap-fixed-8" key={key(g)}>
                   <span>{name(g)}</span>
                   <Select
                     aria-label={t(`Recht für ${name(g)}`, `Permission for ${name(g)}`)}
@@ -156,7 +156,7 @@ export function RowAccess({
               )}
             </>
           )}
-          <div className="row-access-actions">
+          <div className="row-access-actions flex items-center gap-fixed-10">
             <button
               type="button"
               className="button primary"

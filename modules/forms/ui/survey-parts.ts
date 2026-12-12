@@ -17,7 +17,7 @@ export const SURVEY_TEXT_BODY = "m-0 whitespace-pre-wrap text-secondary-text";
 // Choices: the list, a choice (chosen: active), its radio or box, its text.
 export const CHOICES = "display-grid max-w-130 gap-1.5";
 export const CHOICE =
-  "flex min-h-11 cursor-pointer flex-row items-center justify-start gap-2.5 rounded-md border border-border px-3 py-2 text-left [transition:border-color_0.15s,background_0.15s] [&:hover]:border-survey";
+  "flex min-h-11 cursor-pointer flex-row items-center justify-start gap-2.5 rounded-control border border-border px-3 py-2 text-left [transition:border-color_0.15s,background_0.15s] [&:hover]:border-survey";
 export const CHOICE_ACTIVE = "border-survey bg-survey-soft";
 export const CHOICE_BOX = "m-0 h-4.5 w-4.5 flex-none accent-survey";
 export const CHOICE_LABEL = "flex-1";
@@ -57,5 +57,5 @@ export const FORM_QUESTION =
   "form-question mx-0 mt-0 mb-6 min-w-0 border-none border-current p-0 [&_:is(select,.fp-select)]:w-full [&_input:not([type=checkbox],[type=radio])]:w-full";
 export const FORM_QUESTION_LEGEND = "mb-2.25 text-base font-semibold";
 export const FORM_REQUIRED = "font-bold text-danger";
-export const FORM_CHOICE = "flex flex-row items-center gap-2 rounded-[0.5rem] border border-border px-2.5 py-2";
+export const FORM_CHOICE = "flex flex-row items-center gap-2 rounded-control border border-border px-2.5 py-2";
 export const FORM_CHOICE_INPUT = "w-auto flex-none";

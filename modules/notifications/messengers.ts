@@ -119,7 +119,7 @@ const resolveHost = (host: string) =>
   runtime.flowplanMessengerResolve ? runtime.flowplanMessengerResolve(host) : lookup(host, { all: true }).then((list) => list.map((a) => a.address));
 
 const appUrl = () => (process.env.APP_URL || "http://localhost:3000").replace(/\/$/, "");
-const instanceName = async () => (await instanceSettings()).name || "Flowplan";
+const instanceName = async () => (await instanceSettings()).name || "K-Note";
 
 /* ---------- Instance configuration ---------- */
 
@@ -542,11 +542,11 @@ export async function notificationMessage(
 ): Promise<MessengerMessage> {
   const say = translate(locale);
   const url = `${appUrl()}${notificationUrl(notification)}`;
-  const open = say("In Flowplan öffnen", "Open in Flowplan");
+  const open = say("In K-Note öffnen", "Open in K-Note");
   const kind = (notification.kind || "comment") as NotificationKind;
   const urgent = kind === "security" || kind === "incident";
   if (!options.preview || options.encrypted || !notification.body)
-    return { title: await instanceName(), text: say("Neue Benachrichtigung in Flowplan", "New notification in Flowplan"), url, open, urgent };
+    return { title: await instanceName(), text: say("Neue Benachrichtigung in K-Note", "New notification in K-Note"), url, open, urgent };
   // A task due today is no reminder (#1040): its own kind "task_due" now,
   // "reminder" with the subtype before.
   const label = notification.subtype === "task_due" ? say("Heute fällig", "Due today") : kindTitles[kind] ? say(...kindTitles[kind]) : "";
@@ -557,7 +557,7 @@ export async function testMessage(locale: Locale): Promise<MessengerMessage> {
   const say = translate(locale);
   return {
     title: await instanceName(),
-    text: say("Testnachricht – Benachrichtigungen aus Flowplan kommen hier an.", "Test message – notifications from Flowplan arrive here."),
+    text: say("Testnachricht – Benachrichtigungen aus K-Note kommen hier an.", "Test message – notifications from K-Note arrive here."),
     url: `${appUrl()}/#settings/notifications/messengers`,
     open: say("Einstellungen öffnen", "Open settings"),
   };
@@ -681,8 +681,8 @@ async function handle(job: Job, bot: Bot | null, services: Record<MessengerServi
   } else {
     const say = translate(locale);
     message = preview
-      ? { title: job.d_title || await instanceName(), text: excerpt(job.d_body || "", 500), url: job.d_url || appUrl(), open: say("In Flowplan öffnen", "Open in Flowplan"), urgent: true }
-      : { title: await instanceName(), text: say("Neue Betriebswarnung in Flowplan", "New operations alert in Flowplan"), url: job.d_url || appUrl(), open: say("In Flowplan öffnen", "Open in Flowplan"), urgent: true };
+      ? { title: job.d_title || await instanceName(), text: excerpt(job.d_body || "", 500), url: job.d_url || appUrl(), open: say("In K-Note öffnen", "Open in K-Note"), urgent: true }
+      : { title: await instanceName(), text: say("Neue Betriebswarnung in K-Note", "New operations alert in K-Note"), url: job.d_url || appUrl(), open: say("In K-Note öffnen", "Open in K-Note"), urgent: true };
   }
   const outcome = await deliverTo(job, bot, message, `fp-${job.delivery_id}`);
   if (outcome.ok) {
@@ -878,15 +878,15 @@ async function linkReply(result: LinkResult, languageCode: string | undefined) {
         `Connected – notifications from ${await instanceName()} now arrive here. Choose what arrives under Settings → Notifications.`,
       );
     case "expired":
-      return say("Dieser Code ist abgelaufen. Erzeuge in Flowplan einen neuen Link.", "This code has expired. Create a new link in Flowplan.");
+      return say("Dieser Code ist abgelaufen. Erzeuge in K-Note einen neuen Link.", "This code has expired. Create a new link in K-Note.");
     case "used":
       return say("Dieser Code wurde schon verwendet.", "This code has already been used.");
     case "unavailable":
       return say("Telegram ist auf dieser Instanz gerade nicht verfügbar.", "Telegram is not available on this instance right now.");
     default:
       return say(
-        "Öffne den Link aus Flowplan (Einstellungen → Benachrichtigungen → Chat-Apps), um diesen Chat zu verbinden.",
-        "Open the link from Flowplan (Settings → Notifications → Chat apps) to connect this chat.",
+        "Öffne den Link aus K-Note (Einstellungen → Benachrichtigungen → Chat-Apps), um diesen Chat zu verbinden.",
+        "Open the link from K-Note (Settings → Notifications → Chat apps) to connect this chat.",
       );
   }
 }

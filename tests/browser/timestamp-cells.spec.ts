@@ -34,13 +34,13 @@ test("created time cells show the viewer's local time", async ({ page }, info) =
   expect(stored).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   // The same instant on a New York clock.
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZoneName: "longOffset" })
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
       .formatToParts(new Date(stored.replace(" ", "T") + "Z"))
       .map((p) => [p.type, p.value]),
   );
-  const expected = `${parts.hour}:${parts.minute} (UTC${parts.timeZoneName.replace("GMT", "")})`;
+  const expected = `${parts.hour}:${parts.minute}`;
   await page.goto(`/#page=${db.id}`);
-  const cell = page.locator(".date-cell").filter({ hasText: /\d{4}, \d{2}:\d{2}/ }).first();
+  const cell = page.locator(".date-cell").filter({ hasText: /\d{4}-\d{2}-\d{2} \d{2}:\d{2}/ }).first();
   await expect(cell).toContainText(expected);
   await expect(cell).not.toContainText(stored);
   expect(errors).toEqual([]);

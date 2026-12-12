@@ -11,7 +11,7 @@ const server = createServer((req, res) => {
     return;
   }
   const url = new URL(req.url, "http://localhost");
-  const cgi = spawn("/usr/lib/git-core/git-http-backend", [], {
+  const cgi = spawn("git", ["http-backend"], {
     env: {
       ...process.env,
       GIT_PROJECT_ROOT: repos,

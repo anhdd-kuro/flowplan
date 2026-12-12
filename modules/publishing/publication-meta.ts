@@ -108,7 +108,7 @@ export async function publicationMetadata(token: string, pageId?: string): Promi
       ? {
           openGraph: {
             type: "article",
-            siteName: "Flowplan",
+            siteName: "K-Note",
             title,
             ...(preview.description ? { description: preview.description } : {}),
             ...(customHost ? { url: `https://${customHost}${path}` } : {}),

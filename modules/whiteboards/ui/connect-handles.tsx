@@ -172,7 +172,7 @@ export function ConnectPicker({
           key={choice}
           type="button"
           role="menuitem"
-          className="display-grid place-items-center size-11 rounded-[0.5rem] text-foreground hover-any:bg-hover hover-any:bg-position-[initial] focus-visible:bg-hover focus-visible:bg-position-[initial]"
+          className="display-grid place-items-center size-11 rounded-control text-foreground hover-any:bg-hover hover-any:bg-position-[initial] focus-visible:bg-hover focus-visible:bg-position-[initial]"
           data-choice={choice}
           title={label(choice)}
           aria-label={label(choice)}

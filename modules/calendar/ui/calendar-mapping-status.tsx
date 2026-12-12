@@ -1,12 +1,11 @@
 "use client";
-import { clockOptions } from "@/modules/ui/clock";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { mappingState, unsyncedCount, type CalendarSyncMapping } from "../calendar-sync-view";
 
 export const syncedAt = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "–";
+  ms ? displayDateTime(ms) : "–";
 
 // Where a sync stands (#964): paused while its database is in the trash or
 // its view is gone, the error of the last run with the next try, or fine.

@@ -89,7 +89,7 @@ export function StartScreen(props: Props) {
         </div>
       </div>
       <h3 className="mx-0 mt-6 mb-0 text-md font-semibold tracking-[0.04em] text-secondary-text uppercase">{t("Vorlagen", "Templates")}</h3>
-      <div className="template-grid mt-2.5 grid-cols-[repeat(auto-fill,minmax(16.25rem,1fr))] [&>button>svg]:text-secondary-text" role="list">
+      <div className="template-grid display-grid gap-fixed-15 mt-2.5 grid-cols-[repeat(auto-fill,minmax(16.25rem,1fr))] [&>button>svg]:text-secondary-text" role="list">
         {templates.map((x) => {
           const Icon = ICONS[x.icon] || MagicWand;
           return (

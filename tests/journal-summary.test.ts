@@ -79,7 +79,7 @@ test("a month summary: numbers, highlights, open tasks and links to the days –
   // Still open: it moved on to 1 October, written down on 30 September; as
   // text (no second task item), linked to the day it is on now.
   assert.match(body, /1 noch offen/);
-  assert.match(body, /Noch offen<\/h2><ul><li><p>Strom ummelden · seit Mi\., 30\. September · <a href="\/#page=([^"]+)">/);
+  assert.match(body, /Noch offen<\/h2><ul><li><p>Strom ummelden · seit 2026-09-30 \(Mi\) · <a href="\/#page=([^"]+)">/);
   assert.equal(body.match(/Strom ummelden · seit [^<]+<a href="\/#page=([^"]+)"/)![1], october);
   assert.doesNotMatch(body, /data-type="taskItem"/);
   // Every day linked, with the start of its text; October stays out.

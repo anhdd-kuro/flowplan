@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { newRecordButton } from "./database-controls";
-import { openSidebarTool } from "./sidebar-tools";
+import { showSidebarTools } from "./sidebar-tools";
 
 // A tap before the workspace has hydrated reaches no handler (as in
 // database-drop.spec.ts): the drawer or the sidebar would stay as it was.
@@ -133,8 +133,12 @@ test("the page filter in the sidebar finds nested pages and keeps their parents"
   });
   expect(child.ok()).toBe(true);
   await page.goto("/#home");
+  await hydrated(page);
   if (info.project.name === "mobile") await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen" }).click();
   const sidebar = page.locator(".sidebar");
+  const trigger = sidebar.locator(".tree-filter-toggle");
+  await trigger.click();
+  await expect(sidebar.locator(".tree-filter input")).toBeFocused();
   await sidebar.getByRole("searchbox", { name: "Seiten filtern" }).fill(`kind ${stamp}`);
   await expect(sidebar.locator(".page-nav")).toHaveCount(2);
   await expect(sidebar.locator(".page-nav", { hasText: `Elternseite ${stamp}` })).toBeVisible();
@@ -143,17 +147,14 @@ test("the page filter in the sidebar finds nested pages and keeps their parents"
   await expect(sidebar.getByText("Keine Seite heißt so.")).toBeVisible();
   await sidebar.getByRole("searchbox", { name: "Seiten filtern" }).press("Escape");
   await expect(sidebar.locator(".page-nav").first()).toBeVisible();
-  // The less used places are still reachable by name (on phones behind
-  // "Mehr", #185).
-  const places = info.project.name === "mobile" ? page.getByRole("dialog", { name: "Mehr" }) : sidebar;
-  if (info.project.name === "mobile") {
-    // Escape in the filter closed the drawer.
-    if (!(await page.locator(".app-shell").getAttribute("class"))?.includes("nav-open"))
-      await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen" }).click();
-    await sidebar.getByRole("button", { name: "Mehr", exact: true }).click();
-  }
-  for (const name of ["Vorlagen", "Medien", "Papierkorb", "Einstellungen"])
+  await expect(trigger).toBeFocused();
+  await expect(sidebar.locator(".tree-filter input")).toBeHidden();
+  const mobile = info.project.name === "mobile";
+  if (mobile) await sidebar.getByRole("button", { name: "Mehr", exact: true }).click();
+  const places = mobile ? page.getByRole("dialog", { name: "Mehr" }) : await showSidebarTools(page);
+  for (const name of ["Vorlagen", "Medien", "Papierkorb"])
     await expect(places.getByRole("button", { name, exact: true })).toBeVisible();
+  await expect((mobile ? places : sidebar).getByRole("button", { name: "Einstellungen", exact: true })).toBeVisible();
 });
 
 test("on phones a long press opens the page menu", async ({ page }, info) => {
@@ -188,7 +189,7 @@ test("text and links shared from another app become a page", async ({ page }) =>
     url: "",
   });
   await page.goto(`/share-target?${query}`);
-  await expect(page.getByRole("heading", { name: "In Flowplan speichern" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "In K-Note speichern" })).toBeVisible();
   await expect(page.getByLabel("Geteilter Inhalt")).toContainText("example.com/artikel");
   // "Als Seite" chosen: a default capture database of the workspace – set by
   // notes-databases.spec.ts on the same server – makes "Als Eintrag" the

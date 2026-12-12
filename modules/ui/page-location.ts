@@ -131,7 +131,7 @@ export function loginReturnPath(value: unknown): string {
   // Where a notification leads (an incident of the instance).
   if (typeof value === "string" && value.startsWith("/#") && isNotificationLink(value.slice(1))) return value;
   // Signing in the desktop app through the browser (modules/auth/desktop-sign-in.ts).
-  if (typeof value === "string" && /^\/api\/auth\/desktop\?challenge=[A-Za-z0-9_-]{43}$/.test(value)) return value;
+  if (typeof value === "string" && /^\/api\/auth\/desktop\?challenge=[A-Za-z0-9_-]{43}(?:&scheme=knote)?$/.test(value)) return value;
   // Content shared from another app waits for the sign-in.
   if (typeof value === "string" && /^\/share-target\?[^#\\]{0,4000}$/.test(value) && !value.includes("//"))
     return value;

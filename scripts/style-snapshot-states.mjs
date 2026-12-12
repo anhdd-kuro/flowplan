@@ -1158,7 +1158,7 @@ const blockMenu = async (page, ctx) => {
 const recordDialog = async (page, ctx) => {
   if (!ctx.ids.rowId) throw new Error("no row id from the seed");
   await go(page, ctx, `#page=${ctx.ids.databaseId}&row=${ctx.ids.rowId}`);
-  await visible(page.getByRole("dialog", { name: ja("Record"), exact: true }));
+  await visible(page.getByRole("dialog", { name: ja("Record||database noun"), exact: true }));
 };
 const openBoard = async (page, ctx) => {
   await go(page, ctx, `#page=${ctx.ids.databaseId}`);
@@ -5259,7 +5259,7 @@ export const STATES = [
     open: async (p, c) => {
       if (!c.ids.rowId) throw new Error("no row id from the seed");
       await go(p, c, `#page=${c.ids.databaseId}&row=${c.ids.rowId}`);
-      await visible(p.getByRole("dialog", { name: ja("Record"), exact: true }));
+      await visible(p.getByRole("dialog", { name: ja("Record||database noun"), exact: true }));
     },
   },
   {

@@ -1570,13 +1570,13 @@
       "audience": "everyone",
       "multiple": true,
       "label": {
-        "de": "Wofür nutzt du Flowplan?",
-        "en": "What do you use Flowplan for?",
-        "fr": "Pour quoi utilisez-vous Flowplan ?",
-        "pl": "Do czego używasz Flowplan?",
-        "pt": "Para que usa o Flowplan?",
-        "zh": "你用 Flowplan 做什么？",
-        "ru": "Для чего вы используете Flowplan?"
+        "de": "Wofür nutzt du K-Note?",
+        "en": "What do you use K-Note for?",
+        "fr": "Pour quoi utilisez-vous K-Note ?",
+        "pl": "Do czego używasz K-Note?",
+        "pt": "Para que usa o K-Note?",
+        "zh": "你用 K-Note 做什么？",
+        "ru": "Для чего вы используете K-Note?"
       },
       "answers": [
         {
@@ -1698,13 +1698,13 @@
         {
           "id": "flowplan",
           "label": {
-            "de": "Im Chat von Flowplan",
-            "en": "In Flowplan's chat",
-            "fr": "Dans le chat de Flowplan",
-            "pl": "Na czacie Flowplan",
-            "pt": "No chat do Flowplan",
-            "zh": "在 Flowplan 的聊天中",
-            "ru": "В чате Flowplan"
+            "de": "Im Chat von K-Note",
+            "en": "In K-Note's chat",
+            "fr": "Dans le chat de K-Note",
+            "pl": "Na czacie K-Note",
+            "pt": "No chat do K-Note",
+            "zh": "在 K-Note 的聊天中",
+            "ru": "В чате K-Note"
           }
         },
         {
@@ -1988,13 +1988,13 @@
       "audience": "everyone",
       "multiple": false,
       "label": {
-        "de": "Soll Flowplan Abläufe für dich erledigen?",
-        "en": "Should Flowplan run routines for you?",
-        "fr": "Flowplan doit-il exécuter des processus pour vous ?",
-        "pl": "Czy Flowplan ma wykonywać za ciebie procesy?",
-        "pt": "O Flowplan deve executar rotinas por si?",
-        "zh": "要让 Flowplan 为你执行流程吗？",
-        "ru": "Должен ли Flowplan выполнять процессы за вас?"
+        "de": "Soll K-Note Abläufe für dich erledigen?",
+        "en": "Should K-Note run routines for you?",
+        "fr": "K-Note doit-il exécuter des processus pour vous ?",
+        "pl": "Czy K-Note ma wykonywać za ciebie procesy?",
+        "pt": "O K-Note deve executar rotinas por si?",
+        "zh": "要让 K-Note 为你执行流程吗？",
+        "ru": "Должен ли K-Note выполнять процессы за вас?"
       },
       "answers": [
         {

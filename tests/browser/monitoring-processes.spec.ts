@@ -92,7 +92,7 @@ test("server details: a row per process with its memory, the container once, the
     await page.goto("about:blank");
     await page.goto(`${origin}/#settings/instance`);
     const people = page.getByRole("region", { name: "Instanz auf einen Blick" }).locator('[data-panel="people"]');
-    await expect(people).toContainText(/Flowplan belegt .+ Arbeitsspeicher \(.*\d Prozesse zusammen/, { timeout: 30_000 });
+    await expect(people).toContainText(/K-Note belegt .+ Arbeitsspeicher \(.*\d Prozesse zusammen/, { timeout: 30_000 });
   } finally {
     unseed();
   }

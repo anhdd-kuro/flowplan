@@ -116,7 +116,7 @@ export async function ringEndMessages(call: { id: string; context: string }, use
       continue;
     }
     const plaintext = plaintextJson({
-      title: "Flowplan",
+      title: "K-Note",
       body: "",
       url: null,
       id: `call-end-${call.id}`,

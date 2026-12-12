@@ -147,6 +147,7 @@ import { RemoteSelection } from "@/modules/editor-kit/remote-selection";
 import {
   commentMarkedNodeView,
   inlineCommentExtension,
+  pendingCommentMoves,
   setCommentHighlights,
 } from "@/modules/comments/inline-comment-plugin";
 import { InlineComments } from "@/modules/comments/ui/inline-comments";
@@ -357,7 +358,7 @@ const useTouchPhone = () => useMedia(TOUCH_PHONE_MEDIA);
 function emojiIcon(symbol: string) {
   function Icon({ size = 18 }: { size?: number }) {
     return (
-      <span className="plugin-slash-icon" style={{ fontSize: Math.round(size * 0.9) }} aria-hidden="true">
+      <span className="plugin-slash-icon inline-flex items-center justify-center [line-height:1]" style={{ fontSize: Math.round(size * 0.9) }} aria-hidden="true">
         {symbol}
       </span>
     );
@@ -458,6 +459,7 @@ export default function DocumentEditor({
     return created;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageId, rowId]);
+  const commentMoves = useMemo(() => pendingCommentMoves(), [doc]);
   // A newer state of the same document as a prop – the fresh answer after a
   // kept copy, the reload after a change – merges at once. Without this the
   // kept copy stayed on screen until the editor's own sync (after the live
@@ -1497,11 +1499,14 @@ export default function DocumentEditor({
     if (away?.dom === dom && !dom.isConnected && away.parent.isConnected) away.parent.insertBefore(dom, away.next);
     detached.current = null;
     return () => {
+      // The offline journal is sent from its HTML copy. Flush the last
+      // second of typing before the editor and its timer disappear.
+      if (draftRef.current?.journal && generation === "offline") currentHtml.current();
       if (editor.isDestroyed || !dom.parentNode) return;
       detached.current = { dom, parent: dom.parentNode, next: dom.nextSibling };
       dom.remove();
     };
-  }, [editor]);
+  }, [editor, generation]);
   useEffect(() => {
     if (editor && !editor.isDestroyed) refreshCaptions(editor.view);
   }, [editor, numberCaptions]);
@@ -1639,17 +1644,20 @@ export default function DocumentEditor({
         if (update) {
           onStatus("saving");
           ride = takeRide(liveId);
+          const movedComments = commentMoves.snapshot();
           const result = await api<{ state: string; peers?: CursorPeer[] }>("/api/command", {
             action: rowId ? "row.document.sync" : "document.sync",
             rowId,
             pageId,
             generation,
             update: bytesTo64(update),
+            movedComments,
             vector: bytesTo64(Y.encodeStateVector(doc)),
             client: liveId,
             html: currentHtml.current(),
             ...(ride ? { presence: ride.presence } : {}),
           });
+          commentMoves.acknowledge(movedComments);
           ride?.done(result.peers || null);
           ride = null;
           pending.current.splice(0, sent);
@@ -1731,7 +1739,7 @@ export default function DocumentEditor({
       if (dirty.current && editable && navigator.onLine && !sendAll.current)
         saveSoon.current();
     }
-  }, [doc, editor, editable, pageId, rowId, generation, liveId, applyRemote, onStatus, onError, ensureCreated]);
+  }, [doc, commentMoves, editor, editable, pageId, rowId, generation, liveId, applyRemote, onStatus, onError, ensureCreated]);
   // Changes go out shortly after typing instead of on the next interval.
   const saveSoon = useRef(() => {});
   // The last answer of the full check (apiIfChanged).
@@ -1880,21 +1888,25 @@ export default function DocumentEditor({
           throw new Error(
             t("Zum Exportieren bitte die Verbindung wiederherstellen.", "Please restore the connection to export."),
           );
-        if (!dirty.current && !inflight.current) return;
+        const movedComments = commentMoves.snapshot();
+        if (!dirty.current && !inflight.current && !movedComments) return;
         const result = await api<{ state: string }>("/api/command", {
           action: rowId ? "row.document.sync" : "document.sync",
           pageId,
           rowId,
           generation,
           update: bytesTo64(Y.encodeStateAsUpdate(doc)),
+          movedComments,
         });
+        commentMoves.acknowledge(movedComments);
         Y.applyUpdate(doc, from64(result.state), "remote");
       }),
-    [doc, editable, pageId, rowId, generation],
+    [doc, commentMoves, editable, pageId, rowId, generation],
   );
   const persistOnLeave = useCallback(() => {
     // A draft keeps its text on this device (IndexedDB) until it is created.
-    if (!editable || !ready.current || !dirty.current || !navigator.onLine || !created.current || sessionEnded() || hasPendingUploads(pageId))
+    const movedComments = commentMoves.snapshot();
+    if (!editable || !ready.current || (!dirty.current && !movedComments) || !navigator.onLine || !created.current || sessionEnded() || hasPendingUploads(pageId))
       return;
     const body = JSON.stringify({
       action: rowId ? "row.document.sync" : "document.sync",
@@ -1902,6 +1914,7 @@ export default function DocumentEditor({
       rowId,
       generation,
       update: bytesTo64(Y.encodeStateAsUpdate(doc)),
+      movedComments,
     });
     // SPA navigation must flush before effect cleanup marks the editor unready.
     // IndexedDB remains the retry source if the request cannot finish.
@@ -1911,7 +1924,7 @@ export default function DocumentEditor({
       body,
       keepalive: new TextEncoder().encode(body).length < 60000,
     }).catch(() => {});
-  }, [doc, editable, pageId, rowId, generation]);
+  }, [doc, commentMoves, editable, pageId, rowId, generation]);
   useEffect(() => {
     if (!editor) return;
     let alive = true;
@@ -3768,8 +3781,8 @@ export default function DocumentEditor({
                         sideOffset={6}
                         onCloseAutoFocus={(event) => event.preventDefault()}
                       >
-                        <div className="color-menu-label">{t("Textfarbe", "Text colour")}</div>
-                        <div className="color-swatches">
+                        <div className="color-menu-label [font-size:var(--text-fixed-sm)] text-secondary-text m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]">{t("Textfarbe", "Text colour")}</div>
+                        <div className="color-swatches [display:grid] grid-cols-[repeat(9,_theme(--spacing-fixed-26))] gap-fixed-5 mb-fixed-8">
                           {textColors.map(([name, color]) => (
                             <Dropdown.Item
                               key={color}
@@ -3783,8 +3796,8 @@ export default function DocumentEditor({
                             </Dropdown.Item>
                           ))}
                         </div>
-                        <div className="color-menu-label">{t("Hintergrund", "Background")}</div>
-                        <div className="color-swatches">
+                        <div className="color-menu-label [font-size:var(--text-fixed-sm)] text-secondary-text m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]">{t("Hintergrund", "Background")}</div>
+                        <div className="color-swatches [display:grid] grid-cols-[repeat(9,_theme(--spacing-fixed-26))] gap-fixed-5 mb-fixed-8">
                           {highlightColors.map(([name, color]) => (
                             <Dropdown.Item
                               key={color}
@@ -3871,7 +3884,7 @@ export default function DocumentEditor({
                     title={suggesting ? t("Vorschlagen beenden – wieder direkt bearbeiten", "Stop suggesting – edit directly again") : t("Vorschlagen: Änderungen als Vorschläge markieren", "Suggest: mark changes as suggestions")}
                     aria-label={t("Vorschlagen", "Suggest")}
                     aria-pressed={suggesting}
-                    className={`suggest-toggle${suggesting ? " active" : ""}`}
+                    className={`suggest-toggle items-center gap-fixed-5${suggesting ? " active" : ""}`}
                     onClick={() => setSuggesting(!suggesting)}
                   >
                     <PencilLine />
@@ -4049,7 +4062,7 @@ export default function DocumentEditor({
               };
               return toolbarEntries(layout, applies).map((entry, i) =>
                 entry === TOOLBAR_DIVIDER ? (
-                  <span key={`divider-${i}`} className="toolbar-separator" role="separator" />
+                  <span key={`divider-${i}`} className="toolbar-separator pointer-events-none h-fixed-18 w-fixed-1 [background:var(--border)]" role="separator" />
                 ) : isToolbarGroup(entry) ? (
                   <ToolbarGroupMenu
                     key={entry.join("+")}
@@ -4084,7 +4097,7 @@ export default function DocumentEditor({
                   } else active?.blur();
                 }}
               >
-                <span className="editor-hide-keyboard-icon" aria-hidden="true">
+                <span className="editor-hide-keyboard-icon inline-flex flex-col items-center [line-height:0]" aria-hidden="true">
                   <Keyboard />
                   <CaretDown weight="bold" />
                 </span>
@@ -4150,8 +4163,8 @@ export default function DocumentEditor({
           );
         })()}
         {authorsOn && !embedded && (
-          <aside className="author-legend" aria-label={t("Autoren", "Authors")}>
-            <div className="author-legend-head">
+          <aside className="author-legend [position:fixed] z-30 w-fixed-250 max-h-[50vh] overflow-auto p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [background:var(--bg)] [box-shadow:var(--shadow)] [font-size:var(--text-md)]" aria-label={t("Autoren", "Authors")}>
+            <div className="author-legend-head flex items-center justify-between mb-fixed-6">
               <strong>{t("Autoren", "Authors")}</strong>
               <button
                 type="button"
@@ -4168,11 +4181,11 @@ export default function DocumentEditor({
                   return authorShares.map(([uid, chars]) => (
                     <li key={uid ?? "earlier"}>
                       <span
-                        className={`author-swatch${uid ? "" : " earlier"}`}
+                        className={`author-swatch w-fixed-12 h-fixed-12 shrink-0${uid ? "" : " earlier"}`}
                         style={uid ? { background: authorColor(uid, 0.6) } : undefined}
                         aria-hidden
                       />
-                      <span className="author-name">
+                      <span className="author-name flex-[1] min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">
                         {uid ? authorPeople[uid] || t("Unbekannt", "Unknown") : t("früher", "earlier")}
                       </span>
                       <small>{Math.max(chars / total < 0.005 ? 0 : 1, Math.round((chars / total) * 100))} %</small>
@@ -4286,6 +4299,7 @@ export default function DocumentEditor({
         rowId={rowId}
         generation={generation}
         userId={userId}
+        onMove={commentMoves.add}
         onMargin={setCommentMargin}
       />
       )}
@@ -4437,10 +4451,10 @@ export default function DocumentEditor({
           editor?.commands.focus();
         }}
       >
-        <div className="linked-source-list">
+        <div className="linked-source-list [display:grid] gap-fixed-8 max-h-fixed-360 overflow-y-auto mt-fixed-16">
           {syncedPicker?.length ? (
             syncedPicker.map((block) => (
-              <button key={block.id} className="synced-choice" onClick={() => insertSynced(block.id)}>
+              <button key={block.id} className="synced-choice [display:grid] gap-fixed-2 w-full p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] text-left" onClick={() => insertSynced(block.id)}>
                 <strong>{block.preview}</strong>
                 {block.origin && <small>{t("aus „", "from “")}{block.origin}“</small>}
               </button>
@@ -4490,7 +4504,7 @@ export default function DocumentEditor({
           onChange={(event) => setBoardSearch(event.target.value)}
           placeholder={t("Whiteboard suchen …", "Search whiteboards …")}
         />
-        <div className="linked-source-list">
+        <div className="linked-source-list [display:grid] gap-fixed-8 max-h-fixed-360 overflow-y-auto mt-fixed-16">
           <button
             className="button primary"
             onClick={async () => {
@@ -4566,7 +4580,7 @@ export default function DocumentEditor({
           </label>
         )}
         {linkedProblem && <p role="alert">{linkedProblem}</p>}
-        <div className="linked-source-list">
+        <div className="linked-source-list [display:grid] gap-fixed-8 max-h-fixed-360 overflow-y-auto mt-fixed-16">
           {linkedShown.map((source) => (
               <button
                 className="button"
@@ -4628,7 +4642,7 @@ export default function DocumentEditor({
                   }
                 }}
               >
-                <span className="transfer-target-name">
+                <span className="transfer-target-name [display:grid] min-w-[0]">
                   <span>{source.label}</span>
                   {source.space && <small aria-hidden="true">{source.space}</small>}
                 </span>

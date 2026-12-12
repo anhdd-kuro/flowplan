@@ -63,7 +63,7 @@ export function FileFieldPicker({ options, value, onChange }: { options: FileFie
     return <p className="muted small">{t(`Die Datei kommt in die Eigenschaft „${options.fileFields[0].name}“.`, `The file goes into the property “${options.fileFields[0].name}”.`)}</p>;
   if (!options.canAddFileField)
     return (
-      <p className="file-field-missing" role="note">
+      <p className="file-field-missing m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
         {t(
           "Diese Datenbank hat keine Dateien-Eigenschaft, und du darfst ihre Eigenschaften nicht ändern. Bitte jemanden, der das darf, eine anzulegen, oder wähle eine andere Datenbank.",
           "This database has no Files property, and you may not change its properties. Ask someone who may to add one, or choose another database.",
@@ -71,7 +71,7 @@ export function FileFieldPicker({ options, value, onChange }: { options: FileFie
       </p>
     );
   return (
-    <div className="file-field-missing" role="note">
+    <div className="file-field-missing m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
       <p>{t("Diese Datenbank hat noch keine Dateien-Eigenschaft.", "This database has no Files property yet.")}</p>
       <label className="checkbox-label">
         <input type="checkbox" checked={!!value?.createFileField} onChange={(e) => onChange(e.target.checked ? { createFileField: true } : null)} />
@@ -225,7 +225,7 @@ export function PageToRecord({
                   )}
           </p>
           {refused && (
-            <p className="file-field-missing" role="note">
+            <p className="file-field-missing m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               {t("In die Datenbank, auf die du die Seite gezogen hast, darfst du nicht schreiben. Wähle eine andere.", "You may not write to the database you dropped the page on. Choose another one.")}
             </p>
           )}
@@ -250,7 +250,7 @@ export function PageToRecord({
             </p>
           )}
           {ends.length > 0 && (
-            <div className="page-to-record-ends" role="note">
+            <div className="page-to-record-ends m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               <strong>{t("Das endet:", "This ends:")}</strong> {ends.join(", ")}.{" "}
               {plan.mode === "subpage"
                 ? t("Die Seite folgt danach den Rechten des Eintrags.", "The page then follows the record's permissions.")
@@ -381,7 +381,7 @@ export function PagesToRecords({
               `${count} page(s) go into the chosen database. Links to them then point to the records, and the database's default record template applies.`,
             )}
           </p>
-          <ul className="page-to-record-summary">
+          <ul className="page-to-record-summary [display:grid] gap-fixed-4">
             {documents > 0 && (
               <li>
                 {t(
@@ -421,7 +421,7 @@ export function PagesToRecords({
             )}
           </ul>
           {refusedTarget && (
-            <p className="file-field-missing" role="note">
+            <p className="file-field-missing m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               {t("In die Datenbank, auf die du die Seiten gezogen hast, darfst du nicht schreiben. Wähle eine andere.", "You may not write to the database you dropped the pages on. Choose another one.")}
             </p>
           )}
@@ -441,15 +441,15 @@ export function PagesToRecords({
             <p className="muted small">{t("Ohne Dateien-Eigenschaft werden die Datei-Seiten übersprungen.", "Without a Files property the file pages are skipped.")}</p>
           )}
           {ends.length > 0 && (
-            <div className="page-to-record-ends" role="note">
+            <div className="page-to-record-ends m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               <strong>{t("Das endet:", "This ends:")}</strong> {ends.join(", ")}.{" "}
               {t("Die Einträge folgen den Rechten der Datenbank.", "The records follow the database's permissions.")}
             </div>
           )}
           {plan.refused.length > 0 && (
-            <div className="page-to-record-ends" role="note">
+            <div className="page-to-record-ends m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="note">
               <strong>{t(`${plan.refused.length} Seite(n) werden übersprungen:`, `${plan.refused.length} page(s) are skipped:`)}</strong>
-              <ul className="page-to-record-summary">
+              <ul className="page-to-record-summary [display:grid] gap-fixed-4">
                 {plan.refused.map((r) => (
                   <li key={r.id}>
                     {r.title || titleOf(r.id) || t("Ohne Titel", "Untitled")}: {serverMessage(r.reason)}

@@ -3,6 +3,8 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useMemo, useRef, useState } from "react";
 import { formSuggestSource } from "./form-suggest-input";
+import { idempotencyHeaders, newIdempotencyKey } from "@/modules/platform/idempotency-key";
+import { classifyError, describeError } from "@/modules/shared/error-kinds";
 import { api } from "@/modules/ui/ui/ui";
 import { SurveyRunner } from "./survey-runner";
 import { FormText } from "@/modules/ui/ui/inline-text";
@@ -45,10 +47,10 @@ export default function FormClient({
   // The answers sent (for the thank-you placeholders); null before sending.
   const [done, setDone] = useState<Record<string, unknown> | null>(null),
     // Customer portal: the private link to the request.
-    [ticket, setTicket] = useState<{ url: string; mailed: boolean } | null>(null);
+    [ticket, setTicket] = useState<{ url: string; mailed: boolean } | "unavailable" | null>(null);
   // Signed-in people (forms that are not anonymous) can continue later.
   const draft = useFormDraft(token, !anonymous && !closed);
-  const redirect = formRedirect(config);
+  const redirect = ticket === "unavailable" ? undefined : formRedirect(config);
   const initial = draft.draft ?? (prefill && Object.keys(prefill).length ? { cells: prefill, page: 0 } : null);
   // Earlier answers (#374): only members-only forms that record who answered.
   const suggest = useMemo(
@@ -60,32 +62,59 @@ export default function FormClient({
   const guarded = protectedForm({ anonymous, internal });
   const spam = useFormProof(token, guarded && !closed);
   const honeypot = useRef<HTMLInputElement>(null);
-  // Sends the answers (with files as multipart) and returns the reply.
+  // Retain one attempt in memory until confirmed. Compare the original
+  // File objects, not just names or sizes. A refreshed proof is not an edit.
+  const pending = useRef<{ key: string; values: string; files: File[] } | null>(null);
   const send = async (answers: Record<string, unknown>) => {
     const proof = guarded ? await spam.proof() : null;
     const extra = guarded ? { proof: proof ?? undefined, honeypot: honeypot.current?.value || "" } : {};
     const files = Object.entries(answers).filter(([, v]) => holdsFiles(v));
-    if (!files.length) {
-      const result = await api<{ ticket?: string; mailed?: boolean }>(formApiPath(token), { cells: answers, ...extra });
-      if (result) spam.done(proof);
-      return result;
+    const attachments = files.flatMap(([, list]) => list as File[]);
+    const values = JSON.stringify([token, answers]);
+    const prior = pending.current;
+    if (!prior || prior.values !== values || attachments.some((file, i) => file !== prior.files[i])) {
+      pending.current = { key: newIdempotencyKey(), values, files: attachments };
     }
-    const body = new FormData();
-    body.set("payload", JSON.stringify({ cells: Object.fromEntries(Object.entries(answers).filter(([key]) => !files.some(([id]) => id === key))), ...extra }));
-    for (const [key, list] of files) for (const file of list as File[]) body.append(`file:${key}`, file);
-    const response = await fetch(formApiPath(token), { method: "POST", body });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(serverMessage(data.error) || t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
-    spam.done(proof);
-    return data as { ticket?: string; mailed?: boolean };
+    const headers = idempotencyHeaders(pending.current!.key);
+    type Reply = { ok: boolean; ticket?: string; mailed?: boolean; error?: string };
+    try {
+      let result: Reply | null;
+      if (files.length) {
+        const body = new FormData();
+        body.set("payload", JSON.stringify({ cells: Object.fromEntries(Object.entries(answers).filter(([, v]) => !holdsFiles(v))), ...extra }));
+        for (const [key, list] of files) for (const file of list as File[]) body.append(`file:${key}`, file);
+        const response = await fetch(formApiPath(token), { method: "POST", headers, body });
+        result = await response.json().catch(() => null);
+        if (!response.ok && result?.error) throw new Error(serverMessage(result.error));
+        if (!response.ok) result = null;
+      } else {
+        result = await api<Reply>(formApiPath(token), { cells: answers, ...extra }, headers);
+      }
+      if (!result?.ok) throw new Error(t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
+      pending.current = null;
+      spam.done(proof);
+      if (result.ticket) setTicket({ url: ticketPath(result.ticket), mailed: !!result.mailed });
+      else if (config.portal) setTicket("unavailable");
+    } catch (error) {
+      const classified = classifyError(error);
+      if (classified.kind !== "offline") throw error;
+      // The server might already have consumed this proof.
+      spam.done(proof);
+      throw new Error(describeError(classified, t).title);
+    }
   };
   const submit = async (answers: Record<string, unknown>) => {
-    const result = await send(answers);
-    if (!result) throw new Error(t("Antwort konnte nicht gespeichert werden.", "The answer could not be saved."));
-    if (result.ticket) setTicket({ url: ticketPath(result.ticket), mailed: !!result.mailed });
+    await send(answers);
     setDone(answers);
   };
-  const ticketLink = ticket && (
+  const ticketLink = ticket === "unavailable" ? (
+    <p className="text-center text-foreground">
+      {t(
+        "Deine Anfrage wurde gespeichert. Der private Link kann nicht erneut angezeigt werden. Bitte sende die Anfrage nicht noch einmal.",
+        "Your request was saved. We can’t show the private link again. Please don’t resubmit your request.",
+      )}
+    </p>
+  ) : ticket && (
     <div className="display-grid justify-items-center gap-2.5 text-center text-foreground">
       <p>
         {ticket.mailed
@@ -125,10 +154,7 @@ export default function FormClient({
                 redirect={redirect}
                 initial={initial}
                 draft={draft.controls}
-                onSubmit={async (answers) => {
-                  const result = await send(answers);
-                  if (result?.ticket) setTicket({ url: ticketPath(result.ticket), mailed: !!result.mailed });
-                }}
+                onSubmit={send}
               />
             ) : (
               <p className="muted">{t("Wird geladen …", "Loading …")}</p>
@@ -179,8 +205,8 @@ export default function FormClient({
 function FormPage({ className, children }: { className?: string; children: React.ReactNode }) {
   return (
     <main className="public-page">
-      <a href="/" className="public-brand">
-        flowplan
+      <a href="/" className="public-brand flex items-center gap-fixed-8 font-bold">
+        K-Note
       </a>
       <div className={cn(FORM_CARD, "mt-5", className)}>{children}</div>
     </main>

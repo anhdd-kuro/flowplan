@@ -178,7 +178,7 @@ export function WorkspaceMenuList({
           >
             {arrange && (
               <span
-                className="workspace-menu-handle"
+                className="workspace-menu-handle [display:grid] flex-[none] place-items-center w-fixed-28 h-fixed-28 m-[calc(-1_*_theme(--spacing-fixed-6))_0_calc(-1_*_theme(--spacing-fixed-6))_calc(-1_*_theme(--spacing-fixed-6))] text-muted-foreground cursor-grab touch-none"
                 aria-hidden="true"
                 data-no-edge-swipe=""
                 onPointerDown={(e) => {
@@ -191,7 +191,7 @@ export function WorkspaceMenuList({
               </span>
             )}
             <WorkspaceIcon name={w.name} icon={w.icon} small />
-            <span className="workspace-menu-name">{w.name}</span>
+            <span className="workspace-menu-name min-w-[0] overflow-hidden text-ellipsis whitespace-nowrap">{w.name}</span>
             {w.id === current && <Check className="workspace-menu-check" aria-label={t("aktuell", "current")} />}
             {!arrange && <HeldKeyBadge chord="workspaces" number={number} />}
           </Dropdown.Item>

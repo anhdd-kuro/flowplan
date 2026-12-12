@@ -198,7 +198,7 @@ export function FormSuggestInput({
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === current}
-              className={cn("fp-select-option whitespace-normal text-base wrap-anywhere pointer-coarse:min-h-11", i === current && "active")}
+              className={cn("fp-select-option items-center whitespace-normal text-base wrap-anywhere pointer-coarse:min-h-11", i === current && "active")}
               onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
               onClick={() => pick(item)}
             >

@@ -5,13 +5,12 @@
 // durations and errors, and their input and output where the person may
 // see them (§9.3). Open runs can be cancelled, failed ones retried from the
 // failed node (on the run's own version).
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowClockwise, ArrowLeft, Check, Clock, MagnifyingGlass, MinusCircle, X } from "@phosphor-icons/react";
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import type { WorkflowGraph } from "@/modules/workflows/graph";
 import { duration, OPEN_RUN, type RunDetail, type RunSummary, type TimelineStep, useStableT } from "./model";
@@ -99,7 +98,6 @@ export function RunList({ pageId, graph, onOpen, onError }: { pageId: string; gr
     return () => clearInterval(timer);
   }, [load]);
   const labels = new Map((graph?.nodes || []).map((n) => [n.id, n.label]));
-  const time = new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }));
   return (
     <section aria-label={t("Läufe", "Runs")}>
       <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -130,7 +128,7 @@ export function RunList({ pageId, graph, onOpen, onError }: { pageId: string; gr
                     <I weight="bold" aria-hidden />
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <strong>{time.format(new Date(r.createdAt))}</strong>
+                    <strong>{displayDateTime(r.createdAt)}</strong>
                     <span className="muted truncate text-sm-plus">
                       {labels.get(r.triggerNodeId) || t("Auslöser", "Trigger")}
                       {r.error ? ` · ${localizedMessage(r.error, locale)}` : ""}
@@ -175,7 +173,6 @@ export function RunView({
   const [selected, setSelected] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const statuses = useMemo(() => stepStatuses(run?.timeline || [], locale), [run, locale]);
-  const time = new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "medium" }));
   if (!run) return <p className="muted">{t("Lauf wird geladen …", "Loading the run …")}</p>;
   const labels = new Map(run.graph.nodes.map((n) => [n.id, n.label]));
   const steps = selected ? run.timeline.filter((s) => s.nodeId === selected) : run.timeline;
@@ -189,7 +186,7 @@ export function RunView({
         <span className="muted">
           {run.mode === "test" ? t("Testlauf", "Test run") : run.mode === "dry" ? t("Probelauf", "Dry run") : t("Echter Lauf", "Live run")}
           {" · "}
-          {time.format(new Date(run.createdAt))}
+          {displayDateTime(run.createdAt)}
           {run.startedAt && run.finishedAt ? ` · ${duration(run.finishedAt - run.startedAt, locale)}` : ""}
           {run.runner ? t(` · als ${run.runner.name}`, ` · as ${run.runner.name}`) : ""}
         </span>
@@ -261,7 +258,7 @@ export function RunView({
                   <span className="muted">
                     {" "}
                     · {stepStatus(s.status, t)}
-                    {s.status === "waiting" && s.dueAt && s.dueAt < 7_000_000_000_000_000 ? t(` bis ${time.format(new Date(s.dueAt))}`, ` until ${time.format(new Date(s.dueAt))}`) : ""}
+                    {s.status === "waiting" && s.dueAt && s.dueAt < 7_000_000_000_000_000 ? t(` bis ${displayDateTime(s.dueAt)}`, ` until ${displayDateTime(s.dueAt)}`) : ""}
                     {s.attempt > 0 ? t(` · Versuch ${s.attempt + 1}`, ` · attempt ${s.attempt + 1}`) : ""}
                     {s.startedAt && s.finishedAt ? ` · ${duration(s.finishedAt - s.startedAt, locale)}` : ""}
                   </span>

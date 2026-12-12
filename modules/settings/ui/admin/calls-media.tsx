@@ -32,7 +32,7 @@ export function CallsMedia() {
               "Calls use Google's STUN server; Google sees the IP addresses of the participants. Set up your own TURN/STUN (Compose profile calls) or switch it off with STUN_URLS=none.",
             )}
           </span>
-          <span className="admin-update-links">
+          <span className="admin-update-links flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)] ml-auto">
             <a href={docs("media-server", "fuer-admins-stun-und-turn", "for-admins-stun-and-turn")} target="_blank" rel="noreferrer">
               {t("STUN und TURN einrichten", "Set up STUN and TURN")}
             </a>

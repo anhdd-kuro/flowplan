@@ -146,7 +146,7 @@ export function HideKeyboardButton() {
         setShown(false);
       }}
     >
-      <span className="editor-hide-keyboard-icon" aria-hidden="true">
+      <span className="editor-hide-keyboard-icon inline-flex flex-col items-center [line-height:0]" aria-hidden="true">
         <Keyboard />
         <CaretDown weight="bold" />
       </span>

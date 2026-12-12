@@ -85,14 +85,14 @@ export function RelatedPages({
         <h3>
           <button
             type="button"
-            className="related-pages-toggle"
+            className="related-pages-toggle flex items-center gap-fixed-6 max-w-full -ml-fixed-6 whitespace-nowrap"
             aria-expanded={!collapsed}
             aria-controls={bodyId}
             title={collapsed ? t("Verwandte Seiten ausklappen", "Expand related pages") : t("Verwandte Seiten einklappen", "Collapse related pages")}
             onClick={toggle}
           >
             <CaretRight size={13} weight="bold" className="page-properties-caret" aria-hidden />
-            <span className="related-pages-label">{heading}</span>{" "}
+            <span className="related-pages-label [font-weight:500]">{heading}</span>{" "}
             <span className="related-pages-count">· {data.items.length}</span>
           </button>
           {!collapsed && data.semantic && (
@@ -104,7 +104,7 @@ export function RelatedPages({
         <ul id={bodyId} hidden={collapsed}>
           {data.items.map((item) => (
             <li key={`${item.pageId}/${item.rowId || ""}`}>
-              <button type="button" className="related-page" onClick={() => onOpen(item.pageId, item.rowId)}>
+              <button type="button" className="related-page flex items-center justify-start w-full min-w-[0] p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-6)] text-left" onClick={() => onOpen(item.pageId, item.rowId)}>
                 <PageIcon name={shownPageIcon(item.icon, item.kind)} />
                 <span className="related-title">{item.title || t("Ohne Titel", "Untitled")}</span>
                 {item.pageTitle && <small>{item.pageTitle}</small>}
@@ -129,7 +129,7 @@ export function RelatedPages({
       <ul>
         {data.items.map((item) => (
           <li key={`${item.pageId}/${item.rowId || ""}`}>
-            <button type="button" className="related-page" onClick={() => onOpen(item.pageId, item.rowId)}>
+            <button type="button" className="related-page flex items-center justify-start w-full min-w-[0] p-[theme(--spacing-fixed-5)_theme(--spacing-fixed-6)] text-left" onClick={() => onOpen(item.pageId, item.rowId)}>
               <PageIcon name={shownPageIcon(item.icon, item.kind)} />
               <span className="related-title">{item.title || t("Ohne Titel", "Untitled")}</span>
               {item.pageTitle && <small>{item.pageTitle}</small>}
@@ -185,7 +185,7 @@ export function DuplicateHint({
   }, [workspaceId, title, databaseId, excludePageId, excludeRowId]);
   if (!items.length) return null;
   return (
-    <div className="duplicate-hint" role="status">
+    <div className="duplicate-hint flex flex-wrap items-center gap-fixed-4 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-10)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] text-secondary-text [font-size:var(--text-md)]" role="status">
       <Warning size={14} aria-hidden /> {t("Ähnliche Einträge gibt es schon:", "Similar entries already exist:")}{" "}
       {items.map((item, i) => (
         <span key={`${item.pageId}/${item.rowId || ""}`}>

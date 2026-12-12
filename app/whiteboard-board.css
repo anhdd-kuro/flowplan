@@ -141,7 +141,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  font-size: 13px;
+  font-size: var(--text-md);
   animation: menu-in 0.14s var(--ease-out) both;
   overflow: hidden;
 }
@@ -158,7 +158,7 @@
 }
 .wb-side-panel header strong {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 /* The count gets a line of its own under the title. */
 .wb-side-panel header small {
@@ -190,7 +190,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  font-size: 13px;
+  font-size: var(--text-md);
   animation: menu-in 0.14s var(--ease-out) both;
 }
 .wb-search-row {
@@ -213,7 +213,7 @@
 .wb-search-row button {
   display: inline-flex;
   padding: 6px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--text);
 }
 .wb-search-row button:hover:not(:disabled) {
@@ -225,13 +225,13 @@
 .wb-search-count {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .wb-search-snippet {
   margin: 0;
   padding: 0 8px 2px;
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -249,11 +249,11 @@
   padding: 4px 8px 2px;
   border-top: 1px solid var(--border);
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 .wb-search-tag .fp-select {
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--text-field);
 }
 
 /* ---------- Presenting ---------- */
@@ -276,7 +276,7 @@
   color: var(--text);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .wb-present-notes p {
   margin: 4px 0 0;
@@ -306,11 +306,11 @@
   flex: 1;
   min-width: 0;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: var(--text-field);
 }
 .wb-link-menu > button {
   padding: 6px 8px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   text-align: left;
 }
 .wb-link-menu > button:hover {
@@ -324,7 +324,7 @@
 }
 :where(.wb-tags-edit) .wb-tag {
   flex: none;
-  font-size: 11px;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -336,7 +336,7 @@
   cursor: pointer;
   border: 0;
   padding: 2px 8px !important;
-  border-radius: 9px !important;
+  border-radius: var(--radius-control);
 }
 .wb-tag.suggestion {
   background: var(--hover);
@@ -474,11 +474,11 @@
 }
 .wb-template-categories button {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   border: 1px solid var(--border);
   background: var(--bg);
   color: var(--text);
-  font-size: 12.5px;
+  font-size: var(--text-md);
 }
 .wb-template-categories button.active {
   border-color: var(--blue);
@@ -523,11 +523,11 @@
   pointer-events: none;
 }
 .wb-template-card strong {
-  font-size: 13px;
+  font-size: var(--text-md);
 }
 .wb-template-card small {
   color: var(--secondary);
-  font-size: 12px;
+  font-size: var(--text-sm);
   line-height: 1.35;
 }
 .wb-template-delete {

@@ -95,7 +95,7 @@ export function TagSuggestList({
             id={`${id}-${i}`}
             role="option"
             aria-selected={i === active}
-            className={`fp-select-option${i === active ? " active" : ""}`}
+            className={`fp-select-option items-center${i === active ? " active" : ""}`}
             onPointerEnter={(e) => e.pointerType === "mouse" && onActive(i)}
             onClick={() => onPick(tag)}
           >
@@ -181,7 +181,7 @@ export function SearchTagFilter({
   };
   const expanded = open && (matches.length > 0 || !!query.trim());
   return (
-    <span ref={wrap} className="search-tag-filter" data-layer={expanded ? "" : undefined}>
+    <span ref={wrap} className="search-tag-filter relative inline-flex items-center min-w-[0]" data-layer={expanded ? "" : undefined}>
       <input
         ref={input}
         type="text"

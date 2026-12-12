@@ -18,7 +18,7 @@ export function SidebarResize({
   edge = "end",
   min = SIDEBAR_MIN,
   max = SIDEBAR_MAX,
-  fallback = 246,
+  fallback = 270,
 }: {
   width: number | null;
   onWidth: (width: number | null) => void;

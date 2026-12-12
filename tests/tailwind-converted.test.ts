@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkRepo, COMPONENT_FOLDER, folderOf, ignoredConverted, keyViolations, lintFolders, restyleProblems, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { checkRepo, emittedClasses, COMPONENT_FOLDER, folderOf, ignoredConverted, keyViolations, lintFolders, restyleProblems, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
 import { cssRewritesOf, cssRulesOf } from "../.claude/skills/sync-upstream/css-rules.mjs";
 
 // The rules of REQUIRED_RULES at "error": what a converted path needs.
@@ -24,8 +24,8 @@ const VIEWERS = {
   note: "Tailwind: the html viewer's styles are utilities in its TSX.",
 };
 
-test("this checkout: the converted folders agree, and no style sheet styles a converted class", () => {
-  const { problems } = checkRepo();
+test("this checkout: the converted folders agree, and no style sheet styles a converted class", async () => {
+  const { problems } = await checkRepo();
   assert.deepEqual(problems, []);
 });
 
@@ -170,6 +170,30 @@ test("a CSS entry's code must lie in a converted folder; CSS targets may lie any
   assert.match(strayTargets(rewrites, [])[0], /html-viewer\.tsx is not in a converted folder/);
 });
 
+test("only an explicit single-selector rewrite can use an emitted utility in a partial TSX file", async () => {
+  const emitted = await emittedClasses(`
+    @import "tailwindcss/utilities.css" layer(utilities) source(none);
+    @layer legacy { .legacy { display: flex } }
+    @source inline("flex made-up");
+  `, process.cwd());
+  const target = "modules/example/ui/item.tsx";
+  const entry = { from: "app/items.css", names: [".item"], to: [target], inlineUtilities: true };
+  const valid = '<span className="item flex" />';
+  const check = (text: string | undefined) => strayTargets([entry], [], () => text, emitted);
+  assert.deepEqual(check(valid), []);
+  for (const text of [
+    undefined, '<span className="item" />', '<span className="item-extra flex" />',
+    '<span className="item legacy made-up grid" />', '<span className={ok ? "item" : "flex"} />',
+    '<><span className="item" /><span className="flex" /></>', '// className="item flex"',
+  ]) assert.match(check(text).join("\n"), /\.item .*item\.tsx needs the hook/);
+  for (const change of [{ inlineUtilities: false }, { prefixes: ["item-"] }, { names: ["*"] }, { names: [".item", ".other"] }]) {
+    assert.match(strayTargets([{ ...entry, ...change }], [], () => valid, emitted).join("\n"), /not in a converted folder/);
+  }
+  const both = { ...entry, to: [target, "modules/example/ui/other.tsx"] };
+  assert.equal(strayTargets([both], [], (file: string) => file === target ? valid : undefined, emitted).length, 1);
+  assert.equal(keyViolations([{ path: entry.from, text: ".item { display: flex }" }], [entry]).length, 1);
+});
+
 test("a rule using a converted class prefix is reported, except in the entry's own CSS targets", () => {
   const sheets = [
     { path: "app/globals.css", text: ".frame { color: red }\n@media (max-width: 600px) {\n  .page .html-viewer-frame { width: 100% }\n}\n" },
@@ -234,7 +258,7 @@ test("a converted class is found in attribute selectors, escaped idents and @sco
 });
 
 // A whole checkout, with git: one converted folder, then each place drifting.
-test("a fixture checkout: agreement, then each kind of drift", () => {
+test("a fixture checkout: agreement, then each kind of drift", async () => {
   const root = mkdtempSync(join(tmpdir(), "flowplan-tw-converted-"));
   const write = (file: string, text: string) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
@@ -248,30 +272,30 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
     write(".claude/skills/sync-upstream/rewrites.json", JSON.stringify({ rewrites: [VIEWERS] }));
     write("app/globals.css", ".frame { color: red }\n");
     execFileSync("git", ["add", "-A"], { cwd: root });
-    assert.deepEqual(checkRepo(root), { folders: ["modules/viewers/ui"], problems: [] });
+    assert.deepEqual(await checkRepo(root), { folders: ["modules/viewers/ui"], problems: [] });
 
     write(".oxlintrc.json", oxlint(["modules/forms/ui/**"]));
-    assert.deepEqual(checkRepo(root).problems, [
+    assert.deepEqual((await checkRepo(root)).problems, [
       'modules/viewers/ui: in @source of modules/ui/ui/tailwind.css, but no .oxlintrc.json override turns the shadcn/* rules on for "modules/viewers/ui/**"',
       "modules/forms/ui: linted as converted in .oxlintrc.json, but not an @source of modules/ui/ui/tailwind.css",
     ]);
 
     write(".oxlintrc.json", oxlint(["modules/viewers/ui/**"]));
     write("app/globals.css", ".frame { color: red }\n.html-viewer-bar { gap: 4px }\n");
-    assert.deepEqual(checkRepo(root).problems, [
+    assert.deepEqual((await checkRepo(root)).problems, [
       "app/globals.css: .html-viewer-bar uses .html-viewer-bar, converted to Tailwind (modules/viewers/ui/html-viewer.css → modules/viewers/ui/html-viewer.tsx)",
     ]);
 
     write("app/globals.css", ".frame { color: red }\n");
     // Oxlint skips the converted folder: it would exit 0 with nothing checked.
     write(".oxlintrc.json", JSON.stringify({ ...JSON.parse(oxlint(["modules/viewers/ui/**"])), ignorePatterns: ["modules/**"] }));
-    assert.deepEqual(checkRepo(root).problems, ['.oxlintrc.json: ignorePatterns "modules/**" excludes converted files (modules/viewers/ui/…)']);
+    assert.deepEqual((await checkRepo(root)).problems, ['.oxlintrc.json: ignorePatterns "modules/**" excludes converted files (modules/viewers/ui/…)']);
 
     write(".oxlintrc.json", oxlint(["modules/viewers/ui/**"]));
     write("modules/viewers/ui/frame.tsx", 'export const Frame = () => <div className="p-[13px]" />;\n');
     write("modules/ui/ui/tailwind.css", '@source "../../viewers/ui";\n@source not "../../viewers/ui/frame.tsx";\n');
     execFileSync("git", ["add", "-A"], { cwd: root });
-    assert.deepEqual(checkRepo(root).problems, [
+    assert.deepEqual((await checkRepo(root)).problems, [
       'modules/ui/ui/tailwind.css: @source not "../../viewers/ui/frame.tsx" takes converted code out of the scan (modules/viewers/ui/frame.tsx)',
       'modules/viewers/ui/frame.tsx:1: "p-[13px]" is an arbitrary value in px; use the scale, else rem',
     ]);
@@ -280,7 +304,7 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
 
     write("modules/ui/ui/tailwind.css", "/* nothing converted */\n");
     write(".oxlintrc.json", oxlint([]));
-    assert.match(checkRepo(root).problems.join("\n"), /html-viewer\.tsx is not in a converted folder \(none\)/);
+    assert.match((await checkRepo(root)).problems.join("\n"), /html-viewer\.tsx is not in a converted folder \(none\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

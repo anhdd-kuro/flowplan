@@ -23,7 +23,7 @@ import { localZone } from "@/modules/ui/ui/format";
 // kinds of session as choices with a frame, blue when chosen.
 const FIELD = "display-grid gap-1";
 const MODE =
-  "flex cursor-pointer items-start gap-2.5 rounded-[0.5625rem] border border-border px-2.5 py-2 has-[input:checked]:border-primary has-[input:checked]:[background:var(--blue-light)]";
+  "flex cursor-pointer items-start gap-2.5 rounded-control border border-border px-2.5 py-2 has-[input:checked]:border-primary has-[input:checked]:[background:var(--blue-light)]";
 
 export type CustomStudyChoice = { mode: CustomMode; days: number; limit: number; query: string; reschedule: boolean };
 

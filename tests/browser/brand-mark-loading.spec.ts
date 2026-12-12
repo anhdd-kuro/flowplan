@@ -1,10 +1,9 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
-import { openPasswordForm } from "./sign-in-form";
 
 // The mark as a loading animation (#851, modules/ui/ui/brand-mark.tsx,
 // app/brand-mark.css): "Fließen" while the workspace loads (the start
-// splash, modules/capture/ui/start-capture.tsx) and while signing in
-// (modules/auth/ui/login.tsx); the loading text is the status, the mark stays
+// splash, modules/capture/ui/start-capture.tsx) and a text status
+// while signing in (modules/auth/ui/login.tsx). The splash mark stays
 // hidden from screen readers. The system's "reduce motion" and
 // "Animationen: Aus" show the still mark. Keyframes come from the
 // stylesheet: no style attribute and no CSP refusal.
@@ -96,7 +95,7 @@ test.describe("the workspace's start splash", () => {
 test.describe("signing in", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("the mark flows while the password is checked, and stops when it is refused", async ({ page }, info) => {
+  test("the compact form announces the password check and recovers after a refusal", async ({ page }) => {
     await watchCsp(page);
     // The answer waits until the test has looked. A fresh instance asks
     // for its first account (the same form, "Konto erstellen").
@@ -108,27 +107,21 @@ test.describe("signing in", () => {
     });
     await page.goto("/login");
     const email = page.locator("input[name=email]");
-    await expect(email.or(page.locator(".login-ways:not([data-pending])")).first()).toBeVisible();
-    if (!(await email.isVisible())) await openPasswordForm(page);
+    await expect(email).toBeVisible();
     const registering = await page.locator("input[name=name]").isVisible();
     if (registering) await page.locator("input[name=name]").fill("Niemand");
-    // The visible mark: the panel's on a wide screen, the column's on a phone.
-    const mark = page.locator(info.project.name === "desktop" ? ".auth-panel-brand svg.brand-mark" : ".login-head-mark svg.brand-mark");
-    await expect(mark).toBeVisible();
-    await expect(mark).toHaveClass("brand-mark");
+    await expect(page.locator(".auth-panel, .login-head-mark, main .brand-mark, .login-password-link")).toHaveCount(0);
+    const submit = page.locator(".login-password .login-form button.primary");
+    await expect(submit).toBeEnabled();
     await email.fill("niemand@example.test");
     await page.locator("input[name=password]").fill("falsch-falsch-falsch");
     await page.locator("input[name=password]").press("Enter");
 
-    await expect(mark).toHaveClass("brand-mark brand-mark-flow");
+    await expect(submit).toBeDisabled();
     await expect(page.locator(".login-head").getByRole("status")).toHaveText(registering ? "Konto wird erstellt …" : "Anmeldung läuft …");
-    expect((await running(mark)).map((part) => part.animations)).toEqual([0, 1, 1]);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const part of await running(mark)) expect(part).toEqual({ animations: 0, name: "none" });
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-
     answer();
-    await expect(mark).toHaveClass("brand-mark");
+    await expect(page.locator(".login-column [role=alert]")).toHaveText("E-Mail oder Passwort ist falsch.");
+    await expect(submit).toBeEnabled();
     await expect(page.locator(".login-head").getByRole("status")).toHaveText("");
     await expect(page.locator(".login-head [style]")).toHaveCount(0);
     expect(await cspRefusals(page)).toEqual([]);

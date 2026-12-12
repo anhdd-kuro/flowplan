@@ -110,7 +110,7 @@ export default function MessengersSection() {
           </SettingRow>
         ))}
         {status.servicesFromEnv && (
-          <p className="messenger-form messenger-note">{t("Vorgabe aus FLOWPLAN_MESSENGERS, bis hier gespeichert wird.", "Default from FLOWPLAN_MESSENGERS until saved here.")}</p>
+          <p className="messenger-form [display:grid] gap-fixed-12 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-22)_theme(--spacing-fixed-18)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)] messenger-note m-[0] [font-size:var(--text-sm-plus)]">{t("Vorgabe aus FLOWPLAN_MESSENGERS, bis hier gespeichert wird.", "Default from FLOWPLAN_MESSENGERS until saved here.")}</p>
         )}
       </SettingGroup>
 
@@ -118,8 +118,8 @@ export default function MessengersSection() {
         id="bot"
         title={t("Telegram-Bot der Instanz", "Instance Telegram bot")}
         description={t(
-          "Mit einem Bot der Instanz verbinden Personen Telegram mit einem Link und einem Einmal-Code – ohne eigenen Bot. Flowplan fragt die Nachrichten des Bots nur ab, während ein Code wartet (getUpdates); eine öffentliche Adresse ist nicht nötig. Lege den Bot bei @BotFather an.",
-          "With a bot of the instance people connect Telegram with a link and a one-time code – without an own bot. Flowplan only asks for the bot's messages while a code waits (getUpdates); no public address is needed. Create the bot with @BotFather.",
+          "Mit einem Bot der Instanz verbinden Personen Telegram mit einem Link und einem Einmal-Code – ohne eigenen Bot. K-Note fragt die Nachrichten des Bots nur ab, während ein Code wartet (getUpdates); eine öffentliche Adresse ist nicht nötig. Lege den Bot bei @BotFather an.",
+          "With a bot of the instance people connect Telegram with a link and a one-time code – without an own bot. K-Note only asks for the bot's messages while a code waits (getUpdates); no public address is needed. Create the bot with @BotFather.",
         )}
         actions={<SaveState status={botState} />}
       >
@@ -142,14 +142,14 @@ export default function MessengersSection() {
               bot.lastError === "sealed"
                 ? t("Der gespeicherte Token wurde mit einem anderen Schlüssel verschlüsselt (z. B. nach einer Wiederherstellung). Bitte neu eingeben.", "The stored token was encrypted with another key (e.g. after a restore). Please enter it again.")
                 : bot.lastError === "conflict"
-                  ? t("Telegram meldet einen Konflikt: Für den Bot ist ein Webhook gesetzt oder ein anderes Programm fragt ihn ab. Nutze einen eigenen Bot für Flowplan.", "Telegram reports a conflict: a webhook is set for the bot or another program polls it. Use a separate bot for Flowplan.")
+                  ? t("Telegram meldet einen Konflikt: Für den Bot ist ein Webhook gesetzt oder ein anderes Programm fragt ihn ab. Nutze einen eigenen Bot für K-Note.", "Telegram reports a conflict: a webhook is set for the bot or another program polls it. Use a separate bot for K-Note.")
                   : messengerErrorText(bot.lastError, t)
             }
           >
             <StatusBadge tone="error">{t("Fehler", "Error")}</StatusBadge>
           </SettingRow>
         )}
-        <form method="post" action="/api/auth/no-script" className="messenger-form" onSubmit={saveBot} aria-label={t("Telegram-Bot der Instanz", "Instance Telegram bot")}>
+        <form method="post" action="/api/auth/no-script" className="messenger-form [display:grid] gap-fixed-12 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-22)_theme(--spacing-fixed-18)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]" onSubmit={saveBot} aria-label={t("Telegram-Bot der Instanz", "Instance Telegram bot")}>
           <label>
             {t("Bot-Token", "Bot token")}
             <input type="password" autoComplete="off" placeholder={bot.source === "stored" ? t(`leer lassen: bleibt ${bot.tokenHint}`, `leave empty: keeps ${bot.tokenHint}`) : "123456:ABC…"} value={token} onChange={(e) => setToken(e.target.value)} />
@@ -159,7 +159,7 @@ export default function MessengersSection() {
             <input type="url" placeholder={TELEGRAM_API} value={apiUrl ?? (bot.apiUrlDefault ? "" : bot.apiUrl)} onChange={(e) => setApiUrl(e.target.value)} />
             <small>{t("Leer: api.telegram.org. Sonst ein eigener Bot-API-Server oder ein Relay/Proxy (auch im eigenen Netz).", "Empty: api.telegram.org. Otherwise an own Bot API server or a relay/proxy (also in the own network).")}</small>
           </label>
-          <div className="messenger-actions">
+          <div className="messenger-actions flex flex-wrap gap-fixed-8">
             <button className="button primary" disabled={botState.state === "saving" || (!token.trim() && bot.source !== "stored")}>
               {t("Prüfen und speichern", "Check and save")}
             </button>
@@ -191,7 +191,7 @@ export default function MessengersSection() {
           <StatusBadge tone={status.allowPrivate ? "warn" : "ok"}>{status.allowPrivate ? t("erlaubt", "allowed") : t("gesperrt", "blocked")}</StatusBadge>
         </SettingRow>
         <form
-          className="messenger-form"
+          className="messenger-form [display:grid] gap-fixed-12 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-22)_theme(--spacing-fixed-18)] [border-top:theme(--spacing-fixed-1)_solid_var(--border)]"
           onSubmit={(e) => {
             e.preventDefault();
             void runHosts(async () => {
@@ -202,9 +202,9 @@ export default function MessengersSection() {
         >
           <label>
             {t("Erlaubte Hosts", "Allowed hosts")}
-            <textarea className="messenger-hosts" placeholder={"ntfy.example.org\n*.example.org"} value={hostText} onChange={(e) => setHosts(e.target.value)} />
+            <textarea className="messenger-hosts w-full min-h-fixed-90 [font-family:var(--font-mono)]" placeholder={"ntfy.example.org\n*.example.org"} value={hostText} onChange={(e) => setHosts(e.target.value)} />
           </label>
-          <div className="messenger-actions">
+          <div className="messenger-actions flex flex-wrap gap-fixed-8">
             <button className="button" disabled={hostState.state === "saving" || hosts === null}>
               {t("Speichern", "Save")}
             </button>

@@ -80,7 +80,7 @@ export default function SecurityCenterSection() {
     <div className="mon security-center" aria-busy={busy}>
       <div className={monitoringToolbar}>
         <LiveBadge state={live.state} label={live.updatedAt ? t(`aktualisiert ${clock(live.updatedAt)}`, `updated ${clock(live.updatedAt)}`) : undefined} />
-        <span className="security-export">
+        <span className="security-export inline-flex gap-fixed-12 ml-auto">
           <a className="text-button" href={`${URL}?export=csv`} download>
             <DownloadSimple size={14} aria-hidden /> CSV
           </a>
@@ -114,7 +114,7 @@ export default function SecurityCenterSection() {
           ) : (
             <>
               <Verdict d={d} />
-              <div className="security-kpis">
+              <div className="security-kpis [display:grid] grid-cols-[repeat(auto-fill,_minmax(theme(--spacing-fixed-150),_1fr))] gap-[theme(--spacing-fixed-14)_theme(--spacing-fixed-16)] p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-2)]">
                 <Kpi label={t("Offene Vorfälle", "Open incidents")} value={num(d.summary.openIncidents)} note={d.summary.criticalIncidents ? t(`${d.summary.criticalIncidents} kritisch`, `${d.summary.criticalIncidents} critical`) : undefined} />
                 <Kpi label={t("Fehlgeschlagene Anmeldungen (24 h)", "Failed sign-ins (24 h)")} value={num(d.summary.failedSignIns)} />
                 <Kpi label={t("Anmeldungen (24 h)", "Sign-ins (24 h)")} value={num(d.summary.signIns)} />
@@ -160,15 +160,15 @@ function Verdict({ d }: { d: Overview }) {
   if (d.setup.proxyAuthWide?.length)
     notes.push(
       t(
-        `Die Anmeldung über einen Reverse-Proxy vertraut auch ${d.setup.proxyAuthWide.join(", ")} (AUTH_PROXY_TRUSTED_PROXIES) – wer Flowplans Port von dort erreicht, kann sich als beliebige Person ausgeben. Stelle sicher, dass der Port nur über den Proxy erreichbar ist.`,
-        `Sign-in through a reverse proxy also trusts ${d.setup.proxyAuthWide.join(", ")} (AUTH_PROXY_TRUSTED_PROXIES) – anyone who reaches Flowplan's port from there can pose as anyone. Make sure the port is reachable only through the proxy.`,
+        `Die Anmeldung über einen Reverse-Proxy vertraut auch ${d.setup.proxyAuthWide.join(", ")} (AUTH_PROXY_TRUSTED_PROXIES) – wer K-Notes Port von dort erreicht, kann sich als beliebige Person ausgeben. Stelle sicher, dass der Port nur über den Proxy erreichbar ist.`,
+        `Sign-in through a reverse proxy also trusts ${d.setup.proxyAuthWide.join(", ")} (AUTH_PROXY_TRUSTED_PROXIES) – anyone who reaches K-Note's port from there can pose as anyone. Make sure the port is reachable only through the proxy.`,
       ),
     );
   if (!d.setup.webhook && !d.setup.mail)
     notes.push(t("Vorfälle erscheinen nur im Posteingang der Admins und hier – richte E-Mail oder einen Webhook ein, um sie auch unterwegs zu bekommen.", "Incidents only show in the admins' inbox and here – set up e-mail or a webhook to get them on the go as well."));
   const state = s.criticalIncidents ? "error" : s.openIncidents ? "warn" : "ok";
   return (
-    <div className={`security-verdict ${state}`} role="status">
+    <div className={`security-verdict flex gap-fixed-14 ${state}`} role="status">
       {state === "ok" ? <ShieldCheck size={28} aria-hidden /> : <ShieldWarning size={28} aria-hidden />}
       <div>
         <strong>
@@ -314,8 +314,8 @@ function Incidents({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
       }
     >
       <MyAlerts alerts={d.alerts} />
-      <div className="security-filters security-incident-filters">
-        <span className="admin-search">
+      <div className="security-filters flex flex-wrap gap-fixed-10 items-center security-incident-filters">
+        <span className="admin-search inline-flex items-center gap-fixed-8 p-[0_theme(--spacing-fixed-10)] [background:var(--bg)] text-muted-foreground">
           <MagnifyingGlass size={16} aria-hidden />
           <input
             type="search"
@@ -330,7 +330,7 @@ function Incidents({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
           {segments.map(([value, label, n]) => (
             <button key={value} type="button" aria-pressed={filter.status === value} onClick={() => apply({ ...filter, q: text, status: value })}>
               {label}
-              {n !== null && <span className="security-segment-count"> {num(n)}</span>}
+              {n !== null && <span className="security-segment-count [font-variant-numeric:tabular-nums] opacity-[0.75]"> {num(n)}</span>}
             </button>
           ))}
         </div>
@@ -340,7 +340,7 @@ function Incidents({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
           <option value="warn">{t("Warnung", "Warning")}</option>
         </select>
       </div>
-      <p className="security-incident-count muted" role="status" aria-live="polite">
+      <p className="security-incident-count min-h-[1.2em] muted" role="status" aria-live="polite">
         {!list
           ? t("Wird geladen …", "Loading …")
           : list.total
@@ -377,7 +377,7 @@ function Incidents({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
       )}
       {done.length > 0 && (
         <>
-          {filter.status === "all" && <h3 className="security-sub security-done-heading">{t("Erledigt", "Resolved")}</h3>}
+          {filter.status === "all" && <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650] security-done-heading">{t("Erledigt", "Resolved")}</h3>}
           <ul className="security-incidents" aria-label={t("Erledigte Vorfälle", "Resolved incidents")}>
             {done.map((i) => (
               <IncidentItem key={i.id} i={i} act={act} busy={busy} />
@@ -428,11 +428,11 @@ function IncidentItem({ i, act, busy }: { i: Incident; act: Act; busy: boolean }
   const t = useT();
   return (
     <li className={`security-incident ${i.resolvedAt ? "resolved" : i.severity}`}>
-      <div className="security-incident-head">
+      <div className="security-incident-head flex flex-wrap items-center gap-fixed-8">
         <StatusBadge tone={i.resolvedAt ? "off" : tone(i.severity)}>
           {i.resolvedAt ? t("erledigt", "resolved") : i.severity === "critical" ? t("kritisch", "critical") : t("Warnung", "warning")}
         </StatusBadge>
-        <a className="security-incident-title" href={incidentHref(i.id)}>
+        <a className="security-incident-title [font-weight:650]" href={incidentHref(i.id)}>
           {ruleTitle(i.rule, t)}
         </a>
         {i.count > 1 && <span className="muted">× {num(i.count)}</span>}
@@ -445,7 +445,7 @@ function IncidentItem({ i, act, busy }: { i: Incident; act: Act; busy: boolean }
           {i.resolvedAt && ` · ${t("erledigt", "resolved")}${i.resolvedBy ? ` ${t("von", "by")} ${i.resolvedBy}` : ""}`}
         </small>
       </p>
-      <div className="security-actions">
+      <div className="security-actions flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)]">
         <a className="button" href={incidentHref(i.id)}>
           {t("Details & nächste Schritte", "Details & next steps")}
         </a>
@@ -521,7 +521,7 @@ function Counts({ label, rows, tone: chipTone }: { label: string; rows: { value:
         {label}
         {rows.length > 1 && <span className="muted"> ({num(rows.length)})</span>}
       </dt>
-      <dd className="security-chips">
+      <dd className="security-chips flex flex-wrap gap-fixed-6">
         {rows.map((r, n) => (
           <span key={`${r.value}-${n}`} className={`security-chip${chipTone ? ` ${chipTone}` : ""}`}>
             {r.value}
@@ -575,13 +575,13 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
     setVersion((v) => v + 1);
   };
   const back = (
-    <a className="security-back" href="#settings/instance/threats/incidents">
+    <a className="security-back inline-flex items-center gap-fixed-6 [justify-self:start] [text-decoration:none]" href="#settings/instance/threats/incidents">
       <ArrowLeft size={16} aria-hidden /> {t("Alle Vorfälle", "All incidents")}
     </a>
   );
   if (error)
     return (
-      <div className="security-incident-page">
+      <div className="security-incident-page [display:grid] gap-fixed-16">
         {back}
         <EmptyState icon={<WarningCircle size={20} />} title={t("Vorfall nicht verfügbar", "Incident not available")}>
           {error}
@@ -590,7 +590,7 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
     );
   if (!d)
     return (
-      <div className="security-incident-page" aria-busy="true">
+      <div className="security-incident-page [display:grid] gap-fixed-16" aria-busy="true">
         {back}
         <AdminLoading />
       </div>
@@ -620,9 +620,9 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
     return null;
   };
   return (
-    <div className={`security-incident-page ${i.resolvedAt ? "resolved" : i.severity}`} aria-busy={busy}>
+    <div className={`security-incident-page [display:grid] gap-fixed-16 ${i.resolvedAt ? "resolved" : i.severity}`} aria-busy={busy}>
       {back}
-      <header className="security-incident-page-head">
+      <header className="security-incident-page-head [display:grid] gap-fixed-8 justify-items-start p-[theme(--spacing-fixed-16)_theme(--spacing-fixed-18)]">
         <StatusBadge tone={i.resolvedAt ? "off" : tone(i.severity)}>
           {i.resolvedAt ? t("erledigt", "resolved") : i.severity === "critical" ? t("kritisch", "critical") : t("Warnung", "warning")}
         </StatusBadge>
@@ -630,18 +630,18 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
           {ruleTitle(i.rule, t)}
         </h2>
         <p>{[detailText(i.detail, t), person(i.actor), i.network].filter(Boolean).join(" · ")}</p>
-        <div className="security-actions">
+        <div className="security-actions flex flex-wrap items-center gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)]">
           <IncidentActions i={i} act={actHere} busy={busy} />
         </div>
       </header>
-      <div className="security-incident-columns">
-        <section className="security-incident-detail" aria-labelledby="incident-what">
+      <div className="security-incident-columns [display:grid] gap-fixed-16 [align-items:start]">
+        <section className="security-incident-detail [display:grid] gap-fixed-12 m-[theme(--spacing-fixed-4)_0_theme(--spacing-fixed-2)] p-[theme(--spacing-fixed-12)_theme(--spacing-fixed-14)] rounded-[theme(--spacing-fixed-8)] [background:var(--hover)] [font-size:var(--text-md)]" aria-labelledby="incident-what">
           <h3 id="incident-what">{t("Was ist passiert", "What happened")}</h3>
-          <p className="security-reason">
+          <p className="security-reason flex gap-fixed-8 items-start">
             <Info size={16} aria-hidden />
             <span>{t(d.reason.de, d.reason.en)}</span>
           </p>
-      <dl className="security-facts">
+      <dl className="security-facts [display:grid] m-[0]">
         <dt>{t("Zeitraum", "Period")}</dt>
         <dd>
           {dateTime(i.firstAt)}
@@ -686,16 +686,16 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
         <Counts label={t("Arten", "Kinds")} rows={d.kinds.map((k) => ({ value: kindTitle(k.value, t), n: k.n }))} />
       </dl>
       {d.evidence && d.evidence.paths.length > 0 && (
-        <div className="security-evidence">
+        <div className="security-evidence [display:grid] gap-fixed-8">
           <strong>{t("Abgefragte Pfade", "Requested paths")}</strong>
-          <span className="security-chips">
+          <span className="security-chips flex flex-wrap gap-fixed-6">
             {statuses.map(([status, n]) => (
               <span key={status} className="security-chip">
                 {status} <span className="muted">× {num(n)}</span>
               </span>
             ))}
           </span>
-          <table className="security-paths">
+          <table className="security-paths w-full border-collapse [font-size:var(--text-md)]">
             <thead>
               <tr>
                 <th scope="col">{t("Antwort", "Answer")}</th>
@@ -716,14 +716,14 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
           <small className="muted">{t("IDs und Tokens in Pfaden sind durch :id, :n und :token ersetzt.", "IDs and tokens in paths are replaced by :id, :n and :token.")}</small>
         </div>
       )}
-      <div className="security-timeline">
+      <div className="security-timeline [display:grid] gap-fixed-6">
         <strong>{t("Verlauf", "Timeline")}</strong>
         {d.events.length ? (
           <ol>
             {events.map((e) => (
               <li key={e.id}>
                 <time dateTime={new Date(e.at).toISOString()}>{clock(e.at)}</time>
-                <i className={`security-dot ${e.severity}`} role="img" aria-label={severityName(e.severity, t)} />
+                <i className={`security-dot inline-block shrink-0 w-fixed-8 h-fixed-8 ${e.severity}`} role="img" aria-label={severityName(e.severity, t)} />
                 <span>
                   <b>{kindTitle(e.kind, t)}</b>
                   <small className="muted">{[person(e.actor) || e.subject, e.network, e.country, e.device, detailText(e.detail, t, e.kind)].filter(Boolean).join(" · ")}</small>
@@ -743,20 +743,20 @@ function IncidentPage({ id, live, act, busy }: { id: string; live: Overview; act
       </div>
         </section>
         {playbook && (
-          <aside className="security-playbook" aria-labelledby="incident-todo">
+          <aside className="security-playbook [display:grid] gap-fixed-8 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-16)] [font-size:var(--text-md)] top-fixed-12" aria-labelledby="incident-todo">
             <h3>{t("Was bedeutet das?", "What does it mean?")}</h3>
             <p>{t(playbook.meaning.de, playbook.meaning.en)}</p>
             <h3>{t("Wann ist es harmlos?", "When is it harmless?")}</h3>
             <p>{t(playbook.harmless.de, playbook.harmless.en)}</p>
             <h3 id="incident-todo">{t("Was du tun solltest", "What to do")}</h3>
-            <ol className="security-steps">
+            <ol className="security-steps [list-style:none] [counter-reset:step] m-[0] p-[0] [display:grid] gap-fixed-10">
               {playbook.steps.map((step, n) => {
                 const action = stepAction(step);
                 return (
                   <li key={n}>
                     <span>{t(step.de, step.en)}</span>
                     {(action || step.link) && (
-                      <span className="security-step-actions">
+                      <span className="security-step-actions [grid-column:2] flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-14)]">
                         {action}
                         {step.link && (
                           <a className="text-button" href={step.link.href}>
@@ -808,7 +808,7 @@ function BlockAddress({ address, network, act, busy }: { address: string; networ
 function Addresses({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
   const t = useT();
   return (
-    <SettingGroup id="addresses" title={t("Adressen mit Fehlversuchen", "Addresses with failures")} description={t("Die letzten 24 Stunden. Gezeigt wird das Netz; die Adresse selbst speichert Flowplan nicht.", "The last 24 hours. The network is shown; Flowplan does not store the address itself.")}>
+    <SettingGroup id="addresses" title={t("Adressen mit Fehlversuchen", "Addresses with failures")} description={t("Die letzten 24 Stunden. Gezeigt wird das Netz; die Adresse selbst speichert K-Note nicht.", "The last 24 hours. The network is shown; K-Note does not store the address itself.")}>
       <ResponsiveTable
         label={t("Adressen mit Fehlversuchen", "Addresses with failures")}
         rows={d.addresses}
@@ -827,7 +827,7 @@ function Addresses({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
               r.blocked ? (
                 <StatusBadge tone="off">{t("gesperrt", "blocked")}</StatusBadge>
               ) : (
-                <span className="security-cell-actions">
+                <span className="security-cell-actions inline-flex flex-wrap gap-[theme(--spacing-fixed-2)_theme(--spacing-fixed-12)]">
                   <BlockAddress address={r.address} network={r.network} act={act} busy={busy} />
                 </span>
               ),
@@ -881,7 +881,7 @@ function Events({ first, act, busy }: { first: EventPage; act: Act; busy: boolea
   };
   return (
     <SettingGroup id="events" title={t("Ereignisse", "Events")} description={t("Jedes sicherheitsrelevante Ereignis der Instanz, das neueste zuerst.", "Every security-relevant event of the instance, newest first.")}>
-      <div className="security-filters">
+      <div className="security-filters flex flex-wrap gap-fixed-10 items-center">
         <div className="segmented" role="group" aria-label={t("Schwere", "Severity")}>
           {(
             [
@@ -916,15 +916,15 @@ function Events({ first, act, busy }: { first: EventPage; act: Act; busy: boolea
             header: t("Ereignis", "Event"),
             primary: true,
             render: (e) => (
-              <span className="security-event-kind">
-                <i className={`security-dot ${e.severity}`} role="img" aria-label={severityName(e.severity, t)} />
+              <span className="security-event-kind inline-flex items-center gap-fixed-7">
+                <i className={`security-dot inline-block shrink-0 w-fixed-8 h-fixed-8 ${e.severity}`} role="img" aria-label={severityName(e.severity, t)} />
                 {kindTitle(e.kind, t)}
               </span>
             ),
           },
           { key: "who", header: t("Wer", "Who"), render: (e) => person(e.actor) || e.subject || "–" },
           { key: "where", header: t("Woher", "From"), hideOnPhone: true, render: (e) => [e.network, e.country, e.device].filter(Boolean).join(" · ") || "–" },
-          { key: "detail", header: t("Details", "Details"), hideOnPhone: true, render: (e) => <span className="security-detail">{detailText(e.detail || "", t, e.kind)}</span> },
+          { key: "detail", header: t("Details", "Details"), hideOnPhone: true, render: (e) => <span className="security-detail inline-block max-w-fixed-320 wrap-anywhere text-secondary-text [font-size:var(--text-md)]">{detailText(e.detail || "", t, e.kind)}</span> },
           {
             key: "action",
             header: "",
@@ -986,7 +986,7 @@ function Access({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
   const roles: Record<string, string> = { editor: t("bearbeiten", "edit"), commenter: t("kommentieren", "comment"), viewer: t("ansehen", "view") };
   return (
     <SettingGroup id="access" title={t("Offene Zugänge", "Open ways in")} description={t("API-Tokens, Freigabelinks und öffentliche Seiten der ganzen Instanz – was nicht mehr gebraucht wird, schließt du hier.", "API tokens, share links and public pages of the whole instance – close what is no longer needed here.")}>
-      <h3 className="security-sub">{t(`API-Tokens (${d.tokens.length})`, `API tokens (${d.tokens.length})`)}</h3>
+      <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`API-Tokens (${d.tokens.length})`, `API tokens (${d.tokens.length})`)}</h3>
       <ResponsiveTable
         label={t("API-Tokens", "API tokens")}
         rows={d.tokens}
@@ -1008,7 +1008,7 @@ function Access({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
           },
         ]}
       />
-      <h3 className="security-sub">{t(`Freigabelinks (${d.links.shares.length})`, `Share links (${d.links.shares.length})`)}</h3>
+      <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`Freigabelinks (${d.links.shares.length})`, `Share links (${d.links.shares.length})`)}</h3>
       <ResponsiveTable
         label={t("Freigabelinks", "Share links")}
         rows={d.links.shares}
@@ -1030,7 +1030,7 @@ function Access({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
           },
         ]}
       />
-      <h3 className="security-sub">{t(`Öffentliche Seiten (${d.links.published.length})`, `Public pages (${d.links.published.length})`)}</h3>
+      <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t(`Öffentliche Seiten (${d.links.published.length})`, `Public pages (${d.links.published.length})`)}</h3>
       <ResponsiveTable
         label={t("Öffentliche Seiten", "Public pages")}
         rows={d.links.published}
@@ -1084,7 +1084,7 @@ function Blocks({ d, act, busy }: { d: Overview; act: Act; busy: boolean }) {
         ]}
       />
       <form
-        className="security-block-form"
+        className="security-block-form flex flex-wrap items-end gap-fixed-10 mt-fixed-14"
         onSubmit={(e) => {
           e.preventDefault();
           void act({ action: "block.add", kind: "network", value: network, hours: hours ? Number(hours) : null, reason }).then(() => setNetwork(""));
@@ -1144,11 +1144,11 @@ function Setup({ d }: { d: Overview }) {
   const on = (value: boolean, label: string) => <StatusBadge tone={value ? "ok" : "off"}>{label}</StatusBadge>;
   return (
     <SettingGroup id="setup" title={t("Erkennung & Anbindung", "Detection & connection")} description={<a href={docs("security-monitoring", "sicherheit", "security")} target="_blank" rel="noreferrer">{t("Anleitung: Logs, OpenTelemetry, Prometheus, fail2ban und CrowdSec", "Guide: logs, OpenTelemetry, Prometheus, fail2ban and CrowdSec")}</a>}>
-      <h3 className="security-sub">{t("Regeln", "Rules")}</h3>
-      <ul className="security-rules">
+      <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t("Regeln", "Rules")}</h3>
+      <ul className="security-rules [list-style:none] m-[0] p-[0] [display:grid] gap-fixed-8">
         {d.rules.map((r) => (
           <li key={r.rule}>
-            <i className={`security-dot ${r.active ? r.severity : "off"}`} aria-hidden />
+            <i className={`security-dot inline-block shrink-0 w-fixed-8 h-fixed-8 ${r.active ? r.severity : "off"}`} aria-hidden />
             <div>
               <strong>{ruleTitle(r.rule, t)}</strong>
               <small>{describe[r.rule as SecurityRule]}</small>
@@ -1157,8 +1157,8 @@ function Setup({ d }: { d: Overview }) {
           </li>
         ))}
       </ul>
-      <h3 className="security-sub">{t("Wohin die Ereignisse gehen", "Where the events go")}</h3>
-      <dl className="security-setup">
+      <h3 className="security-sub [font-size:var(--text-md)] [font-weight:650]">{t("Wohin die Ereignisse gehen", "Where the events go")}</h3>
+      <dl className="security-setup [display:grid] m-[0] [font-size:var(--text-md)]">
         <dt>{t("Log-Zeilen (stdout, JSON)", "Log lines (stdout, JSON)")}</dt>
         <dd>{on(d.setup.logMode !== "off", d.setup.logMode === "on" ? t("mit Adresse", "with address") : d.setup.logMode === "anonymous" ? t("ohne Adresse", "without address") : t("aus", "off"))} <code>FLOWPLAN_SECURITY_LOG</code></dd>
         <dt>OpenTelemetry (OTLP)</dt>

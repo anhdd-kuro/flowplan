@@ -46,7 +46,7 @@ function PageAliasesDialog({ page, editable, act, onClose }: { page: Page; edita
   return (
     <Modal open sheet title={t("Aliasse", "Aliases")} onClose={onClose}>
       <form
-        className="page-aliases-form"
+        className="page-aliases-form [display:grid] gap-fixed-12"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -59,7 +59,7 @@ function PageAliasesDialog({ page, editable, act, onClose }: { page: Page; edita
           )}
         </p>
         {aliases.length > 0 && (
-          <ul className="page-aliases-list">
+          <ul className="page-aliases-list flex flex-wrap gap-fixed-6 m-[0] p-[0] [list-style:none]">
             {aliases.map((alias) => (
               <li key={alias} className="chip">
                 {alias}

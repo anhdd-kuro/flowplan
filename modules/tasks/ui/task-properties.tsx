@@ -66,7 +66,7 @@ export function TaskPropertyChips({
         );
       case "records":
         return (
-          <span className="relation-links">
+          <span className="relation-links inline-flex flex-wrap gap-y-fixed-4 gap-x-fixed-8">
             {v.values.map((x) => (
               <a
                 key={x.rowId}
@@ -87,7 +87,7 @@ export function TaskPropertyChips({
         );
       case "people":
         return (
-          <span className="person-cells">
+          <span className="person-cells inline-flex flex-wrap items-center gap-y-fixed-4 gap-x-fixed-10 min-w-0 max-w-full">
             {v.values.slice(0, 3).map((p) => (
               <span key={p.id} className="person-cell">
                 <Avatar name={p.name} userId={p.id} small />
@@ -108,7 +108,7 @@ export function TaskPropertyChips({
       default:
         if (f.type === "date" || isTimestampType(f.type))
           return (
-            <span className="date-cell">
+            <span className="date-cell inline-flex items-center gap-fixed-5 text-sm">
               <CalendarBlank size={12} aria-hidden="true" />
               <span className="date-cell-text">{valueText(f, v, untitled)}</span>
             </span>

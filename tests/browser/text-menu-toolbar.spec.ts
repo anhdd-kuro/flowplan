@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -25,7 +26,7 @@ async function selectWord(page: Page, paragraph: Locator, word: string) {
 // opened above the selection and covered the toolbar. It opens below there,
 // above where there is room, and leaves underline, strikethrough and
 // highlight to the toolbar.
-test("the text menu does not cover the formatting toolbar and leaves underline, strikethrough and highlight to it", async ({ page }, info) => {
+fixedToolbarTest("the text menu does not cover the formatting toolbar and leaves underline, strikethrough and highlight to it", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "selecting with a mouse");
   test.setTimeout(120_000);
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -38,7 +39,7 @@ test("the text menu does not cover the formatting toolbar and leaves underline, 
   const db = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Kurzer Inhalt ${Date.now()}`, kind: "database" });
   const row = await command({ action: "row.create", pageId: db.id, cells: { title: "Kurzer Eintrag" } });
   await page.goto(`/#page=${db.id}&row=${row.id}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   const dialog = page.locator(".modal.record-dialog");
   const editor = dialog.locator(".ProseMirror");
   await expect(editor).toBeVisible({ timeout: 30_000 });

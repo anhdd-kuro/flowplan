@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // All tasks of a checklist at once (#309): "Alle als offen markieren" and
@@ -42,7 +43,7 @@ async function setup(page: Page) {
     else document.addEventListener("DOMContentLoaded", hide);
   });
   await page.goto(`/#page=${host.id}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   await expect(editor.getByText("Ende")).toBeVisible({ timeout: 30_000 });
@@ -77,7 +78,7 @@ const undo = async (page: Page, mobile: boolean) => {
   await tapOrClick(mobile)(page.getByRole("toolbar", { name: "Textformatierung" }).getByRole("button", { name: "Rückgängig" }));
 };
 
-test("the handle menu marks a whole checklist as open, one undo brings it back, check all ticks it (#309)", async ({ page }, info) => {
+fixedToolbarTest("the handle menu marks a whole checklist as open, one undo brings it back, check all ticks it (#309)", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   const press = tapOrClick(mobile);
   const errors: string[] = [];

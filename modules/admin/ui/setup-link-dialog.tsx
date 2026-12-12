@@ -42,8 +42,8 @@ export function setupErrorText(t: T, error: SetupLinkError): string {
       return t(`Dieser Einrichtungslink ist zu lang (höchstens ${error.max} Zeichen) und wurde nicht gelesen.`, `This setup link is too long (at most ${error.max} characters) and was not read.`);
     case "version":
       return t(
-        `Dieser Einrichtungslink stammt aus einer neueren Flowplan-Version (Format v${error.version}). Aktualisiere Flowplan, um ihn zu öffnen.`,
-        `This setup link comes from a newer Flowplan version (format v${error.version}). Update Flowplan to open it.`,
+        `Dieser Einrichtungslink stammt aus einer neueren K-Note-Version (Format v${error.version}). Aktualisiere K-Note, um ihn zu öffnen.`,
+        `This setup link comes from a newer K-Note version (format v${error.version}). Update K-Note to open it.`,
       );
     case "encoding":
       return t("Dieser Einrichtungslink ist beschädigt – vielleicht wurde er beim Kopieren abgeschnitten.", "This setup link is damaged – perhaps it was cut off when it was copied.");
@@ -141,7 +141,7 @@ function PersonNote({ config, mutate, onClose }: { config: SetupConfig; mutate: 
         <p>
           <strong>{t("Dieser Link richtet eine Instanz ein und ist für Admins gedacht.", "This link sets up an instance and is meant for administrators.")}</strong>
         </p>
-        {source && <p className="assistant-hint">{source}</p>}
+        {source && <p className="assistant-hint text-secondary-text text-sm-plus leading-body">{source}</p>}
         <p>{t("Für die Instanz ändert sich dadurch nichts. Wenn du ihn bekommen hast, gib ihn an die Administration deiner Instanz weiter.", "Nothing changes for the instance through it. If someone sent it to you, pass it on to your instance’s administrators.")}</p>
         {part.newlyHidden.length > 0 ? (
           <>
@@ -155,7 +155,7 @@ function PersonNote({ config, mutate, onClose }: { config: SetupConfig; mutate: 
               {part.newlyHidden.map((m) => {
                 const Icon = FEATURE_ICONS[featureBlock(m).icon] ?? EyeSlash;
                 return (
-                  <li key={m} className="inline-flex items-center gap-1.25 py-0.75 px-2.5 border border-border rounded-[62.4375rem] bg-surface text-sm-plus">
+                  <li key={m} className="inline-flex items-center gap-1.25 py-0.75 px-2.5 border border-border rounded-control bg-surface text-sm-plus">
                     <Icon size={14} aria-hidden /> {blockLabel(t, m)}
                   </li>
                 );
@@ -163,7 +163,7 @@ function PersonNote({ config, mutate, onClose }: { config: SetupConfig; mutate: 
             </ul>
           </>
         ) : config.level === "default-hidden" && config.off.length > 0 ? (
-          <p className="assistant-hint">{t("Was der Link für neue Konten ausblendet, ist für dich schon ausgeblendet.", "What the link hides for new accounts is hidden for you already.")}</p>
+          <p className="assistant-hint text-secondary-text text-sm-plus leading-body">{t("Was der Link für neue Konten ausblendet, ist für dich schon ausgeblendet.", "What the link hides for new accounts is hidden for you already.")}</p>
         ) : null}
         {error && (
           <p role="alert" className="error">

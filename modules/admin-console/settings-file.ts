@@ -203,7 +203,7 @@ const who = (scope: string, target: string) => (scope === "role" ? { role: targe
 const onlyNumbers = (l: QuotaLimits | null | undefined) => Object.fromEntries(Object.entries(l ?? {}).filter(([, v]) => typeof v === "number")) as QuotaLimits;
 
 // Every value the file can carry, as it is now (null where nothing is set,
-// for comparing); the export leaves out the empty maintenance and SFTP target.
+// for comparing); the export omits unset maintenance, SFTP and time zone.
 async function currentSections() {
   const s = await instanceSettings();
   const instance: Obj = {};
@@ -258,6 +258,7 @@ async function currentSections() {
 export async function exportSettingsFile(user: Identity) {
   requireAdmin(user);
   const { instance, ai } = await currentSections();
+  if (instance.displayTimeZone === null) delete instance.displayTimeZone;
   if (instance.maintenance === null) delete instance.maintenance;
   if (instance.sftpBackup === null) delete instance.sftpBackup;
   const limits = (await exportLimitsFile(user)) as Obj;

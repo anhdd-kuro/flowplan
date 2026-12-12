@@ -33,7 +33,7 @@ test("the compact header puts the title beside the view tabs and saves room (#10
   const before = await firstRecordTop(page);
 
   // The switch in the page menu → Darstellung.
-  const welcome = page.getByRole("dialog", { name: /Willkommen bei Flowplan/ });
+  const welcome = page.getByRole("dialog", { name: /Willkommen bei K-Note/ });
   if (await welcome.isVisible().catch(() => false)) await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Seitenaktionen" }).first().click();
   // In the submenu "Darstellung"; on phones a section of the sheet

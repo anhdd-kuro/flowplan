@@ -56,10 +56,10 @@ export function RecordRepeat({
   const unit = freq ? t(freq[3], freq[4]) : "";
   const summary = !rule || !freq ? "" : rule.interval > 1 ? t(`Alle ${rule.interval} ${unit}`, `Every ${rule.interval} ${unit}`) : t(freq[1], freq[2]);
   return (
-    <div className="row-property record-repeat">
-      <span className="row-property-name">
+    <div className="row-property [font-weight:400] record-repeat">
+      <span className="row-property-name min-w-[0]">
         <Repeat size={13} aria-hidden />
-        <span className="row-property-label">{t("Wiederkehrende Aufgabe", "Repeating task")}</span>
+        <span className="row-property-label min-w-[0]">{t("Wiederkehrende Aufgabe", "Repeating task")}</span>
       </span>
       {editable ? (
         // Compact like the properties (#519, #521): the rule as text, its
@@ -72,7 +72,7 @@ export function RecordRepeat({
             emptyText={t("Nein", "No")}
             display={summary || null}
             editor={() => (
-              <span className="record-repeat-choice">
+              <span className="record-repeat-choice flex-wrap gap-fixed-8">
                 <Select
                   aria-label={t("Wiederkehrende Aufgabe", "Repeating task")}
                   disabled={!editable}
@@ -91,7 +91,7 @@ export function RecordRepeat({
                 {rule && (
                   // One sentence that wraps as a whole: "alle [1] Wochen · [Mo Di …]
                   // · gerechnet ab [Start ▾]".
-                  <span className="record-repeat-rule">
+                  <span className="record-repeat-rule flex-wrap gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] min-w-[0]">
                     <label className="record-repeat-every">
                       {t("alle", "every")}
                       <input
@@ -141,7 +141,7 @@ export function RecordRepeat({
                         a choice with more than one date property. */}
                     {dates.length > 1 && (
                       <span
-                        className="record-repeat-field"
+                        className="record-repeat-field cursor-help"
                         title={t(
                           "Der nächste Eintrag rechnet ab diesem Datum weiter. Andere Datumswerte rücken um gleich viele Tage mit.",
                           "The next record counts on from this date. Other dates move on by the same number of days.",
@@ -176,7 +176,7 @@ export function RecordRepeat({
           />
         </span>
       ) : (
-        <span className="record-value readonly">{summary || <span className="record-value-empty">{t("Nein", "No")}</span>}</span>
+        <span className="record-value box-border m-[0] [line-height:1.5] readonly">{summary || <span className="record-value-empty">{t("Nein", "No")}</span>}</span>
       )}
     </div>
   );

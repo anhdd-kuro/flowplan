@@ -447,7 +447,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
                 <figure key={p.url} className="relative m-0 w-24 h-16 border border-border rounded-[0.5rem] overflow-hidden bg-surface">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="w-full h-full object-cover block" src={p.url} alt={t(`Vorschaubild ${i + 1}`, `Preview picture ${i + 1}`)} />
-                  <button type="button" className="icon-button absolute top-0.5 right-0.5 w-6 h-6 [background:var(--bg)] rounded-[0.375rem]" aria-label={t(`Vorschaubild ${i + 1} entfernen`, `Remove preview picture ${i + 1}`)} onClick={() => removePicture(p)}>
+                  <button type="button" className="icon-button absolute top-0.5 right-0.5 w-6 h-6 [background:var(--bg)] rounded-control" aria-label={t(`Vorschaubild ${i + 1} entfernen`, `Remove preview picture ${i + 1}`)} onClick={() => removePicture(p)}>
                     <X aria-hidden />
                   </button>
                 </figure>
@@ -470,7 +470,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
             </div>
             <p className="muted">
               {source.kind === "document" || source.kind === "database"
-                ? t("Flowplan erstellt kein Bild der Vorlage – füge am besten selbst ein Bildschirmfoto hinzu (PNG, JPEG oder WebP, je höchstens 1 MB).", "Flowplan doesn't create a picture of the template – best add a screenshot yourself (PNG, JPEG or WebP, 1 MB each at most).")
+                ? t("K-Note erstellt kein Bild der Vorlage – füge am besten selbst ein Bildschirmfoto hinzu (PNG, JPEG oder WebP, je höchstens 1 MB).", "K-Note doesn't create a picture of the template – best add a screenshot yourself (PNG, JPEG or WebP, 1 MB each at most).")
                 : t("PNG, JPEG oder WebP, je höchstens 1 MB.", "PNG, JPEG or WebP, 1 MB each at most.")}
             </p>
             {pictureError && <p className={ERROR}>{pictureError}</p>}
@@ -897,7 +897,7 @@ function ImportDialog({
             {preview.kind === "appearance" && (
               <p className={`${CREATES_TEXT} flex items-center gap-2 flex-wrap`}>
                 {c?.accent && <span className="w-4.5 h-4.5 rounded-[50%] border border-border" style={{ background: c.accent }} aria-hidden />}
-                {c?.accent ? t(`Akzentfarbe ${c.accent}`, `Accent colour ${c.accent}`) : t("Flowplans Akzentfarbe", "Flowplan's accent colour")}
+                {c?.accent ? t(`Akzentfarbe ${c.accent}`, `Accent colour ${c.accent}`) : t("K-Notes Akzentfarbe", "K-Note's accent colour")}
                 {c?.fonts?.length ? ` · ${t(`Schriften: ${c.fonts.join(", ")}`, `Typefaces: ${c.fonts.join(", ")}`)}` : ""}
               </p>
             )}

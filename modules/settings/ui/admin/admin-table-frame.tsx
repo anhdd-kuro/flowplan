@@ -4,7 +4,7 @@ export function AdminTableFrame({ children, className }: { children: ReactNode; 
   return (
     <div
       className={[
-        "overflow-hidden rounded-b-[0.875rem]",
+        "overflow-x-auto rounded-b-[0.875rem]",
         "[&_.responsive-table_tr:last-child_td]:border-b-0",
         "[&_.responsive-table_:is(th,td):first-child]:pl-5.5 [&_.responsive-table_:is(th,td):last-child]:pr-5.5",
         "admin-table-narrow:[&_.responsive-table]:px-4 admin-table-narrow:[&_.responsive-table]:py-0",

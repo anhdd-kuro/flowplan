@@ -3,11 +3,11 @@
 // no database, no views, no other records. The path above starts at the
 // record itself; links inside its document to other pages and records are
 // removed (publishedHtml with the share's pages, none yet).
+import { displayDate } from "@/modules/shared/display-date";
 import { coloredChoices } from "./option-chips";
 import { LinkFileIcon } from "@/modules/databases/ui/link-cell";
 import { linkIconHref, showsLinkIcon } from "@/modules/database-model/cell-links";
-import { requestLocale, serverT } from "@/modules/auth/i18n-server";
-import { localeTag } from "@/modules/i18n/i18n";
+import { serverT } from "@/modules/auth/i18n-server";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";
 import { CoverView } from "@/modules/document-model/ui/cover-frame";
@@ -111,7 +111,7 @@ export async function renderPublicRecord(scope: RecordScope) {
           <dt>{f.name}</dt>
           <dd>
             {f.type === "relation" ? (
-              <span className="public-relations">{names.relations[f.id].map((name, i) => <span key={i}>{name}</span>)}</span>
+              <span className="public-relations flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">{names.relations[f.id].map((name, i) => <span key={i}>{name}</span>)}</span>
             ) : ["person", "created_by", "updated_by"].includes(f.type) ? (
               names.people[f.id].join(", ")
             ) : f.type === "files" ? (
@@ -140,16 +140,10 @@ export async function renderPublicRecord(scope: RecordScope) {
       {subPagesPlace === "bottom" && subPages}
     </>
   );
-  const tag = localeTag(await requestLocale());
   const look = await shareAppearance(token);
   const date = (value: number | string | null | undefined) =>
     value
-      ? new Date(typeof value === "number" ? value : value.replace(" ", "T") + "Z").toLocaleDateString(tag, {
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-          timeZone: "UTC",
-        })
+      ? displayDate(new Date(typeof value === "number" ? value : value.replace(" ", "T") + "Z"), "UTC")
       : "";
   return (
     <main className={["public-page", "public-record", page.full_width && "public-wide", ...publicAppearanceClasses(look)].filter(Boolean).join(" ")}>
@@ -157,8 +151,8 @@ export async function renderPublicRecord(scope: RecordScope) {
       {/* The sharer's font, icon placement and done tasks (#526). */}
       <PersonalFontStyle font={look.font} />
       <header className="public-header">
-        <a href="/" className="public-brand">
-          flowplan{" "}
+        <a href="/" className="public-brand flex items-center gap-fixed-8 [font-weight:700]">
+          K-Note{" "}
           <span className="muted">
             / {scope.publication ? t("Veröffentlichter Eintrag", "Published record") : t("Geteilter Eintrag", "Shared record")}
           </span>
@@ -175,12 +169,12 @@ export async function renderPublicRecord(scope: RecordScope) {
       )}
       {/* The path starts at the shared record (its sub-pages follow it). */}
       <nav className="public-breadcrumb" aria-label={t("Pfad", "Path")}>
-        <a href={`/share/${token}`} aria-current="page" className="public-breadcrumb-current" title={title}>
+        <a href={`/share/${token}`} aria-current="page" className="public-breadcrumb-current max-w-[min(40ch,_100%)] whitespace-nowrap [vertical-align:bottom]" title={title}>
           {truncateTitle(title)}
         </a>
       </nav>
       {row.cover && (coverColor || coverUrl) && (
-        <div className="public-cover" style={{ backgroundColor: coverColor }}>
+        <div className="public-cover h-fixed-150 rounded-[theme(--spacing-fixed-12)] mt-fixed-25" style={{ backgroundColor: coverColor }}>
           {coverUrl &&
             (isPlainView(splitViewSource(row.cover || "").view) ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -220,7 +214,7 @@ export async function renderPublicRecord(scope: RecordScope) {
       )}
       {/* A publication only reads: no permission line, no guest comments. */}
       {!scope.publication && <SharedInteractions key={row.id} token={token} initial={await sharedContent(token, page.id, row.id)} />}
-      <footer className="home-footnote">{t("Mit Flowplan geteilt", "Shared with Flowplan")}</footer>
+      <footer className="home-footnote">{t("Mit K-Note geteilt", "Shared with K-Note")}</footer>
     </main>
   );
 }
@@ -241,7 +235,7 @@ function propertyValue(f: Field, value: unknown, fields: Field[]) {
 // The record's files through the share; web links stay external.
 async function recordFiles(value: unknown, token: string, pageId: string) {
   return (
-    <span className="public-relations">
+    <span className="public-relations flex flex-wrap gap-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)]">
       {await mapAsync(fileUrls(value), async (url) => {
         const fid = fileIdOf(url);
         if (!fid)

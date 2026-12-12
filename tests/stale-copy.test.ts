@@ -266,6 +266,17 @@ test("offline the page says so instead of reloading", async () => {
   assert.match(String(p.message()!.children[0].children[1].textContent), /Keine Verbindung/);
 });
 
+test("an offline lazy chunk failure right after load leaves the view's retry button available", async () => {
+  const p = page({ server: null });
+  p.fire("DOMContentLoaded");
+  p.fire("load");
+  // A cached document can open a different view before the delayed boot check.
+  p.fire("error", { target: element("script", { src: "/_next/static/chunks/whiteboard.js" }) });
+  await p.flush();
+  assert.equal(p.message(), undefined);
+  assert.equal(p.replaced.length, 0);
+});
+
 test("a working page asks nobody and drops the reload's mark from its address", async () => {
   const p = page({ url: `${ORIGIN}/?w=1&${FRESH_PARAM}=123#page=x` });
   await p.load();

@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page } from "@playwright/test";
 
 // "Erledigte löschen" / "Delete checked items" (#1052): next to the bulk
@@ -49,7 +50,7 @@ async function setup(page: Page): Promise<{ command: Command; pageId: string }> 
 }
 async function open(page: Page, pageId: string) {
   await page.goto(`/#page=${pageId}`);
-  const welcome = page.getByRole("dialog", { name: "Willkommen bei Flowplan" });
+  const welcome = page.getByRole("dialog", { name: "Willkommen bei K-Note" });
   await welcome.waitFor({ timeout: 3000 }).then(() => page.keyboard.press("Escape"), () => {});
   await expect(page.getByLabel("Dokumentinhalt", { exact: true }).getByText("Ende")).toBeVisible({ timeout: 30_000 });
 }
@@ -84,7 +85,7 @@ const undo = async (page: Page, mobile: boolean) => {
 const BEFORE = ["Milch", "Koffer", "  Socken", "  Hemden", "Brot", "Eier", "Anderes"];
 const AFTER = ["Hemden", "Brot", "Anderes"];
 
-test("the handle menu deletes the checked items of one checklist after a question, one undo brings them back (#1052)", async ({ page }, info) => {
+fixedToolbarTest("the handle menu deletes the checked items of one checklist after a question, one undo brings them back (#1052)", async ({ page }, info) => {
   const mobile = info.project.name === "mobile";
   const press = tapOrClick(mobile);
   const errors: string[] = [];

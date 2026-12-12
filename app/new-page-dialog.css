@@ -1,12 +1,11 @@
 /* "Neue Seite" (modules/documents/ui/new-page-dialog.tsx): the name on top, the kinds of
-   page as compact tiles, one line about the chosen one, its options in place
+   page as square tiles, the chosen template, its options in place
    and the space as a row. The buttons stick to the bottom edge; on phones the
    sheet ends at the on-screen keyboard and its middle scrolls. Only the
    app's tokens (app/globals.css) and its controls (.button, .segmented,
    .fp-select). */
 .modal.np-dialog {
-  /* The dialog's padding (app/globals.css .modal: 23 px, 20 px on phones up
-     to 767 px) – the footer reaches out over exactly that much (#693). */
+  /* The footer reaches out over the whole dialog padding (#693). */
   --np-pad: var(--modal-pad);
   display: flex;
   flex-direction: column;
@@ -17,12 +16,11 @@
   flex-shrink: 0;
 }
 .np-form {
-  display: flex;
   flex-direction: column;
   flex: 1 0 auto;
 }
-.np-name {
-  margin-bottom: 16px;
+.np-form .np-name {
+  margin-bottom: 12px;
 }
 .np-name input {
   font-size: var(--text-lg);
@@ -32,34 +30,23 @@
   margin: -6px 0 14px;
 }
 
-/* The kinds of page: compact tiles, four per row. */
+/* Keep the icon and label together even when the sheet narrows. */
 .np-types {
-  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
 }
 .np-type {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 0;
-  height: 64px;
-  padding: 6px 4px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--secondary);
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.2;
-  text-align: center;
+  font-size: var(--text-md);
+  font-weight: 500;
 }
 .np-type svg {
+  flex: none;
   width: 22px;
   height: 22px;
-  color: var(--secondary);
+  color: inherit;
 }
 /* A long label (French, a narrow phone) wraps onto a second line instead
    of being cut off (#371). */
@@ -70,28 +57,29 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
+  text-wrap: balance;
   overflow-wrap: anywhere;
   hyphens: auto;
-  color: var(--text);
+  color: inherit;
 }
 .np-type:hover {
-  background: var(--surface);
+  color: var(--text);
+  background: var(--hover);
 }
 .np-type:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 .np-type.chosen {
-  border-color: var(--blue);
+  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
   background: var(--blue-light);
-  box-shadow: inset 0 0 0 1px var(--blue);
 }
 .np-type.chosen svg,
 .np-type.chosen span {
   color: var(--accent-strong);
 }
 
-/* One line about the chosen kind. */
+/* Keep the selected template name visible. */
 .np-desc {
   margin: 10px 2px 0;
   min-height: 19px;
@@ -104,11 +92,7 @@
 
 /* The chosen kind's options, below a line. */
 .np-options {
-  display: grid;
   gap: 12px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .np-options + .np-row {
   margin-top: 12px;
@@ -122,34 +106,18 @@
 .np-props {
   gap: 8px;
 }
-.np-props-title {
-  margin: 0;
-  font-size: var(--text-md);
-  font-weight: 600;
-  color: var(--secondary);
-}
 .np-props-list {
-  display: flex;
-  flex-direction: column;
   gap: 6px;
   max-height: 352px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   /* Room for focus rings inside the scrolling box. */
-  margin-inline: -4px;
-  padding: 2px 4px;
 }
 /* Rows keep their height: the list scrolls instead of squeezing them. */
 .np-prop {
-  flex-shrink: 0;
-  display: grid;
   grid-template-columns: minmax(84px, 34%) minmax(0, 1fr);
   align-items: center;
-  column-gap: 12px;
   min-height: 36px;
-  margin: 0;
   font-size: var(--text-md);
-  font-weight: 400;
   color: var(--text);
 }
 /* Multi-select options and dates may take more than one line: the name
@@ -161,13 +129,6 @@
 .np-prop[data-type="multiselect"] .np-prop-name,
 .np-prop[data-type="date"] .np-prop-name {
   padding-top: 8px;
-}
-.np-prop-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  color: var(--secondary);
 }
 .np-prop-name > span {
   overflow: hidden;
@@ -210,13 +171,7 @@
 .np-options .np-kind {
   margin: 0;
 }
-.np-kind {
-  min-width: 0;
-  padding: 0;
-  border: 0;
-}
 .np-row-label {
-  font-weight: 500;
   font-size: var(--text-md);
   color: var(--secondary);
 }
@@ -244,12 +199,6 @@
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
-.np-kind-hint {
-  grid-column: 2;
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--muted);
-}
 /* The kind of database as a select over the row's width, the saved
    database templates in it (design review: five segments wrapped into a
    centred 3 + 2). */
@@ -270,15 +219,13 @@
   font-size: var(--text-md-plus);
 }
 .np-pdf {
-  margin: 0;
   font-size: var(--text-md);
 }
 
 /* The space: a folder in front of the value. */
-.np-select {
-  position: relative;
-  display: block;
-  min-width: 0;
+.np-destination svg {
+  flex: none;
+  color: var(--muted);
 }
 .np-select > svg {
   position: absolute;
@@ -308,8 +255,8 @@
   background: var(--modal-bg, var(--bg));
   border-top: 1px solid var(--border);
 }
-.np-space {
-  margin-bottom: 20px;
+.np-form .np-space {
+  margin: 12px 0 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -330,17 +277,11 @@
   }
   /* 16 px: iOS zooms into smaller fields on focus. */
   .np-name input {
-    font-size: 16px;
+    font-size: var(--text-field);
   }
   .np-footer .button {
     flex: 1;
     padding: 11px 14px;
-  }
-  .np-type {
-    height: 66px;
-  }
-  .np-type span {
-    font-size: 11.5px;
   }
   .np-segmented label {
     padding: 7px 8px;
@@ -375,7 +316,7 @@
   .np-prop input:not([type="checkbox"]),
   .np-prop .fp-select {
     min-height: 44px;
-    font-size: 16px;
+    font-size: var(--text-field);
   }
   .np-prop .multi-options label {
     min-height: 44px;
@@ -441,16 +382,22 @@
   }
 }
 
-/* "Datei hochladen …" (#569): files as pages of their own. */
-.np-upload {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0 0 14px;
-  color: var(--muted);
-  font-size: var(--text-sm-plus);
+@media (max-width: 419px) {
+  .np-types {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .np-type {
+    font-size: var(--text-fixed-base);
+  }
 }
+/* Leave the same two lines under every icon when Japanese labels wrap. */
+@media (max-width: 359px) {
+  .np-type:lang(ja) span {
+    min-height: 2lh;
+  }
+}
+
+/* "Datei hochladen …" (#569): files as pages of their own. */
 .np-upload .text-button {
   display: inline-flex;
   align-items: center;

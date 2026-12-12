@@ -9,7 +9,7 @@ import { test, expect, type Page } from "@playwright/test";
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
 async function setup(page: Page, name: string, fields: Record<string, unknown>[], views?: Record<string, unknown>[], kind?: string) {
-  await page.addLocatorHandler(page.getByRole("dialog", { name: "Willkommen bei Flowplan" }), (intro) =>
+  await page.addLocatorHandler(page.getByRole("dialog", { name: "Willkommen bei K-Note" }), (intro) =>
     intro.getByRole("button", { name: "Überspringen" }).click(),
   );
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -58,7 +58,7 @@ test("a table cell's editor takes the focus, Escape and leaving close it (#711)"
   await page.keyboard.type("9");
   await page.keyboard.press("Escape");
   await expect(amount).toBeHidden();
-  await expect(row).toBeFocused();
+  await expect(row.locator("td").nth(2)).toBeFocused();
   await expect(row.locator("td").nth(2)).toHaveText("2");
   await page.waitForTimeout(400);
   expect((await rows())[0].cells.amount).toBe(2);

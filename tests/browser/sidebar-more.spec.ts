@@ -3,11 +3,10 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// On phones the sidebar's less used places sit behind "Mehr", the last
-// entry of the drawer's list right below the spaces (#629; wider windows
-// show the row of symbols), and open as a list in a sheet (#185, #613,
+// On phones the sidebar’s less used places sit behind “Mehr” beside the
+// workspace switch at the foot of the drawer, and open as a list in a sheet (#185, #613,
 // modules/app-shell/ui/sidebar-tools.tsx). The sheet holds the tools alone: the
-// account's entries are in the workspace menu at the top (#613), and phones
+// account's entries are in the workspace menu in the footer (#613), and phones
 // have no "Tastenkürzel" (#620).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const PLACES = ["Vorlagen", "Medien", "Lernen", "Tags", "Graph", "Papierkorb", "Einstellungen", "Hilfe & Feedback"];
@@ -39,24 +38,24 @@ test("on phones the less used places open from Mehr as a labelled list", async (
   await expect(more(page)).toBeVisible();
   await expect(more(page)).toHaveAttribute("aria-haspopup", "dialog");
   await expect(more(page)).toHaveAttribute("aria-expanded", "false");
-  // An entry of the list right below "Bereich hinzufügen", as large as the
-  // others (16 px, #639) and on the axes of Startseite (#629) – no bar of
-  // its own above the tab bar; still a 44 px target.
+  // Both footer buttons stay reachable when the page tree scrolls.
   await expect(sidebar(page).locator(".sidebar-bottom")).toHaveCount(0);
-  await expect(sidebar(page).locator(".sidebar-scroll > .add-space + .sidebar-more")).toHaveCount(1);
-  // (Measured in one frame: the drawer may still be sliding in.)
-  const [button, add, home] = await sidebar(page).evaluate((aside) =>
-    [".sidebar-more", ".add-space", ".main-nav > button.selected"].map((selector) => {
-      const el = aside.querySelector(selector)!;
-      const { x, y, width, height } = el.getBoundingClientRect();
-      return { x, y, width, height, fontSize: getComputedStyle(el).fontSize };
+  await expect(sidebar(page).locator(".sidebar-account > .sidebar-more")).toHaveCount(1);
+  await expect(sidebar(page).locator(".sidebar-scroll .sidebar-more")).toHaveCount(0);
+  const [button, workspace] = await sidebar(page).evaluate((aside) =>
+    [".sidebar-more", ".workspace-switch"].map((selector) => {
+      const { x, y, width, height } = aside.querySelector(selector)!.getBoundingClientRect();
+      return { x, y, width, height };
     }),
   );
-  expect(button.height).toBeGreaterThanOrEqual(44);
-  expect(Math.abs(button.y - (add.y + add.height))).toBeLessThan(1);
-  expect(Math.abs(button.x - home.x)).toBeLessThan(1);
-  expect(Math.abs(button.width - home.width)).toBeLessThan(1);
-  for (const entry of [button, add, home]) expect(entry.fontSize).toBe("16px");
+  for (const entry of [button, workspace]) {
+    expect(entry.width).toBeGreaterThanOrEqual(44);
+    expect(entry.height).toBeGreaterThanOrEqual(44);
+  }
+  expect(workspace.x + workspace.width).toBeLessThanOrEqual(button.x + 1);
+  expect(Math.abs(button.y + button.height / 2 - workspace.y - workspace.height / 2)).toBeLessThan(1);
+  await sidebar(page).locator(".sidebar-scroll").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(more(page)).toBeInViewport();
 
   await more(page).tap();
   await expect(sheet(page)).toBeVisible();
@@ -104,38 +103,57 @@ test("on phones the less used places open from Mehr as a labelled list", async (
   // (The drawer stays open behind a dialog.)
   await expect(page.locator(".nav-open .sidebar")).toBeVisible();
 
-  // Every entry the sheet had for the account is in the workspace menu at
-  // the top on phones too (#613); signing out last.
+  // Account entries stay in the workspace menu, signing out last.
   await sidebar(page).locator(".workspace-switch").tap();
   const menu = page.getByRole("menu");
   const account = menu.getByRole("group", { name: "Konto" });
-  await expect(account.getByRole("menuitem")).toHaveText(["Dunkles Design", "Über Flowplan", "Was ist neu"]);
+  await expect(account.getByRole("menuitem")).toHaveText(["Dunkles Design", "Über K-Note", "Was ist neu"]);
   await expect(menu.getByRole("menuitem").last()).toHaveText("Abmelden");
   for (const entry of await account.getByRole("menuitem").all()) await expect(entry).toBeInViewport();
-  await account.getByRole("menuitem", { name: "Über Flowplan" }).tap();
+  await account.getByRole("menuitem", { name: "Über K-Note" }).tap();
   await expect(page).toHaveURL(/#settings\/about$/);
   } finally {
     await context.close();
   }
 });
 
-test("wider windows keep the row of symbols", async ({ page }, info) => {
+test("wider windows keep Settings visible and open the other tools by keyboard", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "The row is the wide layout's.");
   await signIn(page);
   await page.goto("/#home");
-  const row = sidebar(page).locator(".sidebar-tools");
-  await expect(row).toBeVisible();
-  await expect(more(page)).toBeHidden();
-  // The account's entries are in the workspace menu at the top (#565), not
-  // behind a "⋯" in the profile row.
-  await expect(sidebar(page).getByRole("button", { name: "Kontomenü" })).toHaveCount(0);
-  for (const name of PLACES) await expect(row.getByRole("button", { name, exact: true })).toBeVisible();
-  await row.getByRole("button", { name: "Medien", exact: true }).click();
-  await expect(row.getByRole("button", { name: "Medien", exact: true })).toHaveClass(/selected/);
+  const footer = sidebar(page).locator(".sidebar-account");
+  const toggle = footer.locator(".sidebar-tools-toggle");
+  const popup = sheet(page);
+  const items = popup.locator("button[data-sidebar-tool]");
+  await expect(footer.getByRole("button", { name: "Einstellungen", exact: true })).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(popup).toBeHidden();
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect(items.first()).toBeFocused();
+  for (const name of PLACES.filter((place) => place !== "Einstellungen"))
+    await expect(popup.getByRole("button", { name, exact: true })).toBeInViewport();
+  await expect(popup.getByRole("button", { name: "Einstellungen", exact: true })).toHaveCount(0);
+  await page.keyboard.press("ArrowDown");
+  await expect(items.nth(1)).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(items.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(items.first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(popup).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  const media = popup.getByRole("button", { name: "Medien", exact: true });
+  await media.click();
+  await expect(popup).toBeHidden();
+  await toggle.click();
+  await expect(media).toHaveAttribute("aria-current", "page");
+  await expect(media).toHaveClass(/selected/);
 });
 
-// A narrow window with a mouse keeps "Mehr" in the bar below the list:
-// the entry in the list is a phone's in the hand (#629).
 test("a narrow window with a mouse keeps Mehr below the list", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "A window with a mouse.");
   await signIn(page);
@@ -143,7 +161,7 @@ test("a narrow window with a mouse keeps Mehr below the list", async ({ page }, 
   await page.goto("/#home");
   await page.locator(".topbar").getByRole("button", { name: "Navigation öffnen", exact: true }).click();
   await expect(page.locator(".nav-open .sidebar")).toBeVisible();
-  await expect(sidebar(page).locator(".sidebar-bottom .sidebar-more")).toBeVisible();
+  await expect(sidebar(page).locator(".sidebar-account .sidebar-more")).toBeVisible();
   await expect(sidebar(page).locator(".sidebar-scroll .sidebar-more")).toHaveCount(0);
 });
 

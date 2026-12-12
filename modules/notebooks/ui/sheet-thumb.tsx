@@ -50,7 +50,7 @@ export const SheetPicture = memo(function SheetPicture({
   const [ref, seen] = useSeen<HTMLSpanElement>();
   const fileUrl = useFileSrc();
   return (
-    <span ref={ref} className={`notebook-thumb-paper${dark ? " is-dark" : ""}`} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+    <span ref={ref} className={`notebook-thumb-paper relative block overflow-hidden${dark ? " is-dark" : ""}`} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
       {seen &&
         (sheet.background ? (
           <PdfBackground src={fileUrl(sheet.background.file)} page={sheet.background.page} width={width} eager />
@@ -68,7 +68,7 @@ export const SheetPicture = memo(function SheetPicture({
 // The ribbon of a bookmarked sheet (top right of its picture).
 export function BookmarkRibbon({ label }: { label: string }) {
   return (
-    <span className="notebook-ribbon" title={label} aria-label={label} role="img">
+    <span className="notebook-ribbon absolute flex items-start justify-center w-fixed-20 h-fixed-26 pt-fixed-3 text-[#fff] [background:#e8590c] [clip-path:polygon(0_0,_100%_0,_100%_100%,_50%_78%,_0_100%)] pointer-events-none" title={label} aria-label={label} role="img">
       <BookmarkSimple size={16} weight="fill" />
     </span>
   );

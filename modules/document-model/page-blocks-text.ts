@@ -5,10 +5,10 @@ import { ct } from "@/modules/platform/content-locale";
 
 export const blockOnly = (name: string) =>
   name === "tocBlock"
-    ? ct("Inhaltsverzeichnis (nur in Flowplan)", "Table of contents (only in Flowplan)")
+    ? ct("Inhaltsverzeichnis (nur in K-Note)", "Table of contents (only in K-Note)")
     : name === "subPages"
-      ? ct("Unterseiten (nur in Flowplan)", "Sub-pages (only in Flowplan)")
-      : ct("Zuletzt geändert (nur in Flowplan)", "Recently updated (only in Flowplan)");
+      ? ct("Unterseiten (nur in K-Note)", "Sub-pages (only in K-Note)")
+      : ct("Zuletzt geändert (nur in K-Note)", "Recently updated (only in K-Note)");
 
 // The text colour of a status badge in Word, PDF and Jira exports (the
 // chips' text colours, app/option-colors.css).

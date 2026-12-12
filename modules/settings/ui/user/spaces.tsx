@@ -51,22 +51,22 @@ export default function SpacesSection() {
         }
       >
         {spaces.length ? (
-          <ul className="ws-list" aria-label={t("Bereiche", "Spaces")}>
+          <ul className="ws-list [display:grid] m-[0] p-[0] [list-style:none]" aria-label={t("Bereiche", "Spaces")}>
             {spaces.map((space) => {
               return (
-                <li className="ws-item ws-item-inline ws-space-item" key={space.id}>
-                  <span className="ws-item-icon" aria-hidden>
+                <li className="ws-item [border-top:theme(--spacing-fixed-1)_solid_var(--border)] ws-space-item" key={space.id}>
+                  <span className="ws-item-icon [display:grid] place-items-center rounded-[theme(--spacing-fixed-10)] [background:var(--surface)] text-secondary-text" aria-hidden>
                     <SpaceIcon icon={space.icon} color={space.icon_color} />
                   </span>
-                  <div className="ws-item-text">
-                    <strong className="ws-break">{space.name}</strong>
-                    <span className="ws-badges">
+                  <div className="ws-item-text [display:grid] gap-fixed-3 min-w-[0] [font-size:var(--text-md-plus)]">
+                    <strong className="ws-break wrap-anywhere">{space.name}</strong>
+                    <span className="ws-badges flex flex-wrap items-center gap-fixed-6 mt-fixed-2">
                       {space.visibility === "private" ? <StatusBadge tone="warn">{t("Privat", "Private")}</StatusBadge> : <StatusBadge tone="off">{t("Gesamtes Team", "Whole team")}</StatusBadge>}
                     </span>
                   </div>
-                  <div className="ws-item-controls">
+                  <div className="ws-item-controls min-w-[0]">
                     {reorderable && order.includes(space.id) && (
-                      <span className="ws-order-buttons">
+                      <span className="ws-order-buttons inline-flex gap-[var(--action-gap)]">
                         <button
                           type="button"
                           className="icon-button"

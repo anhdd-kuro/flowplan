@@ -260,26 +260,26 @@ export function InkRuler({ page, size, scale, state, items }: { page: string; si
             <g className="ink-ruler-body" {...handlers("move")}>
               <rect x={-length / 2} y={-thickness / 2} width={length} height={thickness} rx={px(6)} vectorEffect="non-scaling-stroke" />
               {ticks.map((k) => (
-                <line key={`a${k.at}`} x1={-length / 2 + k.at} x2={-length / 2 + k.at} y1={-thickness / 2} y2={-thickness / 2 + tickLength(k.level)} className="ink-ruler-tick" vectorEffect="non-scaling-stroke" />
+                <line key={`a${k.at}`} x1={-length / 2 + k.at} x2={-length / 2 + k.at} y1={-thickness / 2} y2={-thickness / 2 + tickLength(k.level)} className="ink-ruler-tick fill-none" vectorEffect="non-scaling-stroke" />
               ))}
               {ticks.map((k) =>
                 k.label ? (
-                  <text key={`l${k.at}`} x={-length / 2 + k.at} y={-thickness / 2 + tickLength(3) + font * 1.05} fontSize={font} textAnchor="middle" className="ink-ruler-text">
+                  <text key={`l${k.at}`} x={-length / 2 + k.at} y={-thickness / 2 + tickLength(3) + font * 1.05} fontSize={font} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none]">
                     {k.label}
                   </text>
                 ) : null,
               )}
               {otherTicks.map((k) => (
-                <line key={`b${k.at}`} x1={-length / 2 + k.at} x2={-length / 2 + k.at} y1={thickness / 2} y2={thickness / 2 - tickLength(k.level) * 0.8} className="ink-ruler-tick" vectorEffect="non-scaling-stroke" />
+                <line key={`b${k.at}`} x1={-length / 2 + k.at} x2={-length / 2 + k.at} y1={thickness / 2} y2={thickness / 2 - tickLength(k.level) * 0.8} className="ink-ruler-tick fill-none" vectorEffect="non-scaling-stroke" />
               ))}
               {otherTicks.map((k) =>
                 k.label ? (
-                  <text key={`m${k.at}`} x={-length / 2 + k.at} y={thickness / 2 - tickLength(3) * 0.8 - font * 0.35} fontSize={font * 0.85} textAnchor="middle" className="ink-ruler-text faint">
+                  <text key={`m${k.at}`} x={-length / 2 + k.at} y={thickness / 2 - tickLength(3) * 0.8 - font * 0.35} fontSize={font * 0.85} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none] faint">
                     {k.label}
                   </text>
                 ) : null,
               )}
-              <text ref={angleText} x={0} y={font * 0.4} fontSize={font * 1.25} textAnchor="middle" className="ink-ruler-text strong">
+              <text ref={angleText} x={0} y={font * 0.4} fontSize={font * 1.25} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none] strong">
                 {formatAngle(shownAngle(state.angle), locale)}
               </text>
             </g>
@@ -289,14 +289,14 @@ export function InkRuler({ page, size, scale, state, items }: { page: string; si
               <path d={`M${-length / 2} 0L${length / 2} 0L0 ${-length / 2}Z`} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
               {halfTicks.flatMap((k) =>
                 [1, -1].map((side) => (
-                  <line key={`${side}${k.at}`} x1={side * k.at} x2={side * k.at} y1={0} y2={-tickLength(k.level)} className="ink-ruler-tick" vectorEffect="non-scaling-stroke" />
+                  <line key={`${side}${k.at}`} x1={side * k.at} x2={side * k.at} y1={0} y2={-tickLength(k.level)} className="ink-ruler-tick fill-none" vectorEffect="non-scaling-stroke" />
                 )),
               )}
               {halfTicks.flatMap((k) =>
                 // Not where the degree scale meets the edge.
                 k.label && k.at > 0 && k.at < length / 2 - px(14) && Math.abs(k.at - length * 0.31) > px(22)
                   ? [1, -1].map((side) => (
-                      <text key={`t${side}${k.at}`} x={side * k.at} y={-tickLength(3) - font * 0.3} fontSize={font} textAnchor="middle" className="ink-ruler-text">
+                      <text key={`t${side}${k.at}`} x={side * k.at} y={-tickLength(3) - font * 0.3} fontSize={font} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none]">
                         {k.label}
                       </text>
                     ))
@@ -304,14 +304,14 @@ export function InkRuler({ page, size, scale, state, items }: { page: string; si
               )}
               <ProtractorScale radius={length * 0.31} px={px} font={font} scale={scale} />
               <circle r={px(3)} className="ink-ruler-centre" />
-              <text ref={angleText} x={0} y={-length * 0.12} fontSize={font * 1.2} textAnchor="middle" className="ink-ruler-text strong">
+              <text ref={angleText} x={0} y={-length * 0.12} fontSize={font * 1.2} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none] strong">
                 {formatAngle(shownAngle(state.angle), locale)}
               </text>
             </g>
           )}
           {state.mode === "compass" && (
             <g className="ink-compass">
-              <circle ref={circle} r={state.radius} className="ink-compass-circle" vectorEffect="non-scaling-stroke" />
+              <circle ref={circle} r={state.radius} className="ink-compass-circle fill-none opacity-[0.7]" vectorEffect="non-scaling-stroke" />
               <line ref={arm} x1={0} y1={0} x2={state.radius} y2={0} className="ink-compass-arm" vectorEffect="non-scaling-stroke" />
               <line x1={0} y1={0} x2={state.radius} y2={0} stroke="transparent" strokeWidth={px(22)} className="ink-ruler-grab" {...handlers("move")} />
               <g className="ink-ruler-grab" {...handlers("move")}>
@@ -333,7 +333,7 @@ export function InkRuler({ page, size, scale, state, items }: { page: string; si
             chip.current = el;
           }}
           type="button"
-          className="ink-ui ink-ruler-unit"
+          className="ink-ui ink-ruler-unit absolute z-2 min-w-fixed-34 h-fixed-24"
           style={unitButtonStyle(state, size, state.mode === "ruler" ? rulerPoint(state, length / 2 - px(28), 0) : rulerPoint(state, 0, -length * 0.4))}
           aria-label={t(`Einheit: ${state.unit}`, `Unit: ${state.unit}`)}
           title={t("Einheit wechseln", "Change unit")}
@@ -347,11 +347,11 @@ export function InkRuler({ page, size, scale, state, items }: { page: string; si
           ref={(el) => {
             chip.current = el;
           }}
-          className="ink-measure ink-ruler-radius" style={unitButtonStyle(state, size, compassPoint(state, state.angle))}>
+          className="ink-measure absolute z-2 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:#1d1c23e6] text-[#fff] whitespace-nowrap pointer-events-none ink-ruler-radius -mt-fixed-26" style={unitButtonStyle(state, size, compassPoint(state, state.angle))}>
           r {formatLength(state.radius, state.unit, locale)}
         </div>
       )}
-      <div ref={label} className="ink-measure" hidden />
+      <div ref={label} className="ink-measure absolute z-2 p-[theme(--spacing-fixed-2)_theme(--spacing-fixed-7)] rounded-[var(--radius-control)] [background:#1d1c23e6] text-[#fff] whitespace-nowrap pointer-events-none" hidden />
     </>
   );
 }
@@ -365,18 +365,18 @@ function ProtractorScale({ radius, px, font, scale }: { radius: number; px: (n: 
     const r = (d * Math.PI) / 180;
     const len = px(d % 10 === 0 ? 10 : d % 5 === 0 ? 7 : 4);
     const [c, s] = [Math.cos(r), -Math.sin(r)];
-    marks.push(<line key={d} x1={c * radius} y1={s * radius} x2={c * (radius - len)} y2={s * (radius - len)} className="ink-ruler-tick" vectorEffect="non-scaling-stroke" />);
+    marks.push(<line key={d} x1={c * radius} y1={s * radius} x2={c * (radius - len)} y2={s * (radius - len)} className="ink-ruler-tick fill-none" vectorEffect="non-scaling-stroke" />);
     if (d % (radius * scale > 120 ? 10 : 30) === 0 && d >= 20 && d <= 160)
       marks.push(
-        <text key={`t${d}`} x={c * (radius - px(10) - font)} y={s * (radius - px(10) - font) + font * 0.35} fontSize={font * 0.9} textAnchor="middle" className="ink-ruler-text">
+        <text key={`t${d}`} x={c * (radius - px(10) - font)} y={s * (radius - px(10) - font) + font * 0.35} fontSize={font * 0.9} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none]">
           {d}
         </text>,
       );
   }
   return (
     <g>
-      <path d={`M${radius} 0A${radius} ${radius} 0 0 0 ${-radius} 0`} fill="none" className="ink-ruler-tick" vectorEffect="non-scaling-stroke" />
-      <line x1={0} y1={0} x2={0} y2={-radius} className="ink-ruler-tick faint" vectorEffect="non-scaling-stroke" />
+      <path d={`M${radius} 0A${radius} ${radius} 0 0 0 ${-radius} 0`} fill="none" className="ink-ruler-tick fill-none" vectorEffect="non-scaling-stroke" />
+      <line x1={0} y1={0} x2={0} y2={-radius} className="ink-ruler-tick fill-none faint" vectorEffect="non-scaling-stroke" />
       {marks}
     </g>
   );
@@ -398,7 +398,7 @@ function MeasuresBase(
           <g key={r}>
             <line x1={state.x} y1={state.y} x2={end.x} y2={end.y} className="ink-ruler-ray" vectorEffect="non-scaling-stroke" />
             {reading !== null && rays.length === 1 && (
-              <text x={end.x} y={end.y - px(6)} fontSize={px(12)} textAnchor="middle" className="ink-ruler-text strong">
+              <text x={end.x} y={end.y - px(6)} fontSize={px(12)} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none] strong">
                 {formatAngle(reading, locale)}
               </text>
             )}
@@ -415,7 +415,7 @@ function MeasuresBase(
         return (
           <g key={a.from}>
             <path d={`M${p0.x} ${p0.y}A${rr} ${rr} 0 0 1 ${p1.x} ${p1.y}`} fill="none" className="ink-ruler-arc" vectorEffect="non-scaling-stroke" />
-            <text x={state.x + Math.cos(mid) * (rr + px(18))} y={state.y + Math.sin(mid) * (rr + px(18)) + px(4)} fontSize={px(12)} textAnchor="middle" className="ink-ruler-text strong measure">
+            <text x={state.x + Math.cos(mid) * (rr + px(18))} y={state.y + Math.sin(mid) * (rr + px(18)) + px(4)} fontSize={px(12)} textAnchor="middle" className="ink-ruler-text [font-family:system-ui,_sans-serif] [font-variant-numeric:tabular-nums] pointer-events-none [user-select:none] strong measure">
               {formatAngle(a.sweep, locale)}
             </text>
           </g>

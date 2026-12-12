@@ -182,7 +182,7 @@ export function ConfirmHost() {
           >
             {prompt ? (
               <>
-                <Dialog.Title render={<label className="confirm-dialog-text" htmlFor="confirm-prompt-field" />}>{question?.text}</Dialog.Title>
+                <Dialog.Title render={<label className="confirm-dialog-text [line-height:1.5] whitespace-pre-line wrap-anywhere" htmlFor="confirm-prompt-field" />}>{question?.text}</Dialog.Title>
                 <input
                   ref={field}
                   id="confirm-prompt-field"
@@ -194,7 +194,7 @@ export function ConfirmHost() {
                 />
               </>
             ) : (
-              <Dialog.Title render={<p className="confirm-dialog-text" />}>{question?.text}</Dialog.Title>
+              <Dialog.Title render={<p className="confirm-dialog-text [line-height:1.5] whitespace-pre-line wrap-anywhere" />}>{question?.text}</Dialog.Title>
             )}
             <div className="modal-actions">
               <button ref={cancel} type="button" className="button" onClick={() => settle(false)}>

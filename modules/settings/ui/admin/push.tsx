@@ -77,7 +77,7 @@ export default function PushSection() {
     ? `${relayReason(t, r.reason)} ${
         r.reason === "off"
           ? t("Die Apps bekommen Mitteilungen nur noch über Expo, wenn sie ein Expo-Token haben (ältere App-Versionen).", "The apps only get notifications through Expo when they have an Expo token (older app versions).")
-          : t("Bis das behoben ist, bekommen die Flowplan-Apps für iPhone, iPad und Android keine Mitteilungen über das Relay.", "Until that is fixed, the Flowplan apps for iPhone, iPad and Android get no notifications through the relay.")
+          : t("Bis das behoben ist, bekommen die K-Note-Apps für iPhone, iPad und Android keine Mitteilungen über das Relay.", "Until that is fixed, the K-Note apps for iPhone, iPad and Android get no notifications through the relay.")
       }`
     : r.health && !r.health.ok
       ? t(
@@ -129,7 +129,7 @@ export default function PushSection() {
           description={r.custom ? t("Aus PUSH_RELAY_URL.", "From PUSH_RELAY_URL.") : t("Standard – PUSH_RELAY_URL ist nicht gesetzt.", "Default – PUSH_RELAY_URL is not set.")}
         >
           <span className="push-status-value">
-            <code className="admin-break">{r.url || t("ungültige Adresse", "invalid address")}</code>
+            <code className="admin-break wrap-anywhere [word-break:break-word]">{r.url || t("ungültige Adresse", "invalid address")}</code>
             <StatusBadge tone={r.official ? "ok" : "info"}>{r.official ? t("Offizielles Relay", "Official relay") : t("Eigenes Relay", "Custom relay")}</StatusBadge>
           </span>
         </SettingRow>
@@ -160,7 +160,7 @@ export default function PushSection() {
           </SettingRow>
         )}
         <SettingRow label={t("Instanz (APP_URL)", "Instance (APP_URL)")} description={t("So kennt das Relay diese Instanz; die Apps melden sich für genau diese Adresse an.", "This is how the relay knows this instance; the apps register for exactly this address.")}>
-          <code className="admin-break">{r.instance || "–"}</code>
+          <code className="admin-break wrap-anywhere [word-break:break-word]">{r.instance || "–"}</code>
         </SettingRow>
         <SettingRow
           label="/.well-known/flowplan-push"
@@ -211,7 +211,7 @@ export default function PushSection() {
             rows={r.keys}
             rowKey={(k) => k.id}
             columns={[
-              { key: "id", header: t("Schlüssel-ID", "Key id"), primary: true, render: (k) => <code className="admin-break">{k.id}</code> },
+              { key: "id", header: t("Schlüssel-ID", "Key id"), primary: true, render: (k) => <code className="admin-break wrap-anywhere [word-break:break-word]">{k.id}</code> },
               {
                 key: "state",
                 header: t("Status", "Status"),
@@ -225,7 +225,7 @@ export default function PushSection() {
               { key: "until", header: t("Gelistet bis", "Listed until"), render: (k) => (k.retireAt ? dateTime(k.retireAt) : t("unbegrenzt", "no end")) },
             ]}
           />
-          <p className="admin-note push-status-note" role="note">
+          <p className="admin-note m-[0] text-secondary-text [font-size:var(--text-md)] push-status-note p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)_theme(--spacing-fixed-12)]" role="note">
             {pendingKey
               ? t(`Wechsel läuft: ${pendingKey.id} signiert ab ${dateTime(pendingKey.activeFrom)}.`, `Rotation under way: ${pendingKey.id} signs from ${dateTime(pendingKey.activeFrom)}.`)
               : signingKey
@@ -241,7 +241,7 @@ export default function PushSection() {
         description={t("Antworten der Push-Dienste je Kanal – Zahlen, keine Inhalte.", "Answers of the push services per channel – counts, no content.")}
       >
         {!d.collecting && (
-          <p className="admin-note push-status-note">
+          <p className="admin-note m-[0] text-secondary-text [font-size:var(--text-md)] push-status-note p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-16)_theme(--spacing-fixed-12)]">
             {t("Die Statistik ist ausgeschaltet (Überwachung → Statistik); gezählt wird nichts, nur der letzte Erfolg und Fehler.", "Statistics are off (Monitoring → Statistics); nothing is counted, only the last success and failure.")}
           </p>
         )}
@@ -263,7 +263,7 @@ export default function PushSection() {
         </AdminTableFrame>
         {d.collecting && (
           <SettingRow label={t("Verlauf", "Trend")} description={t("Zugestellt je Stunde.", "Delivered per hour.")}>
-            <span className="push-status-spark">
+            <span className="push-status-spark block">
               <Sparkline values={d.hourly.map((h) => h.ok)} label={t("Zugestellte Push-Benachrichtigungen je Stunde, letzte 24 Stunden", "Delivered push notifications per hour, last 24 hours")} />
             </span>
           </SettingRow>
@@ -335,7 +335,7 @@ export default function PushSection() {
               : status.web.vapid === "partial"
                 ? t("Nur eine der beiden Variablen WEB_PUSH_PUBLIC_KEY / WEB_PUSH_PRIVATE_KEY ist gesetzt – verwendet wird die erzeugte Datei.", "Only one of WEB_PUSH_PUBLIC_KEY / WEB_PUSH_PRIVATE_KEY is set – the generated file is used.")
                 : status.web.vapid === "file"
-                  ? t("Von Flowplan erzeugt (web-push-keys.json im Datenverzeichnis).", "Generated by Flowplan (web-push-keys.json in the data directory).")
+                  ? t("Von K-Note erzeugt (web-push-keys.json im Datenverzeichnis).", "Generated by K-Note (web-push-keys.json in the data directory).")
                   : t("Wird beim ersten Abonnement erzeugt.", "Created with the first subscription.")
           }
         >

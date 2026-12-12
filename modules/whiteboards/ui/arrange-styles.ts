@@ -13,8 +13,8 @@ const MENU =
   "hover-none:[&_button.primary:hover]:[background:var(--hover)] " +
   "[&>button:disabled]:cursor-not-allowed [&>button:disabled]:opacity-55";
 
-const BUTTONS = "[&_button:not(.ink-swatch)]:px-2.5 [&_button:not(.ink-swatch)]:py-1.75 [&_button:not(.ink-swatch)]:rounded-[0.375rem]";
-const FORM_BUTTON = "[&_form_button]:rounded-[0.375rem]";
+const BUTTONS = "[&_button:not(.ink-swatch)]:px-2.5 [&_button:not(.ink-swatch)]:py-1.75 [&_button:not(.ink-swatch)]:rounded-control";
+const FORM_BUTTON = "[&_form_button]:rounded-control";
 
 export const ARRANGE_MENU = `${MENU} ${BUTTONS} min-w-45 p-1`;
 export const ARRANGE_LINK_MENU = `${MENU} ${FORM_BUTTON} wb-link-menu p-1`;

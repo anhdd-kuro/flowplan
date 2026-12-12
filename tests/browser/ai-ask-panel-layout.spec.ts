@@ -1,3 +1,4 @@
+import { fixedToolbarTest } from "./fixed-toolbar";
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { keepInstanceAi } from "./instance-ai";
 import { DatabaseSync } from "node:sqlite";
@@ -93,7 +94,7 @@ async function openPanel(page: Page) {
   return panel;
 }
 
-test("Ask AI beside the page: the layout follows the room that is left", async ({ page }, info) => {
+fixedToolbarTest("Ask AI beside the page: the layout follows the room that is left", async ({ page }, info) => {
   test.skip(!process.env.FLOWPLAN_DATA_DIR, "Needs the isolated test data directory");
   test.skip(info.project.name === "mobile", "Desktop windows; phones keep the bottom sheet (ai-ask-panel.spec.ts)");
   const errors: string[] = [];

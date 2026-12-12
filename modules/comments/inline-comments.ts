@@ -20,7 +20,7 @@ import {
   trashDroppedAttachments,
 } from "@/modules/document-model/comment-extras";
 import { z } from "zod";
-import { and, asc, count, countDistinct, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, countDistinct, eq, getTableColumns, inArray, isNotNull, sql } from "drizzle-orm";
 import { id, nowText } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
@@ -324,6 +324,38 @@ async function addMessage(
   if (!first) await bumpVersion(thread.id);
   await notify(user, page, thread.id, first, commentMentions(message.content), false, attachmentNote(message.content), message.body);
   await commentEvent(page.id, thread.row_id, user.id, { id: messageId, text: message.body, inline: true, attachments: commentAttachments(message.content).length });
+}
+// The document write has already checked edit access and generation.
+// Validate positions against the merged document under that same lock.
+// A stale move, deleted thread or collaborator's edit cannot block the
+// document save or move an intact passage. Quotes come only from storage.
+export async function syncCommentMoves(user: Identity, pageId: string, rowId: string | undefined, input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return false;
+  const ids = Object.keys(input);
+  if (!ids.length || ids.length > 500) return false;
+  const moves = z.record(z.uuid(), commentAnchorSchema.shape.positions).safeParse(input);
+  if (!moves.success) return false;
+  const page = await scope(user, pageId, rowId);
+  if ((await pageRole(user, page)) === "viewer") return false;
+  const threads = await orm.select({ id: inlineThreadsTable.id, anchor: inlineThreadsTable.anchor })
+    .from(inlineThreadsTable).where(and(threadsOf(pageId, rowId), inArray(inlineThreadsTable.id, ids)));
+  if (!threads.length) return false;
+  const changes = await withCommentDocument(pageId, rowId ?? null, (binding, generation) =>
+    threads.flatMap((thread) => {
+      const stored = commentAnchorSchema.parse(JSON.parse(thread.anchor));
+      if (stored.generation !== generation) return [];
+      const before = commentRange(binding, stored, generation);
+      if (before && sameCommentQuote(binding.content, before.from, before.to, stored.quote)) return [];
+      const anchor = { ...stored, positions: moves.data[thread.id] };
+      const range = commentRange(binding, anchor, generation);
+      if (!range || !sameCommentQuote(binding.content, range.from, range.to, stored.quote)) return [];
+      return [{ thread, anchor }];
+    }),
+  );
+  for (const { thread, anchor } of changes)
+    await orm.update(inlineThreadsTable).set({ anchor: JSON.stringify(anchor) })
+      .where(and(eq(inlineThreadsTable.id, thread.id), eq(inlineThreadsTable.anchor, thread.anchor)));
+  return changes.length > 0;
 }
 export async function inlineCommentCommand(
   user: Identity,

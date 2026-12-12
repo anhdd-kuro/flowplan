@@ -105,7 +105,7 @@ export function CitationDialog({
   return (
     <Modal open={open} onClose={onClose} onCloseAutoFocus={onCloseAutoFocus} title={t("Literatur zitieren", "Cite a source")} wide sheet>
       <div className="citation-dialog">
-        <label className="citation-search">
+        <label className="citation-search relative block m-[0]">
           <MagnifyingGlass size={16} aria-hidden />
           <input
             autoFocus
@@ -121,7 +121,7 @@ export function CitationDialog({
             }}
           />
         </label>
-        <label className="citation-locator">
+        <label className="citation-locator [display:grid] gap-fixed-4 m-[0]">
           {t("Seite / Stelle (optional)", "Page / location (optional)")}
           <input value={locator} maxLength={100} placeholder="12–14" onChange={(e) => setLocator(e.target.value)} />
         </label>
@@ -131,7 +131,7 @@ export function CitationDialog({
           </button>
         )}
         {empty ? (
-          <div className="sd-empty citation-empty">
+          <div className="sd-empty [display:grid] justify-items-center gap-fixed-6 text-center citation-empty">
             <Books size={28} aria-hidden />
             <strong>{t("Noch keine Literatur", "No sources yet")}</strong>
             <p className="muted">
@@ -144,7 +144,7 @@ export function CitationDialog({
             )}
           </div>
         ) : (
-        <ul className="citation-results" aria-label={t("Literaturliste", "Bibliography")}>
+        <ul className="citation-results [list-style:none] m-[0] p-[0] max-h-fixed-320 overflow-auto" aria-label={t("Literaturliste", "Bibliography")}>
           {shown.map((item) => (
             <li key={item.id}>
               <button onClick={() => choose(item)} title={item.id}>

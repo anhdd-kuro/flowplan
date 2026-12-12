@@ -11,7 +11,7 @@ export function AdminStatus({ items, children, action }: { items: StatusItem[]; 
   const t = useT();
   return (
     <div className="admin-status" role="status" aria-label={t("Zustand", "State")}>
-      <div className="admin-status-badges">
+      <div className="admin-status-badges col-span-full flex flex-wrap items-center gap-fixed-6">
         {items.map((item) => (
           <StatusBadge key={item.label} tone={item.tone} title={item.title}>
             {item.label}
@@ -28,7 +28,7 @@ export function AdminStatus({ items, children, action }: { items: StatusItem[]; 
 export function FixLink({ href, children }: { href: string; children: ReactNode }) {
   const external = /^https?:/.test(href);
   return (
-    <a className="admin-fix-link" href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
+    <a className="admin-fix-link inline-flex items-center gap-fixed-4 min-h-fixed-32 [font-weight:500]" href={href} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
       {children}
       <ArrowRight size={14} aria-hidden />
     </a>

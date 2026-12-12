@@ -1,6 +1,6 @@
 # DigitalOcean App Platform template for Flowplan – the "Deploy to
 # DigitalOcean" button in the README
-# (https://cloud.digitalocean.com/apps/new?repo=https://github.com/anhdd-kuro/flowplan/tree/main).
+# (https://cloud.digitalocean.com/apps/new?repo=https://github.com/anhdd-kuro/knote/tree/main).
 #
 # App Platform has no persistent volumes: the container's disk is reset on
 # every deploy and restart. So Flowplan runs on PostgreSQL (a dev database,

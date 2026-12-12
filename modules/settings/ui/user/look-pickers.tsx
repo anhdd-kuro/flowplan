@@ -39,8 +39,8 @@ export function AccentPicker({
   const palettes = useMemo(() => (value ? { light: derivePalette(value, "light", background), dark: derivePalette(value, "dark", background) } : null), [value, background]);
   const own = !!value && !SWATCHES.includes(value);
   return (
-    <div className="look-accent">
-      <div className="look-swatches" role="radiogroup" aria-label={t("Akzentfarbe", "Accent colour")}>
+    <div className="look-accent [display:grid] gap-fixed-12">
+      <div className="look-swatches flex flex-wrap items-center gap-fixed-8" role="radiogroup" aria-label={t("Akzentfarbe", "Accent colour")}>
         {withDefault && (
           <button
             type="button"
@@ -76,24 +76,24 @@ export function AccentPicker({
         </button>
       </div>
       {customOpen && !disabled && (
-        <div className="look-picker">
+        <div className="look-picker w-[min(theme(--spacing-fixed-280),_100%)]">
           <ColorPicker value={value ?? SWATCHES[0]} onChange={(c) => onChange(c)} />
         </div>
       )}
       {palettes && (palettes.light.adjusted || palettes.dark.adjusted) && (
-        <p className="look-adjusted" role="status">
+        <p className="look-adjusted flex items-start gap-fixed-8 m-[0] p-[theme(--spacing-fixed-9)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] text-secondary-text [font-size:var(--text-sm-plus)] [line-height:1.5]" role="status">
           <Info size={16} aria-hidden />
           <span>
             {t(
-              "Für die Lesbarkeit angepasst, damit Text auf der Farbe und die Farbe als Text mindestens 4,5 : 1 Kontrast haben. Flowplan verwendet:",
-              "Adjusted for readability, so that text on the colour and the colour as text have a contrast of at least 4.5 : 1. Flowplan uses:",
+              "Für die Lesbarkeit angepasst, damit Text auf der Farbe und die Farbe als Text mindestens 4,5 : 1 Kontrast haben. K-Note verwendet:",
+              "Adjusted for readability, so that text on the colour and the colour as text have a contrast of at least 4.5 : 1. K-Note uses:",
             )}
             {(["light", "dark"] as const)
               .filter((mode) => palettes[mode].adjusted)
               .map((mode) => (
-                <span key={mode} className="look-adjusted-value">
+                <span key={mode} className="look-adjusted-value inline-flex items-center gap-fixed-5 ml-fixed-10 whitespace-nowrap">
                   {mode === "light" ? t("Hell", "Light") : t("Dunkel", "Dark")}{" "}
-                  <span className="look-chip-swatch" style={{ "--swatch": palettes[mode].blue } as CSSProperties} /> <code>{palettes[mode].blue}</code>
+                  <span className="look-chip-swatch inline-block w-fixed-11 h-fixed-11 [vertical-align:calc(-1_*_theme(--spacing-fixed-1))] rounded-[50%] [background:var(--swatch)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_#0003]" style={{ "--swatch": palettes[mode].blue } as CSSProperties} /> <code>{palettes[mode].blue}</code>
                 </span>
               ))}
           </span>
@@ -107,12 +107,12 @@ export function AccentPicker({
 export function BackgroundPicker({ value, disabled = false, onChange }: { value: BackgroundId | undefined; disabled?: boolean; onChange: (background: BackgroundId) => void }) {
   const t = useT();
   return (
-    <div className="look-backgrounds" role="radiogroup" aria-label={t("Hintergrund", "Background")}>
+    <div className="look-backgrounds flex flex-wrap gap-fixed-8" role="radiogroup" aria-label={t("Hintergrund", "Background")}>
       {BACKGROUND_PRESETS.map((p) => {
         const active = (value ?? "standard") === p.id;
         return (
-          <button key={p.id} type="button" role="radio" aria-checked={active} className={`look-background${active ? " active" : ""}`} disabled={disabled} onClick={() => onChange(p.id as BackgroundId)}>
-            <span className="look-background-sample" aria-hidden>
+          <button key={p.id} type="button" role="radio" aria-checked={active} className={`look-background gap-fixed-6${active ? " active" : ""}`} disabled={disabled} onClick={() => onChange(p.id as BackgroundId)}>
+            <span className="look-background-sample [display:grid] grid-cols-[theme(--spacing-fixed-14)_theme(--spacing-fixed-34)_theme(--spacing-fixed-14)_theme(--spacing-fixed-34)] h-fixed-30 overflow-hidden rounded-[theme(--spacing-fixed-6)] [box-shadow:inset_0_0_0_theme(--spacing-fixed-1)_#0002]" aria-hidden>
               <span style={{ background: p.light.sidebar }} />
               <span style={{ background: p.light.bg, borderColor: p.light.border }} />
               <span style={{ background: p.dark.sidebar }} />

@@ -191,14 +191,14 @@ export function ClipRecorder({ open, onClose, onUse, useLabel }: { open: boolean
   const sources: { value: ClipSource; label: string; icon: React.ReactNode }[] = [
     { value: "camera", label: t("Kamera", "Camera"), icon: <VideoCamera size={18} /> },
     { value: "screen", label: t("Bildschirm", "Screen"), icon: <Monitor size={18} /> },
-    { value: "both", label: t("Beides", "Both"), icon: <span className="clip-both-icon" aria-hidden="true"><Monitor size={18} /><VideoCamera size={11} /></span> },
+    { value: "both", label: t("Beides", "Both"), icon: <span className="clip-both-icon inline-flex items-end" aria-hidden="true"><Monitor size={18} /><VideoCamera size={11} /></span> },
   ];
   return (
-    <Modal sheet open={open} onClose={onClose} title={t("Clip aufnehmen", "Record a clip")} className="clip-recorder-dialog">
+    <Modal sheet open={open} onClose={onClose} title={t("Clip aufnehmen", "Record a clip")}>
       <div className="clip-recorder">
         {phase === "done" && clip ? (
           <>
-            {url && <video className="clip-preview" controls playsInline src={url} aria-label={t("Vorschau des Clips", "Preview of the clip")} />}
+            {url && <video className="clip-preview block w-full max-h-half-screen rounded-fixed-8" controls playsInline src={url} aria-label={t("Vorschau des Clips", "Preview of the clip")} />}
             <small className="muted">
               {clipTime(clip.seconds)} · {(clip.file.size / 1024 / 1024).toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })} MB
             </small>
@@ -213,9 +213,9 @@ export function ClipRecorder({ open, onClose, onUse, useLabel }: { open: boolean
           </>
         ) : phase === "recording" || phase === "starting" ? (
           <>
-            <video ref={preview} className="clip-preview live" autoPlay muted playsInline aria-label={t("Aufnahme läuft", "Recording")} />
-            <p className="clip-time" aria-live="polite">
-              <span className="voice-live" aria-hidden="true" />
+            <video ref={preview} className="clip-preview block w-full max-h-half-screen rounded-fixed-8 live" autoPlay muted playsInline aria-label={t("Aufnahme läuft", "Recording")} />
+            <p className="clip-time flex items-center justify-center gap-fixed-8 m-0 tabular-nums" aria-live="polite">
+              <span className="voice-live rounded-full bg-recording" aria-hidden="true" />
               <strong>{clipTime(seconds)}</strong>
               <span className="muted"> / {clipTime(CLIP_MAX_SECONDS)}</span>
             </p>
@@ -227,9 +227,9 @@ export function ClipRecorder({ open, onClose, onUse, useLabel }: { open: boolean
           </>
         ) : (
           <>
-            <div className="clip-sources" role="radiogroup" aria-label={t("Was aufnehmen?", "What to record?")}>
+            <div className="clip-sources display-grid grid-cols-3 gap-fixed-8" role="radiogroup" aria-label={t("Was aufnehmen?", "What to record?")}>
               {sources.map((s) => (
-                <button key={s.value} type="button" role="radio" aria-checked={source === s.value} className={`clip-source${source === s.value ? " selected" : ""}`} onClick={() => setSource(s.value)}>
+                <button key={s.value} type="button" role="radio" aria-checked={source === s.value} className={`clip-source display-grid justify-items-center gap-fixed-6 p-[theme(--spacing-fixed-14)_theme(--spacing-fixed-8)]${source === s.value ? " selected" : ""}`} onClick={() => setSource(s.value)}>
                   {s.icon}
                   <span>{s.label}</span>
                 </button>

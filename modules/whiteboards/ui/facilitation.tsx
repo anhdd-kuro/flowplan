@@ -38,9 +38,9 @@ const PRIVATE_SOON_MS = 100;
 // The banners below the timer (in .wb-running, whiteboard.tsx), their buttons
 // and the panels' common frame (Tailwind unit U4+; docked layout: wb-dock).
 const BANNER =
-  "flex flex-wrap items-center justify-center gap-2 py-1.5 pr-2 pl-3 rounded-full bg-background text-foreground border shadow-raised text-md animate-wb-banner-in [&>span]:whitespace-nowrap wb-dock:rounded-[0.875rem]";
-const BANNER_BUTTON = "inline-flex items-center gap-1 py-0.75 px-2.5 rounded-full bg-blue-light bg-position-[initial] text-primary text-sm-plus font-semibold hover-any:bg-blue-tint-20";
-const POKER_HEADER_BUTTON = "inline-flex p-1.25 rounded-[0.5rem] text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
+  "flex flex-wrap items-center justify-center gap-2 py-1.5 pr-2 pl-3 rounded-control bg-background text-foreground border shadow-raised text-md animate-wb-banner-in [&>span]:whitespace-nowrap wb-dock:rounded-[0.875rem]";
+const BANNER_BUTTON = "inline-flex items-center gap-1 py-0.75 px-2.5 rounded-control bg-blue-light bg-position-[initial] text-primary text-sm-plus font-semibold hover-any:bg-blue-tint-20";
+const POKER_HEADER_BUTTON = "inline-flex p-1.25 rounded-control text-muted-foreground hover-any:bg-hover hover-any:text-foreground";
 const POKER_LIST = "m-0 p-0 list-none display-grid gap-1";
 const POKER_ROW = "flex flex-wrap gap-1.5";
 const to64 = (bytes: Uint8Array) => {
@@ -330,7 +330,7 @@ export function useFacilitation(o: FacilitationOptions) {
     !item
       ? t("Element nicht mehr auf dem Whiteboard", "Element no longer on the whiteboard")
       : item.type === "card"
-        ? o.rowCards.get(item.rowId || "")?.title || t("Datensatz", "Record")
+        ? o.rowCards.get(item.rowId || "")?.title || t("Datensatz", "Record||database noun")
         : item.text?.trim() || t("Zettel ohne Text", "Note without text");
   const targets = useMemo(() => {
     const chosen = o.items.filter((i) => o.selection.has(i.id));
@@ -501,7 +501,7 @@ export function useFacilitation(o: FacilitationOptions) {
               <ArrowUUpLeft size={14} aria-hidden="true" /> {t("Zurück", "Back")}
             </button>
           )}
-          <button type="button" className="inline-flex items-center gap-1 p-1 rounded-full bg-transparent text-muted-foreground text-sm-plus font-semibold" aria-label={t("Hinweis schließen", "Close notice")} onClick={() => setNotice(null)}>
+          <button type="button" className="inline-flex items-center gap-1 p-1 rounded-control bg-transparent text-muted-foreground text-sm-plus font-semibold" aria-label={t("Hinweis schließen", "Close notice")} onClick={() => setNotice(null)}>
             <X size={12} />
           </button>
         </div>
@@ -622,7 +622,7 @@ export function useFacilitation(o: FacilitationOptions) {
             <>
               <div className="display-grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1.5" role="group" aria-label={t("Deine Karte", "Your card")}>
                 {estimation.deck.values.map((value) => (
-                  <button key={value} type="button" className="wb-poker-card min-h-14 rounded-[0.5rem] border border-border bg-background bg-position-[initial] text-foreground text-[1.0625rem] font-bold tabular-nums hover:not-aria-pressed:bg-hover hover-any:not-disabled:border-primary aria-pressed:bg-primary aria-pressed:border-primary aria-pressed:text-primary-foreground motion-safe:[transition:translate_0.12s_var(--ease-out),background_0.12s] motion-safe:aria-pressed:-translate-y-0.75" aria-pressed={estimation.mine === value} disabled={!editable} onClick={() => vote(value)}>
+                  <button key={value} type="button" className="wb-poker-card min-h-14 rounded-control border border-border bg-background bg-position-[initial] text-foreground text-[1.0625rem] font-bold tabular-nums hover:not-aria-pressed:bg-hover hover-any:not-disabled:border-primary aria-pressed:bg-primary aria-pressed:border-primary aria-pressed:text-primary-foreground motion-safe:[transition:translate_0.12s_var(--ease-out),background_0.12s] motion-safe:aria-pressed:-translate-y-0.75" aria-pressed={estimation.mine === value} disabled={!editable} onClick={() => vote(value)}>
                     {value}
                   </button>
                 ))}
@@ -664,7 +664,7 @@ export function useFacilitation(o: FacilitationOptions) {
                       </span>
                     )}
                     {estimation.stats.consensus ? (
-                      <span className="px-2 rounded-full bg-wb-consensus-bg text-wb-consensus">{t("Konsens", "Consensus")}</span>
+                      <span className="px-2 rounded-control bg-wb-consensus-bg text-wb-consensus">{t("Konsens", "Consensus")}</span>
                     ) : (
                       estimation.stats.counted > 1 && <span>{t("Kein Konsens", "No consensus")}</span>
                     )}

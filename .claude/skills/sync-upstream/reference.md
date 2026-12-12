@@ -4,17 +4,26 @@ Read from [SKILL.md](SKILL.md) when a step points here.
 
 ## Port list categories
 
-`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration, and of a style sheet to its rule (selector, inside its at-rules: `@media (max-width: 600px) › .x`; [css-rules.mjs](css-rules.mjs)); each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
+`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration, and of a style sheet to its rule (selector, inside its at-rules: `@media (max-width: 600px) › .x`; [css-rules.mjs](css-rules.mjs)); each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json`, `css-partials.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
 
 | Category | Means | Do |
 |---|---|---|
 | `auto` | The declaration still lives in the fork file the merge writes to, or upstream removed it, or the file is new. | Nothing. The rendered list only counts these per fork file. |
 | `moved` | `redirects.json` lists the name, or (private helper, marked `private helper, found there`) it is gone from the fork file and present in a redirect's `to` file. | Apply the diff in the `→ fork` file. The old file conflicts when the hunk touches lines HEAD deleted: keep HEAD's side there. |
 | `new-in-split-file` | Upstream added a declaration to a file the fork split, and it uses or sits next to moved declarations. The `hint` names the destination and why (`uses …`, `next to …`). | Belongs with the moved code → port it into the hint file, add the name to that redirect's `names`, fix its new callers' imports. Unrelated → nothing; it stays in the split file. Say which in the report. |
-| `rewritten` | `rewrites.json` lists the name, or (a CSS rule) a CSS entry covers its sheet (`"*"`), its selector or a class prefix it uses: the fork has its own implementation (`to`, `note`). | Read the upstream diff, port its behaviour into the fork's version. Keep the fork's code in any conflict. |
+| `rewritten` | A partial selector matches in `css-partials.json`, or `rewrites.json` lists the name, or (a CSS rule) a CSS entry covers its sheet (`"*"`), its selector or a class prefix it uses: the fork has its own implementation (`to`, `note`). | Read the upstream diff, port its behaviour into the fork's version. Keep the fork's code in any conflict. |
 | `unmapped` | No fork path: a new top-level file not in `modules.json`, a file in a folder with no `FOLDERS` rule in `move.mjs`, or an imported `app/*.css` not in `modules.json`. | Map it (SKILL.md step 2) before merging. |
 | `gone` | The fork deleted the file or declaration and no provenance file says where it went. | Search the fork for the name (`git grep -n '<name>' -- modules`). Found → add the missing record (`redirects.json` or `rewrites.json`) and port. Not found and the change matters (a bug fix, a behaviour change) → ask the owner. |
 | `other` | A file that is neither code nor CSS: its fork path, and a note when it has one (also a style sheet postcss cannot read). | Nothing, except: `package-lock.json` → lockfile step; a file "the fork deleted" → check it should stay deleted; `locales/*` → `pnpm run i18n` must leave `locales/` unchanged after the merge. |
+
+### CSS rules ported to JSX
+
+Use standard utilities in JSX first, then arbitrary values where needed. Keep complex unsupported selectors in plain CSS. Never use `@apply`. For conflicting overrides, use the project's shadcn-ui helper `cn("px-2", className)` from `@/modules/ui/cn`. Keep legacy CSS, JS and test hooks outside `cn` so merging cannot drop them.
+
+- **Entire rule moved.** Record the stylesheet (`from`), rule keys (`names`) and JSX files (`to`) in `rewrites.json` with `"inlineUtilities": true`. The original rule must stay removed.
+- **Selector retained.** Add one entry per exact `selector` in `css-partials.json` with the fork stylesheet (`from`), JSX paths (`to`) and moved `properties`. On edits or removals, check both the remaining CSS and every JSX target, including matches in grouped selectors and at-rules. For bulk updates, run `node .claude/skills/sync-upstream/update-css-partials.mjs <complete-array.json>` and review dropped mappings.
+
+After changing migrated classes, mappings or Tailwind source directories, run `node scripts/partial-utilities.mjs --write` then `pnpm run cn` to regenerate inline sources and merge tables. Verify with `node scripts/partial-utilities.mjs` and `node scripts/cn-tables.mjs --check`.
 
 ### Worked example: `pageShielded` (sync `bb114088`, range `231d5488..5967a7e5`)
 
@@ -109,6 +118,12 @@ Any other conflict: take upstream's change and keep the fork's change. If both c
   - `SubContent`: `hideWhenDetached`, `forceMount`, `loop`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside`.
   - `asChild` on `CheckboxItem`, `RadioItem`, `Label`, `Separator` and `Group`.
 - **Props it does not have** (`Content`: `arrowPadding`, `collisionBoundary`, `updatePositionStrategy`, `asChild`) fail the typecheck on the call site.
+
+## K-Note styles and text kept beside upstream
+
+Retained rules can still be `auto` even when another fork rule overrides them; the Tailwind guard checks recorded moves, not these overrides. When upstream changes `app/globals.css`, compare the affected selectors and declarations with the fork before accepting the merge. Examples: `.command-search` and `.palette-option` still live there, while `modules/app-shell/ui/command-palette.css` adds scoped `.command-palette .command-search` and palette overrides. The sidebar rules (including `.main-nav > button`) and the `:root` typography tokens in `app/globals.css` also have K-Note changes. `app/scrollbars.css` adds global scrollbar rules alongside the retained component-specific scrollbar rules in `app/globals.css`; check their cascade when upstream changes either kind. Search both sheets and their component callers, then check the affected UI at desktop and phone widths. Do not record retained rules as moved Tailwind rules: the guard expects a recorded move to have removed the original.
+
+When upstream adds or changes the English word `Record`, check its context before updating translations or running `pnpm run i18n`. A database item uses `Record||database noun` (for example `modules/import-export/export-content.ts`, `recordWord`); the recording action uses `Record` as a verb. Keep the contextual key for the noun and verify the generated locale entries instead of replacing every occurrence alike.
 
 ## Declarations the fork keeps twice
 

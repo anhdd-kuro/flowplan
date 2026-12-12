@@ -1,22 +1,25 @@
 "use client";
 // The less used places at the bottom of the sidebar (Vorlagen, Medien, Tags,
 // Graph, Papierkorb, Einstellungen, Tastenkürzel, Administration). Wider
-// windows show them as one row of symbols; on phones (the navigation drawer,
-// up to 767 px, app/globals.css) one small "Mehr" button at the left of that
-// row opens them as a list in a bottom sheet, so the page tree above keeps
+// windows show a popover next to Settings; on phones (the drawer,
+// up to 767 px, app/globals.css) the footer’s "Mehr" button opens them as
+// a list in a bottom sheet, so the page tree above keeps
 // the height (#185, #613). Both come from the same list, rendered by
 // modules/app-shell/ui/workspace-app.tsx. The account's entries (design, about,
-// legal, sign out) are in the workspace menu at the top of the sidebar on
+// legal, sign out) are in the workspace menu at the bottom of the sidebar on
 // every screen (#565), so the sheet holds the tools alone (#613). Which
 // symbols the row shows is each person's choice (#589,
 // modules/shared/sidebar-tools-pref.ts): a right click – on touch screens a long
 // press – on a symbol offers to hide it or to customize the row in
 // Settings.
 import { Fragment, useRef, useState, type ReactElement, type ReactNode, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
+import { Popover } from "@base-ui/react/popover";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
-import { EyeSlash, SlidersHorizontal, Toolbox, type Icon } from "@phosphor-icons/react";
+import { CaretRight, DotsThree, EyeSlash, SlidersHorizontal, Toolbox, type Icon } from "@phosphor-icons/react";
 import { Modal } from "@/modules/ui/ui/ui";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { useEscapeLayer } from "@/modules/ui/ui/escape-layers";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 
 export type SidebarTool = {
@@ -31,14 +34,72 @@ export type SidebarTool = {
   onSelect: () => void;
   // A menu the symbol opens instead (the "?": modules/app-shell/ui/help-menu.tsx,
   // #846), given the symbol's button as its trigger.
-  menu?: (button: ReactElement) => ReactElement;
+  menu?: (button: ReactElement, onChoose?: () => void) => ReactElement;
 };
 
-// The row of symbols (hidden on phones, app/mobile-ux.css). With `onHide`
-// and `onCustomize` each symbol has a menu (right click, long press, the
-// context menu key or Shift+F10): "Aus Leiste ausblenden" and "Leiste
-// anpassen …" (#589).
-export function SidebarToolRow({ tools, onHide, onCustomize }: { tools: SidebarTool[]; onHide?: (id: string) => void; onCustomize?: () => void }) {
+type ToolProps = { tools: SidebarTool[]; onHide?: (id: string) => void; onCustomize?: () => void };
+
+// Use a non-modal popover so the help and per-tool menus keep their own
+// keyboard navigation and dismissal. Their portalled events also bubble here.
+export function SidebarToolsPopover(props: ToolProps) {
+  const t = useT();
+  const title = t("Mehr", "More");
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEscapeLayer(open, (event) => {
+    event.preventDefault();
+    setOpen(false);
+    trigger.current?.focus();
+  });
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next, details) => {
+        if (details.reason === "escape-key") return details.cancel();
+        setOpen(next);
+      }}
+    >
+      <Popover.Trigger ref={trigger} className="icon-button sidebar-tools-toggle" aria-label={title} title={title}>
+        <DotsThree size={22} aria-hidden />
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Positioner
+          className="sidebar-tools-positioner"
+          anchor={() => trigger.current?.parentElement ?? null}
+          side="top"
+          align="end"
+          sideOffset={6}
+          collisionAvoidance={{ side: "none", align: "shift", fallbackAxisSide: "none" }}
+          collisionPadding={safeCollisionPadding()}
+        >
+          <Popover.Popup
+            className="dropdown sidebar-tools-popup"
+            aria-label={title}
+            style={{ maxWidth: "var(--anchor-width)", maxHeight: "var(--available-height)", transformOrigin: "var(--transform-origin)" }}
+            finalFocus={false}
+            onKeyDownCapture={(e) => {
+              if (!e.currentTarget.contains(e.target as Node) || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>("[data-sidebar-tool]"));
+              const index = items.indexOf(document.activeElement as HTMLButtonElement);
+              if (e.key === "Home") items[0]?.focus();
+              else if (e.key === "End") items.at(-1)?.focus();
+              else if (e.key === "ArrowDown") (items[index + 1] ?? items[0])?.focus();
+              else (items[index - 1] ?? items.at(-1))?.focus();
+            }}
+          >
+            <SidebarToolRow {...props} onChoose={() => setOpen(false)} />
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
+
+// Settings is a single icon in the footer. In the popover each button also
+// shows its name. Both keep the same right-click and long-press actions.
+export function SidebarToolRow({ tools, onHide, onCustomize, onChoose }: ToolProps & { onChoose?: () => void }) {
   const t = useT();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -119,30 +180,39 @@ export function SidebarToolRow({ tools, onHide, onCustomize }: { tools: SidebarT
       : {};
   const target = menu ? tools.find((tool) => tool.id === menu.id) : undefined;
   return (
-    <div className="sidebar-tools" ref={row}>
+    <div className={onChoose ? "sidebar-tool-list" : "sidebar-tools"} ref={row}>
       {tools.map(({ id, label, title, icon: ToolIcon, selected, className, onSelect, menu: toolMenu }) => {
         const button = (
           <button
             key={id}
             data-sidebar-tool={id}
             aria-label={label}
-            title={title ?? label}
+            title={title ?? (onChoose ? undefined : label)}
             // The place shown now, as in the sheet (#698).
             aria-current={selected ? "page" : undefined}
-            className={[className, selected ? "selected" : ""].filter(Boolean).join(" ") || undefined}
-            onClick={toolMenu ? undefined : onSelect}
+            className={[onChoose && "dropdown-item", className, selected ? "selected" : ""].filter(Boolean).join(" ") || undefined}
+            onClick={toolMenu ? undefined : () => {
+              onChoose?.();
+              onSelect();
+            }}
             {...menuHandlers(id)}
           >
-            <ToolIcon size={18} />
+            <ToolIcon size={18} aria-hidden />
+            {onChoose && <span>{label}</span>}
+            {onChoose && toolMenu && <CaretRight aria-hidden />}
           </button>
         );
-        return toolMenu ? <Fragment key={id}>{toolMenu(button)}</Fragment> : button;
+        return toolMenu ? <Fragment key={id}>{toolMenu(button, onChoose)}</Fragment> : button;
       })}
       {menu && target && (
         <Dropdown.Root open modal={false} onOpenChange={(o) => !o && setMenu(null)}>
-          <Dropdown.Trigger asChild>
-            <span className="context-anchor" style={{ left: menu.x, top: menu.y }} aria-hidden="true" />
-          </Dropdown.Trigger>
+          {/* The popover is transformed. Keep the fixed anchor in viewport coordinates. */}
+          {createPortal(
+            <Dropdown.Trigger asChild>
+              <span className="context-anchor [position:fixed] w-[0] h-[0] pointer-events-none" style={{ left: menu.x, top: menu.y }} aria-hidden="true" />
+            </Dropdown.Trigger>,
+            document.body,
+          )}
           <Dropdown.Portal>
             <Dropdown.Content
               className="dropdown sidebar-tool-menu"
@@ -177,6 +247,7 @@ export function SidebarToolRow({ tools, onHide, onCustomize }: { tools: SidebarT
                   className="dropdown-item"
                   onSelect={() => {
                     focusAfter.current = null;
+                    onChoose?.();
                     onCustomize();
                   }}
                 >

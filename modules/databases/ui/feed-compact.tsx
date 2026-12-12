@@ -66,13 +66,13 @@ export function FeedCompact({
         className={`feed-compact${expanded ? " expanded" : ""}${clipped && !expanded ? " clipped" : ""}`}
         data-loaded={loaded ? "true" : undefined}
       >
-        <div ref={content} className="feed-compact-content">
+        <div ref={content} className="feed-compact-content flow-root">
           {loaded ? children : placeholder}
         </div>
       </div>
       {(clipped || expanded) && (
         <button
-          className="feed-expand"
+          className="feed-expand p-[theme(--spacing-fixed-6)_0]"
           onClick={() => {
             setLoaded(true);
             setExpanded((v) => !v);

@@ -11,6 +11,7 @@
 // cannot show opens with "Erweitert" and is never rewritten by opening it.
 // Sharing is one switch row; the live count sits in the footer. Loaded on
 // demand.
+import { DatePart } from "@/modules/ui/ui/date-part";
 import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { Funnel, Plus, Smiley, Trash, X } from "@phosphor-icons/react";
@@ -164,16 +165,16 @@ export default function CollectionEditor({
   return (
     <Modal open onClose={onClose} title={draft.id ? t("Sammlung bearbeiten", "Edit collection") : t("Neue Sammlung", "New collection")} wide sheet className="collection-editor">
       <form
-        className="collection-editor-form"
+        className="collection-editor-form [display:grid] gap-fixed-20"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        <div className="collection-editor-head">
+        <div className="collection-editor-head flex items-stretch gap-fixed-8">
           <button
             type="button"
-            className="collection-icon-button"
+            className="collection-icon-button flex-[none] inline-flex items-center justify-center w-fixed-44 h-fixed-44 p-[0] [line-height:1]"
             aria-label={icon ? t(`Symbol ${icon} ändern`, `Change icon ${icon}`) : t("Symbol wählen (optional)", "Choose an icon (optional)")}
             onClick={() => setPicking(true)}
           >
@@ -193,14 +194,14 @@ export default function CollectionEditor({
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        <section className="collection-what" aria-labelledby={whatId}>
-          <h3 id={whatId} className="collection-what-title">
+        <section className="collection-what [display:grid] gap-fixed-10 min-w-[0]" aria-labelledby={whatId}>
+          <h3 id={whatId} className="collection-what-title m-[0] [font-size:var(--text-md-plus)] [font-weight:600] text-foreground">
             {t("Was soll drin sein?", "What should it contain?")}
           </h3>
           {simple ? (
             <QuickConditions boot={boot} conds={simple} onChange={editSimple} t={t} />
           ) : (
-            <p className="collection-note collection-advanced-note">
+            <p className="collection-note p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] text-secondary-text [font-size:var(--text-md)] collection-advanced-note">
               {t(
                 "Diese Sammlung nutzt erweiterte Bedingungen – du bearbeitest sie unter „Erweitert“.",
                 "This collection uses advanced conditions – edit them under “Advanced”.",
@@ -209,7 +210,7 @@ export default function CollectionEditor({
           )}
         </section>
         <SettingsDisclosure label={t("Erweitert", "Advanced")} defaultOpen={start.advanced} className="collection-advanced">
-          <div className="collection-advanced-body">
+          <div className="collection-advanced-body [display:grid] gap-fixed-10 min-w-[0] pt-fixed-4">
             <Segmented
               name={modeName}
               label={t("Abfrage bearbeiten als", "Edit the query as")}
@@ -227,7 +228,7 @@ export default function CollectionEditor({
               }}
             />
             {note && (
-              <p className="collection-note" role="status">
+              <p className="collection-note p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] rounded-[theme(--spacing-fixed-8)] [background:var(--surface)] text-secondary-text [font-size:var(--text-md)]" role="status">
                 {note}
               </p>
             )}
@@ -235,13 +236,13 @@ export default function CollectionEditor({
               <>
                 <GroupEditor boot={boot} group={tree} depth={0} onChange={editTree} t={t} />
                 {text && (
-                  <p className="collection-text-echo">
+                  <p className="collection-text-echo m-[0] [font-size:var(--text-sm)] text-muted-foreground wrap-anywhere">
                     <span>{t("Als Text:", "As text:")}</span> <code>{text}</code>
                   </p>
                 )}
               </>
             ) : (
-              <label className="collection-text">
+              <label className="collection-text [display:grid] gap-fixed-4">
                 <span>{t("Abfrage", "Query")}</span>
                 <textarea value={text} rows={3} maxLength={1000} spellCheck={false} onChange={(e) => setText(e.target.value)} placeholder={'created_by:me #Projekt -#Erledigt updated:-7d'} />
                 <small>
@@ -283,7 +284,7 @@ export default function CollectionEditor({
       {picking && (
         <Modal open sheet title={t("Symbol der Sammlung", "Collection icon")} onClose={() => setPicking(false)} className="collection-emoji-dialog">
           {icon && (
-            <div className="collection-emoji-remove">
+            <div className="collection-emoji-remove flex justify-end mb-fixed-8">
               <button
                 type="button"
                 className="button compact"
@@ -394,11 +395,11 @@ function QuickConditions({ boot, conds, onChange, t }: { boot: FilterBoot; conds
   return (
     <>
       {conds.length ? (
-        <ul className="collection-chips" aria-label={t("Bedingungen", "Conditions")}>
+        <ul className="collection-chips flex flex-wrap gap-fixed-6 m-[0] p-[0] [list-style:none]" aria-label={t("Bedingungen", "Conditions")}>
           {conds.map((c, i) => {
             const label = simpleLabel(c, t);
             return (
-              <li key={`${c.type}:${c.value}:${i}`} className="collection-chip">
+              <li key={`${c.type}:${c.value}:${i}`} className="collection-chip inline-flex items-center gap-fixed-2 min-h-fixed-30 max-w-full p-[0_theme(--spacing-fixed-4)_0_theme(--spacing-fixed-12)] rounded-[var(--radius-control)] [background:var(--blue-light)] text-primary [font-size:var(--text-md)] [font-weight:500]">
                 <span>{label}</span>
                 <button type="button" aria-label={t(`„${label}“ entfernen`, `Remove “${label}”`)} onClick={() => onChange(removeSimple(conds, i))}>
                   <X size={12} weight="bold" aria-hidden="true" />
@@ -408,7 +409,7 @@ function QuickConditions({ boot, conds, onChange, t }: { boot: FilterBoot; conds
           })}
         </ul>
       ) : (
-        <div className="sd-empty collection-empty-state">
+        <div className="sd-empty [display:grid] justify-items-center gap-fixed-6 text-center collection-empty-state">
           <Funnel size={22} aria-hidden="true" />
           <p>
             {t(
@@ -418,8 +419,8 @@ function QuickConditions({ boot, conds, onChange, t }: { boot: FilterBoot; conds
           </p>
         </div>
       )}
-      {conds.length > 1 && <p className="collection-all-hint">{t("Alle Bedingungen müssen zutreffen.", "All conditions must apply.")}</p>}
-      <div ref={chips} className="collection-quick" role="group" aria-label={t("Bedingung hinzufügen", "Add a condition")}>
+      {conds.length > 1 && <p className="collection-all-hint m-[0] [font-size:var(--text-sm)] text-muted-foreground">{t("Alle Bedingungen müssen zutreffen.", "All conditions must apply.")}</p>}
+      <div ref={chips} className="collection-quick flex flex-wrap gap-fixed-6" role="group" aria-label={t("Bedingung hinzufügen", "Add a condition")}>
         {SIMPLE_KINDS.map((kind) => (
           <button
             key={kind}
@@ -500,7 +501,7 @@ function QuickPicker({ id, kind, boot, t, onPick, onClose }: { id: string; kind:
     <div
       ref={box}
       id={id}
-      className="collection-picker"
+      className="collection-picker [display:grid] gap-fixed-8 p-fixed-10 [background:var(--surface)]"
       role="group"
       aria-label={kindLabel(kind, t)}
       data-layer=""
@@ -527,15 +528,15 @@ function QuickPicker({ id, kind, boot, t, onPick, onClose }: { id: string; kind:
         />
       )}
       {shown.length ? (
-        <div className="collection-picker-options">
+        <div className="collection-picker-options flex flex-wrap gap-fixed-6 max-h-fixed-180 overflow-y-auto">
           {shown.map((o) => (
-            <button key={o.value} type="button" className="collection-option" onClick={() => onPick(o.value)}>
+            <button key={o.value} type="button" className="collection-option min-h-fixed-30 p-[0_theme(--spacing-fixed-12)]" onClick={() => onPick(o.value)}>
               {o.label}
             </button>
           ))}
         </div>
       ) : (
-        <p className="collection-picker-empty">{filter.trim() ? t("Nichts gefunden.", "Nothing found.") : empty}</p>
+        <p className="collection-picker-empty m-[0] [font-size:var(--text-md)] text-muted-foreground">{filter.trim() ? t("Nichts gefunden.", "Nothing found.") : empty}</p>
       )}
     </div>
   );
@@ -604,7 +605,7 @@ export function GroupEditor({ boot, group, depth, onChange, onRemove, t }: { boo
         )}
       </div>
       {!group.items.length && <p className="muted collection-empty">{t("Noch keine Bedingung – alle Seiten und Einträge.", "No condition yet – all pages and records.")}</p>}
-      <ul className="collection-items">
+      <ul className="collection-items [display:grid] gap-fixed-6 m-[0] p-[0] [list-style:none]">
         {group.items.map((item, i) => (
           <li key={i}>
             {isGroup(item) ? (
@@ -643,7 +644,7 @@ function CondEditor({ boot, cond, onChange, onRemove, t }: { boot: FilterBoot; c
   const label = FIELDS.find((f) => f.type === cond.type);
   const what = label ? t(label.de, label.en) : cond.type;
   return (
-    <div className="collection-cond" role="group" aria-label={t(`Bedingung: ${what}`, `Condition: ${what}`)}>
+    <div className="collection-cond p-fixed-6 rounded-[var(--radius-control)] [background:var(--hover)]" role="group" aria-label={t(`Bedingung: ${what}`, `Condition: ${what}`)}>
       <Select aria-label={t("Wonach filtern", "Filter by")} value={cond.type} onChange={(e) => onChange({ ...newCond(boot, e.target.value as CondType), ...(cond.not ? { not: true } : {}) })}>
         {FIELDS.map((f) => (
           <option key={f.type} value={f.type}>
@@ -775,7 +776,7 @@ function DateEditor({ value, onChange, t }: { value: string; onChange: (v: strin
         <>
           <input
             type="number"
-            className="collection-input collection-number"
+            className="collection-input collection-number w-fixed-72"
             min={1}
             max={9999}
             value={parts.n}
@@ -800,12 +801,12 @@ function DateEditor({ value, onChange, t }: { value: string; onChange: (v: strin
         </Select>
       )}
       {(parts.mode === "on" || parts.mode === "before" || parts.mode === "after") && (
-        <input type="date" className="collection-input" value={parts.date} aria-label={t("Datum", "Date")} onChange={(e) => set({ ...parts, date: e.target.value })} />
+        <DatePart type="date" className="collection-input" value={parts.date} aria-label={t("Datum", "Date")} onChange={(e) => set({ ...parts, date: e.target.value })} />
       )}
       {parts.mode === "between" && (
         <>
-          <input type="date" className="collection-input" value={parts.from} aria-label={t("Von", "From")} onChange={(e) => set({ ...parts, from: e.target.value })} />
-          <input type="date" className="collection-input" value={parts.to} aria-label={t("Bis", "To")} onChange={(e) => set({ ...parts, to: e.target.value })} />
+          <DatePart type="date" className="collection-input" value={parts.from} aria-label={t("Von", "From")} onChange={(e) => set({ ...parts, from: e.target.value })} />
+          <DatePart type="date" className="collection-input" value={parts.to} aria-label={t("Bis", "To")} onChange={(e) => set({ ...parts, to: e.target.value })} />
         </>
       )}
       {parts.mode === "custom" && (

@@ -230,7 +230,7 @@ function flowplanDays(nodes: Map<string, Node>, text: (path: string) => string) 
 const SUBPAGES = /\n+## (?:Unterseiten|Sub-pages)\n([\s\S]*)$/;
 function flowplanLayout(entries: Map<string, ZipData>, nodes: Map<string, Node>, text: (path: string) => string) {
   const readme = entries.get("README.txt");
-  if (!entries.has("index.md") || !/^﻿?Flowplan Markdown/.test(readme ? zipText(readme) : "")) return null;
+  if (!entries.has("index.md") || !/^﻿?(?:Flowplan|K-Note) Markdown/.test(readme ? zipText(readme) : "")) return null;
   const units = [...nodes.keys()].filter((key) => /^[^/]+\/index$/.test(key)).map((key) => key.slice(0, -"index".length));
   // A space export: the space's own list is no page.
   if (units.length) nodes.delete("index");

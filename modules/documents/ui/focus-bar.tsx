@@ -78,7 +78,7 @@ export function FocusBar({
         <strong>{words.toLocaleString(LOCALE_TAG)}</strong> {t("Wörter", "words")}
         {words - start > 0 && <small>+{(words - start).toLocaleString(LOCALE_TAG)} {t("in dieser Sitzung", "in this session")}</small>}
       </span>
-      <label className="focus-goal">
+      <label className="focus-goal flex-row items-center gap-fixed-6 m-[0] [font-weight:400]">
         {t("Ziel", "Goal")}
         <input
           type="number"
@@ -94,7 +94,7 @@ export function FocusBar({
       </label>
       {goal > 0 && (
         <span
-          className={`focus-progress${progress >= 1 ? " done" : ""}`}
+          className={`focus-progress w-fixed-110 h-fixed-6 rounded-[theme(--spacing-fixed-999)] overflow-hidden${progress >= 1 ? " done" : ""}`}
           role="progressbar"
           aria-label={t("Fortschritt zum Wortziel", "Progress towards the word goal")}
           aria-valuemin={0}
@@ -105,7 +105,7 @@ export function FocusBar({
           <i style={{ width: `${progress * 100}%` }} />
         </span>
       )}
-      {goal > 0 && progress >= 1 && <span className="focus-done">{t("Ziel erreicht 🎉", "Goal reached 🎉")}</span>}
+      {goal > 0 && progress >= 1 && <span className="focus-done text-ok [font-weight:600]">{t("Ziel erreicht 🎉", "Goal reached 🎉")}</span>}
       <button type="button" className="icon-button" aria-label={t("Fokusmodus beenden", "Exit focus mode")} onClick={onClose}>
         <X size={16} />
       </button>

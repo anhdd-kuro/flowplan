@@ -30,21 +30,30 @@
 /* "Unterbereich hinzufügen": a row like the pages above it – the "+" where
    their icons are, muted until pointed at. */
 .page-nav.add-subspace {
-  /* A button keeps its content's width: the row's, minus its margins. */
-  width: calc(100% - 17px);
+  width: calc(100% - 2 * var(--sidebar-list-inset));
   justify-content: flex-start;
-  gap: 8px;
+  gap: var(--sidebar-list-gap);
+  padding-inline: 9px;
   border: 0;
   background: none;
-  color: var(--muted);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   text-align: start;
   cursor: pointer;
 }
-.page-nav.add-subspace:hover {
-  background: var(--hover);
-  color: var(--text);
+.page-nav.add-subspace > .tree-toggle {
+  display: none;
+}
+.page-nav.add-subspace > svg {
+  flex: none;
+  width: var(--sidebar-list-icon-size);
+  height: var(--sidebar-list-icon-size);
+  color: var(--sidebar-list-icon);
+}
+.page-nav.add-subspace > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 /* The fold arrows of the sidebar take the row's own background: no box of
    their own (a tap left the subtasks' hover box behind on phones). */
@@ -58,22 +67,10 @@
   margin: 0 auto;
   padding: 40px 32px 64px;
 }
-.subspace-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
 .subspace-head-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
   border-radius: 12px;
-  background: var(--surface);
   border: 1px solid var(--border);
   color: var(--warn);
-  flex: none;
 }
 .subspace-head-icon[data-own] {
   color: var(--text);
@@ -82,17 +79,6 @@
   width: 100%;
   height: 100%;
   border-radius: 11px;
-}
-.subspace-head-text {
-  flex: 1;
-  min-width: 0;
-}
-.subspace-eyebrow {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 .subspace-head h1 {
   display: flex;
@@ -104,28 +90,12 @@
 .subspace-head h1 .subspace-lock {
   color: var(--muted);
 }
-.subspace-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.subspace-views {
-  display: flex;
-  gap: 4px;
-}
 .subspace-views .button[aria-pressed="true"],
 .subspace-filter .chip[aria-pressed="true"],
 .subspace-overview-choice .chip[aria-pressed="true"] {
   background: var(--blue-light);
   border-color: var(--blue);
   color: var(--accent-strong);
-}
-.subspace-description {
-  max-width: 720px;
-  margin: 14px 0 0;
-  color: var(--secondary);
-  white-space: pre-line;
 }
 .subspace-section {
   margin-top: 26px;
@@ -137,14 +107,6 @@
   margin: 0 0 10px;
   font-size: var(--text-md);
 }
-.subspace-pinned {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .subspace-pinned li {
   display: flex;
   align-items: center;
@@ -153,17 +115,9 @@
   background: var(--surface);
 }
 .subspace-pinned-card {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  flex: 1;
-  min-width: 0;
-  padding: 12px 14px;
   border: 0;
   background: none;
   color: var(--text);
-  text-align: left;
   cursor: pointer;
 }
 .subspace-pinned-card span {
@@ -172,50 +126,20 @@
   white-space: nowrap;
 }
 .subspace-wiki {
-  display: grid;
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 24px;
-  margin-top: 26px;
-}
-.subspace-wiki-main {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
 }
 .subspace-wiki-side .subspace-section:first-child {
   margin-top: 0;
 }
 .subspace-card {
-  padding: 14px 16px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
 }
 .subspace-card-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   color: var(--text);
-  font-weight: 600;
-  text-decoration: none;
 }
 .subspace-card-head > svg:first-child {
   color: var(--warn);
-}
-.subspace-card-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.subspace-card-count {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
-  white-space: nowrap;
 }
 .subspace-card ul,
 .subspace-recent {
@@ -224,15 +148,9 @@
   list-style: none;
 }
 .subspace-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 5px 0;
   border: 0;
   background: none;
   color: var(--text);
-  text-align: left;
   cursor: pointer;
 }
 .subspace-link:hover,
@@ -240,14 +158,6 @@
   text-decoration: underline;
 }
 /* All of the sub-space's own pages (#858). */
-.subspace-page-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 0 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
 .subspace-page-list li {
   display: flex;
   align-items: center;
@@ -263,11 +173,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.subspace-children {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 .subspace-wiki-main > .subspace-section:first-child {
   margin-top: 0;
@@ -298,21 +203,12 @@
   width: 22px;
   height: 22px;
   min-height: 0;
-  vertical-align: middle;
 }
 .subspace-filter,
 .subspace-overview-choice {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-}
-.subspace-cards-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 22px;
 }
 /* "Auf den Karten" (#858). */
 .subspace-cards-menu {
@@ -328,70 +224,31 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.subspace-cards-menu-empty {
-  margin: 2px 10px 6px;
-  color: var(--secondary);
-  font-size: var(--text-sm);
-}
-.subspace-cards-check {
-  display: inline-flex;
-  width: 14px;
-  flex: none;
-}
 .subspace-filter .chip,
 .subspace-overview-choice .chip {
   padding: 5px 14px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--text);
   cursor: pointer;
-}
-.subspace-overview-choice {
-  margin: 12px 0 0;
-  padding: 0;
-  border: 0;
 }
 .subspace-overview-choice legend {
   margin-bottom: 6px;
   font-weight: 600;
 }
-.subspace-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 14px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-}
 .subspace-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
   /* Shorter cards beside a taller one keep their content at the top. */
-  justify-content: flex-start;
-  gap: 4px;
-  width: 100%;
-  height: 100%;
-  padding: 0 0 14px;
-  overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
   color: var(--text);
-  text-align: left;
   cursor: pointer;
 }
 .subspace-tile:hover {
   border-color: var(--focus-border);
 }
 .subspace-tile-top {
-  display: flex;
-  align-items: center;
-  height: 84px;
-  margin-bottom: 8px;
-  padding: 0 18px;
-  background: var(--hover);
   color: var(--secondary);
 }
 .subspace-tile-top[data-kind="folder"] {
@@ -419,19 +276,6 @@
   height: 100%;
   object-fit: cover;
 }
-.subspace-tile-badge {
-  position: absolute;
-  left: 12px;
-  bottom: 8px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 18%);
-  color: var(--secondary);
-}
 .subspace-tile-top[data-kind="database"] {
   color: var(--blue);
 }
@@ -445,62 +289,20 @@
 }
 /* A text property as the card's description: two lines at most. */
 .subspace-tile-description {
-  display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  line-clamp: 2;
-  color: var(--secondary);
-  font-size: var(--text-sm);
   overflow-wrap: anywhere;
-}
-.subspace-tile-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin: 2px 0;
-}
-.subspace-tile-more {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.subspace-tile-prop {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-  color: var(--secondary);
-  font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.subspace-tile-prop-name {
-  color: var(--muted);
 }
 .subspace-tile-prop-name::after {
   content: ":";
-}
-.subspace-tile-name {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.subspace-tile-detail {
-  color: var(--secondary);
-  font-size: var(--text-sm);
 }
 .subspace-tile-when {
   font-size: var(--text-xs);
 }
 .subspace-table-wrap {
-  margin-top: 22px;
-  overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 14px;
-}
-.subspace-table {
-  width: 100%;
-  border-collapse: collapse;
 }
 .subspace-table th,
 .subspace-table td {
@@ -523,16 +325,10 @@
   border-bottom: 0;
 }
 .subspace-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
   cursor: pointer;
 }
 .subspace-empty {
@@ -543,14 +339,6 @@
 }
 
 /* "Wer hat Zugriff?" and "Wohin mit den Seiten?" */
-.subspace-access-choice {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 0;
-  border: 0;
-}
 .subspace-access-choice legend {
   margin-bottom: 6px;
   font-weight: 600;
@@ -561,7 +349,7 @@
   gap: 10px;
   padding: 10px 12px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .subspace-access-option.chosen {

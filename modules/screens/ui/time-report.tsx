@@ -1,4 +1,6 @@
 "use client";
+import { DatePart } from "@/modules/ui/ui/date-part";
+import { displayDate } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle, DownloadSimple, Printer } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -80,7 +82,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
   const money = (n: number | null) =>
     n === null || !report ? "–" : new Intl.NumberFormat(LOCALE_TAG, { style: "currency", currency: report.currency }).format(n);
   const decimal = (seconds: number) => hours(seconds).toLocaleString(LOCALE_TAG);
-  const date = (ms: number) => new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const date = (ms: number) => displayDate(new Date(ms));
   const groupLabel = (key: string, label: string) =>
     report?.group === "week"
       ? t(`Woche ab ${date(new Date(`${key}T12:00:00`).getTime())}`, `Week of ${date(new Date(`${key}T12:00:00`).getTime())}`)
@@ -144,17 +146,17 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
 
   return (
     <div className="time-report">
-      <div className="time-report-bar" role="group" aria-label={t("Filter", "Filters")}>
+      <div className="time-report-bar mb-fixed-12" role="group" aria-label={t("Filter", "Filters")}>
         {pageId && (
-          <label className="time-report-filter">
+          <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
             <span>{t("Umfang", "Scope")}</span>
             <Select aria-label={t("Umfang", "Scope")} value={scope} onChange={(e) => setScope(e.target.value as "database" | "workspace")}>
-              <option value="database">{t(`Nur „${title}“`, `Only “${title}”`)}</option>
+              <option value="database">{t("Nur „{0}“", "Only “{0}”").replace("{0}", () => title)}</option>
               <option value="workspace">{t("Ganzer Arbeitsbereich", "Whole workspace")}</option>
             </Select>
           </label>
         )}
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Zeitraum", "Period")}</span>
           <Select aria-label={t("Zeitraum", "Period")} value={filters.period} onChange={(e) => set({ period: e.target.value as Filters["period"] })}>
             <option value="this-week">{t("Diese Woche", "This week")}</option>
@@ -165,17 +167,17 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
         </label>
         {filters.period === "custom" && (
           <>
-            <label className="time-report-filter">
-              <span>{t("Von", "From")}</span>
-              <input type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} />
+            <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
+              <span>{t("Beginn", "Start")}</span>
+              <DatePart type="date" value={filters.from} onChange={(e) => set({ from: e.target.value })} />
             </label>
-            <label className="time-report-filter">
-              <span>{t("Bis", "To")}</span>
-              <input type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} />
+            <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
+              <span>{t("Ende", "End")}</span>
+              <DatePart type="date" value={filters.to} onChange={(e) => set({ to: e.target.value })} />
             </label>
           </>
         )}
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Person", "Person")}</span>
           <Select aria-label={t("Person", "Person")} value={filters.person} onChange={(e) => set({ person: e.target.value })}>
             <option value="">{t("Alle Personen", "All people")}</option>
@@ -187,7 +189,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
           </Select>
         </label>
         {scope === "workspace" && (
-          <label className="time-report-filter">
+          <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
             <span>{t("Datenbank", "Database")}</span>
             <Select aria-label={t("Datenbank", "Database")} value={filters.database} onChange={(e) => set({ database: e.target.value })}>
               <option value="">{t("Alle Datenbanken", "All databases")}</option>
@@ -199,7 +201,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
             </Select>
           </label>
         )}
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Projekt", "Project")}</span>
           <Select aria-label={t("Projekt", "Project")} value={filters.project} onChange={(e) => set({ project: e.target.value })}>
             <option value="">{t("Alle Projekte", "All projects")}</option>
@@ -211,7 +213,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
             ))}
           </Select>
         </label>
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Abrechnungsstatus", "Billing status")}</span>
           <Select aria-label={t("Abrechnungsstatus", "Billing status")} value={filters.status} onChange={(e) => set({ status: e.target.value as Filters["status"] })}>
             <option value="">{t("Jeder Status", "Any status")}</option>
@@ -220,7 +222,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
             <option value="unbillable">{t("nicht abrechenbar", "not billable")}</option>
           </Select>
         </label>
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Abrechenbar", "Billable")}</span>
           <Select aria-label={t("Abrechenbar", "Billable")} value={filters.billable} onChange={(e) => set({ billable: e.target.value as Filters["billable"] })}>
             <option value="">{t("Abrechenbar und nicht", "Billable or not")}</option>
@@ -228,7 +230,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
             <option value="no">{t("Nur nicht abrechenbare", "Not billable only")}</option>
           </Select>
         </label>
-        <label className="time-report-filter">
+        <label className="time-report-filter [display:grid] gap-fixed-4 m-[0] [font-weight:500]">
           <span>{t("Gruppieren nach", "Group by")}</span>
           <Select aria-label={t("Gruppieren nach", "Group by")} value={filters.group} onChange={(e) => set({ group: e.target.value as ReportGroup })}>
             <option value="person">{t("Nach Person", "By person")}</option>
@@ -254,10 +256,10 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
       {ready && !report && !error && <p className="muted">{t("Wird geladen …", "Loading …")}</p>}
       {report && (
         <div ref={printable} className="time-report-body">
-          <h2 className="time-report-print-title">
+          <h2 className="time-report-print-title m-[0_0_theme(--spacing-fixed-12)] text-[length:theme(--spacing-fixed-15)]">
             {scope === "database" ? title : t("Zeiten im Arbeitsbereich", "Time in the workspace")} · {date(new Date(`${report.from}T12:00:00`).getTime())} – {date(new Date(`${report.to}T12:00:00`).getTime())}
           </h2>
-          <div className="time-report-totals" role="group" aria-label={t("Summen", "Totals")}>
+          <div className="time-report-totals mb-fixed-12" role="group" aria-label={t("Summen", "Totals")}>
             <div>
               <span>{t("Gesamt", "Total")}</span>
               <strong>{t(`${decimal(report.total.seconds)} Std.`, `${decimal(report.total.seconds)} h`)}</strong>
@@ -282,7 +284,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
               </div>
             )}
           </div>
-          <div className="time-report-actions print-hidden">
+          <div className="time-report-actions flex-wrap gap-fixed-8 mb-fixed-12 print-hidden">
             <a className="button compact" href={csvUrl("csv")} download>
               <DownloadSimple aria-hidden /> CSV
             </a>
@@ -315,7 +317,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
             <p className="muted">{t("In diesem Zeitraum wurde keine Zeit erfasst.", "No time was tracked in this period.")}</p>
           ) : (
             <>
-              <div className="time-report-chart">
+              <div className="time-report-chart overflow-x-auto mb-fixed-12">
                 <ChartGraphic
                   points={points}
                   config={chartConfig}
@@ -323,8 +325,8 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                   describe={(p) => t(`${p.label}: ${(p.value ?? 0).toLocaleString(LOCALE_TAG)} Std.`, `${p.label}: ${(p.value ?? 0).toLocaleString(LOCALE_TAG)} h`)}
                 />
               </div>
-              <div className="time-report-scroll">
-                <table className="time-report-table">
+              <div className="time-report-scroll overflow-x-auto">
+                <table className="time-report-table w-full border-collapse [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">
                   <thead>
                     <tr>
                       <th scope="col">
@@ -332,7 +334,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                           {
                             person: t("Person", "Person"),
                             project: t("Projekt", "Project"),
-                            record: t("Eintrag", "Record"),
+                            record: t("Eintrag", "Record||database noun"),
                             database: t("Datenbank", "Database"),
                             day: t("Tag", "Day"),
                             week: t("Woche", "Week"),
@@ -376,13 +378,13 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
               <details className="time-report-entries" open={showEntries} onToggle={(e) => setShowEntries((e.target as HTMLDetailsElement).open)}>
                 <summary>{t(`Zeiteinträge (${report.total.entries})`, `Time entries (${report.total.entries})`)}</summary>
                 {report.truncated && <p className="muted">{t("Die ersten 1000 Einträge; der Export enthält alle.", "The first 1000 entries; the export contains all.")}</p>}
-                <div className="time-report-scroll">
-                  <table className="time-report-table">
+                <div className="time-report-scroll overflow-x-auto">
+                  <table className="time-report-table w-full border-collapse [font-size:var(--text-md)] [font-variant-numeric:tabular-nums]">
                     <thead>
                       <tr>
                         <th scope="col">{t("Datum", "Date")}</th>
                         <th scope="col">{t("Person", "Person")}</th>
-                        <th scope="col">{t("Eintrag", "Record")}</th>
+                        <th scope="col">{t("Eintrag", "Record||database noun")}</th>
                         <th scope="col">{t("Projekt", "Project")}</th>
                         <th scope="col">{t("Dauer", "Duration")}</th>
                         <th scope="col">{t("Abrechnung", "Billing")}</th>
@@ -397,7 +399,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                           <td>
                             {e.restricted ? <span className="muted">{t("Eintrag ohne Zugriff", "Record without access")}</span> : e.title}
                             {scope === "workspace" && e.database && <small className="muted"> · {e.database}</small>}
-                            {e.note && <small className="time-report-note">{e.note}</small>}
+                            {e.note && <small className="time-report-note block text-muted-foreground">{e.note}</small>}
                           </td>
                           <td>{e.projects.map((p) => p.title).join(", ")}</td>
                           <td>
@@ -440,7 +442,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                   ? t("Ein Satz für das Projekt geht dem Satz der Person vor. Leer lassen, um ihn zu entfernen.", "A project's rate takes precedence over the person's. Leave empty to remove it.")
                   : t("Stundensätze legen Eigentümer des Arbeitsbereichs fest.", "Owners of the workspace set hourly rates.")}
               </p>
-              <label className="time-report-currency">
+              <label className="time-report-currency inline-flex items-center gap-fixed-8 mb-fixed-10">
                 {t("Währung", "Currency")}
                 <input
                   defaultValue={report.currency}
@@ -451,7 +453,7 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                   onBlur={(e) => e.target.value.toUpperCase() !== report.currency && void saveCurrency(e.target.value.toUpperCase())}
                 />
               </label>
-              <div className="time-report-rate-list">
+              <div className="time-report-rate-list [display:grid] grid-cols-[repeat(auto-fit,_minmax(theme(--spacing-fixed-240),_1fr))] gap-fixed-12">
                 {(
                   [
                     ["person", t("Personen", "People"), options(seen.people)],

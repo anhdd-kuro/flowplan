@@ -105,7 +105,7 @@ function icsFor(m: MeetingRow, to: IcsAttendee, change: Change, organizer: strin
     title: m.title,
     description: m.agenda,
     url: meetingLink(m.id),
-    organizer: { name: organizer || "Flowplan", email: config ? senderAddress(config) : "flowplan@localhost" },
+    organizer: { name: organizer || "K-Note", email: config ? senderAddress(config) : "flowplan@localhost" },
     attendees: [to],
     stamp: Date.now(),
     ...(change.occurrence !== undefined ? { occurrence: change.occurrence } : {}),

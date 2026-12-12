@@ -19,19 +19,19 @@
   }
   .app-shell.doclist-open {
     --doclist-space: clamp(220px, var(--doclist-width, 300px), 40vw);
-    grid-template-columns: var(--sidebar-width, 246px) var(--doclist-space) minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-width, 270px) var(--doclist-space) minmax(0, 1fr);
   }
   .app-shell.doclist-open.desktop-collapsed {
     grid-template-columns: 0 var(--doclist-space) minmax(0, 1fr);
   }
   .app-shell.doclist-open.ask-open {
-    grid-template-columns: var(--sidebar-width, 246px) var(--doclist-space) minmax(0, 1fr) var(--ask-space);
+    grid-template-columns: var(--sidebar-width, 270px) var(--doclist-space) minmax(0, 1fr) var(--ask-space);
   }
   .app-shell.doclist-open.ask-open.desktop-collapsed {
     grid-template-columns: 0 var(--doclist-space) minmax(0, 1fr) var(--ask-space);
   }
   .app-shell.doclist-open.side-dock-open {
-    grid-template-columns: var(--sidebar-width, 246px) var(--doclist-space) minmax(0, 1fr) var(--side-dock-space);
+    grid-template-columns: var(--sidebar-width, 270px) var(--doclist-space) minmax(0, 1fr) var(--side-dock-space);
   }
   .app-shell.doclist-open.side-dock-open.desktop-collapsed {
     grid-template-columns: 0 var(--doclist-space) minmax(0, 1fr) var(--side-dock-space);
@@ -79,13 +79,9 @@
 }
 
 .doclist-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 57px;
-  min-height: 57px;
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   padding: 0 10px 0 14px;
-  border-bottom: 1px solid var(--border);
 }
 .doclist-place {
   display: flex;
@@ -103,7 +99,7 @@ button.doclist-place {
   padding: 0 6px;
   margin-left: -6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   text-align: left;
   font: inherit;
@@ -113,30 +109,12 @@ button.doclist-place {
 button.doclist-place:hover {
   background: var(--hover);
 }
-.doclist-place-name {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
 .doclist-back {
   margin-left: -6px;
 }
-.doclist-tools {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px 6px;
-}
 .doclist-filter {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 9px;
   border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface);
-  color: var(--muted);
+  border-radius: var(--radius-control);
 }
 .doclist-filter:focus-within {
   border-color: var(--focus-border);
@@ -155,59 +133,21 @@ button.doclist-place:hover {
   font: inherit;
   font-size: var(--text-sm);
 }
-.doclist-options {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  font-size: var(--text-xs);
-  color: var(--secondary);
-}
 .doclist-sort {
-  flex: 0 1 auto;
-  width: auto;
-  max-width: 100%;
-  height: 26px;
-  padding: 0 4px;
   border: 1px solid var(--border);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--secondary);
   font: inherit;
   font-size: var(--text-xs);
 }
 .doclist-deep {
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  margin: 0;
-  font-weight: 400;
-  gap: 5px;
   cursor: pointer;
-  white-space: nowrap;
-}
-.doclist-count {
-  padding: 2px 14px 6px;
-  font-size: var(--text-2xs);
-  color: var(--muted);
-}
-.doclist-items {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 0 6px 12px;
 }
 .doclist-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
   padding: 8px 8px 9px;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   color: var(--text);
-  cursor: pointer;
-  user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
@@ -226,26 +166,8 @@ button.doclist-place:hover {
   margin-top: 1px;
 }
 .doclist-text {
-  display: flex;
   flex-direction: column;
-  gap: 2px;
   flex: 1;
-  min-width: 0;
-}
-.doclist-title-row {
-  display: flex;
-  align-items: baseline;
-  gap: 5px;
-  min-width: 0;
-}
-.doclist-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-weight: 550;
-  font-size: var(--text-sm);
 }
 .doclist-mark {
   flex-shrink: 0;
@@ -253,10 +175,7 @@ button.doclist-place:hover {
   align-self: center;
 }
 .doclist-date {
-  flex-shrink: 0;
-  font-size: var(--text-2xs);
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 .doclist-path,
 .doclist-preview {
@@ -279,12 +198,6 @@ button.doclist-place:hover {
   color: inherit;
   opacity: 0.8;
 }
-.doclist-empty {
-  margin: 18px 10px;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  text-align: center;
-}
 /* The handle on the list's right edge: as the sidebar's
    (modules/app-shell/ui/sidebar-resize.tsx). */
 .doclist > .sidebar-resize {
@@ -301,6 +214,6 @@ button.doclist-place:hover {
   }
   .doclist-screen .doclist-filter input {
     /* No zoom into the field on iOS. */
-    font-size: 16px;
+    font-size: var(--text-field);
   }
 }

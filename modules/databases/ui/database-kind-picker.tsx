@@ -89,8 +89,8 @@ export function DatabaseKindPicker({
   // segments wrapped into a centred 3 + 2). The "New page" dialog,
   // app/new-page-dialog.css.
   return (
-    <div className="np-kind">
-      <label className="np-row-label" htmlFor={`${hintId}-select`}>
+    <div className="np-kind min-w-[0] p-[0] [border:0]">
+      <label className="np-row-label [font-weight:500]" htmlFor={`${hintId}-select`}>
         {t("Art", "Kind")}
       </label>
       <Select
@@ -120,7 +120,7 @@ export function DatabaseKindPicker({
         )}
       </Select>
       {hint && (
-        <small id={hintId} className="np-kind-hint">
+        <small id={hintId} className="np-kind-hint [grid-column:2] [font-size:var(--text-sm)] [font-weight:400] text-muted-foreground">
           {hint}
         </small>
       )}

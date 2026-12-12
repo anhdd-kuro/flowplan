@@ -2245,6 +2245,221 @@
       }
     },
     {
+      "files": [
+        "modules/databases/ui/qr-labels.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "qrl-page",
+              "qrl-label",
+              "qrl-empty",
+              "qrl-skipped",
+              "qrl-code",
+              "qrl-text",
+              "qrl-title",
+              "qrl-detail",
+              "print-field",
+              "qr-labels-dialog",
+              "print-note",
+              "muted",
+              "qr-labels-layout",
+              "qr-labels-form",
+              "qr-labels-custom",
+              "print-fields",
+              "qr-labels-skip",
+              "segmented",
+              "qr-labels-placement",
+              "qr-labels-preview",
+              "qrl-root",
+              "qr-labels-status",
+              "print-problem",
+              "primary",
+              "qr-labels-print-source"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["[print-color-adjust:exact]"] }],
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": [
+          "error",
+          {
+            "contracts": [
+              {
+                "pattern": "^Modal$",
+                "allow": [
+                  "qr-labels-dialog"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "modules/files/ui/clip-recorder.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "clip-both-icon",
+              "clip-recorder",
+              "clip-preview",
+              "muted",
+              "primary",
+              "live",
+              "clip-time",
+              "voice-live",
+              "clip-sources",
+              "clip-source",
+              "error"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": [
+        "modules/files/ui/clip-player.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "clip-player",
+              "clip-video",
+              "clip-speeds",
+              "clip-speed",
+              "clip-transcript",
+              "muted"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": [
+        "modules/files/ui/image-crop.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "image-crop-tools",
+              "image-crop-ratios",
+              "image-crop-turns",
+              "image-crop-stage",
+              "image-crop-frame",
+              "image-crop-box",
+              "image-crop-layer",
+              "image-crop-shade",
+              "image-crop-rect",
+              "image-crop-move",
+              "image-crop-handle",
+              "sr-only",
+              "image-crop-size",
+              "muted",
+              "image-crop-actions",
+              "image-crop-reset",
+              "primary"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": [
+        "modules/files/ui/media-picker.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "media-picker",
+              "media-picker-search",
+              "media-picker-query",
+              "input",
+              "field-error",
+              "media-picker-grid",
+              "media-picker-pick",
+              "media-picker-thumb",
+              "media-picker-name",
+              "muted",
+              "media-picker-empty",
+              "compact",
+              "media-picker-intro"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": "error",
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
+      "files": [
+        "modules/files/ui/media-duplicates.tsx"
+      ],
+      "rules": {
+        "shadcn/no-unknown-classes": [
+          "error",
+          {
+            "allow": [
+              "field-error",
+              "muted",
+              "empty-state",
+              "media-duplicates",
+              "media-duplicate-actions",
+              "media-duplicate-blockers",
+              "compact",
+              "primary",
+              "media-duplicate-group",
+              "media-duplicate-files",
+              "media-duplicate-file",
+              "media-thumb",
+              "media-name",
+              "media-page",
+              "media-duplicate-annotated",
+              "media-duplicate-note"
+            ]
+          }
+        ],
+        "shadcn/no-raw-colors": [
+          "error",
+          {
+            "allow": [
+              "text-button"
+            ]
+          }
+        ],
+        "shadcn/no-arbitrary-values": "error",
+        "shadcn/require-static-classes": "error",
+        "shadcn/no-restyle": "error"
+      }
+    },
+    {
       "files": ["modules/ui/ui/shadcn/**"],
       "rules": {
         "shadcn/no-unknown-classes": "error",

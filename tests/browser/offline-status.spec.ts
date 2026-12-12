@@ -12,6 +12,9 @@ test("offline is a small icon in the top bar with the explanation on a tap", asy
   await page.goto("/#home");
   const topbar = page.locator(".topbar");
   await expect(topbar).toBeVisible({ timeout: 30_000 });
+  // The server already shows the shell. Wait for the home route to hydrate
+  // so the browser has installed the navigation and network listeners.
+  await expect(page.locator(".route-pending")).toHaveCount(0, { timeout: 20_000 });
   const before = (await topbar.boundingBox())!.y;
 
   await context.setOffline(true);

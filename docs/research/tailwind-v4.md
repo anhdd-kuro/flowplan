@@ -2,6 +2,13 @@
 
 Ngày 2026-12-09. Chỉ nghiên cứu, chưa đổi code. Đo trên `main` (`0017f88dd`) và `upstream/main` (`c3d05772`, đã merge). Thử nghiệm chạy trong scratchpad với `tailwindcss` / `@tailwindcss/postcss` **4.3.5**, `lightningcss`, `cn` 0.5.2, `@shadcn/lint` 0.2.5, `oxlint` 1.97.0.
 
+## Quy tắc hiện hành
+
+- Không dùng `@apply`. Viết utility chuẩn ngay trong JSX. Nếu không có utility phù hợp, dùng arbitrary value như `min-h-[3.125rem]`. Giữ selector phức tạp mà Tailwind không hỗ trợ trong CSS thường.
+- Khi `className` có thể ghi đè utility mặc định, dùng helper của shadcn-ui trong dự án (`import { cn } from "@/modules/ui/cn"`) và đặt `className` cuối cùng, ví dụ `cn("px-2", className)`. Giữ class mà CSS, JS hoặc test còn dùng làm hook ở ngoài `cn` để tránh bị gộp mất.
+- Nếu chuyển cả rule sang JSX, ghi selector và file đích vào `rewrites.json` với `"inlineUtilities": true`. Nếu còn khai báo trong CSS, ghi riêng từng selector và các thuộc tính đã chuyển vào `css-partials.json`. Cả hai file nằm trong `.claude/skills/sync-upstream/`.
+- Sau khi đổi utility đã chuyển, mapping hoặc nguồn quét Tailwind, chạy `node scripts/partial-utilities.mjs --write` rồi `pnpm run cn` để tạo lại bảng gộp class. Kiểm tra bằng `node scripts/partial-utilities.mjs` và `node scripts/cn-tables.mjs --check`.
+
 ## Kết luận
 
 **Chọn D = C + A có công cụ khoanh vùng.** Làm theo thứ tự:

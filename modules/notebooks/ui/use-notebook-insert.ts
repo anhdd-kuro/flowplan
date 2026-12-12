@@ -81,7 +81,7 @@ export function useNotebookInsert({
         try {
           const ready = await preparePicture(file);
           const uploaded = await uploadToPage(pageId, ready.file);
-          if (!uploaded.mime.startsWith("image/")) throw new Error(t("Dieses Bild kann Flowplan nicht anzeigen.", "Flowplan cannot show this picture."));
+          if (!uploaded.mime.startsWith("image/")) throw new Error(t("Dieses Bild kann K-Note nicht anzeigen.", "K-Note cannot show this picture."));
           const width = ready.width || uploaded.placeholder?.w || 400,
             height = ready.height || uploaded.placeholder?.h || 300;
           const spot = at ? { x: at.x + offset, y: at.y + offset } : null;

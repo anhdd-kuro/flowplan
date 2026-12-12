@@ -77,7 +77,7 @@ export function PublicationDomain({
   if (!state) return null;
   const copy = (value: string) => void navigator.clipboard.writeText(value).catch(() => {});
   const field = (key: "logo" | "favicon" | "footer", label: string, placeholder: string) => (
-    <label className="publication-theme-field">
+    <label className="publication-theme-field gap-fixed-4">
       <span>{label}</span>
       <input
         disabled={!editable}
@@ -108,13 +108,13 @@ export function PublicationDomain({
       )}
       {state.enabled && (
         <div className="sh-opt-block">
-          <div className="sh-opt">
-            <span className="sh-opt-label" id={`${id}-domain`}>
+          <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+            <span className="sh-opt-label min-w-[0]" id={`${id}-domain`}>
               {t("Eigene Domain", "Custom domain")}
             </span>
             <button
               type="button"
-              className="sh-value"
+              className="sh-value inline-flex items-center gap-fixed-4 p-[theme(--spacing-fixed-4)_theme(--spacing-fixed-6)] text-end wrap-anywhere"
               aria-expanded={open}
               aria-controls={`${id}-domain-panel`}
               aria-describedby={`${id}-domain`}
@@ -123,7 +123,7 @@ export function PublicationDomain({
               {domain ? (
                 <>
                   {domain.host}
-                  {!domain.verified && <span className="sh-value-note">{t("· noch nicht bestätigt", "· not verified yet")}</span>}
+                  {!domain.verified && <span className="sh-value-note [font-size:var(--text-sm)]">{t("· noch nicht bestätigt", "· not verified yet")}</span>}
                 </>
               ) : (
                 t("Keine", "None")
@@ -150,7 +150,7 @@ export function PublicationDomain({
                         "Create this TXT record at your DNS provider and point the domain to this instance with a CNAME or A record. Only the TXT record verifies the domain. The reverse proxy obtains the certificate.",
                       )}
                     </p>
-                    <div className="domain-record">
+                    <div className="domain-record flex flex-wrap items-center gap-fixed-6">
                       <code>{domain.record.type}</code>
                       <code>{domain.record.name}</code>
                       <code>{domain.record.value}</code>
@@ -158,7 +158,7 @@ export function PublicationDomain({
                         <Copy size={14} />
                       </button>
                     </div>
-                    {domain.lastError && <p className="form-error">{domain.lastError}</p>}
+                    {domain.lastError && <p className="form-error text-danger [font-size:var(--text-md)] wrap-anywhere">{domain.lastError}</p>}
                   </>
                 )}
                 {editable && (
@@ -196,7 +196,7 @@ export function PublicationDomain({
           </div>
         </div>
       )}
-      <details className="sh-appearance">
+      <details className="sh-appearance [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
         <summary>
           <CaretRight className="sh-caret" aria-hidden />
           <strong>{t("Aussehen", "Appearance")}</strong>
@@ -205,10 +205,10 @@ export function PublicationDomain({
         <div className="sh-appearance-body">
           {field("logo", t("Logo (HTTPS-Adresse oder /api/files/…)", "Logo (HTTPS address or /api/files/…)"), "https://example.org/logo.svg")}
           {field("favicon", t("Favicon", "Favicon"), "https://example.org/favicon.png")}
-          <div className="sh-grid-2">
+          <div className="sh-grid-2 [display:grid]">
             <div className="field-group">
               <span id={`${id}-accent`}>{t("Akzentfarbe", "Accent colour")}</span>
-              <span className="sh-color">
+              <span className="sh-color flex items-center gap-fixed-8 min-h-fixed-34">
                 <input
                   type="color"
                   aria-labelledby={`${id}-accent`}
@@ -221,9 +221,9 @@ export function PublicationDomain({
             </div>
             {field("footer", t("Text in der Fußzeile", "Footer text"), t("z. B. © Muster GmbH", "e.g. © Example Ltd"))}
           </div>
-          <div className="sh-opt">
-            <span className="sh-opt-label" id={`${id}-branding`}>
-              {t("„Mit Flowplan veröffentlicht“ ausblenden", "Hide “Published with Flowplan”")}
+          <div className="sh-opt relative flex items-center justify-between min-h-fixed-42 p-[theme(--spacing-fixed-4)_0]">
+            <span className="sh-opt-label min-w-[0]" id={`${id}-branding`}>
+              {t("„Mit K-Note veröffentlicht“ ausblenden", "Hide “Published with K-Note”")}
             </span>
             <button
               type="button"
@@ -238,7 +238,7 @@ export function PublicationDomain({
             </button>
           </div>
           {editable && (
-            <div className="sh-form-actions">
+            <div className="sh-form-actions flex flex-wrap justify-end gap-fixed-8 mt-fixed-2">
               <button className="button compact" disabled={busy} onClick={() => void run("/api/command", { action: "publication.theme", pageId, theme })}>
                 {t("Aussehen speichern", "Save appearance")}
               </button>

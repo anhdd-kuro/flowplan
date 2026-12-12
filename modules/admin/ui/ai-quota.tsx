@@ -4,7 +4,8 @@
 // for the bars under Settings → KI (modules/ai/ui/ai-quota-bars.tsx). Both read
 // GET /api/ai/quota, remembered for a minute: opening panels costs one
 // request at most.
-import { clockOptions, formatDateTime } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
+import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useState } from "react";
 import { Gauge } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -49,7 +50,7 @@ export function useAiQuota(enabled = true): QuotaStatus | null {
 export const formatQuotaAmount = (n: number, s: Pick<QuotaStatus, "unit" | "currency">) => quotaAmount(n, s, LOCALE_TAG);
 export const resetText = (p: QuotaPeriodState, zone: string) => {
   try {
-    return new Intl.DateTimeFormat(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short", timeZone: zone })).format(p.resetAt);
+    return displayDateTime(p.resetAt, zone);
   } catch {
     return formatDateTime(new Date(p.resetAt), LOCALE_TAG);
   }

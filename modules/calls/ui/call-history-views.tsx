@@ -8,10 +8,10 @@
 //   CallLogButton      in the chat's header: the call log of conversations –
 //                      who called, when, how long, missed or declined – with
 //                      a badge for missed calls not yet seen on this device.
+import { displayDateTime, displayTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { ArrowDownLeft, ArrowUpRight, PhoneDisconnect, PhoneSlash, PhoneCall, Phone } from "@phosphor-icons/react";
 import type { AttendanceView, CallLogEntry } from "@/modules/calls/history";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { SettingsGroup } from "@/modules/settings-kit/ui/settings-dialog";
@@ -35,8 +35,8 @@ export function durationText(t: T, seconds: number) {
   if (m < 60) return t(`${m} min`, `${m} min`);
   return t(`${Math.floor(m / 60)} h ${m % 60} min`, `${Math.floor(m / 60)} h ${m % 60} min`);
 }
-const time = (ms: number) => new Intl.DateTimeFormat(LOCALE_TAG, { hour: "2-digit", minute: "2-digit" }).format(ms);
-const day = (ms: number) => new Intl.DateTimeFormat(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" }).format(ms);
+const time = (ms: number) => displayTime(ms);
+const day = (ms: number) => displayDateTime(ms);
 
 export function MeetingAttendance({ meetingId }: { meetingId: string }) {
   const t = useT();
@@ -138,7 +138,7 @@ export function CallLog({ workspaceId, channelId, onOpen }: { workspaceId: strin
         <li key={e.callId} className="flex items-start gap-2.5 border-b border-b-border px-1 py-2 [&>svg]:mt-0.5 [&>svg]:flex-none [&>svg]:text-muted-foreground" data-mine={e.mine}>
           <MineIcon e={e} />
           <div className="flex min-w-0 flex-col gap-0.5 [&_small]:wrap-anywhere">
-            <button type="button" className="link-button cursor-pointer [border:0] [background:none] p-0 text-left font-call-bold wrap-anywhere text-foreground" onClick={(event) => onOpen?.(e.channelId, event)} disabled={!onOpen}>
+            <button type="button" className="link-button underline cursor-pointer [border:0] [background:none] p-0 text-left font-call-bold wrap-anywhere text-foreground" onClick={(event) => onOpen?.(e.channelId, event)} disabled={!onOpen}>
               {e.title || (e.kind === "direct" ? t("Direktnachricht", "Direct message") : t("Kanal", "Channel"))}
             </button>
             <small className={SUBTLE}>
@@ -187,7 +187,7 @@ export function CallLogButton({ workspaceId, onOpen }: { workspaceId: string; on
         }}
       >
         {missed ? <PhoneCall size={14} /> : <Phone size={14} />}
-        {missed > 0 && <small className="absolute -top-1 -right-1 min-w-3.5 rounded-[0.4375rem] bg-destructive px-0.75 text-center text-[0.625rem] leading-3.5 text-destructive-foreground">{missed > 9 ? "9+" : missed}</small>}
+        {missed > 0 && <small className="absolute -top-1 -right-1 min-w-3.5 rounded-control bg-destructive px-0.75 text-center text-[0.625rem] leading-3.5 text-destructive-foreground">{missed > 9 ? "9+" : missed}</small>}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title={t("Anrufliste", "Call log")} sheet>
         <CallLog

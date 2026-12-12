@@ -211,7 +211,7 @@ export function NotificationSettings({
             key={kind}
             id={`kind-${kind}`}
           >
-            <div className="setting-text settings-narrow:col-span-full">
+            <div className="setting-text display-grid min-w-0 settings-narrow:col-span-full">
               <span className="setting-label">{t(notificationKinds[kind])}</span>
               <small>{t(...kindHints[kind])}</small>
               {kind === "incident" && onThreshold && (

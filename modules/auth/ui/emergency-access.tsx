@@ -6,7 +6,7 @@
 // role) and – once access is granted – a read-only view of the holder's
 // private spaces with the Markdown/ZIP export. Encrypted pages are
 // decrypted in this tab with the keys the holder's browser sealed for us.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
@@ -19,7 +19,6 @@ import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { openEmergencyKeys, sealEmergencyKeys, useE2ee, loadIdentity } from "./e2ee-store";
 import * as e2ee from "@/modules/auth/e2ee";
 import { documentMarkdown, type JsonNode } from "@/modules/auth/e2ee-markdown";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import {
   EMERGENCY_ACCESS_DAYS,
   EMERGENCY_DEFAULT_WAIT,
@@ -32,7 +31,7 @@ import {
 } from "@/modules/auth/emergency-kinds";
 import { exportName } from "@/modules/shared/export-name";
 
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" })) : "");
+const when = (ms: number | null) => (ms ? displayDateTime(ms) : "");
 
 export function EmergencyAccessSettings({ userId, onError }: { userId: string; onError: (message: string) => void }) {
   const t = useT();
@@ -114,11 +113,11 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
           "Only spaces you own that are private are included – no team spaces, nothing you only see through a workspace, no journals with a PIN.",
         )}
       >
-        <ul className="emergency-list">
+        <ul className="emergency-list [display:grid] gap-[0] m-[0] p-[0] [list-style:none]">
           {data.mine.length === 0 && <li className="emergency-empty">{t("Noch niemand eingetragen.", "Nobody added yet.")}</li>}
           {data.mine.map((c) => (
-            <li key={c.id} className="emergency-item">
-              <span className="emergency-who">
+            <li key={c.id} className="emergency-item flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_0]">
+              <span className="emergency-who [display:grid] gap-fixed-2 flex-[1_1_theme(--spacing-fixed-240)] min-w-[0]">
                 <strong>{c.contact.name}</strong>
                 <small>
                   {c.contact.email} · {t(`${c.waitDays} Tage Wartezeit`, `${c.waitDays} days waiting period`)}
@@ -138,7 +137,7 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
                 )}
               </span>
               {contactStatus(c)}
-              <span className="emergency-actions">
+              <span className="emergency-actions flex flex-wrap gap-fixed-6">
                 {c.status === "requested" && (
                   <button className="button compact danger" disabled={busy} onClick={() => void act({ action: "emergency.deny", linkId: c.id })}>
                     {t("Ablehnen", "Deny")}
@@ -167,7 +166,7 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
           )}
         >
           <form
-            className="emergency-add"
+            className="emergency-add flex flex-wrap gap-fixed-8 items-center"
             onSubmit={async (e) => {
               e.preventDefault();
               if (await act({ action: "emergency.designate", email, waitDays: wait, accessDays: access })) setEmail("");
@@ -197,10 +196,10 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
       )}
       {data.forMe.length > 0 && (
         <SettingRow wide label={t("Ich bin Vertrauensperson für …", "I am a trusted contact for …")}>
-          <ul className="emergency-list">
+          <ul className="emergency-list [display:grid] gap-[0] m-[0] p-[0] [list-style:none]">
             {data.forMe.map((h) => (
-              <li key={h.id} className="emergency-item">
-                <span className="emergency-who">
+              <li key={h.id} className="emergency-item flex flex-wrap items-center gap-[theme(--spacing-fixed-8)_theme(--spacing-fixed-12)] p-[theme(--spacing-fixed-10)_0]">
+                <span className="emergency-who [display:grid] gap-fixed-2 flex-[1_1_theme(--spacing-fixed-240)] min-w-[0]">
                   <strong>{h.holder.name}</strong>
                   <small>
                     {h.holder.email} · {t(`${h.waitDays} Tage Wartezeit`, `${h.waitDays} days waiting period`)}
@@ -209,7 +208,7 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
                   {h.status === "granted" && h.expiresAt && <small>{t(`Zugriff bis ${when(h.expiresAt)}`, `Access until ${when(h.expiresAt)}`)}</small>}
                   {h.requestAfter && <small>{t(`Abgelehnt. Eine neue Anfrage ist ab ${when(h.requestAfter)} möglich.`, `Denied. A new request is possible from ${when(h.requestAfter)}.`)}</small>}
                 </span>
-                <span className="emergency-actions">
+                <span className="emergency-actions flex flex-wrap gap-fixed-6">
                   {h.status === "invited" && data.enabled && (
                     <button className="button compact primary" disabled={busy} onClick={() => void act({ action: "emergency.accept", linkId: h.id })}>
                       {t("Annehmen", "Accept")}
@@ -263,8 +262,8 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
         {confirm && (
           <p>
             {t(
-              `${confirm.holder.name} wird sofort benachrichtigt – in Flowplan, per E-Mail, Push und Chat-App – und erneut vor Ablauf der Wartezeit. Lehnt ${confirm.holder.name} nicht innerhalb von ${confirm.waitDays} Tagen ab, kannst du ihre bzw. seine privaten Bereiche lesen und exportieren. Alles, was du dabei tust, wird protokolliert.`,
-              `${confirm.holder.name} is told right away – in Flowplan, by e-mail, push and chat app – and again before the waiting period ends. Unless ${confirm.holder.name} denies within ${confirm.waitDays} days, you can read and export their private spaces. Everything you do there is logged.`,
+              `${confirm.holder.name} wird sofort benachrichtigt – in K-Note, per E-Mail, Push und Chat-App – und erneut vor Ablauf der Wartezeit. Lehnt ${confirm.holder.name} nicht innerhalb von ${confirm.waitDays} Tagen ab, kannst du ihre bzw. seine privaten Bereiche lesen und exportieren. Alles, was du dabei tust, wird protokolliert.`,
+              `${confirm.holder.name} is told right away – in K-Note, by e-mail, push and chat app – and again before the waiting period ends. Unless ${confirm.holder.name} denies within ${confirm.waitDays} days, you can read and export their private spaces. Everything you do there is logged.`,
             )}
           </p>
         )}
@@ -378,8 +377,8 @@ function EmergencyViewer({ link, onClose, onError }: { link: EmergencyHolderView
       {!content ? (
         <p role="status">{t("Wird geladen …", "Loading …")}</p>
       ) : (
-        <div className="emergency-viewer">
-          <nav className="emergency-tree" aria-label={t("Seiten", "Pages")}>
+        <div className="emergency-viewer [display:grid] gap-fixed-16 min-h-fixed-320">
+          <nav className="emergency-tree [display:grid] [align-content:start] gap-fixed-14 overflow-auto max-h-[65vh]" aria-label={t("Seiten", "Pages")}>
             {content.spaces.length === 0 && <p>{t("Keine privaten Bereiche.", "No private spaces.")}</p>}
             {content.spaces.map((space) => (
               <section key={space.id}>
@@ -405,7 +404,7 @@ function EmergencyViewer({ link, onClose, onError }: { link: EmergencyHolderView
                       <li key={p.id} className={`emergency-depth-${Math.min(depth(p), 6)}`}>
                         <button
                           type="button"
-                          className={`emergency-page${shown?.page.id === p.id ? " active" : ""}`}
+                          className={`emergency-page text-start${shown?.page.id === p.id ? " active" : ""}`}
                           aria-current={shown?.page.id === p.id ? "page" : undefined}
                           disabled={loading || (space.encrypted && !keys)}
                           onClick={() => void open(p)}
@@ -427,7 +426,7 @@ function EmergencyViewer({ link, onClose, onError }: { link: EmergencyHolderView
                     <DownloadSimple size={14} aria-hidden /> {t("Als Markdown herunterladen", "Download as Markdown")}
                   </button>
                 </header>
-                <pre className="emergency-markdown">{shown.markdown}</pre>
+                <pre className="emergency-markdown max-h-[60vh] overflow-auto whitespace-pre-wrap [word-break:break-word] [font-family:var(--font-mono,_ui-monospace,_monospace)] [font-size:var(--text-md)]">{shown.markdown}</pre>
               </>
             ) : (
               <p className="emergency-note">{t("Wähle links eine Seite.", "Choose a page on the left.")}</p>

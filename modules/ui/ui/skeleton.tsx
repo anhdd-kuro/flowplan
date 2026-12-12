@@ -19,9 +19,9 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
     case "board":
     case "sprint":
       return (
-        <div className="sk-board">
+        <div className="sk-board [display:grid] gap-fixed-12 overflow-hidden">
           {[3, 2, 4, 1].map((cards, column) => (
-            <div className="sk-board-column" key={column}>
+            <div className="sk-board-column [display:grid] [align-content:start] gap-fixed-8" key={column}>
               {bar("55%", 16)}
               {Array.from({ length: cards }, (_, i) => (
                 <span key={i} className="sk sk-card" />
@@ -32,9 +32,9 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
       );
     case "calendar":
       return (
-        <div className="sk-calendar">
+        <div className="sk-calendar [display:grid] grid-cols-[repeat(7,_1fr)] gap-fixed-1 overflow-hidden [background:var(--border)]">
           {Array.from({ length: 35 }, (_, i) => (
-            <span key={i} className="sk-day">
+            <span key={i} className="sk-day [display:grid] [align-content:start] min-h-fixed-64 p-[theme(--spacing-fixed-8)_theme(--spacing-fixed-6)] [background:var(--bg)]">
               {i % 5 === 2 && bar("80%", 10)}
             </span>
           ))}
@@ -42,9 +42,9 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
       );
     case "gallery":
       return (
-        <div className="sk-gallery">
+        <div className="sk-gallery [display:grid] grid-cols-[repeat(auto-fill,_minmax(min(theme(--spacing-fixed-180),_100%),_1fr))] gap-fixed-14">
           {Array.from({ length: 6 }, (_, i) => (
-            <div className="sk-gallery-card" key={i}>
+            <div className="sk-gallery-card [display:grid] gap-fixed-8 pb-fixed-8 overflow-hidden" key={i}>
               <span className="sk sk-cover" />
               {bar("70%", 12)}
               {bar("45%", 10)}
@@ -59,18 +59,18 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
       return <LinesBody rows={7} avatar />;
     case "timeline":
       return (
-        <div className="sk-timeline">
+        <div className="sk-timeline [display:grid] gap-fixed-10">
           {[[0, 40], [15, 30], [30, 45], [10, 25], [45, 35], [25, 50]].map(([left, width], i) => (
-            <div className="sk-timeline-row" key={i}>
+            <div className="sk-timeline-row [display:grid] grid-cols-[minmax(theme(--spacing-fixed-80),_theme(--spacing-fixed-160))_1fr] gap-fixed-12 items-center" key={i}>
               {bar("80%", 12)}
-              <span className="sk-timeline-track">{bar(`${width}%`, 18, { marginLeft: `${left}%` })}</span>
+              <span className="sk-timeline-track block">{bar(`${width}%`, 18, { marginLeft: `${left}%` })}</span>
             </div>
           ))}
         </div>
       );
     case "chart":
       return (
-        <div className="sk-chart">
+        <div className="sk-chart flex items-end gap-fixed-12 h-fixed-200 p-fixed-12 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
           {[60, 85, 40, 70, 95, 55, 75].map((h, i) => (
             <span key={i} className="sk" style={{ height: `${h}%` }} />
           ))}
@@ -78,7 +78,7 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
       );
     case "form":
       return (
-        <div className="sk-form">
+        <div className="sk-form [display:grid] gap-fixed-16 max-w-fixed-560">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="sk-form-field">
               {bar("30%", 12)}
@@ -89,9 +89,9 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
       );
     default:
       return (
-        <div className="sk-table">
+        <div className="sk-table [display:grid]">
           {Array.from({ length: 7 }, (_, i) => (
-            <div className="sk-row" key={i}>
+            <div className="sk-row items-center min-h-fixed-38" key={i}>
               <span className="sk" />
               <span className="sk" />
               <span className="sk" />
@@ -104,9 +104,9 @@ export function ViewShapeBody({ type = "table" }: { type?: ViewShape }) {
 
 function LinesBody({ rows, avatar = false, meta = true }: { rows: number; avatar?: boolean; meta?: boolean }) {
   return (
-    <div className="sk-lines">
+    <div className="sk-lines [display:grid] gap-fixed-4">
       {Array.from({ length: rows }, (_, i) => (
-        <div className="sk-line-item" key={i}>
+        <div className="sk-line-item flex items-center gap-fixed-12 p-[theme(--spacing-fixed-10)_theme(--spacing-fixed-4)]" key={i}>
           {avatar && <span className="sk sk-avatar" />}
           <span className="sk-line-text">
             {bar(`${[78, 62, 88, 54, 70, 66, 82, 58][i % 8]}%`, 13)}
@@ -154,7 +154,7 @@ export function RecordSkeleton({ properties = true }: { properties?: boolean }) 
   const t = useT();
   return (
     <Frame label={properties ? t("Eintrag wird geladen …", "Loading record …") : t("Dokument wird geladen …", "Loading document …")} className="skeleton-record">
-      {properties && <div className="sk-properties">
+      {properties && <div className="sk-properties [display:grid] gap-[theme(--spacing-fixed-14)_theme(--spacing-fixed-24)] pb-fixed-14 [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)]">
         {[0, 1, 2, 3].map((i) => (
           <div className="sk-property" key={i}>
             {bar("80%", 12)}
@@ -162,8 +162,8 @@ export function RecordSkeleton({ properties = true }: { properties?: boolean }) 
           </div>
         ))}
       </div>}
-      <div className="sk-document">
-        {[92, 100, 76, 0, 84, 60].map((w, i) => (w ? <span key={i} className="sk sk-line" style={{ width: `${w}%` }} /> : <span key={i} className="sk-gap" />))}
+      <div className="sk-document [display:grid] gap-fixed-12">
+        {[92, 100, 76, 0, 84, 60].map((w, i) => (w ? <span key={i} className="sk sk-line" style={{ width: `${w}%` }} /> : <span key={i} className="sk-gap h-fixed-8" />))}
       </div>
     </Frame>
   );
@@ -187,9 +187,9 @@ export function SettingsSkeleton() {
       {bar("40%", 20)}
       {bar("70%", 12)}
       {[0, 1].map((group) => (
-        <div className="sk-setting-group" key={group}>
+        <div className="sk-setting-group [display:grid] gap-fixed-2 p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-16)]" key={group}>
           {[0, 1, 2].map((i) => (
-            <div className="sk-setting" key={i}>
+            <div className="sk-setting flex items-center justify-between gap-fixed-16 p-[theme(--spacing-fixed-10)_0]" key={i}>
               <span className="sk-line-text">
                 {bar(`${[45, 60, 35][i]}%`, 13)}
                 {bar(`${[70, 50, 65][i]}%`, 10)}

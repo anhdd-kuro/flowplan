@@ -96,7 +96,7 @@ function blocks(tokens: Token[], renderText: TextRenderer, prefix: string): Reac
       case "table": {
         const table = token as Tokens.Table;
         return (
-          <div key={key} className="ai-md-table">
+          <div key={key} className="ai-md-table mt-0 mx-0 mb-fixed-8 overflow-x-auto">
             <table>
               <thead>
                 <tr>
@@ -140,7 +140,7 @@ function CodeBlock({ text }: { text: string }) {
     return () => window.clearTimeout(timer);
   }, [copied]);
   return (
-    <div className="ai-md-code">
+    <div className="ai-md-code relative">
       <pre>
         <code>{text}</code>
       </pre>
@@ -168,7 +168,7 @@ export function AiMarkdown({ text, renderText = (t) => t, after }: { text: strin
     tokens = marked.lexer(text);
   } catch {
     return (
-      <div className="ai-md">
+      <div className="ai-md leading-prose">
         <p>
           {renderText(text, "raw")}
           {after}
@@ -177,7 +177,7 @@ export function AiMarkdown({ text, renderText = (t) => t, after }: { text: strin
     );
   }
   return (
-    <div className="ai-md">
+    <div className="ai-md leading-prose">
       {blocks(tokens, renderText, "b")}
       {after}
     </div>

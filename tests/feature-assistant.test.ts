@@ -82,7 +82,7 @@ test("how a team keeps in touch: chat, calls, scheduling, guest links", () => {
   const all = proposeFeatures({ team: "small", talk: "flowplan", video: "often", guests: "yes" });
   wellFormed(all);
   for (const m of ["chat", "calls", "scheduling", "guestlinks"] as const) assert.ok(isOn(all, m), m);
-  assert.deepEqual(reasons(all, "chat"), ["Because you chose “In Flowplan's chat”: Chat on"]);
+  assert.deepEqual(reasons(all, "chat"), ["Because you chose “In K-Note's chat”: Chat on"]);
   // Sometimes: calls, but scheduling only from "Mit wenigen Leuten".
   const sometimes = proposeFeatures({ purpose: "personal", video: "sometimes" });
   assert.ok(isOn(sometimes, "calls") && !isOn(sometimes, "scheduling") && !isOn(sometimes, "guestlinks"));

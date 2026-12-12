@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// A workspace's accent beyond text (#277): the mark in the sidebar, the
+// A workspace's accent beyond text (#277): the logo palette, the
 // browser tab's icon, default avatars, the info badge of the account
 // ("E-Mail-Konto", "SSO") and the controls in the accent follow it, in
 // light and dark; Flowplan's own look keeps its colours.
@@ -21,7 +21,7 @@ const open = async (page: Page, hash: string) => {
 };
 const favicons = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')].map((l) => l.getAttribute("href") || ""));
 
-test("the accent colours the mark, the tab's icon, default avatars, the info badge and controls", async ({ page }, testInfo) => {
+test("the accent colours the logo palette, the tab's icon, default avatars, the info badge and controls", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "One run covers it.");
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.emulateMedia({ colorScheme: "light" });
@@ -40,7 +40,9 @@ test("the accent colours the mark, the tab's icon, default avatars, the info bad
   await open(page, "settings/account");
   const badge = page.locator(".account-identity .status-badge.info, .status-badge.info").first();
   await expect(badge).toBeVisible();
-  expect(hex(await css(page, ".brand-mark .brand-mark-from", "stop-color"))).toBe("#4146e6");
+  await expect(page.locator(".sidebar-account .workspace-switch")).toBeVisible();
+  await expect(page.locator(".sidebar .brand, .sidebar .brand-mark")).toHaveCount(0);
+  expect(await rootVar(page, "--logo-from")).toBe("");
   expect(hex(await css(page, ".status-badge.info", "color"))).toBe("#3f6aa8");
   expect(hex(await css(page, ".avatar:not(.has-picture)", "color"))).toBe("#5d6478");
   expect(hex(await css(page, ".workspace-switch .workspace-letter", "background-color"))).toBe("#ece9f5");
@@ -57,10 +59,10 @@ test("the accent colours the mark, the tab's icon, default avatars, the info bad
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme)).toBe(mode);
     const p = derivePalette(ACCENT, mode);
     await expect.poll(() => rootVar(page, "--blue")).toBe(p.blue);
-    // The mark in the sidebar.
-    expect(hex(await css(page, ".brand-mark .brand-mark-from", "stop-color"))).toBe(logo.from);
-    expect(hex(await css(page, ".brand-mark .brand-mark-to", "stop-color"))).toBe(logo.to);
-    expect(hex(await css(page, ".brand-mark path.brand-mark-ink", "fill"))).toBe(logo.ink);
+    // The logo palette remains available to surfaces that show the mark.
+    expect(await rootVar(page, "--logo-from")).toBe(logo.from);
+    expect(await rootVar(page, "--logo-to")).toBe(logo.to);
+    expect(await rootVar(page, "--logo-ink")).toBe(logo.ink);
     // The tab's icon.
     await expect.poll(() => favicons(page)).toContain(faviconHref({ accent: ACCENT })!);
     expect(await page.evaluate(() => document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href") ?? "")).not.toMatch(/^data:/);
@@ -75,7 +77,7 @@ test("the accent colours the mark, the tab's icon, default avatars, the info bad
     // A primary button.
     const primary = page.locator(".button.primary:visible, button.primary:visible").first();
     if (await primary.count()) expect(hex(await primary.evaluate((el) => getComputedStyle(el).backgroundColor))).toBe(p.blue);
-    await page.screenshot({ path: testInfo.outputPath(`accent-account-${mode}.png`) });
+    await page.locator(".workspace-switch").screenshot({ path: testInfo.outputPath(`accent-account-${mode}.png`) });
 
     // A switch, on.
     await open(page, "settings/notifications");
@@ -89,6 +91,8 @@ test("the accent colours the mark, the tab's icon, default avatars, the info bad
   await page.emulateMedia({ colorScheme: "light" });
   await open(page, "settings/account");
   await expect(page.locator(".status-badge.info").first()).toBeVisible();
-  expect(hex(await css(page, ".brand-mark .brand-mark-from", "stop-color"))).toBe("#4146e6");
+  await expect(page.locator(".sidebar-account .workspace-switch")).toBeVisible();
+  await expect(page.locator(".sidebar .brand, .sidebar .brand-mark")).toHaveCount(0);
+  expect(await rootVar(page, "--logo-from")).toBe("");
   expect((await favicons(page)).some((h) => h.startsWith("data:"))).toBe(false);
 });

@@ -48,8 +48,8 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     if (
       await confirmDanger(
         t(
-          "Replik jetzt neu aufbauen? Beim nächsten Neustart löscht Flowplan den Ordner db/ der Litestream-Replik im Bucket und lädt einen vollständigen Snapshot hoch. Bis dahin gibt es im Bucket keinen früheren Zeitpunkt zum Wiederherstellen; Dateien, Sicherungen und die Datenbank im Volume bleiben. Sind geplante Sicherungen an, legt Flowplan vorher eine an.",
-          "Rebuild the replica now? On the next restart Flowplan deletes the db/ folder of the Litestream replica in the bucket and uploads a full snapshot. Until then there is no earlier point in time to restore from the bucket; files, backups and the database in the volume stay. If scheduled backups are on, Flowplan makes one first.",
+          "Replik jetzt neu aufbauen? Beim nächsten Neustart löscht K-Note den Ordner db/ der Litestream-Replik im Bucket und lädt einen vollständigen Snapshot hoch. Bis dahin gibt es im Bucket keinen früheren Zeitpunkt zum Wiederherstellen; Dateien, Sicherungen und die Datenbank im Volume bleiben. Sind geplante Sicherungen an, legt K-Note vorher eine an.",
+          "Rebuild the replica now? On the next restart K-Note deletes the db/ folder of the Litestream replica in the bucket and uploads a full snapshot. Until then there is no earlier point in time to restore from the bucket; files, backups and the database in the volume stay. If scheduled backups are on, K-Note makes one first.",
         ),
         t("Neu aufbauen", "Rebuild"),
       )
@@ -60,8 +60,8 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     if (
       await confirmDanger(
         t(
-          "Flowplan jetzt neu starten? Alle sind für einen Moment getrennt. Der Container startet nur von selbst wieder, wenn er eine Neustart-Richtlinie hat (etwa restart: unless-stopped; in Coolify der Standard).",
-          "Restart Flowplan now? Everyone is disconnected for a moment. The container only starts again by itself if it has a restart policy (such as restart: unless-stopped; the default in Coolify).",
+          "K-Note jetzt neu starten? Alle sind für einen Moment getrennt. Der Container startet nur von selbst wieder, wenn er eine Neustart-Richtlinie hat (etwa restart: unless-stopped; in Coolify der Standard).",
+          "Restart K-Note now? Everyone is disconnected for a moment. The container only starts again by itself if it has a restart policy (such as restart: unless-stopped; the default in Coolify).",
         ),
         t("Neu starten", "Restart"),
       )
@@ -74,8 +74,8 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     </a>
   );
   const scheduledText = t(
-    "Die Replik wird beim nächsten Neustart repariert: Flowplan löscht dann den Ordner db/ im Bucket, und Litestream beginnt mit einem vollständigen Snapshot. Das passiert beim nächsten Update oder Neustart von selbst – oder jetzt mit „Jetzt neu starten“.",
-    "The replica is repaired on the next restart: Flowplan then deletes the db/ folder in the bucket, and Litestream starts over with a full snapshot. That happens by itself with the next update or restart – or now with “Restart now”.",
+    "Die Replik wird beim nächsten Neustart repariert: K-Note löscht dann den Ordner db/ im Bucket, und Litestream beginnt mit einem vollständigen Snapshot. Das passiert beim nächsten Update oder Neustart von selbst – oder jetzt mit „Jetzt neu starten“.",
+    "The replica is repaired on the next restart: K-Note then deletes the db/ folder in the bucket, and Litestream starts over with a full snapshot. That happens by itself with the next update or restart – or now with “Restart now”.",
   );
   const buttons = (
     <span className={noteActions}>
@@ -101,7 +101,7 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
     return (
       <p className={monitoringNote} role="status">
         <ArrowClockwise size={16} aria-hidden />
-        <span className={noteText}>{t("Flowplan startet neu und repariert dabei die Litestream-Replik. Die Seite verbindet sich danach von selbst wieder.", "Flowplan is restarting and repairs the Litestream replica on the way. The page reconnects by itself afterwards.")}</span>
+        <span className={noteText}>{t("K-Note startet neu und repariert dabei die Litestream-Replik. Die Seite verbindet sich danach von selbst wieder.", "K-Note is restarting and repairs the Litestream replica on the way. The page reconnects by itself afterwards.")}</span>
       </p>
     );
   if (!incident && !scheduled && memory)
@@ -110,8 +110,8 @@ export function LitestreamWarning({ s, reload }: { s: SystemOverview; reload: ()
         <WarningCircle size={16} aria-hidden />
         <span className={noteText}>
           {t(
-            `Litestream braucht gerade viel Arbeitsspeicher: ${bytes(memory.rss)} (Hinweis ab ${bytes(memory.threshold)}). Steigt das stetig weiter, hängt meist die Replik im Bucket – das erkennt Flowplan nach einigen Minuten und merkt die Reparatur vor. Ohne Reparatur beendet das System Litestream irgendwann wegen Speichermangels, und mit ihm den Container.`,
-            `Litestream is using a lot of memory right now: ${bytes(memory.rss)} (hint from ${bytes(memory.threshold)}). If it keeps climbing, the replica in the bucket is usually stuck – Flowplan detects that after a few minutes and schedules the repair. Without a repair the system eventually ends Litestream for lack of memory, and the container with it.`,
+            `Litestream braucht gerade viel Arbeitsspeicher: ${bytes(memory.rss)} (Hinweis ab ${bytes(memory.threshold)}). Steigt das stetig weiter, hängt meist die Replik im Bucket – das erkennt K-Note nach einigen Minuten und merkt die Reparatur vor. Ohne Reparatur beendet das System Litestream irgendwann wegen Speichermangels, und mit ihm den Container.`,
+            `Litestream is using a lot of memory right now: ${bytes(memory.rss)} (hint from ${bytes(memory.threshold)}). If it keeps climbing, the replica in the bucket is usually stuck – K-Note detects that after a few minutes and schedules the repair. Without a repair the system eventually ends Litestream for lack of memory, and the container with it.`,
           )}{" "}
           {link}
         </span>

@@ -51,7 +51,8 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
     if (!response.ok()) throw new Error(await response.text());
     return response.json();
   };
-  const p = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `HTML ${info.project.name} ${Date.now()}`, kind: "document" });
+  const title = `HTML ${info.project.name} ${Date.now()}`;
+  const p = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title, kind: "document" });
   const buffer = Buffer.from(FILE);
 
   if (!mobile) {
@@ -85,7 +86,9 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
     });
     await page.goto(`/#page=${p.id}`);
   }
-  const appTitle = await page.title();
+  // The initial server title is replaced when the document loads.
+  const appTitle = `${title} · K-Note`;
+  await expect(page).toHaveTitle(appTitle, { timeout: 20_000 });
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });
   const card = editor.getByRole("button", { name: "Vorschau von „bericht.html“ öffnen" });
   await expect(card).toBeVisible({ timeout: 20_000 });
@@ -132,7 +135,7 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
   // policy that runs inline scripts only.
   const run = viewer.getByRole("button", { name: "Skripte ausführen" });
   await expect(run).toBeVisible();
-  await expect(viewer).toContainText("ohne Zugriff auf Flowplan");
+  await expect(viewer).toContainText("ohne Zugriff auf K-Note");
   const scripted = page.waitForResponse((r) => /\/api\/files\/[\w-]+\/html\?scripts=1$/.test(r.url()));
   await run.click();
   const scriptedHeaders = (await scripted).headers();
@@ -180,7 +183,7 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
   await expect(always).toBeChecked();
   // Ticking runs them right away.
   await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
-  await expect(viewer).toContainText("ändert sich die Datei, fragt Flowplan erneut");
+  await expect(viewer).toContainText("ändert sich die Datei, fragt K-Note erneut");
   await close();
   await card.click();
   await expect(viewer).toBeVisible();
@@ -195,7 +198,7 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
   await always.uncheck();
   expect((await forgotten).ok()).toBe(true);
   await expect(always).not.toBeChecked();
-  await expect(viewer).not.toContainText("ändert sich die Datei, fragt Flowplan erneut");
+  await expect(viewer).not.toContainText("ändert sich die Datei, fragt K-Note erneut");
   await close();
   await card.click();
   await expect(viewer).toBeVisible();

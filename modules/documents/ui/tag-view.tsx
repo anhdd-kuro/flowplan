@@ -214,7 +214,7 @@ export function TagView({
         )}
       </div>
       {!tags.length && (
-        <div className="empty-state">
+        <div className="empty-state text-center items-center">
           <TagIcon size={38} />
           <h3>{t("Noch keine Tags", "No tags yet")}</h3>
           <p>{t("Unter dem Titel einer Seite fügst du mit „+ Tag“ einen hinzu.", "Add one under a page's title with “+ Tag”.")}</p>
@@ -256,7 +256,7 @@ export function TagView({
           <ul className="tag-view-pages" aria-label={t("Seiten", "Pages")}>
             {tagged.map((p) => (
               <li key={p.id}>
-                <button type="button" className="utility-row tag-view-page" onClick={() => onOpen(p.id)}>
+                <button type="button" className="utility-row flex items-center tag-view-page" onClick={() => onOpen(p.id)}>
                   <PageIcon name={p.icon} />
                   <strong>
                     {p.title || t("Ohne Titel", "Untitled")}
@@ -282,7 +282,7 @@ export function TagView({
               <ul className="tag-view-pages tag-view-records" aria-label={t("Einträge", "Records")}>
                 {records.map((r) => (
                   <li key={r.row_id}>
-                    <a className="utility-row tag-view-page" href={pageLocationHash({ pageId: r.page_id, rowId: r.row_id })}>
+                    <a className="utility-row flex items-center tag-view-page" href={pageLocationHash({ pageId: r.page_id, rowId: r.row_id })}>
                       {r.icon ? <PageIcon name={r.icon} /> : <Rows size={18} aria-hidden />}
                       <strong>
                         {r.title || t("Ohne Titel", "Untitled")}

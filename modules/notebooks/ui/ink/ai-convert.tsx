@@ -124,10 +124,10 @@ export function AiConvertDialog({
 
   return (
     <Modal sheet open onClose={onClose} title={t("Handschrift in Text umwandeln", "Convert handwriting to text")} className="ink-ai-convert">
-      {png && <img className="ink-ai-convert-preview" src={png.url} alt={t("Die markierte Handschrift", "The selected handwriting")} />}
+      {png && <img className="ink-ai-convert-preview block max-w-full max-h-fixed-180 m-[0_auto_theme(--spacing-fixed-12)] [background:#fff] object-contain" src={png.url} alt={t("Die markierte Handschrift", "The selected handwriting")} />}
       {state.step === "done" ? (
         <>
-          <label className="ink-ai-convert-label" htmlFor="ink-ai-convert-text">
+          <label className="ink-ai-convert-label block mb-fixed-4 [font-weight:600]" htmlFor="ink-ai-convert-text">
             {t("Erkannter Text", "Recognised text")}
           </label>
           <textarea

@@ -15,7 +15,7 @@
 // - Playback: play/pause, scrub, 1×/1.5×/2×; ink of this recording not
 //   reached yet is dimmed. "Play from here" (or a long press with a finger)
 //   on a stroke jumps to when it was written.
-import { clockOptions } from "@/modules/ui/clock";
+import { displayDateTime } from "@/modules/shared/display-date";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   DownloadSimple,
@@ -298,8 +298,8 @@ export function useNotebookAudio({
         name === "NotFoundError" || name === "OverconstrainedError"
           ? t("Kein Mikrofon gefunden.", "No microphone found.")
           : t(
-              "Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen des Browsers oder – in der App – unter Einstellungen › Flowplan › Mikrofon.",
-              "No access to the microphone. Allow it in the browser settings or – in the app – under Settings › Flowplan › Microphone.",
+              "Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen des Browsers oder – in der App – unter Einstellungen › K-Note › Mikrofon.",
+              "No access to the microphone. Allow it in the browser settings or – in the app – under Settings › K-Note › Microphone.",
             ),
       );
     }
@@ -312,7 +312,7 @@ export function useNotebookAudio({
       return onError(t("Dieser Browser kann nicht aufnehmen.", "This browser cannot record."));
     }
     const startedAt = Date.now();
-    const stamp = new Date(startedAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }));
+    const stamp = displayDateTime(startedAt);
     const session: StoredSession = {
       id: crypto.randomUUID(),
       userId,
@@ -648,7 +648,7 @@ export function useNotebookAudio({
   const recordings = info?.recordings || [];
   const mayRecord = canEdit && !!info?.canEdit;
   const show = mayRecord || recordings.length > 0;
-  const date = (at: number) => new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
+  const date = (at: number) => displayDateTime(at);
 
   const button = show ? (
     <div className="notebook-menu-anchor notebook-audio-anchor">
@@ -664,28 +664,28 @@ export function useNotebookAudio({
         <Microphone size={18} weight={recordingNow ? "fill" : "regular"} />
       </button>
       {menu && (
-        <div ref={placeMenu} className="ink-menu notebook-menu notebook-menu-end notebook-audio-menu" role="menu" aria-label={t("Aufnahmen", "Recordings")}>
+        <div ref={placeMenu} className="ink-menu notebook-menu notebook-menu-end notebook-audio-menu max-h-[min(theme(--spacing-fixed-420),_70dvh)] overflow-y-auto" role="menu" aria-label={t("Aufnahmen", "Recordings")}>
           {mayRecord && (
             <button type="button" role="menuitem" className="notebook-audio-record" disabled={status.kind !== "idle" && status.kind !== "failed"} onClick={() => void start()}>
-              <span className="notebook-audio-dot" aria-hidden="true" /> {recordingNow ? t("Aufnahme läuft …", "Recording …") : t("Aufnahme starten", "Start recording")}
+              <span className="notebook-audio-dot flex-[none] w-fixed-12 h-fixed-12 rounded-[50%] [background:#d92d20]" aria-hidden="true" /> {recordingNow ? t("Aufnahme läuft …", "Recording …") : t("Aufnahme starten", "Start recording")}
             </button>
           )}
           {recordings.length === 0 ? (
-            <p className="notebook-audio-empty">{t("Noch keine Aufnahmen. Während einer Aufnahme Geschriebenes erscheint beim Abspielen im Takt.", "No recordings yet. What you write during a recording appears in step when it plays.")}</p>
+            <p className="notebook-audio-empty m-[theme(--spacing-fixed-4)_theme(--spacing-fixed-10)_theme(--spacing-fixed-6)] text-secondary-text [font-size:var(--text-md)] [line-height:1.4]">{t("Noch keine Aufnahmen. Während einer Aufnahme Geschriebenes erscheint beim Abspielen im Takt.", "No recordings yet. What you write during a recording appears in step when it plays.")}</p>
           ) : (
-            <ul className="notebook-audio-list" aria-label={t("Aufnahmen dieses Notizbuchs", "Recordings of this notebook")}>
+            <ul className="notebook-audio-list [display:grid] gap-fixed-2 m-[0] p-[0] [list-style:none]" aria-label={t("Aufnahmen dieses Notizbuchs", "Recordings of this notebook")}>
               {recordings.map((r) => (
                 <li key={r.id} className={current?.id === r.id ? "is-current" : undefined}>
                   <button type="button" role="menuitem" className="notebook-audio-item" onClick={() => open(r)}>
                     <Play size={15} weight="fill" />
-                    <span className="notebook-audio-name">
+                    <span className="notebook-audio-name [display:grid] min-w-[0]">
                       <strong>{r.name}</strong>
                       <small>
                         {formatClock(r.durationMs)} · {date(r.createdAt)}
                       </small>
                     </span>
                   </button>
-                  <span className="notebook-audio-actions">
+                  <span className="notebook-audio-actions flex flex-[none]">
                     <button type="button" className="icon-button" aria-label={t(`„${r.name}“ herunterladen`, `Download “${r.name}”`)} title={t("Herunterladen", "Download")} onClick={() => void download(r)}>
                       <DownloadSimple size={15} />
                     </button>
@@ -720,15 +720,15 @@ export function useNotebookAudio({
   const bar = (
     <>
       {recordingNow && (
-        <div className={`notebook-audio-bar is-recording${status.kind === "paused" ? " is-paused" : ""}`} role="region" aria-label={t("Aufnahme", "Recording")}>
-          <span className="notebook-audio-live" aria-hidden="true" />
-          <strong className="notebook-audio-time" aria-live="off">
+        <div className={`notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)] is-recording${status.kind === "paused" ? " is-paused" : ""}`} role="region" aria-label={t("Aufnahme", "Recording")}>
+          <span className="notebook-audio-live w-fixed-12 h-fixed-12 rounded-[50%] [background:#d92d20]" aria-hidden="true" />
+          <strong className="notebook-audio-time [font-variant-numeric:tabular-nums] min-w-[3.4em]" aria-live="off">
             {formatClock(elapsed)}
           </strong>
-          <small className="notebook-audio-limit">
+          <small className="notebook-audio-limit text-secondary-text [font-variant-numeric:tabular-nums]">
             {status.kind === "paused" ? t("Pausiert", "Paused") : t(`von ${formatClock(limit)}`, `of ${formatClock(limit)}`)}
           </small>
-          <span className="notebook-audio-meter" role="meter" aria-label={t("Pegel", "Level")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
+          <span className="notebook-audio-meter flex-[1_1_theme(--spacing-fixed-80)] max-w-fixed-220 h-fixed-6 rounded-[theme(--spacing-fixed-3)] [background:var(--hover)] overflow-hidden" role="meter" aria-label={t("Pegel", "Level")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(level * 100)}>
             <span style={{ transform: `scaleX(${level})` }} />
           </span>
           <button type="button" className="icon-button" aria-label={status.kind === "paused" ? t("Aufnahme fortsetzen", "Resume recording") : t("Aufnahme pausieren", "Pause recording")} title={status.kind === "paused" ? t("Fortsetzen", "Resume") : t("Pausieren", "Pause")} onClick={togglePause}>
@@ -740,19 +740,19 @@ export function useNotebookAudio({
         </div>
       )}
       {status.kind === "starting" && (
-        <div className="notebook-audio-bar" role="status">
+        <div className="notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)]" role="status">
           <Microphone size={18} /> {t("Mikrofon wird geöffnet …", "Opening the microphone …")}
         </div>
       )}
       {status.kind === "uploading" && (
-        <div className="notebook-audio-bar" role="status">
+        <div className="notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)]" role="status">
           <Waveform size={18} />
-          <span className="notebook-audio-upload">{t(`„${status.name}“ wird hochgeladen … ${Math.round(status.progress * 100)} %`, `Uploading “${status.name}” … ${Math.round(status.progress * 100)} %`)}</span>
+          <span className="notebook-audio-upload flex-[1_1_theme(--spacing-fixed-200)]">{t(`„${status.name}“ wird hochgeladen … ${Math.round(status.progress * 100)} %`, `Uploading “${status.name}” … ${Math.round(status.progress * 100)} %`)}</span>
           <progress max={1} value={status.progress} aria-label={t("Hochladen", "Uploading")} />
         </div>
       )}
       {status.kind === "failed" && (
-        <div className="notebook-audio-bar is-error" role="alert">
+        <div className="notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)] is-error" role="alert">
           <span>{status.message}</span>
           <button type="button" className="button" onClick={() => void finishUpload(status.session)}>
             {t("Erneut versuchen", "Try again")}
@@ -763,7 +763,7 @@ export function useNotebookAudio({
         </div>
       )}
       {status.kind === "idle" && firstPending && (
-        <div className="notebook-audio-bar" role="status">
+        <div className="notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)]" role="status">
           <Waveform size={18} />
           <span>
             {t(
@@ -780,7 +780,7 @@ export function useNotebookAudio({
         </div>
       )}
       {current && !recordingNow && (
-        <div className="notebook-audio-bar notebook-audio-player" role="region" aria-label={t(`Wiedergabe: ${current.name}`, `Playback: ${current.name}`)}>
+        <div className="notebook-audio-bar flex flex-wrap items-center [border-bottom:theme(--spacing-fixed-1)_solid_var(--border)] [font-size:var(--text-md)] notebook-audio-player" role="region" aria-label={t(`Wiedergabe: ${current.name}`, `Playback: ${current.name}`)}>
           <audio
             ref={audio}
             src={`/api/files/${current.fileId}`}
@@ -816,10 +816,10 @@ export function useNotebookAudio({
           >
             {playing ? <Pause size={18} weight="fill" /> : <Play size={18} weight="fill" />}
           </button>
-          <span className="notebook-audio-time">{formatClock(time)}</span>
+          <span className="notebook-audio-time [font-variant-numeric:tabular-nums] min-w-[3.4em]">{formatClock(time)}</span>
           <input
             type="range"
-            className="notebook-audio-scrub"
+            className="notebook-audio-scrub flex-[1_1_theme(--spacing-fixed-160)] [accent-color:var(--blue)]"
             min={0}
             max={Math.max(1, current.durationMs)}
             step={100}
@@ -832,10 +832,10 @@ export function useNotebookAudio({
               if (audio.current) audio.current.currentTime = ms / 1000;
             }}
           />
-          <span className="notebook-audio-time is-total">{formatClock(current.durationMs)}</span>
+          <span className="notebook-audio-time [font-variant-numeric:tabular-nums] min-w-[3.4em] is-total">{formatClock(current.durationMs)}</span>
           <button
             type="button"
-            className="button notebook-audio-speed"
+            className="button notebook-audio-speed [font-variant-numeric:tabular-nums]"
             aria-label={t(`Geschwindigkeit ${speed}×`, `Speed ${speed}×`)}
             title={t("Geschwindigkeit", "Speed")}
             onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])}
@@ -858,7 +858,7 @@ export function useNotebookAudio({
         </div>
       )}
       {notice && (
-        <p className="notebook-notice" role="status">
+        <p className="notebook-notice flex items-center gap-fixed-8 m-[0] p-[theme(--spacing-fixed-6)_theme(--spacing-fixed-12)] [font-size:var(--text-md)]" role="status">
           {notice}
           <button type="button" className="icon-button" aria-label={t("Hinweis schließen", "Dismiss")} onClick={() => setNotice(null)}>
             <X size={14} />

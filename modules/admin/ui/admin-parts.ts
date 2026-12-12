@@ -27,8 +27,8 @@ export const BANNER_ICONS = {
 export const BANNER_TEXT = "flex-1 min-w-0 wrap-anywhere admin-sheet:basis-[calc(100%-4.375rem)]";
 // The old :hover applied to touch too (no hover: hover around it).
 export const BANNER_LINK =
-  "inline-flex flex-none items-center gap-1 py-0.75 px-2.5 border border-border rounded-[62.4375rem] bg-background text-foreground font-medium no-underline whitespace-nowrap [&:hover]:border-primary admin-sheet:ml-6.5";
-export const BANNER_CLOSE = "display-grid flex-none place-items-center size-7 rounded-[0.5rem] text-muted-foreground hover:bg-hover hover:text-foreground";
+  "inline-flex flex-none items-center gap-1 py-0.75 px-2.5 border border-border rounded-control bg-background text-foreground font-medium no-underline whitespace-nowrap [&:hover]:border-primary admin-sheet:ml-6.5";
+export const BANNER_CLOSE = "display-grid flex-none place-items-center size-7 rounded-control text-muted-foreground hover:bg-hover hover:text-foreground";
 
 // The storage parts' colours (#713), by the part's place modulo 10: the
 // chart palette, then quieter mixes of it with --muted.

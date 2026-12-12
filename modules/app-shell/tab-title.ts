@@ -52,7 +52,7 @@ export function tabTitle(place: TabPlace | null, options: TabTitleOptions): stri
         : oneLine(place.title) || options.untitled;
   if (!main) return null;
   const workspace = options.multipleWorkspaces ? clip(oneLine(options.workspaceName), WORKSPACE_MAX) : "";
-  const suffix = workspace || "Flowplan";
+  const suffix = workspace || "K-Note";
   const room = TAB_TITLE_MAX - [...SEPARATOR].length - [...suffix].length;
   return `${clip(main, room)}${SEPARATOR}${suffix}`;
 }

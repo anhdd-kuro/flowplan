@@ -64,7 +64,7 @@ export function JournalLockScreen({
     <form
       method="post"
       action="/api/auth/no-script"
-      className="journal-lock"
+      className="journal-lock [display:grid] justify-items-center gap-fixed-10 m-[theme(--spacing-fixed-48)_auto] p-fixed-28 text-center [background:var(--surface)]"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

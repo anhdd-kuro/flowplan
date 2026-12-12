@@ -107,7 +107,7 @@ export default function SpaceProtection({ spaceId, onError }: { spaceId: string;
         {t("Wiederholen", "Repeat")}
         <PasswordInput autoComplete="new-password" minLength={8} maxLength={200} value={repeat} disabled={busy} onChange={(e) => setRepeat(e.target.value)} onKeyDown={enter} />
       </label>
-      <div className="space-protection-actions">
+      <div className="space-protection-actions flex flex-wrap gap-fixed-8">
         <button type="button" className="button" disabled={busy || next.length < 8 || next !== repeat || (status.set && !current)} onClick={() => void save(false)}>
           {status.set ? t("Passwort ändern", "Change password") : t("Schutzpasswort festlegen", "Set protection password")}
         </button>

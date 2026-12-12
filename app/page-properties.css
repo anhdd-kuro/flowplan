@@ -11,7 +11,7 @@
   gap: 2px;
   max-width: 100%;
   min-height: 24px;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   padding: 0 9px;
   background: var(--tag-bg);
   color: var(--tag-fg);
@@ -84,7 +84,7 @@ button.page-tag {
   padding: 0;
   font: inherit;
   color: inherit;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
 }
 button.page-tag {
   padding: 0 9px;
@@ -145,7 +145,7 @@ button.page-tag:focus-visible,
   gap: 4px;
   color: var(--muted);
   font-size: var(--text-sm-plus);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
 }
 .page-properties-add:hover,
 .page-properties-add[data-state="open"] {
@@ -199,7 +199,7 @@ button.page-tag:focus-visible,
   min-height: 30px;
   padding: 4px 8px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -263,14 +263,7 @@ button.page-tag:focus-visible,
   gap: 0;
 }
 .page-properties-body {
-  display: grid;
   grid-template-rows: 1fr;
-}
-.page-properties-inner {
-  display: grid;
-  gap: 6px;
-  min-height: 0;
-  min-width: 0;
 }
 .page-properties.collapsed .page-properties-body {
   grid-template-rows: 0fr;
@@ -298,12 +291,6 @@ button.page-tag:focus-visible,
   from { overflow: hidden; }
   to { overflow: hidden; }
 }
-.page-properties-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-}
 .page-properties-head > .page-properties-tags {
   flex: 1;
   min-width: 0;
@@ -314,7 +301,7 @@ button.page-tag:focus-visible,
   margin-left: -5px;
   padding: 0;
   color: var(--muted);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .page-properties-toggle:hover {
   background: var(--hover);
@@ -336,7 +323,7 @@ button.page-tag:focus-visible,
   margin-left: -5px;
   padding: 0 8px 0 6px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--muted);
   font: inherit;
   font-size: var(--text-sm-plus);
@@ -427,12 +414,7 @@ button.page-tag:focus-visible,
    "+N Eigenschaften". The list stays in the page (no height, inert), so
    printing – and the print view of the iPhone app – shows it in full. */
 .record-properties-body {
-  display: grid;
   grid-template-rows: 1fr;
-}
-.record-properties-inner {
-  min-height: 0;
-  min-width: 0;
 }
 .record-properties.collapsed .record-properties-body {
   grid-template-rows: 0fr;
@@ -467,7 +449,7 @@ button.page-tag:focus-visible,
   padding: 0 8px 0 6px;
   overflow: hidden;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -497,9 +479,6 @@ button.page-tag:focus-visible,
 .record-properties-summary:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
-}
-.record-properties-label {
-  font-weight: 500;
 }
 .record-properties-chip {
   flex: 0 1 auto;
@@ -586,7 +565,7 @@ button.page-tag:focus-visible,
   min-height: 26px;
   padding: 2px 10px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -618,7 +597,7 @@ button.page-tag:focus-visible,
   align-items: center;
   min-height: 32px;
   padding: 3px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 .tag-picker-list li.active {
@@ -661,13 +640,22 @@ button.page-tag:focus-visible,
 }
 
 /* ---- Property dialog ---- */
-.property-form {
-  display: grid;
-  gap: 12px;
-}
 .property-form label {
   display: grid;
   gap: 5px;
+}
+.property-form .scope-choice label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.property-form .scope-choice input {
+  margin: 0;
+}
+.property-form .scope-choice small {
+  grid-column: 2;
 }
 .property-form label > span {
   font-size: var(--text-md);
@@ -754,7 +742,7 @@ button.page-tag:focus-visible,
   max-width: 320px;
   padding: 0 10px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--muted);
 }
 .tag-view .tag-view-search input {
@@ -925,9 +913,6 @@ button.page-tag:focus-visible,
   gap: 4px;
 }
 .search-token-remove {
-  width: 18px;
-  height: 18px;
-  padding: 0;
   border-radius: 50%;
   color: inherit;
 }
@@ -937,12 +922,6 @@ button.page-tag:focus-visible,
 
 /* ---- Search: finding a tag by typing (#328, modules/documents/ui/tag-suggestions.tsx) ---- */
 /* The tag filter looks like the select next to it (.search-filters). */
-.search-tag-filter {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
 .search-filters .search-tag-filter > input {
   width: 128px;
   padding-right: 30px;
@@ -983,7 +962,7 @@ button.page-tag:focus-visible,
 /* Phones: 16px like every field in a dialog, so iOS does not zoom in. */
 @media (max-width: 767.98px) {
   .search-filters .search-tag-filter > input {
-    font-size: 16px;
+    font-size: var(--text-field);
     width: 150px;
   }
 }
@@ -1019,33 +998,17 @@ button.page-tag:focus-visible,
 
 /* ---- Scopes (#136): whole workspace or one space ---- */
 .scope-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  margin-left: 4px;
   padding: 0 6px;
   min-height: 18px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted);
+  border-radius: var(--radius-control);
   font-size: var(--text-xs);
-  font-weight: 500;
-  line-height: 1.4;
-  vertical-align: middle;
-  white-space: nowrap;
 }
 .scope-badge-space {
   border-style: dashed;
 }
 .scope-badge.compact {
   padding: 0 3px;
-}
-.scope-choice {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 .scope-choice legend {
   margin-bottom: 4px;
@@ -1065,27 +1028,9 @@ button.page-tag:focus-visible,
 .tag-view-same-name {
   font-size: var(--text-md);
 }
-.meta-resolution {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
-  padding: 0;
-  list-style: none;
-}
 .meta-resolution-item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 8px;
-}
-.meta-resolution-name {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
 }
 .meta-resolution-name > :first-child {
   justify-self: start;
@@ -1093,10 +1038,6 @@ button.page-tag:focus-visible,
 .meta-resolution-item select,
 .meta-resolution-item .select {
   max-width: 100%;
-}
-.scope-dialog {
-  display: grid;
-  gap: 12px;
 }
 .scope-usage ul {
   margin: 4px 0 8px;
@@ -1117,11 +1058,6 @@ button.page-tag:focus-visible,
 }
 .property-type-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 4px;
-  max-height: 232px;
-  overflow-y: auto;
-  font-weight: 400;
 }
 .property-type-list[hidden] {
   display: none;
@@ -1133,7 +1069,7 @@ button.page-tag:focus-visible,
   min-height: 34px;
   padding: 6px 10px;
   border: 1px solid var(--border);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--secondary);
   text-align: left;
@@ -1153,15 +1089,7 @@ button.page-tag:focus-visible,
   font-weight: 400;
 }
 .property-type-note {
-  display: grid;
-  justify-items: start;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--surface);
   color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 400;
 }
 .property-type-note p {
   margin: 0;
@@ -1183,7 +1111,7 @@ button.page-tag:focus-visible,
   --tag-fg: var(--chip-gray-fg);
 }
 .tag-mention {
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   padding: 0 0.45em;
   background: var(--tag-bg);
   color: var(--tag-fg);

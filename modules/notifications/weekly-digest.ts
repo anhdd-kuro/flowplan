@@ -145,7 +145,7 @@ export async function weeklyDigestMail(name: string, digest: WeeklyDigest, summa
   const link = (pageId: string) => `${url}/#page=${pageId}`;
   const e = mailEscape;
   const textSections: string[] = [];
-  const htmlSections: string[] = [t(`Hallo ${e(name)}, das war deine Woche in Flowplan:`, `Hello ${e(name)}, this was your week in Flowplan:`)];
+  const htmlSections: string[] = [t(`Hallo ${e(name)}, das war deine Woche in K-Note:`, `Hello ${e(name)}, this was your week in K-Note:`)];
   if (summary) {
     textSections.push(`${t("Zusammenfassung (KI)", "Summary (AI)")}\n${summary}`);
     htmlSections.push(`<strong>${t("Zusammenfassung (KI)", "Summary (AI)")}</strong><br>${e(summary).replace(/\n/g, "<br>")}`);
@@ -171,9 +171,9 @@ export async function weeklyDigestMail(name: string, digest: WeeklyDigest, summa
     t("Offene Aufgaben", "Open tasks"),
     digest.open.map((task) => ({ label: task.text, href: link(task.pageId), note: [task.due, task.title].filter(Boolean).join(" · ") })),
   );
-  const subject = t("Deine Woche in Flowplan", "Your week in Flowplan");
+  const subject = t("Deine Woche in K-Note", "Your week in K-Note");
   const text = `${t("Hallo", "Hello")} ${name},\n\n${textSections.join("\n\n")}\n\n${t("Wöchentliche Zusammenfassung abbestellen: Einstellungen → Benachrichtigungen", "Unsubscribe from the weekly digest: Settings → Notifications")}\n`;
-  const html = await mailLayout(subject, htmlSections, { label: t("Flowplan öffnen", "Open Flowplan"), url }, locale);
+  const html = await mailLayout(subject, htmlSections, { label: t("K-Note öffnen", "Open K-Note"), url }, locale);
   return { subject, text, html };
 }
 
