@@ -9,7 +9,7 @@
 // the transaction wait for it to end. Calls from inside – found through
 // AsyncLocalStorage, so helpers need no handle passed around – run in it;
 // tx() inside tx() is a savepoint.
-import { db as connection, sqliteAll, sqliteOne, sqliteRun, sqliteValues } from "../db";
+import type { DatabaseSync } from "node:sqlite";
 import { noteRollback, noteTransaction, noteUnknownWrite } from "../db-write-notes";
 import { afterCommit, currentTx, dbContext, endScope, readerThread, type TxScope } from "./context";
 import { sqliteDialect } from "./dialect";
@@ -21,7 +21,15 @@ import type { Db, Param, TxOptions } from "./types";
 // statement, in which another transaction could begin.
 const held = () => !!dbContext.sqliteActive && currentTx()?.root !== dbContext.sqliteActive;
 
-export function createSqliteDb(): Db {
+type SqliteOperations = {
+  connection(): DatabaseSync;
+  sqliteOne<T>(sql: string, ...params: Param[]): T | undefined;
+  sqliteAll<T>(sql: string, ...params: Param[]): T[];
+  sqliteValues(sql: string, ...params: Param[]): unknown[][];
+  sqliteRun(sql: string, ...params: Param[]): { changes: number | bigint };
+};
+
+export function createSqliteDb({ connection, sqliteAll, sqliteOne, sqliteRun, sqliteValues }: SqliteOperations): Db {
   return {
     backend: "sqlite",
     dialect: sqliteDialect,
@@ -65,7 +73,7 @@ export function createSqliteDb(): Db {
     },
     async tx<T>(fn: () => Promise<T>, options: TxOptions = {}): Promise<T> {
       const scope = currentTx();
-      if (scope?.backend === "sqlite") return nested(scope, fn);
+      if (scope?.backend === "sqlite") return nested(scope, fn, connection());
       while (held()) await dbContext.sqliteDone;
       // From here to BEGIN without an await: nobody can take it in between.
       const root = { depth: 0, backend: "sqlite", savepoints: 0 } as TxScope;
@@ -127,9 +135,8 @@ function settled<T>(fn: () => T): Promise<T> {
   }
 }
 
-async function nested<T>(scope: TxScope, fn: () => Promise<T>): Promise<T> {
+async function nested<T>(scope: TxScope, fn: () => Promise<T>, d: DatabaseSync): Promise<T> {
   const name = `sp_${++scope.root.savepoints}`;
-  const d = connection();
   d.exec(`SAVEPOINT ${name}`);
   try {
     const value = await dbContext.als.run({ ...scope, depth: scope.depth + 1 }, fn);

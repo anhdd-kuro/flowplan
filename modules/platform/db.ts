@@ -1,9 +1,8 @@
-import { setupStorage, stopStorage } from "@/modules/platform/storage";
+import { stopStorage } from "./storage-state";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { existsSync, mkdirSync, statSync, unlinkSync } from "node:fs";
 import { applyPendingRestore } from "@/modules/platform/instance-restore-apply";
-import { restorePendingIntoPostgres } from "./db-restore";
 import { ensureCurrentPostgresSchema } from "./db-driver/pg-current";
 import { clusterMode } from "./cluster/config";
 import { isLeader, onLeadership } from "./cluster/leader";
@@ -14,8 +13,9 @@ import type { Identity } from "@/modules/shared/types";
 import { notificationDefaults, notificationOn } from "@/modules/platform/notification-kinds";
 import { noteStatement, runtimeMetricsOn } from "./runtime-metrics";
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
-import { closeDatabase, database } from "./db-driver";
-import { DATA_STEPS_NOT_REGISTERED, registeredDataSteps } from "./data-steps-registry";
+import { closeDatabase, getDatabase } from "./db-driver/connection";
+import { createSqliteDb } from "./db-driver/sqlite";
+import { DATA_STEPS_NOT_REGISTERED, registeredDataSteps } from "./data-steps-provider";
 import { READ_ONLY, noteNotificationInsert, noteWrite, readTracker } from "./db-write-notes";
 // SQL that differs between SQLite and PostgreSQL (modules/platform/db-driver/dialect.ts):
 // `sql` is the dialect of this process, `nowText()` the CURRENT_TIMESTAMP text.
@@ -24,6 +24,12 @@ export { sql, nowText, daysAgoText } from "./db-driver/dialect";
 // the existing callers: the generation and table clock, the drivers'
 // bookkeeping and the notification insert's recipients.
 export { noteCommitted, noteNamesRead, noteNamesWritten, noteRollback, noteTransaction, noteUnknownWrite, noteWriteOf, notificationParamIndex, notificationParamIndexes, tableClockNow, tablesUnchangedSince, writeGeneration } from "./db-write-notes";
+// Supply the synchronous operations here so the driver never imports its caller.
+const sqliteDriver = () => createSqliteDb({ connection: db, sqliteOne, sqliteAll, sqliteRun, sqliteValues });
+export function database() {
+  return getDatabase(sqliteDriver);
+}
+
 const globalDb = globalThis as unknown as {
   flowplanDb?: DatabaseSync;
   flowplanSchema?: number;
@@ -3831,14 +3837,14 @@ export function deferRestoreToLeader() {
     if (running || !isLeader()) return;
     running = true;
     try {
-      const { restorePendingIntoPostgres } = await import("./db-restore");
-      if (await restorePendingIntoPostgres()) {
+      const dataSteps = registeredDataSteps();
+      if (await dataSteps.restorePendingIntoPostgres()) {
         // What the opening made before the restore and a pg_dump restore
         // makes anew without (it rebuilds the schema from this code): the
         // file queue's trigger, the search's and pgvector's side.
-        await (await import("@/modules/platform/storage")).ensureStorageTriggers().catch((error) => console.error("Dateispeicher: Trigger nicht angelegt", error));
-        await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
-        await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
+        await dataSteps.ensureStorageTriggers().catch((error) => console.error("Dateispeicher: Trigger nicht angelegt", error));
+        await dataSteps.ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
+        await dataSteps.ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
         await registeredDataSteps().runDataSteps();
       }
     } catch (error) {
@@ -3889,13 +3895,13 @@ async function openSteps(backend: "sqlite" | "postgres") {
     // Several processes: not in a retry after a failed opening – the others
     // already serve and write; the restore stays staged for the next start.
     if (clusterMode()) deferRestoreToLeader();
-    else if (restoreAtThisStart() && !(multiProcess() && openingFailed)) await restorePendingIntoPostgres().catch((error) => console.error("Wiederherstellung fehlgeschlagen", error));
-    await setupStorage();
+    else if (restoreAtThisStart() && !(multiProcess() && openingFailed)) await dataSteps.restorePendingIntoPostgres().catch((error) => console.error("Wiederherstellung fehlgeschlagen", error));
+    await dataSteps.setupStorage();
     // The search's trigram indexes and the vector index (when the server has
     // pg_trgm and pgvector): what the translated schema leaves to them.
     // Neither stops the opening: the search works without them, slower.
-    await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
-    await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
+    await dataSteps.ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
+    await dataSteps.ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
   }
   await dataSteps.runDataSteps();
   // The relation sync before every commit is registered by
@@ -3996,7 +4002,7 @@ export function db() {
   // the object storage queue.
   void (async () => {
     await cleanDeletedFiles();
-    await setupStorage(d);
+    await registeredDataSteps().setupStorage(d);
   })().catch((error) => console.error("Dateispeicher: Einrichtung fehlgeschlagen", error));
   return d;
 }

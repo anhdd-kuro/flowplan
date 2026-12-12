@@ -60,6 +60,12 @@ and the section list in `settings-kit`. It sits below
 
 ### Data steps
 
+The SQLite driver receives its synchronous operations from `platform/db.ts`.
+The driver connection owns the opening gate. The same registration that
+installs the migrations supplies storage, PostgreSQL restore and index
+setup. The gate reads the required provider from `data-steps-provider.ts`,
+so it does not import the services that query the database.
+
 The data steps of the migrations (`modules/api/data-steps.ts`) read
 features, so `platform` does not import them. The file registers them when
 it loads (`registerDataSteps` in `modules/platform/data-steps-registry.ts`);

@@ -42,6 +42,10 @@ for (const kind of ["runtime", "type"] as const) {
   });
 }
 
+test("runtime imports between files stay acyclic, including lazy imports within a module", () => {
+  assert.deepEqual(result.fileCycles.members, []);
+});
+
 test("module-level cycles match the baseline", () => {
   const key = (c: string[]) => c.join(", ");
   const before = new Set(baseline.moduleCycles.map(key));

@@ -4125,6 +4125,27 @@
       "importers": [
         "modules/calls/call-features.ts"
       ]
+    },
+    {
+      "from": "modules/platform/db-driver/index.ts",
+      "to": "modules/platform/db-driver/connection.ts",
+      "names": [
+        "poolSize",
+        "OpeningState",
+        "openingState",
+        "databaseEpoch",
+        "closeDatabase",
+        "poolStats"
+      ],
+      "importers": []
+    },
+    {
+      "from": "modules/platform/storage.ts",
+      "to": "modules/platform/storage-state.ts",
+      "names": [
+        "stopStorage"
+      ],
+      "importers": []
     }
   ],
   "packages": [

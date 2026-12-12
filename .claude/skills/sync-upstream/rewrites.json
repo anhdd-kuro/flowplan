@@ -2471,7 +2471,7 @@
         "modules/platform/db.ts",
         "modules/platform/data-steps-registry.ts"
       ],
-      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here. Platform SCC cut moved the declaration to modules/platform/db.ts (with the other opening steps); cluster/duties.ts re-exports it."
+      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here. Platform SCC cut moved the declaration to modules/platform/db.ts (with the other opening steps); cluster/duties.ts re-exports it. The registered opening steps also supply the restore, storage and index operations."
     },
     {
       "from": "modules/platform/db-driver/index.ts",
@@ -2479,8 +2479,8 @@
         "opened"
       ],
       "to": [
-        "modules/platform/db-driver/index.ts",
-        "modules/platform/data-steps-registry.ts"
+        "modules/platform/db-driver/connection.ts",
+        "modules/platform/data-steps-provider.ts"
       ],
       "note": "wait() passes a DataStepsNotRegisteredError of the opening hook (isDataStepsNotRegistered, code DATA_STEPS_NOT_REGISTERED) to the waiting queries and keeps that rejected ready promise with the opening failed and not done, so every later query on that database handle rejects with it and the hook never runs again for it (closeDatabase()/reopenDatabase() drop the handle; the next one has an opening of its own); every other error is logged, marks the opening failed and done (in finally) as upstream does. The hook in modules/platform/db.ts (dbContext.hooks.open, a statement) takes registeredDataSteps() first, before the PostgreSQL steps."
     },
@@ -21402,6 +21402,42 @@
         "modules/calls/poll-results.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/platform/db-driver/index.ts",
+      "names": [
+        "database"
+      ],
+      "to": [
+        "modules/platform/db.ts",
+        "modules/platform/db-driver/connection.ts"
+      ],
+      "note": "The public driver still exports database. The db facade supplies its SQLite operations to getDatabase, which owns the shared connection and opening gate."
+    },
+    {
+      "from": "modules/platform/db-driver/sqlite.ts",
+      "names": [
+        "createSqliteDb",
+        "nested"
+      ],
+      "to": [
+        "modules/platform/db-driver/sqlite.ts",
+        "modules/platform/db.ts"
+      ],
+      "note": "The SQLite driver receives the synchronous operations from db.ts. Nested transactions use the same connection."
+    },
+    {
+      "from": "modules/platform/db.ts",
+      "names": [
+        "db",
+        "openSteps"
+      ],
+      "to": [
+        "modules/platform/db.ts",
+        "modules/platform/data-steps-provider.ts",
+        "modules/platform/data-steps-registry.ts"
+      ],
+      "note": "Storage, PostgreSQL restore and index setup are supplied together with the required data steps, keeping the driver below the services that use it."
     }
   ]
 }

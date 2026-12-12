@@ -69,6 +69,10 @@ process.stdout.write(JSON.stringify({ thrown, first, before, second, after, open
 
 test("data steps: any other failure of the opening is logged, marks it failed, and the queries go on (its retries fail the same way)", () => {
   const out = child(`
+// Simulate an opening failure with the normal storage services installed.
+// Missing registration has its own (non-retryable) test.
+const { registerDataSteps } = await import("./modules/platform/data-steps-registry.ts");
+registerDataSteps({ runDataSteps: async () => {}, failedDataSteps: () => new Map() });
 const { dbContext } = await import("./modules/platform/db-driver/context.ts");
 let calls = 0;
 dbContext.hooks.open = async () => { calls++; throw new Error("boom"); };
@@ -96,6 +100,10 @@ process.stdout.write(JSON.stringify({ first, second, state: state.state, error: 
 // steps never applied, the instance never ready).
 test("data steps: a failed opening is tried again after a short wait, without and with queries", () => {
   const out = child(`
+// Simulate an opening failure with the normal storage services installed.
+// Missing registration has its own (non-retryable) test.
+const { registerDataSteps } = await import("./modules/platform/data-steps-registry.ts");
+registerDataSteps({ runDataSteps: async () => {}, failedDataSteps: () => new Map() });
 const { dbContext } = await import("./modules/platform/db-driver/context.ts");
 let calls = 0;
 dbContext.hooks.open = async () => { calls++; if (calls === 1) throw new Error("the database system is starting up"); };

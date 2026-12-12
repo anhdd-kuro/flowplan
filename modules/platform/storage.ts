@@ -38,6 +38,8 @@ import { pipeline } from "node:stream/promises";
 import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { and, count, eq, isNull, lte, ne, or, sql as dsql } from "drizzle-orm";
+import { state } from "./storage-state";
+export { stopStorage } from "./storage-state";
 import { all, one, run, sql } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
 import { filesTable } from "@/modules/platform/db-schema/files";
@@ -157,17 +159,6 @@ export function bucketFetch(path: string, init: RequestInit) {
 const target = (config: StorageConfig) =>
   `${config.endpoint}/${config.bucket}/${config.prefix}`;
 
-const state = globalThis as unknown as {
-  flowplanStorage?: {
-    draining: boolean;
-    again: boolean;
-    timer?: ReturnType<typeof setInterval>;
-    prune?: ReturnType<typeof setInterval>;
-    pruneSoon?: ReturnType<typeof setTimeout>;
-    pruning?: boolean;
-    unlisten?: () => void;
-  };
-};
 // The NOTIFY channel of the queue trigger on PostgreSQL (per schema).
 const QUEUE_CHANNEL = "flowplan_storage";
 
@@ -286,16 +277,6 @@ export async function ensureStorageTriggers() {
     END $fn$`);
   await run("CREATE OR REPLACE TRIGGER storage_file_insert AFTER INSERT ON files FOR EACH ROW EXECUTE FUNCTION storage_queue_file()");
   await run("CREATE OR REPLACE TRIGGER storage_file_delete AFTER DELETE ON files FOR EACH ROW EXECUTE FUNCTION storage_queue_file()");
-}
-
-// The database is closed and opened again (modules/platform/db.ts, reopenDatabase).
-export function stopStorage() {
-  const s = state.flowplanStorage;
-  if (s?.timer) clearInterval(s.timer);
-  if (s?.prune) clearInterval(s.prune);
-  if (s?.pruneSoon) clearTimeout(s.pruneSoon);
-  s?.unlisten?.();
-  state.flowplanStorage = undefined;
 }
 
 export function kickStorage() {
