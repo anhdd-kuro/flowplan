@@ -30,7 +30,7 @@ test("Japanese is offered: its catalogue, ja-JP dates, the English docs", () => 
 test("only Japanese and English are offered; every catalogue stays for code and syncs", () =>
   offeredLocalesOnly(() => {
     assert.deepEqual(LOCALES, ["ja", "en", "en-US"]);
-    for (const hidden of ["de", "fr", "pl", "pt", "ru", "zh"]) {
+    for (const hidden of ["de", "fr", "pl", "pt", "ru", "zh", "zh-Hant"]) {
       assert.equal(isLocale(hidden), false, hidden);
       assert.ok(CATALOG_LOCALES.includes(hidden as never), `${hidden} keeps its catalogue`);
     }
@@ -64,6 +64,8 @@ test("no offered language from the reader: Japanese; an offered one is kept", ()
     // A hidden language in the browser or an old cookie counts as none.
     assert.equal(pickLocale(undefined, "de-DE,de;q=0.9"), "ja");
     assert.equal(pickLocale(undefined, "zh-CN,en;q=0.5"), "en");
+    assert.equal(pickLocale("zh-Hant", "zh-TW"), "ja");
+    assert.equal(pickLocale(undefined, "zh-Hant-HK,en;q=0.5"), "en");
     assert.equal(pickLocale("fr", "ja"), "ja");
     assert.equal(pickLocale("de", "en-GB"), "en");
   }));
